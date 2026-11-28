@@ -12193,7 +12193,7 @@ function openWhatIf() {
     const verdict = !open.length ? "Every game is final." : leaders.length === 1 ? `${escapeCd(shown(leaders[0].n))} ${allSet ? "wins" : "leads"} with ${top}` : `${leaders.map((r) => escapeCd(shown(r.n))).join(", ")} tie on ${top}${allSet ? ": the tiebreaker decides" : ""}`;
     m.innerHTML = `<div class="modal-card wks-card wi-card"><i class="wks-grab" aria-hidden="true"></i>
       <div class="wks-h"><b>WHAT IF</b><small>TAP THE WINNER</small><button type="button" class="wks-x" aria-label="Close">✕</button></div>
-      <div class="wi-v">${verdict}</div>
+      <div class="wi-top">${rows.slice(0, 3).map((r) => `<span class="${r.n === currentManager ? "me" : ""}"><i>${rows.filter((x) => x.p === r.p).length > 1 ? "T" : ""}${place[r.n]}</i><b>${escapeCd(shown(r.n))}</b><em class="num">${r.p}</em></span>`).join("")}</div>${!open.length ? `<div class="wi-v">${verdict}</div>` : ""}
       <div class="wi-cols"><div class="wi-gs">${games}${Object.keys(whatIf.sel).length ? `<button type="button" class="wi-reset" data-wireset="1">Clear all</button>` : ""}</div>
       <div class="wi-side"><div class="wi-bh">LEADERBOARD<small>${Object.keys(whatIf.sel).length ? "moves from the board" : "same as the board"}</small></div><ol class="wi-b">${board}</ol>${open.some((g) => !isGameLocked(g)) ? `<div class="wi-note">Games not started count only your own pick: the others are hidden until kickoff.</div>` : ""}</div></div></div>`;
   };
