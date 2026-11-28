@@ -448,6 +448,13 @@
       "at": 1795891300000,
       "commit": "84bcdaf",
       "note": "What If's disabled covers toggle (underdog side) is gone; each outcome is now its own button"
+    },
+    {
+      "k": "worker-fail",
+      "match": "/wp-snaps",
+      "at": 1795898523000,
+      "commit": "fe60942",
+      "note": "Background win% snapshot: keepalive, one retry, resend on next refresh, logged as soft; never blocks the screen"
     }
   ]
 }
