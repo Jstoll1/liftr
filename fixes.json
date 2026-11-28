@@ -441,6 +441,13 @@
       "at": 1795838887000,
       "commit": "8f19732",
       "note": "A row on a high score board now opens that player's season card"
+    },
+    {
+      "k": "rage",
+      "match": ".wi-cov",
+      "at": 1795891300000,
+      "commit": "84bcdaf",
+      "note": "What If's disabled covers toggle (underdog side) is gone; each outcome is now its own button"
     }
   ]
 }
