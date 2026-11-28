@@ -12217,12 +12217,14 @@ function openWhatIf() {
     const combos = free.reduce((t, g) => t * whatIfOpts(g).length, 1);
     if (me && MANAGERS.includes(me) && combos <= 60000) {
       let best = 99, worst = 0, firsts = 0, winSel = null, winDist = 99;
+      var optStats = {}; free.forEach((g) => { optStats[g.id] = {}; whatIfOpts(g).forEach((o) => { optStats[g.id][o.k] = { n: 0, first: 0, place: 0 }; }); });
       const rootCount = {};
       const idx = free.map(() => 0);
       for (let c = 0; c < combos; c++) {
         const sel = { ...whatIf.sel }; free.forEach((g, i) => { sel[g.id] = whatIfOpts(g)[idx[i]].k; });
         const tot = totals(sel), myPlace = 1 + MANAGERS.filter((x) => tot[x] > tot[me]).length;
         best = Math.min(best, myPlace); worst = Math.max(worst, myPlace);
+        free.forEach((g) => { const s = optStats[g.id][sel[g.id]]; s.n++; s.place += myPlace; if (myPlace === 1) s.first++; });
         if (myPlace === 1) { firsts++; free.forEach((g) => { const k = sel[g.id]; rootCount[g.id] = rootCount[g.id] || {}; rootCount[g.id][k] = (rootCount[g.id][k] || 0) + 1; });
           const dist = free.filter((g) => sel[g.id] !== (liveNow0(g) || "")).length; if (dist < winDist) { winDist = dist; winSel = sel; } }
         for (let i = 0; i < idx.length; i++) { idx[i]++; if (idx[i] < whatIfOpts(free[i]).length) break; idx[i] = 0; }
@@ -12236,18 +12238,27 @@ function openWhatIf() {
         <div class="wi-note">Counts every combination of the ${free.length} game${free.length === 1 ? "" : "s"} you haven't set, each counted once, not weighted by odds.</div></div>` : ""}
         <button type="button" class="wi-more" data-wipath="1">${whatIf.pathOpen ? "Less ▴" : "Root for, a winning scenario ▾"}</button></section>`;
     }
-    // Rooting guide: for each game you haven't set, the outcome that gains
-    // you most on your nearest rival, biggest swing first.
+    // Rooting guide: for each game you haven't set, the outcome that most
+    // raises your share of first-place finishes across every combination of
+    // the other open games (each counted once), biggest swing first. Tap a
+    // line for the breakdown: each outcome's points for you and your nearest
+    // rival, how often you finish first, and your average place.
     let guide = "";
-    if (me && MANAGERS.includes(me)) {
+    if (me && MANAGERS.includes(me) && typeof optStats !== "undefined") {
       const others = rows.filter((n) => n !== me);
       const rival = projPlace[me] === 1 ? others[0] : rows.find((n) => n !== me && projPlace[n] <= projPlace[me]) || others[0];
-      const tips = open.filter((g) => !whatIf.sel[g.id]).map((g) => {
-        const ds = whatIfOpts(g).map((o) => ({ k: o.k, d: (gain[g.id][o.k][me] || 0) - (gain[g.id][o.k][rival] || 0) }));
-        const best = ds.reduce((x, y) => (y.d > x.d ? y : x)), worst = Math.min(...ds.map((x) => x.d));
-        return { g, k: best.k, d: best.d, swing: best.d - worst };
-      }).filter((t) => t.swing > 0 && t.d > 0).sort((x, y) => y.swing - x.swing || y.d - x.d).slice(0, 4);
-      if (rival && tips.length) guide = `<section class="wi-guide"><div class="wi-h">ROOTING GUIDE <small>vs ${escapeCd(shown(rival))}</small></div><ul>${tips.map((t) => `<li data-wig="${t.g.id}" data-wik="${t.k}" role="button" tabindex="0"><b>${escapeCd(whatIfLabel(t.g, t.k))}</b><small>G${t.g.id}</small><em class="up">+${t.d}</em></li>`).join("")}</ul></section>`;
+      const pctS = (x) => `${Math.round(x * 100)}%`;
+      const tips = open.filter((g) => !whatIf.sel[g.id] && optStats[g.id]).map((g) => {
+        const os = whatIfOpts(g).map((o) => { const s = optStats[g.id][o.k]; return { k: o.k, rate: s.n ? s.first / s.n : 0, avg: s.n ? s.place / s.n : 0, me: gain[g.id][o.k][me] || 0, rv: rival ? gain[g.id][o.k][rival] || 0 : 0 }; });
+        const best = os.reduce((x, y) => (y.rate > x.rate || (y.rate === x.rate && y.avg < x.avg) ? y : x));
+        const worst = os.reduce((x, y) => (y.rate < x.rate || (y.rate === x.rate && y.avg > x.avg) ? y : x));
+        return { g, os, best, swing: best.rate - worst.rate, avgSwing: worst.avg - best.avg, worst };
+      }).filter((t) => t.swing > 0 || t.avgSwing > 0.05).sort((x, y) => y.swing - x.swing || y.avgSwing - x.avgSwing).slice(0, 5);
+      if (tips.length) guide = `<section class="wi-guide"><div class="wi-h">ROOTING GUIDE <small>tap for why</small></div><ul>${tips.map((t) => {
+        const open1 = whatIf.guideOpen === String(t.g.id);
+        const why = `${escapeCd(whatIfLabel(t.g, t.best.k))} puts you first in ${pctS(t.best.rate)} of the combinations left, against ${pctS(t.worst.rate)} if ${escapeCd(whatIfLabel(t.g, t.worst.k))}. ${t.best.me - t.best.rv > 0 ? `It's worth ${t.best.me} to you and ${t.best.rv} to ${escapeCd(shown(rival))}.` : t.best.me > 0 ? `It pays you ${t.best.me}.` : `You score nothing here, but it costs the players around you.`}`;
+        const table = `<table class="wi-bd"><thead><tr><th>Outcome</th><th>You</th><th>${escapeCd(shown(rival).slice(0, 8))}</th><th>1st</th><th>Avg</th></tr></thead><tbody>${t.os.map((o) => `<tr class="${o.k === t.best.k ? "best" : ""}"><td>${escapeCd(whatIfLabel(t.g, o.k))}</td><td>${o.me > 0 ? "+" : ""}${o.me}</td><td>${o.rv > 0 ? "+" : ""}${o.rv}</td><td>${pctS(o.rate)}</td><td>${o.avg ? o.avg.toFixed(1) : "–"}</td></tr>`).join("")}</tbody></table>`;
+        return `<li class="${open1 ? "open" : ""}"><div class="wi-gt" data-wiguide="${t.g.id}" role="button" tabindex="0" aria-expanded="${open1}"><b>${escapeCd(whatIfLabel(t.g, t.best.k))}</b><small>G${t.g.id}</small><em class="up">${pctS(t.best.rate)}</em><i aria-hidden="true">${open1 ? "▴" : "▾"}</i></div>${open1 ? `<div class="wi-why"><p>${why}</p>${table}<button type="button" class="wi-apply" data-wig="${t.g.id}" data-wik="${t.best.k}">Set ${escapeCd(whatIfLabel(t.g, t.best.k))}</button></div>` : ""}</li>`; }).join("")}</ul><div class="wi-note">% = how often you finish first (ties count) across every combination of the games you haven't set, each counted once, not weighted by odds. Avg = your average place.</div></section>`;
     }
     const games = open.map((g) => {
       const lv = (latestLive || {})[g.id], pick = whatIf.sel[g.id], nowK = liveNow0(g);
@@ -12284,6 +12295,7 @@ function openWhatIf() {
       if (e.target.closest("[data-wireset]")) { whatIf.sel = {}; m.__paint(); }
       if (e.target.closest("[data-wiall]")) { whatIf.all = !whatIf.all; m.__paint(); }
       if (e.target.closest("[data-wipath]")) { whatIf.pathOpen = !whatIf.pathOpen; m.__paint(); }
+      const gt = e.target.closest("[data-wiguide]"); if (gt) { whatIf.guideOpen = whatIf.guideOpen === gt.dataset.wiguide ? null : gt.dataset.wiguide; m.__paint(); }
     });
   }
   m.__paint = paint;
