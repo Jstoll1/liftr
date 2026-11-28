@@ -8940,9 +8940,9 @@ async function openInsights(gameId) {
     const rp = slot.rp && slot.rp.key === pKey && now - slot.rp.at < 3200 && !brkNow ? slot.rp : null;
     const rpAge = rp ? (now - rp.at) / 1000 : 0;
     if (rp && rp.from != null) mem.spot = rp.from;
-    const pKind = !rp ? "" : /sack/i.test(pType) ? "sack" : /incomplet/i.test(pType) ? "inc" : /intercept/i.test(pType) ? "int" : /pass/i.test(pType) ? "pass" : /punt|kickoff/i.test(pType) ? "kick" : /rush|run/i.test(pType) ? "run" : /penalty/i.test(pType) ? "pen" : "";
+    const pKind = !rp ? "" : /sack/i.test(pType) ? "sack" : /incomplet/i.test(pType) || (/intercept/i.test(pType) && /incomplete/i.test(String(lastP?.text || "")) && !/intercepted by/i.test(String(lastP?.text || ""))) ? "inc" : /intercept/i.test(pType) ? "int" : /pass/i.test(pType) ? "pass" : /punt|kickoff/i.test(pType) ? "kick" : /rush|run/i.test(pType) ? "run" : /penalty/i.test(pType) ? "pen" : "";
     const ydsTxt = Number.isFinite(pYds) && pYds ? ` ${pYds > 0 ? "+" : "−"}${Math.abs(pYds)}` : "";
-    const pLabel = { pass: `PASS${ydsTxt}`, run: `RUN${ydsTxt}`, sack: `SACK${ydsTxt}`, inc: "INCOMPLETE", int: "INTERCEPTED", kick: /punt/i.test(pType) ? "PUNT" : "KICKOFF", pen: `PENALTY${ydsTxt}` }[pKind] || "";
+    const pLabel = { pass: `PASS${ydsTxt}`, run: `RUN${ydsTxt}`, sack: `SACK${ydsTxt}`, inc: "INCOMPLETE", int: (() => { const off = lastP?.start?.team?.id != null ? String(lastP.start.team.id) : null; const def = off === String(game.awayId) ? game.home : off === String(game.homeId) ? game.away : null; return def ? `${teamCode(game, def)} INTERCEPTS` : "INTERCEPTED"; })(), kick: /punt/i.test(pType) ? "PUNT" : "KICKOFF", pen: `PENALTY${ydsTxt}` }[pKind] || "";
     const pTone = pKind === "sack" || pKind === "int" || (Number.isFinite(pYds) && pYds < 0) ? " neg" : pKind === "inc" || pKind === "pen" || pKind === "kick" ? " neu" : "";
     const ball = x === null ? "" : `<div class="gc-spot gc-slide${pKind ? ` gc-p-${pKind}` : ""}" ${at("spot", pct(x)).replace(/^style="/, rp ? `style="transition-delay:-${rpAge.toFixed(2)}s;` : 'style="')}>${possA || possH ? `<img class="gc-off" src="${logoUrl(possA ? game.awayId : game.homeId)}" alt="">` : ""}<i class="gc-ball"></i>${pLabel ? `<b class="gc-plbl${pTone}" style="animation-delay:-${rpAge.toFixed(2)}s">${pLabel}</b>` : ""}</div>${dir ? `<span class="gc-chev gc-slide ${dir > 0 ? "r" : "l"}" ${at("spot", pct(x))}>${dir > 0 ? "&gt;&gt;&gt;" : "&lt;&lt;&lt;"}</span>` : ""}<i class="gc-los gc-slide" ${at("spot", pct(x))}></i>`;
     // The down rides on the line to gain, as on TV: "1&10", "3&G".
@@ -9180,7 +9180,10 @@ async function openInsights(gameId) {
       else if (/two.?point|2.?pt conversion/i.test(t)) pills.push(/fail|no good|incomplete|intercept/i.test(t) ? ["2PT FAILED", "to"] : ["2PT GOOD", "td"]);
       else if (/extra point|kick attempt|\bpat\b/i.test(t)) pills.push(/no good|blocked|missed/i.test(t) ? ["PAT MISSED", "to"] : ["PAT GOOD", "dim"]);
       else if (/turnover on downs/i.test(t)) pills.push(["TURNOVER ON DOWNS", "to"]);
-      else if (/intercept/i.test(t)) pills.push(["INTERCEPTED", "to"]);
+      // An interception overturned on review is an incompletion: say so. A
+      // real one names the team that made the pick (the side not on offence).
+      else if (/intercept/i.test(t) && /incomplete/i.test(txt) && !/intercepted by/i.test(txt)) pills.push(["INT OVERTURNED · INCOMPLETE", "dim"]);
+      else if (/intercept/i.test(t)) { const off = p.start?.team?.id != null ? String(p.start.team.id) : null; const def = off == null ? null : off === String(game.awayId) ? game.home : off === String(game.homeId) ? game.away : null; pills.push([def ? `${teamCode(game, def)} INTERCEPTS` : "INTERCEPTED", "to"]); }
       else if (/fumble/i.test(t)) pills.push(/opponent/i.test(type) || (p.end?.team?.id != null && p.start?.team?.id != null && String(p.end.team.id) !== String(p.start.team.id)) ? ["FUMBLE LOST", "to"] : ["FUMBLE · KEPT", "dim"]);
       else if (/\bsack/i.test(t)) pills.push([y != null && y < 0 ? `SACK · ${yds(-y)} LOSS` : "SACK", "loss"]);
       else if (/\bpunt/i.test(t)) { const n = txt.match(/punts?\s+(?:for\s+)?(\d+)\s*(?:yds?|yards?)/i); pills.push([`PUNT${n ? ` · ${yds(Number(n[1]))}` : ""}${/touchback/i.test(txt) ? " · TOUCHBACK" : /fair catch/i.test(txt) ? " · FAIR CATCH" : /blocked/i.test(txt) ? " · BLOCKED" : ""}`, "dim"]); }
