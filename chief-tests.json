@@ -792,6 +792,26 @@
         "noAsk": true
       },
       "note": "Nov 28: the What If sheet (IF by SIM and VS) shipped; the Chief should explain it"
+    },
+    {
+      "source": "miss",
+      "id": "week-and-season-path",
+      "screen": "scores",
+      "turns": [
+        "What do I need to happen to win this week? What do I need to happen to win the season?"
+      ],
+      "checks": {
+        "must": [
+          "\\[\\[PATH:",
+          "\\d+(\\.\\d)?%"
+        ],
+        "mustNot": [
+          "(?i)south carolina −6 \\(lock\\) is the must"
+        ],
+        "noAsk": true
+      },
+      "regression": true,
+      "note": "Nov 28 (Robert): a week+season path question skipped the instant answer, and the Chief copied the 'must' example from its instructions (South Carolina −6 is the must, 0.4%) though for Robert that pick hitting lowered his chance. Now the instant answer and button handle it; the prompt examples are placeholders and a must needs chanceIfHits above chanceIfMisses"
     }
   ]
 }
