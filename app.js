@@ -1002,6 +1002,28 @@ function fetchLiveScores(force = false) {
   liveInFlight = fetchLiveScoresNow().finally(() => { liveInFlight = null; });
   return liveInFlight;
 }
+// ESPN's scoreboard can trail a live game by a score or more; the game
+// page (summary) is fresher. Whenever a summary shows a live game further
+// along (more points on the board), that score is kept here and wins over
+// a scoreboard read that is behind it, for a few minutes.
+const freshScore = {};
+function noteSummaryScore(gameId, raw) {
+  try {
+    const comp = raw?.header?.competitions?.[0]; if (!comp || comp.status?.type?.state !== "in") return;
+    const g = GAMES.find((x) => x.id === gameId); if (!g) return;
+    const sc = (homeAway) => Number(comp.competitors?.find((c) => c.homeAway === homeAway)?.score);
+    const a = sc("away"), h = sc("home"); if (!Number.isFinite(a) || !Number.isFinite(h)) return;
+    freshScore[gameId] = { a, h, at: Date.now() };
+    const lv = latestLive?.[gameId];
+    if (lv && lv.state === "in" && a + h > (lv.awayScore || 0) + (lv.homeScore || 0)) { lv.awayScore = a; lv.homeScore = h; }
+  } catch {}
+}
+function applyFreshScores(live) {
+  for (const [id, f] of Object.entries(freshScore)) {
+    const lv = live[id]; if (!lv || Date.now() - f.at > 4 * 60000) continue;
+    if (lv.state === "in" && f.a + f.h > (lv.awayScore || 0) + (lv.homeScore || 0) && f.a >= (lv.awayScore || 0) && f.h >= (lv.homeScore || 0)) { lv.awayScore = f.a; lv.homeScore = f.h; }
+  }
+}
 async function fetchLiveScoresNow() {
   let live = {}, answered = false;
   try {
@@ -1036,6 +1058,7 @@ async function fetchLiveScoresNow() {
   // Alarm: a final whose score then changes means one of the two reads was wrong.
   for (const [id, g] of Object.entries(live)) { const p = latestLive[id]; if (latestLiveWeek === currentWeek && p?.completed && g?.completed && confirmedFinals.has(String(id)) && (p.awayScore !== g.awayScore || p.homeScore !== g.homeScore)) { try { opsEvent("espn-fail", `final changed: G${id} ${p.awayScore}-${p.homeScore} -> ${g.awayScore}-${g.homeScore}`); } catch {} } }
   for (const id of freshFinals) confirmedFinals.add(String(id)); freshFinals = [];
+  applyFreshScores(live);
   if (Object.keys(live).length) { latestLive = live; latestLiveWeek = currentWeek; saveRecords(live); }
   // A failed fetch is never reused; an answer (even "no games yet") is.
   if (answered) liveFetchedAt = Date.now();
@@ -9811,7 +9834,7 @@ async function openInsights(gameId) {
     if (!(l && l.found && l.state === "in" && !l.completed)) return;
     try { await (sideGuestGame(gameId) ? fetchSideLive(Date.now() - sideLiveAt > 10000) : fetchLiveScores()); } catch {}
     const id = insLive(gameId)?.eventId || null;
-    if (id) { try { const raw = await fetchEspnSummary(id, true); if (raw) summaryRaw = raw; } catch {} }
+    if (id) { try { const raw = await fetchEspnSummary(id, true); if (raw) { summaryRaw = raw; noteSummaryScore(gameId, raw); } } catch {} }
     if (alive()) paint();
   };
   // Every 15 seconds while the sheet is on screen; nothing while the phone
@@ -9848,7 +9871,7 @@ async function openInsights(gameId) {
   const eventIdNow = insLive(gameId)?.eventId || insightsCache.eventIds?.[gameId] || sideGuestGame(gameId)?.eventId || null;
   const summaryP = (eventIdNow ? Promise.resolve(eventIdNow) : fetchLiveScores().catch(() => {}).then(() => insLive(gameId)?.eventId || null))
     .then((id) => fetchEspnSummary(id, !!(insLive(gameId)?.found && (insLive(gameId).completed || insLive(gameId).state === "in"))));
-  land(summaryP, (v) => { summaryRaw = v; }, "summary");
+  land(summaryP, (v) => { summaryRaw = v; noteSummaryScore(gameId, v); }, "summary");
   land(withTimeout(summaryP.then((raw) => fetchAiPreview(game, parseSummaryClient(raw, game))), 15000, null), (v) => { aiPv = v; }, "ai");
 }
 // Swipe down to close a sheet: only from the top of the sheet, so
