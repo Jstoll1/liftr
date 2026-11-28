@@ -3683,7 +3683,7 @@ function paintScoreboard(fetched, live, cached) {
   renderWeekChamp(ranked, results);
   renderInsertCoin(cloudPicks);
   renderSidePot();
-  if (!cached) maybeShowPathIntro();
+  if (!cached) { maybeShowPathIntro(); maybeShowWhatIfIntro(); }
   if (!cached) fetchSidePot().then(() => { renderSidePot(); maybeShowSidePrompt(); });
   // The clock lives inside the strip when there is one, so the board does
   // not spend a whole line on it. Seconds are gone: the poll is every 30,
@@ -5078,6 +5078,40 @@ function showPathIntro() {
 }
 // For a preview from the console: previewPathIntro().
 window.previewPathIntro = () => maybeShowPathIntro(true);
+
+// New feature, once per phone: What If. The Chief's badge, two lines, a
+// picture of where the IF button sits, and a button that opens it. College
+// only, once the week is under way, never over another pop-up.
+const WHATIF_INTRO_KEY = "brochiefs_new_whatif_v1";
+let whatIfIntroThisLoad = false;
+function maybeShowWhatIfIntro(force = false) {
+  if (!force) {
+    if (whatIfIntroThisLoad || !currentManager || window.__adminEntry || window.__adminOpen || window.__liveView || window.LEAGUE?.sport === "nfl") return;
+    try { if (localStorage.getItem(WHATIF_INTRO_KEY)) return; } catch { return; }
+    if (!document.getElementById("whatif-open") || scoreboardScreen.classList.contains("hidden") || !GAMES.some((g) => isGameLocked(g))) return;
+    if ([...document.querySelectorAll(".modal-overlay, .pr-screen, .np-screen, .pi-screen")].some((el) => !el.classList.contains("hidden") && getComputedStyle(el).display !== "none")) return;
+  }
+  whatIfIntroThisLoad = true;
+  setTimeout(() => {
+    if (document.querySelector(".pi-screen")) return;
+    try { localStorage.setItem(WHATIF_INTRO_KEY, String(Date.now())); } catch {}
+    const m = document.createElement("div");
+    m.className = "pi-screen wi-intro"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "New feature: What If");
+    m.innerHTML = `<div class="pi-card">
+      <div class="wii-h"><img src="assets/images/chief/chief2-96.webp" alt=""><div><span class="pi-new">NEW</span><b>WHAT IF</b></div><button type="button" class="pi-x" aria-label="Close">✕</button></div>
+      <p class="wii-p">Pick how the games still going end and watch the standings move. See your best finish and what to root for.</p>
+      <div class="wii-demo" aria-hidden="true"><span>🏆 LEADERBOARD</span><i class="wii-if">IF</i><i>SIM</i><i>VS</i></div>
+      <div class="wii-cap">Tap <b>IF</b> above the leaderboard</div>
+      <div class="wii-btns"><button type="button" class="wii-later">Later</button><button type="button" class="wii-go">Try it</button></div></div>`;
+    const close = () => { m.classList.add("out"); setTimeout(() => m.remove(), 200); };
+    m.addEventListener("click", (e) => {
+      if (e.target === m || e.target.closest(".pi-x, .wii-later")) return close();
+      if (e.target.closest(".wii-go")) { close(); noteUse("whatif-intro-go"); setTimeout(openWhatIf, 220); }
+    });
+    document.body.appendChild(m);
+  }, force ? 0 : 1200);
+}
+window.previewWhatIfIntro = () => maybeShowWhatIfIntro(true);
 
 // The likeliest way the games left can finish with this manager first,
 // played out like a DOS program: the standings on the left, each game on
