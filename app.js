@@ -7063,7 +7063,16 @@ function sendWpSnap(ch, cloudPicks, results, live) {
     for (const key of keys) {
       if (sent.includes(key)) continue;
       sent.push(key);
-      fetch(`${WORKER_URL}/wp-snaps`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ week: currentWeek, key, finals, live: liveN, pct }) }).catch(() => {});
+      // Background bookkeeping for Live's win% check: it never blocks the
+      // screen. keepalive lets it finish if the phone leaves the app; one
+      // retry after a dropped call, then the key is freed so the next
+      // refresh sends it again. Logged as soft: a lost snapshot is not an
+      // outage.
+      const body = JSON.stringify({ week: currentWeek, key, finals, live: liveN, pct });
+      const send = () => fetch(`${WORKER_URL}/wp-snaps`, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true, soft: true });
+      send().catch(() => new Promise((ok) => setTimeout(ok, 3000)).then(send)).catch(() => {
+        try { const s = JSON.parse(localStorage.getItem(sk) || "[]").filter((x) => x !== key); localStorage.setItem(sk, JSON.stringify(s)); } catch {}
+      });
     }
     try { localStorage.setItem(sk, JSON.stringify(sent.slice(-200))); } catch {}
   } catch {}
