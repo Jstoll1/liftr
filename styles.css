@@ -11080,12 +11080,15 @@ i.lk.rank-lk.lk-up, i.lk.rank-lk.lk-dn { display: inline-block; box-sizing: bord
 .wi-gl { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; min-width: 0; }
 .wi-gl > b { font-family: 'Press Start 2P', monospace; font-size: 8px; font-weight: 400; color: var(--neon-cyan); }
 .wi-gl > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.wi-gl > small { font-family: 'Press Start 2P', monospace; font-size: 7px; color: rgba(255, 255, 255, .5); white-space: nowrap; }
-.wi-my { flex: none; margin-left: auto; padding: 2px 6px; border-radius: 6px; background: rgba(var(--neon-cyan-rgb), .12); color: var(--neon-cyan); font-style: normal; font-size: 11px; font-weight: 600; white-space: nowrap; }
-.wi-my.none { background: none; color: rgba(255, 255, 255, .4); font-weight: 400; }
+.wi-my { flex: none; padding: 2px 6px; border-radius: 6px; background: rgba(var(--neon-cyan-rgb), .12); color: var(--neon-cyan); font-style: normal; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.wi-my.none { display: none; }
 .wi-ob { position: relative; }
 .wi-ob.pays::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--neon-cyan); }
-.wi-gm { display: flex; align-items: center; gap: 5px; margin: -2px 0 6px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.wi-gk { display: flex; flex-direction: column; gap: 4px; flex: none; width: 46px; }
+.wi-gk b { font-family: 'Press Start 2P', monospace; font-size: 8px; font-weight: 400; color: var(--neon-cyan); }
+.wi-gk small { font-family: 'Press Start 2P', monospace; font-size: 6.5px; color: rgba(255, 255, 255, .5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wi-gm { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.wi-gm .t-inl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wi-gm i { font-style: normal; font-weight: 400; font-size: 12px; color: rgba(255, 255, 255, .6); }
 .wi-gm u { text-decoration: none; font-weight: 400; font-size: 12px; color: rgba(255, 255, 255, .45); margin: 0 2px; }
 .wi-obs { display: grid; gap: 5px; }
