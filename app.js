@@ -12270,9 +12270,9 @@ function openWhatIf() {
         <div class="wi-sh"><span>PROJECTED STANDINGS</span><small>${changed ? `${changed} outcome${changed === 1 ? "" : "s"} changed` : "as it stands"}</small></div>
         <ol class="wi-st">${standings}</ol>${rows.length > shownRows.length || whatIf.all ? `<button type="button" class="wi-more" data-wiall="1">${whatIf.all ? "Show fewer ▴" : `All ${rows.length} ▾`}</button>` : ""}</div>
       <div class="wi-body">
-        ${guide}
         <div class="wi-gh2"><span>GAME OUTCOMES</span><small>${changed}/${open.length} simulated</small>${changed ? `<button type="button" class="wi-reset" data-wireset="1">Reset all</button>` : ""}</div>
         ${games || `<div class="wi-note">Every game is final.</div>`}
+        ${guide}
         ${path}
         ${open.some((g) => !isGameLocked(g)) ? `<div class="wi-note">Games not started count only your own pick: the others are hidden until kickoff.</div>` : ""}
       </div></div>`;
