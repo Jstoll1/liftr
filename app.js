@@ -12239,14 +12239,14 @@ function openWhatIf() {
     const games = open.map((g) => {
       const lv = (latestLive || {})[g.id], pick = whatIf.sel[g.id], nowK = liveNow0(g);
       const started = lv && (lv.state === "in" || Number.isFinite(lv.awayScore) && Date.now() >= Date.parse(g.kickoff));
-      const status = started ? `${lv.awayScore}–${lv.homeScore}` : `${escapeCd((g.kickoffLabel || "").replace(/^\w+ /, "").replace(/ ET$/, "").replace(/:00 /, " ").replace(/ ?([AP])M$/, "$1"))}${isGameLocked(g) ? "" : " · hidden"}`;
+      const status = started ? `LIVE` : `${escapeCd((g.kickoffLabel || "").replace(/^\w+ /, "").replace(/ ET$/, "").replace(/:00 /, " ").replace(/ ?([AP])M$/, "$1"))}${isGameLocked(g) ? "" : " · hidden"}`;
       const fav = g.favorite, fn = fav === g.home ? g.homeShort : g.awayShort;
       // Your pick on this game, tight to the matchup, and a dot on the outcomes that pay you.
       const mp = me ? pickOf(me, g) : null;
       const myTag = mp?.team ? `<em class="wi-my" title="Your pick"><img src="${logoUrl(mp.team === g.home ? g.homeId : g.awayId)}" alt="${escapeCd(mp.team)}" onerror="this.replaceWith(document.createTextNode('${escapeCd((mp.team === g.home ? g.homeShort : g.awayShort).slice(0, 4))}'))">${mp.mode === "ATS" ? `${mp.team === g.favorite ? "−" : "+"}${escapeCd(String(g.spread))}` : "SU"}${mp.lock ? "🔒" : ""}</em>` : "";
       const pays = (k) => me && mp?.team && gain[g.id]?.[k]?.[me] > 0;
       const btns = whatIfOpts(g).map((o) => `<button type="button" class="wi-ob${pick === o.k ? " on" : ""}${!pick && nowK === o.k ? " now" : ""}${pays(o.k) ? " pays" : ""}" data-wig="${g.id}" data-wik="${o.k}">${o.team ? `<b>${escapeCd(o.team)}</b>` : ""}<small>${o.lab}</small></button>`).join("");
-      return `<div class="wi-gr${pick ? " set" : ""}"><div class="wi-gl"><span class="wi-gk"><b>G${g.id}${mp?.lock ? " 🔒" : ""}</b><small>${status}</small></span><span class="wi-gm">${teamInline(g.awayShort, g.awayId)}${fav === g.away ? `<i>−${escapeCd(String(g.spread))}</i>` : ""}<u>at</u>${teamInline(g.homeShort, g.homeId)}${fav === g.home ? `<i>−${escapeCd(String(g.spread))}</i>` : ""}</span></div><div class="wi-obs n${whatIfOpts(g).length}">${btns}</div></div>`;
+      return `<div class="wi-gr${pick ? " set" : ""}"><div class="wi-gl"><span class="wi-gk"><b>G${g.id}${mp?.lock ? " 🔒" : ""}</b><small>${status}</small></span><span class="wi-gm">${teamInline(g.awayShort, g.awayId)}${fav === g.away ? `<i>−${escapeCd(String(g.spread))}</i>` : ""}${started && Number.isFinite(lv?.awayScore) ? `<b class="wi-sc">${lv.awayScore}</b>` : ""}<u>at</u>${teamInline(g.homeShort, g.homeId)}${fav === g.home ? `<i>−${escapeCd(String(g.spread))}</i>` : ""}${started && Number.isFinite(lv?.homeScore) ? `<b class="wi-sc">${lv.homeScore}</b>` : ""}</span></div><div class="wi-obs n${whatIfOpts(g).length}">${btns}</div></div>`;
     }).join("");
     const scroll = m.querySelector(".wi-body")?.scrollTop || 0;
     m.innerHTML = `<div class="modal-card wks-card wi-card"><i class="wks-grab" aria-hidden="true"></i>

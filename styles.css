@@ -11090,6 +11090,7 @@ i.lk.rank-lk.lk-up, i.lk.rank-lk.lk-dn { display: inline-block; box-sizing: bord
 .wi-gk small { font-family: 'Press Start 2P', monospace; font-size: 6.5px; color: rgba(255, 255, 255, .5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wi-gm { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; }
 .wi-gm .t-inl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wi-gm .wi-sc { font-family: 'Press Start 2P', monospace; font-size: 10px; font-weight: 400; color: var(--neon-yellow); margin-left: 2px; }
 .wi-gm i { font-style: normal; font-weight: 400; font-size: 12px; color: rgba(255, 255, 255, .6); }
 .wi-gm u { text-decoration: none; font-weight: 400; font-size: 12px; color: rgba(255, 255, 255, .45); margin: 0 2px; }
 .wi-obs { display: grid; gap: 6px; }
