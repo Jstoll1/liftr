@@ -12120,17 +12120,31 @@ C:\\BROCHIEFS&gt; Standing by for kickoff.exe<b class="sim-sb-cur">█</b></pre>
 // so in those games only your own pick can score (choosing outcomes there
 // must not reveal who picked what).
 const whatIf = { sel: {} };
-function whatIfResult(g, s) {
-  const fav = g.favorite, dog = fav === g.home ? g.away : g.home, sp = Number(g.spread) || 0;
-  if (!fav) { const w = s.su || s.ats; return w ? (w === g.home ? { homeScore: 24, awayScore: 21 } : { awayScore: 24, homeScore: 21 }) : null; }
-  let su = s.su, ats = s.ats;
-  if (!su && !ats) return null;
-  if (su === dog) ats = dog;
-  if (!su) su = ats === fav ? fav : sp > 1 ? fav : dog;
-  if (!ats) ats = su === fav ? fav : dog;
-  if (su === fav && ats === dog && sp <= 1) ats = fav;
-  const favBy = su === dog ? -1 : ats === fav ? Math.floor(sp) + 1 : 1;
-  return { res: fav === g.home ? { homeScore: 21 + Math.max(0, favBy), awayScore: 21 + Math.max(0, -favBy) } : { awayScore: 21 + Math.max(0, favBy), homeScore: 21 + Math.max(0, -favBy) }, su, ats };
+// Each game ends one of three ways that matter: the underdog wins (and so
+// covers), the favourite wins but not by the spread, or the favourite covers.
+function whatIfOpts(g) {
+  const fav = g.favorite, sp = Number(g.spread) || 0;
+  if (!fav) return [{ k: "aw", team: g.away, id: g.awayId, lab: "WINS" }, { k: "hw", team: g.home, id: g.homeId, lab: "WINS" }];
+  const dogHome = fav !== g.home, dog = dogHome ? g.home : g.away, dogId = dogHome ? g.homeId : g.awayId, favId = fav === g.home ? g.homeId : g.awayId;
+  const cover = Math.floor(sp) + 1, under = Math.ceil(sp) - 1;
+  const out = [{ k: "dw", team: dog, id: dogId, lab: "WINS" }];
+  if (under >= 1) out.push({ k: "fw", team: fav, id: favId, lab: under === 1 ? "BY 1" : `BY 1–${under}` });
+  out.push({ k: "fc", team: fav, id: favId, lab: sp > 0 ? `BY ${cover}+` : "WINS" });
+  return out;
+}
+function whatIfResult(g, k) {
+  if (!k) return null;
+  const sp = Number(g.spread) || 0, favHome = g.favorite === g.home;
+  if (k === "aw" || k === "hw") return { res: k === "hw" ? { homeScore: 24, awayScore: 21 } : { awayScore: 24, homeScore: 21 } };
+  const favBy = k === "dw" ? -1 : k === "fw" ? 1 : Math.floor(sp) + 1;
+  return { res: favHome ? { homeScore: 21 + Math.max(0, favBy), awayScore: 21 + Math.max(0, -favBy) } : { awayScore: 21 + Math.max(0, favBy), homeScore: 21 + Math.max(0, -favBy) } };
+}
+function whatIfKeyOf(g, res) {
+  const o = resultOutcome(g, res); if (!o) return null;
+  if (!g.favorite) return o.suWinner === g.home ? "hw" : o.suWinner === g.away ? "aw" : null;
+  if (o.suWinner && o.suWinner !== g.favorite) return "dw";
+  if (o.atsWinner === g.favorite) return "fc";
+  return o.suWinner === g.favorite ? "fw" : null;
 }
 function openWhatIf() {
   const m = bottomSheet("whatif");
@@ -12143,7 +12157,7 @@ function openWhatIf() {
     const all = lastGoodCloudPicks || {};
     const results = { ...finals }, eff = {};
     for (const g of open) {
-      const r = whatIfResult(g, whatIf.sel[g.id] || {}), lv = (latestLive || {})[g.id];
+      const r = whatIfResult(g, whatIf.sel[g.id]), lv = (latestLive || {})[g.id];
       if (r) { results[g.id] = r.res; eff[g.id] = r; }
     }
     const pickOf = (n, g) => { const p = all[n]?.picks?.[g.id]; return !isGameLocked(g) && n !== currentManager ? null : p; };
@@ -12162,21 +12176,20 @@ function openWhatIf() {
     const top = rows[0]?.p ?? 0, leaders = rows.filter((r) => r.p === top);
     const allSet = open.every((g) => eff[g.id]);
     const games = open.map((g) => {
-      const lv = (latestLive || {})[g.id], s = whatIf.sel[g.id] || {};
-      // Untouched live games show who is winning and covering right now.
-      let e = eff[g.id];
-      if (!e && liveNow[g.id]) { const o = resultOutcome(g, liveNow[g.id]); if (o) e = { su: o.suWinner, ats: o.atsWinner }; }
+      const lv = (latestLive || {})[g.id], pick = whatIf.sel[g.id];
+      // Untouched live games show how they stand right now (dashed).
+      const nowK = !pick && liveNow[g.id] ? whatIfKeyOf(g, liveNow[g.id]) : null;
       const started = lv && (lv.state === "in" || Number.isFinite(lv.awayScore) && Date.now() >= Date.parse(g.kickoff));
       const status = started ? `LIVE${lv && Number.isFinite(lv.awayScore) ? ` ${lv.awayScore}–${lv.homeScore}` : ""}` : `${escapeCd(g.kickoffLabel || "")}${isGameLocked(g) ? "" : " · picks hidden"}`;
-      const line = (team, short, id) => { const fav = team === g.favorite; const sp = g.spread != null && g.favorite ? `${fav ? "−" : "+"}${g.spread}` : "";
-        const chip = (kind, lab) => { const on = e?.[kind] === team, mine = s[kind] === team; return `<button type="button" class="${on ? (mine ? "on" : "on auto") : ""}" data-wig="${g.id}" data-wik="${kind}" data-wit="${escapeCd(team)}">${lab}</button>`; };
-        return `<div class="wi-t">${teamInline(short, id)}<small>${sp}</small>${chip("su", "WINS")}${g.favorite ? chip("ats", "COVERS") : "<span></span>"}</div>`; };
-      return `<div class="wi-g"><div class="wi-gh"><span>G${g.id}</span><small>${status}</small>${e ? `<button type="button" class="wi-clr" data-wiclr="${g.id}" aria-label="Clear">✕</button>` : ""}</div>${line(g.away, g.awayShort, g.awayId)}${line(g.home, g.homeShort, g.homeId)}</div>`;
+      const fav = g.favorite, sp = fav ? ` ${fav === g.away ? "−" : "+"}${g.spread}` : "";
+      const head = `<span class="wi-m">${teamInline(g.awayShort, g.awayId)}<small>${escapeCd(sp)}</small><i>at</i>${teamInline(g.homeShort, g.homeId)}</span>`;
+      const seg = whatIfOpts(g).map((o) => `<button type="button" class="${pick === o.k ? "on" : nowK === o.k ? "on auto" : ""}" data-wig="${g.id}" data-wik="${o.k}" aria-label="${escapeCd(o.team)} ${o.lab.toLowerCase()}"><img src="${logoUrl(o.id)}" alt="" onerror="this.remove()">${o.lab}</button>`).join("");
+      return `<div class="wi-g"><div class="wi-gh"><b>G${g.id}</b>${head}<small>${status}</small></div><div class="wi-seg n${whatIfOpts(g).length}">${seg}</div></div>`;
     }).join("");
     const board = rows.map((r, i) => { const mv = nowPlace[r.n] - place[r.n]; return `<li class="${r.p === top ? "lead" : ""}${r.n === currentManager ? " me" : ""}${r.p !== r.was ? " moved" : ""}"><i>${i === 0 || rows[i - 1].p !== r.p ? place[r.n] : ""}</i><b>${escapeCd(shown(r.n))}${mv ? `<u class="${mv > 0 ? "up" : "dn"}">${mv > 0 ? "▲" : "▼"}${Math.abs(mv)}</u>` : ""}</b><span class="num">${r.p}</span>${r.p !== r.was ? `<em class="${r.p > r.was ? "up" : "dn"}">${r.p > r.was ? "+" : "−"}${Math.abs(r.p - r.was)}</em>` : "<em></em>"}</li>`; }).join("");
     const verdict = !open.length ? "Every game is final." : leaders.length === 1 ? `${escapeCd(shown(leaders[0].n))} ${allSet ? "wins" : "leads"} with ${top}` : `${leaders.map((r) => escapeCd(shown(r.n))).join(", ")} tie on ${top}${allSet ? ": the tiebreaker decides" : ""}`;
     m.innerHTML = `<div class="modal-card wks-card wi-card"><i class="wks-grab" aria-hidden="true"></i>
-      <div class="wks-h"><b>WHAT IF</b><small>TAP WHO WINS AND COVERS</small><button type="button" class="wks-x" aria-label="Close">✕</button></div>
+      <div class="wks-h"><b>WHAT IF</b><small>TAP HOW EACH GAME ENDS</small><button type="button" class="wks-x" aria-label="Close">✕</button></div>
       <div class="wi-v">${verdict}</div>
       <div class="wi-cols"><div class="wi-gs">${games}${Object.keys(whatIf.sel).length ? `<button type="button" class="wi-reset" data-wireset="1">Clear all</button>` : ""}</div>
       <div class="wi-side"><div class="wi-bh">LEADERBOARD<small>${Object.keys(whatIf.sel).length ? "moves from the board" : "same as the board"}</small></div><ol class="wi-b">${board}</ol>${open.some((g) => !isGameLocked(g)) ? `<div class="wi-note">Games not started count only your own pick: the others are hidden until kickoff.</div>` : ""}</div></div></div>`;
@@ -12185,7 +12198,7 @@ function openWhatIf() {
     m.dataset.wired = "1";
     m.addEventListener("click", (e) => {
       const b = e.target.closest("[data-wig]");
-      if (b) { const s = whatIf.sel[b.dataset.wig] = { ...(whatIf.sel[b.dataset.wig] || {}) }; s[b.dataset.wik] = s[b.dataset.wik] === b.dataset.wit ? undefined : b.dataset.wit; if (b.dataset.wik === "su") { const g = GAMES.find((x) => String(x.id) === b.dataset.wig); if (g && s.su && s.su !== g.favorite) s.ats = undefined; } if (!s.su && !s.ats) delete whatIf.sel[b.dataset.wig]; paint(); return; }
+      if (b) { if (whatIf.sel[b.dataset.wig] === b.dataset.wik) delete whatIf.sel[b.dataset.wig]; else whatIf.sel[b.dataset.wig] = b.dataset.wik; paint(); return; }
       const c = e.target.closest("[data-wiclr]"); if (c) { delete whatIf.sel[c.dataset.wiclr]; paint(); return; }
       if (e.target.closest("[data-wireset]")) { whatIf.sel = {}; paint(); }
     });
