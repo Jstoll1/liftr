@@ -11083,6 +11083,10 @@ html.phone.land .wi-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1f
 .wi-b li em { font-style: normal; font-size: 11px; text-align: right; }
 .wi-b li em.up { color: var(--neon-green); }
 .wi-b li em.dn { color: var(--neon-pink); }
+.wi-b li b u { margin-left: 6px; text-decoration: none; font-size: 11px; font-weight: 700; }
+.wi-b li b u.up { color: var(--neon-green); }
+.wi-b li b u.dn { color: var(--neon-pink); }
+.wi-b li.moved { background: rgba(var(--neon-cyan-rgb), .06); }
 .wi-b li.lead b, .wi-b li.lead .num { color: var(--neon-yellow); }
 .wi-b li.me b { color: var(--neon-cyan); }
 .wi-reset { justify-self: center; padding: 6px 14px; border-radius: 16px; border: 1px solid var(--card-border); background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
