@@ -11076,8 +11076,8 @@ i.lk.rank-lk.lk-up, i.lk.rank-lk.lk-dn { display: inline-block; box-sizing: bord
 .wi-more { display: block; margin: 4px auto 0; padding: 2px 10px; border: 0; background: none; color: var(--neon-cyan); font-family: 'Chakra Petch', sans-serif; font-size: 12px; cursor: pointer; }
 .wi-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 0 18px; }
 .wi-gh2 .wi-reset { margin-left: auto; padding: 4px 10px; border-radius: 12px; border: 1px solid var(--card-border); background: none; color: inherit; font-family: 'Chakra Petch', sans-serif; font-size: 12px; cursor: pointer; }
-.wi-gr { padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
-.wi-gl { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; min-width: 0; }
+.wi-gr { padding: 13px 0 14px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+.wi-gl { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; font-size: 13px; min-width: 0; }
 .wi-gl > b { font-family: 'Press Start 2P', monospace; font-size: 8px; font-weight: 400; color: var(--neon-cyan); }
 .wi-gl > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .wi-my img { width: 16px; height: 16px; object-fit: contain; }
@@ -11092,7 +11092,7 @@ i.lk.rank-lk.lk-up, i.lk.rank-lk.lk-dn { display: inline-block; box-sizing: bord
 .wi-gm .t-inl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .wi-gm i { font-style: normal; font-weight: 400; font-size: 12px; color: rgba(255, 255, 255, .6); }
 .wi-gm u { text-decoration: none; font-weight: 400; font-size: 12px; color: rgba(255, 255, 255, .45); margin: 0 2px; }
-.wi-obs { display: grid; gap: 5px; }
+.wi-obs { display: grid; gap: 6px; }
 .wi-obs.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wi-obs.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .wi-obs.n4 { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, .6fr); }
