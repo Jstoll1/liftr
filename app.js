@@ -12205,8 +12205,8 @@ function openWhatIf() {
     const rows = MANAGERS.slice().sort((x, y) => proj[y] - proj[x] || nowPlace[x] - nowPlace[y]);
     const tie = (n) => rows.filter((x) => proj[x] === proj[n]).length > 1;
     const prev = whatIf.prev || {};
-    // Short by default: the top three, plus you, plus anyone who moved; tap to see everyone.
-    const shownRows = whatIf.all ? rows : rows.filter((n, i) => i < 3 || n === me || proj[n] !== now[n] || projPlace[n] !== nowPlace[n]);
+    // Short by default: the top three, plus you; tap to see everyone.
+    const shownRows = whatIf.all ? rows : rows.filter((n, i) => i < 3 || n === me);
     const standings = shownRows.map((n) => { const mv = nowPlace[n] - projPlace[n], d = proj[n] - now[n], bump = prev[n] != null && prev[n] !== proj[n];
       return `<li class="${n === me ? "me" : ""}${projPlace[n] === 1 ? " lead" : ""}${bump ? " bump" : ""}"><i class="num">${tie(n) ? "T" : ""}${String(projPlace[n]).padStart(2, "0")}</i><b>${escapeCd(shown(n))}</b><u class="${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? `↑ ${mv}` : mv < 0 ? `↓ ${-mv}` : "—"}</u><em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d ? `${d > 0 ? "+" : "−"}${Math.abs(d)}` : ""}</em><span class="num">${proj[n]}</span></li>`; }).join("");
     whatIf.prev = proj;
