@@ -12188,9 +12188,9 @@ function openWhatIf() {
       const fav = g.favorite, abbr = (team) => team === g.home ? g.homeShort : g.awayShort;
       const idOf = (team) => team === g.home ? g.homeId : g.awayId;
       // Each choice is a sample final score inside its outcome: easy to read.
-      const opts = whatIfOpts(g).map((o) => { const r = whatIfResult(g, o.k).res; const w = r.homeScore > r.awayScore ? g.home : g.away; const hi = Math.max(r.homeScore, r.awayScore), lo = Math.min(r.homeScore, r.awayScore); return { k: o.k, w, txt: `${hi}–${lo}` }; });
+      const opts = whatIfOpts(g).map((o) => { const r = auto && o.k === k ? liveNow[g.id] : whatIfResult(g, o.k).res; const w = r.homeScore > r.awayScore ? g.home : g.away; const hi = Math.max(r.homeScore, r.awayScore), lo = Math.min(r.homeScore, r.awayScore); return { k: o.k, w, txt: `${hi}–${lo}` }; });
       const btns = opts.map((o) => `<button type="button" class="wi-s${k === o.k ? (auto ? " on auto" : " on") : ""}" data-wig="${g.id}" data-wik="${o.k}"><img src="${logoUrl(idOf(o.w))}" alt="" onerror="this.remove()"><span>${escapeCd(abbr(o.w))}</span><b class="num">${o.txt}</b></button>`).join("");
-      const r = k ? whatIfResult(g, k)?.res : null, out = r ? resultOutcome(g, r) : null;
+      const r = auto ? liveNow[g.id] : k ? whatIfResult(g, k)?.res : null, out = r ? resultOutcome(g, r) : null;
       const say = !out ? "" : !fav ? `${escapeCd(abbr(out.suWinner))} wins` : `${escapeCd(abbr(out.suWinner))} by ${Math.abs(r.homeScore - r.awayScore)} · ${escapeCd(abbr(out.atsWinner))} covers ${out.atsWinner === fav ? "−" : "+"}${escapeCd(String(g.spread))}`;
       return `<div class="wi-g"><div class="wi-gh"><b>G${g.id}</b><span class="wi-m">${fav ? `${escapeCd(abbr(fav))} −${escapeCd(String(g.spread))}` : "Pick'em"}</span><small class="wi-st">${status}</small></div><div class="wi-ss n${opts.length}">${btns}</div>${say ? `<div class="wi-say${auto ? " auto" : ""}">${auto ? "Now: " : ""}${say}</div>` : ""}</div>`;
     }).join("");
