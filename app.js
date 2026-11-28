@@ -12114,107 +12114,127 @@ C:\\BROCHIEFS&gt; Standing by for kickoff.exe<b class="sim-sb-cur">█</b></pre>
   document.body.appendChild(m);
 }
 
-// WHAT IF: every game not over yet, as a small scoreboard where you tap
-// who wins and who covers; every card's points and the winner update below.
-// Finals count as they ended. Before kickoff the others' picks are hidden,
-// so in those games only your own pick can score (choosing outcomes there
-// must not reveal who picked what).
-const whatIf = { sel: {} };
-// Each game ends one of three ways that matter: the underdog wins (and so
-// covers), the favourite wins but not by the spread, or the favourite covers.
+// WHAT IF: a live standings simulator. The projected standings are the
+// product (pinned at the top); each game is a row of outcome buttons in
+// scoring terms: underdog wins, favourite wins without covering, favourite
+// covers (and push on a whole-number spread). Below, your path: best and
+// worst finish over every remaining combination, what to root for, and one
+// set of results that puts you first. Before the first kickoff the others'
+// picks are hidden, so only your own pick counts in games not started.
+const whatIf = { sel: {}, prev: null };
 function whatIfOpts(g) {
-  const fav = g.favorite, sp = Number(g.spread) || 0;
-  if (!fav) return [{ k: "aw", team: g.away, id: g.awayId, lab: "WINS" }, { k: "hw", team: g.home, id: g.homeId, lab: "WINS" }];
-  const dogHome = fav !== g.home, dog = dogHome ? g.home : g.away, dogId = dogHome ? g.homeId : g.awayId, favId = fav === g.home ? g.homeId : g.awayId;
-  const cover = Math.floor(sp) + 1, under = Math.ceil(sp) - 1;
-  const out = [{ k: "dw", team: dog, id: dogId, lab: "WINS" }];
-  if (under >= 1) out.push({ k: "fw", team: fav, id: favId, lab: under === 1 ? "BY 1" : `BY 1–${under}` });
-  out.push({ k: "fc", team: fav, id: favId, lab: sp > 0 ? `BY ${cover}+` : "WINS" });
-  return out;
+  const fav = g.favorite, sp = Number(g.spread) || 0, nm = (t) => t === g.home ? g.homeShort : g.awayShort;
+  if (!fav) return [{ k: "aw", team: nm(g.away), lab: "Wins" }, { k: "hw", team: nm(g.home), lab: "Wins" }];
+  const dog = fav === g.home ? g.away : g.home;
+  const out = [{ k: "dw", team: nm(dog), lab: "Wins" }];
+  if (sp > 1 || (sp === 1)) out.push({ k: "fw", team: nm(fav), lab: "Wins · no cover" });
+  out.push({ k: "fc", team: nm(fav), lab: "Covers" });
+  if (Number.isInteger(sp) && sp > 0) out.push({ k: "push", team: "", lab: "Push" });
+  return out.filter((o) => o.k !== "fw" || Math.ceil(sp) - 1 >= 1);
 }
 function whatIfResult(g, k) {
   if (!k) return null;
   const sp = Number(g.spread) || 0, favHome = g.favorite === g.home;
   if (k === "aw" || k === "hw") return { res: k === "hw" ? { homeScore: 24, awayScore: 21 } : { awayScore: 24, homeScore: 21 } };
-  // Sample finals: the underdog by 3, the favourite by just under the spread, the favourite by a touchdown past it.
-  const favBy = k === "dw" ? -3 : k === "fw" ? Math.max(1, Math.ceil(sp) - 1) : Math.floor(sp) + 7;
-  const hi = 21 + Math.abs(favBy), lo = 21;
-  const favPts = favBy > 0 ? hi : lo, dogPts = favBy > 0 ? lo : hi;
+  const favBy = k === "dw" ? -3 : k === "fw" ? Math.max(1, Math.ceil(sp) - 1) : k === "push" ? sp : Math.floor(sp) + 7;
+  const favPts = 21 + Math.max(0, favBy), dogPts = 21 + Math.max(0, -favBy);
   return { res: favHome ? { homeScore: favPts, awayScore: dogPts } : { awayScore: favPts, homeScore: dogPts } };
 }
-function liveNow0(g) { const lv = (latestLive || {})[g.id]; return lv && Number.isFinite(lv.awayScore) && Number.isFinite(lv.homeScore) && isGameLocked(g) ? whatIfKeyOf(g, { awayScore: lv.awayScore, homeScore: lv.homeScore }) : null; }
 function whatIfKeyOf(g, res) {
   const o = resultOutcome(g, res); if (!o) return null;
   if (!g.favorite) return o.suWinner === g.home ? "hw" : o.suWinner === g.away ? "aw" : null;
   if (o.suWinner && o.suWinner !== g.favorite) return "dw";
   if (o.atsWinner === g.favorite) return "fc";
+  if (o.suWinner === g.favorite && o.atsWinner === null) return "push";
   return o.suWinner === g.favorite ? "fw" : null;
 }
+function whatIfLabel(g, k) { const o = whatIfOpts(g).find((x) => x.k === k); return !o ? "" : o.k === "push" ? "Push" : `${o.team} ${o.lab.toLowerCase()}`; }
 function openWhatIf() {
   const m = bottomSheet("whatif");
+  m.classList.add("wi-sheet");
   const paint = () => {
-    // Finished games count as they ended, the moment ESPN calls them final
-    // (the board's own check waits a little; the board counts them too).
     const finals = computeLiveResults(latestLive || {});
     for (const g of GAMES) { const lv = (latestLive || {})[g.id]; if (!finals[g.id] && lv?.completed && Number.isFinite(lv.awayScore) && Number.isFinite(lv.homeScore)) finals[g.id] = { awayScore: lv.awayScore, homeScore: lv.homeScore }; }
     const open = gamesByKickoff().filter((g) => !finals[g.id]);
-    const all = lastGoodCloudPicks || {};
-    const results = { ...finals }, eff = {};
-    for (const g of open) {
-      const r = whatIfResult(g, whatIf.sel[g.id]), lv = (latestLive || {})[g.id];
-      if (r) { results[g.id] = r.res; eff[g.id] = r; }
+    for (const id of Object.keys(whatIf.sel)) if (!open.some((g) => String(g.id) === id)) delete whatIf.sel[id];
+    const all = lastGoodCloudPicks || {}, me = currentManager;
+    const pickOf = (n, g) => { const p = all[n]?.picks?.[g.id]; return !isGameLocked(g) && n !== me ? null : p; };
+    const base = Object.fromEntries(MANAGERS.map((n) => [n, GAMES.reduce((t, g) => t + (finals[g.id] ? scorePick(g, pickOf(n, g), finals[g.id]) || 0 : 0), 0)]));
+    // Points each card gets from each outcome of each open game.
+    const gain = {};
+    for (const g of open) { gain[g.id] = {}; for (const o of whatIfOpts(g)) { const r = whatIfResult(g, o.k).res; gain[g.id][o.k] = Object.fromEntries(MANAGERS.map((n) => [n, scorePick(g, pickOf(n, g), r) || 0])); } }
+    const totals = (sel) => Object.fromEntries(MANAGERS.map((n) => [n, base[n] + open.reduce((t, g) => t + (sel[g.id] ? gain[g.id][sel[g.id]][n] : 0), 0)]));
+    const placeOf = (tot) => Object.fromEntries(MANAGERS.map((n) => [n, 1 + MANAGERS.filter((x) => tot[x] > tot[n]).length]));
+    const now = base, nowPlace = placeOf(now);
+    const proj = totals(whatIf.sel), projPlace = placeOf(proj);
+    const changed = Object.keys(whatIf.sel).length;
+    const rows = MANAGERS.slice().sort((x, y) => proj[y] - proj[x] || nowPlace[x] - nowPlace[y]);
+    const tie = (n) => rows.filter((x) => proj[x] === proj[n]).length > 1;
+    const prev = whatIf.prev || {};
+    const standings = rows.map((n) => { const mv = nowPlace[n] - projPlace[n], d = proj[n] - now[n], bump = prev[n] != null && prev[n] !== proj[n];
+      return `<li class="${n === me ? "me" : ""}${projPlace[n] === 1 ? " lead" : ""}${bump ? " bump" : ""}"><i class="num">${tie(n) ? "T" : ""}${String(projPlace[n]).padStart(2, "0")}</i><b>${escapeCd(shown(n))}</b><u class="${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? `↑ ${mv}` : mv < 0 ? `↓ ${-mv}` : "—"}</u><em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d ? `${d > 0 ? "+" : "−"}${Math.abs(d)}` : ""}</em><span class="num">${proj[n]}</span></li>`; }).join("");
+    whatIf.prev = proj;
+    // Your path: every remaining combination of the games you haven't set.
+    let path = "";
+    const free = open.filter((g) => !whatIf.sel[g.id]);
+    const combos = free.reduce((t, g) => t * whatIfOpts(g).length, 1);
+    if (me && MANAGERS.includes(me) && combos <= 60000) {
+      let best = 99, worst = 0, firsts = 0, winSel = null, winDist = 99;
+      const rootCount = {};
+      const idx = free.map(() => 0);
+      for (let c = 0; c < combos; c++) {
+        const sel = { ...whatIf.sel }; free.forEach((g, i) => { sel[g.id] = whatIfOpts(g)[idx[i]].k; });
+        const tot = totals(sel), myPlace = 1 + MANAGERS.filter((x) => tot[x] > tot[me]).length;
+        best = Math.min(best, myPlace); worst = Math.max(worst, myPlace);
+        if (myPlace === 1) { firsts++; free.forEach((g) => { const k = sel[g.id]; rootCount[g.id] = rootCount[g.id] || {}; rootCount[g.id][k] = (rootCount[g.id][k] || 0) + 1; });
+          const dist = free.filter((g) => sel[g.id] !== (liveNow0(g) || "")).length; if (dist < winDist) { winDist = dist; winSel = sel; } }
+        for (let i = 0; i < idx.length; i++) { idx[i]++; if (idx[i] < whatIfOpts(free[i]).length) break; idx[i] = 0; }
+      }
+      const ord = (p) => `${p}${p % 100 >= 11 && p % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][p % 10] || "th"}`;
+      const root = free.map((g) => { const rc = rootCount[g.id] || {}; const opts = whatIfOpts(g); const tot = Object.values(rc).reduce((t, x) => t + x, 0); if (!tot) return null; const top = Object.entries(rc).sort((x, y) => y[1] - x[1])[0]; const share = top[1] / tot; return share > 1 / opts.length + 0.05 ? { g, k: top[0], share } : null; }).filter(Boolean).sort((x, y) => y.share - x.share).slice(0, 4);
+      path = `<section class="wi-path"><div class="wi-h">YOUR PATH TO FIRST</div>
+        <div class="wi-bw"><span><small>BEST</small><b>${ord(best)}</b></span><span><small>WORST</small><b>${ord(worst)}</b></span><span><small>FIRST IN</small><b>${firsts}/${combos}</b></span></div>
+        ${firsts ? `${root.length ? `<div class="wi-sub">Root for</div><ul class="wi-root">${root.map((r) => `<li><b>${escapeCd(whatIfLabel(r.g, r.k))}</b><small>G${r.g.id} · in ${Math.round(r.share * 100)}% of your wins</small></li>`).join("")}</ul>` : ""}
+          ${winSel ? `<button type="button" class="wi-try" data-witry="${escapeCd(JSON.stringify(Object.fromEntries(free.map((g) => [g.id, winSel[g.id]]))))}">Show a winning scenario</button>` : ""}` : `<div class="wi-sub">No remaining results put you first${changed ? " with these choices" : ""}.</div>`}
+        <div class="wi-note">Counts every combination of the ${free.length} game${free.length === 1 ? "" : "s"} you haven't set, each counted once, not weighted by odds.</div></section>`;
     }
-    const pickOf = (n, g) => { const p = all[n]?.picks?.[g.id]; return !isGameLocked(g) && n !== currentManager ? null : p; };
-    const pts = (n, rs) => GAMES.reduce((t, g) => t + (rs[g.id] ? scorePick(g, pickOf(n, g), rs[g.id]) || 0 : 0), 0);
-    // As it stands: finals plus every live game at its current score, the
-    // same state the board shows. Movement is measured from there.
-    // The board counts only finals, so the sheet opens matching it; a live
-    // game's buttons show who is ahead right now (dashed) until you choose.
-    const nowRes = { ...finals }, liveNow = {};
-    for (const g of open) { const lv = (latestLive || {})[g.id]; if (isGameLocked(g) && lv && Number.isFinite(lv.awayScore) && Number.isFinite(lv.homeScore) && (lv.state === "in" || Date.now() >= Date.parse(g.kickoff))) liveNow[g.id] = { awayScore: lv.awayScore, homeScore: lv.homeScore }; }
-    const placeOf = (list) => { const m = {}; list.forEach((r) => { m[r.n] = 1 + list.filter((x) => x.p > r.p).length; }); return m; };
-    const nowRows = MANAGERS.map((n) => ({ n, p: pts(n, nowRes) }));
-    const nowPlace = placeOf(nowRows), nowPts = Object.fromEntries(nowRows.map((r) => [r.n, r.p]));
-    const rows = MANAGERS.map((n) => ({ n, p: pts(n, results), was: nowPts[n] })).sort((a, b) => b.p - a.p || (nowPlace[a.n] - nowPlace[b.n]));
-    const place = placeOf(rows);
-    const top = rows[0]?.p ?? 0, leaders = rows.filter((r) => r.p === top);
-    const allSet = open.every((g) => eff[g.id]);
     const games = open.map((g) => {
-      const lv = (latestLive || {})[g.id], pick = whatIf.sel[g.id];
-      // Untouched live games show which outcome the score is in now (dashed).
-      const k = pick || (liveNow[g.id] ? whatIfKeyOf(g, liveNow[g.id]) : null), auto = !pick && !!k;
+      const lv = (latestLive || {})[g.id], pick = whatIf.sel[g.id], nowK = liveNow0(g);
       const started = lv && (lv.state === "in" || Number.isFinite(lv.awayScore) && Date.now() >= Date.parse(g.kickoff));
-      const status = started ? `LIVE${lv && Number.isFinite(lv.awayScore) ? ` ${lv.awayScore}–${lv.homeScore}` : ""}` : `${escapeCd(g.kickoffLabel || "")}${isGameLocked(g) ? "" : " · picks hidden"}`;
-      const fav = g.favorite, abbr = (team) => team === g.home ? g.homeShort : g.awayShort;
-      const idOf = (team) => team === g.home ? g.homeId : g.awayId;
-      // Each choice is a sample final score inside its outcome: easy to read.
-      const opts = whatIfOpts(g).map((o) => { const r = auto && o.k === k ? liveNow[g.id] : whatIfResult(g, o.k).res; const w = r.homeScore > r.awayScore ? g.home : g.away; const hi = Math.max(r.homeScore, r.awayScore), lo = Math.min(r.homeScore, r.awayScore); return { k: o.k, w, txt: `${hi}–${lo}` }; });
-      const btns = opts.map((o) => `<button type="button" class="wi-s${k === o.k ? (auto ? " on auto" : " on") : ""}" data-wig="${g.id}" data-wik="${o.k}"><img src="${logoUrl(idOf(o.w))}" alt="" onerror="this.remove()"><span>${escapeCd(abbr(o.w))}</span><b class="num">${o.txt}</b></button>`).join("");
-      const r = auto ? liveNow[g.id] : k ? whatIfResult(g, k)?.res : null, out = r ? resultOutcome(g, r) : null;
-      const say = !out ? "" : !fav ? `${escapeCd(abbr(out.suWinner))} wins` : `${escapeCd(abbr(out.suWinner))} by ${Math.abs(r.homeScore - r.awayScore)} · ${escapeCd(abbr(out.atsWinner))} covers ${out.atsWinner === fav ? "−" : "+"}${escapeCd(String(g.spread))}`;
-      return `<div class="wi-g"><div class="wi-gh"><b>G${g.id}</b><span class="wi-m">${fav ? `${escapeCd(abbr(fav))} −${escapeCd(String(g.spread))}` : "Pick'em"}</span><small class="wi-st">${status}</small></div><div class="wi-ss n${opts.length}">${btns}</div>${say ? `<div class="wi-say${auto ? " auto" : ""}">${auto ? "Now: " : ""}${say}</div>` : ""}</div>`;
+      const status = started ? `LIVE · ${lv.awayScore}–${lv.homeScore}` : `${escapeCd((g.kickoffLabel || "").replace(/^\w+ /, "").replace(/ ET$/, ""))}${isGameLocked(g) ? "" : " · hidden"}`;
+      const fav = g.favorite, fn = fav === g.home ? g.homeShort : g.awayShort;
+      const btns = whatIfOpts(g).map((o) => `<button type="button" class="wi-ob${pick === o.k ? " on" : ""}${!pick && nowK === o.k ? " now" : ""}" data-wig="${g.id}" data-wik="${o.k}">${o.team ? `<b>${escapeCd(o.team)}</b>` : ""}<small>${o.lab}</small></button>`).join("");
+      return `<div class="wi-gr${pick ? " set" : ""}"><div class="wi-gl"><b>G${g.id}</b><span>${fav ? `${teamInline(fn, fav === g.home ? g.homeId : g.awayId)} −${escapeCd(String(g.spread))}` : matchInline(g, "vs")}</span><small>${status}</small></div><div class="wi-obs n${whatIfOpts(g).length}">${btns}</div></div>`;
     }).join("");
-    const board = rows.map((r, i) => { const mv = nowPlace[r.n] - place[r.n]; return `<li class="${r.p === top ? "lead" : ""}${r.n === currentManager ? " me" : ""}${r.p !== r.was ? " moved" : ""}"><i>${i === 0 || rows[i - 1].p !== r.p ? place[r.n] : ""}</i><b>${escapeCd(shown(r.n))}${mv ? `<u class="${mv > 0 ? "up" : "dn"}">${mv > 0 ? "▲" : "▼"}${Math.abs(mv)}</u>` : ""}</b><span class="num">${r.p}</span>${r.p !== r.was ? `<em class="${r.p > r.was ? "up" : "dn"}">${r.p > r.was ? "+" : "−"}${Math.abs(r.p - r.was)}</em>` : "<em></em>"}</li>`; }).join("");
-    const verdict = !open.length ? "Every game is final." : leaders.length === 1 ? `${escapeCd(shown(leaders[0].n))} ${allSet ? "wins" : "leads"} with ${top}` : `${leaders.map((r) => escapeCd(shown(r.n))).join(", ")} tie on ${top}${allSet ? ": the tiebreaker decides" : ""}`;
+    const scroll = m.querySelector(".wi-body")?.scrollTop || 0;
     m.innerHTML = `<div class="modal-card wks-card wi-card"><i class="wks-grab" aria-hidden="true"></i>
-      <div class="wks-h"><b>WHAT IF</b><small>TAP A FINAL FOR EACH GAME</small><button type="button" class="wks-x" aria-label="Close">✕</button></div>
-      <div class="wi-top">${rows.slice(0, 3).map((r) => `<span class="${r.n === currentManager ? "me" : ""}"><i>${rows.filter((x) => x.p === r.p).length > 1 ? "T" : ""}${place[r.n]}</i><b>${escapeCd(shown(r.n))}</b><em class="num">${r.p}</em></span>`).join("")}</div>${!open.length ? `<div class="wi-v">${verdict}</div>` : ""}
-      <div class="wi-cols"><div class="wi-gs">${games}${Object.keys(whatIf.sel).length ? `<button type="button" class="wi-reset" data-wireset="1">Clear all</button>` : ""}</div>
-      <div class="wi-side"><div class="wi-bh">LEADERBOARD<small>${Object.keys(whatIf.sel).length ? "moves from the board" : "same as the board"}</small></div><ol class="wi-b">${board}</ol>${open.some((g) => !isGameLocked(g)) ? `<div class="wi-note">Games not started count only your own pick: the others are hidden until kickoff.</div>` : ""}</div></div></div>`;
+      <div class="wi-top2"><div class="wks-h"><b>WHAT IF</b><small>SCENARIO SIMULATOR</small><button type="button" class="wks-x" aria-label="Close">✕</button></div>
+        <div class="wi-sh"><span>PROJECTED STANDINGS</span><small>${changed ? `${changed} outcome${changed === 1 ? "" : "s"} changed` : "as it stands"}</small></div>
+        <ol class="wi-st">${standings}</ol></div>
+      <div class="wi-body">
+        <div class="wi-gh2"><span>GAME OUTCOMES</span><small>${changed}/${open.length} simulated</small>${changed ? `<button type="button" class="wi-reset" data-wireset="1">Reset all</button>` : ""}</div>
+        ${games || `<div class="wi-note">Every game is final.</div>`}
+        ${path}
+        ${open.some((g) => !isGameLocked(g)) ? `<div class="wi-note">Games not started count only your own pick: the others are hidden until kickoff.</div>` : ""}
+      </div></div>`;
+    const b = m.querySelector(".wi-body"); if (b) b.scrollTop = scroll;
   };
   if (!m.dataset.wired) {
     m.dataset.wired = "1";
     m.addEventListener("click", (e) => {
       const b = e.target.closest("[data-wig]");
-      if (b) { if (whatIf.sel[b.dataset.wig] === b.dataset.wik) delete whatIf.sel[b.dataset.wig]; else whatIf.sel[b.dataset.wig] = b.dataset.wik; paint(); return; }
-      const c = e.target.closest("[data-wiclr]"); if (c) { delete whatIf.sel[c.dataset.wiclr]; paint(); return; }
-      if (e.target.closest("[data-wireset]")) { whatIf.sel = {}; paint(); }
+      if (b) { if (whatIf.sel[b.dataset.wig] === b.dataset.wik) delete whatIf.sel[b.dataset.wig]; else whatIf.sel[b.dataset.wig] = b.dataset.wik; m.__paint(); return; }
+      const t = e.target.closest("[data-witry]"); if (t) { try { Object.assign(whatIf.sel, JSON.parse(t.dataset.witry)); } catch {} m.__paint(); return; }
+      if (e.target.closest("[data-wireset]")) { whatIf.sel = {}; m.__paint(); }
     });
   }
+  m.__paint = paint;
+  whatIf.prev = null;
   paint();
   m.classList.remove("hidden");
   noteUse("whatif-open");
 }
+function liveNow0(g) { const lv = (latestLive || {})[g.id]; return lv && Number.isFinite(lv.awayScore) && Number.isFinite(lv.homeScore) && (lv.state === "in" || Date.now() >= Date.parse(g.kickoff)) ? whatIfKeyOf(g, { awayScore: lv.awayScore, homeScore: lv.homeScore }) : null; }
 document.getElementById("whatif-open")?.addEventListener("click", openWhatIf);
 
 // SIM next to VS: the engine in a pop-up box, simulating every open game
