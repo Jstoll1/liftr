@@ -12154,7 +12154,8 @@ function openWhatIf() {
     const allSet = open.every((g) => eff[g.id]);
     const games = open.map((g) => {
       const lv = (latestLive || {})[g.id], e = eff[g.id], s = whatIf.sel[g.id] || {};
-      const status = isGameLocked(g) ? (lv && Number.isFinite(lv.awayScore) ? `LIVE ${lv.awayScore}–${lv.homeScore}` : "LIVE") : `${escapeCd(g.kickoffLabel || "")} · picks hidden`;
+      const started = lv && (lv.state === "in" || Number.isFinite(lv.awayScore) && Date.now() >= Date.parse(g.kickoff));
+      const status = started ? `LIVE${lv && Number.isFinite(lv.awayScore) ? ` ${lv.awayScore}–${lv.homeScore}` : ""}` : `${escapeCd(g.kickoffLabel || "")}${isGameLocked(g) ? "" : " · picks hidden"}`;
       const line = (team, short, id) => { const fav = team === g.favorite; const sp = g.spread != null && g.favorite ? `${fav ? "−" : "+"}${g.spread}` : "";
         const chip = (kind, lab) => { const on = e?.[kind] === team, mine = s[kind] === team; return `<button type="button" class="${on ? (mine ? "on" : "on auto") : ""}" data-wig="${g.id}" data-wik="${kind}" data-wit="${escapeCd(team)}">${lab}</button>`; };
         return `<div class="wi-t">${teamInline(short, id)}<small>${sp}</small>${chip("su", "WINS")}${g.favorite ? chip("ats", "COVERS") : "<span></span>"}</div>`; };
