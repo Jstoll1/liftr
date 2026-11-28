@@ -12215,12 +12215,22 @@ function openWhatIf() {
     const proj = totals(whatIf.sel), projPlace = placeOf(proj);
     const changed = Object.keys(whatIf.sel).length;
     const rows = MANAGERS.slice().sort((x, y) => proj[y] - proj[x] || nowPlace[x] - nowPlace[y]);
+    // Chance to win the week, from the board's own engine (game odds, live
+    // scores, the tiebreaker), with the outcomes you chose fixed as results.
+    // The board's cached chances are put back after.
+    const winNow = winChanceMemo.out || null;
+    let winIf = winNow;
+    if (changed && typeof weekWinChances === "function") {
+      const saved = winChanceMemo;
+      try { const fixed = { ...finals }; for (const g of open) if (whatIf.sel[g.id]) fixed[g.id] = whatIfResult(g, whatIf.sel[g.id]).res; winIf = weekWinChances(lastGoodCloudPicks || {}, fixed, latestLive || {}); } catch { winIf = null; } finally { winChanceMemo = saved; }
+    }
+    const wPct = (v) => v == null ? "–" : v >= 0.995 ? "99%" : v > 0 && v < 0.005 ? "<1%" : `${Math.round(v * 100)}%`;
     const tie = (n) => rows.filter((x) => proj[x] === proj[n]).length > 1;
     const prev = whatIf.prev || {};
     // Short by default: the top three, plus you; tap to see everyone.
     const shownRows = whatIf.all ? rows : rows.filter((n, i) => i < 3 || n === me);
     const standings = shownRows.map((n) => { const mv = nowPlace[n] - projPlace[n], d = proj[n] - now[n], bump = prev[n] != null && prev[n] !== proj[n];
-      return `<li class="${n === me ? "me" : ""}${projPlace[n] === 1 ? " lead" : ""}${bump ? " bump" : ""}"><i class="num">${tie(n) ? "T" : ""}${String(projPlace[n]).padStart(2, "0")}</i><b>${escapeCd(shown(n))}</b><u class="${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? `↑ ${mv}` : mv < 0 ? `↓ ${-mv}` : "—"}</u><em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d ? `${d > 0 ? "+" : "−"}${Math.abs(d)}` : ""}</em><span class="num">${proj[n]}</span></li>`; }).join("");
+      return `<li class="${n === me ? "me" : ""}${projPlace[n] === 1 ? " lead" : ""}${bump ? " bump" : ""}"><i class="num">${tie(n) ? "T" : ""}${String(projPlace[n]).padStart(2, "0")}</i><b>${escapeCd(shown(n))}</b><u class="${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? `↑ ${mv}` : mv < 0 ? `↓ ${-mv}` : "—"}</u><em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d ? `${d > 0 ? "+" : "−"}${Math.abs(d)}` : ""}</em><span class="num">${proj[n]}</span><s class="wi-w${winIf && winNow && changed ? ((winIf[n] || 0) - (winNow[n] || 0) > 0.005 ? " up" : (winIf[n] || 0) - (winNow[n] || 0) < -0.005 ? " dn" : "") : ""}">${wPct(winIf?.[n])}</s></li>`; }).join("");
     whatIf.prev = proj;
     // Your path: every remaining combination of the games you haven't set.
     let path = "";
@@ -12286,7 +12296,7 @@ function openWhatIf() {
     const scroll = m.querySelector(".wi-body")?.scrollTop || 0;
     m.innerHTML = `<div class="modal-card wks-card wi-card"><i class="wks-grab" aria-hidden="true"></i>
       <div class="wi-top2"><div class="wks-h"><b>WHAT IF</b><small>SCENARIO SIMULATOR</small><button type="button" class="wks-x" aria-label="Close">✕</button></div>
-        <div class="wi-sh"><span>PROJECTED STANDINGS</span><small>${changed ? `${changed} outcome${changed === 1 ? "" : "s"} changed` : "as it stands"}</small></div>
+        <div class="wi-sh"><span>STANDINGS</span><b class="wi-wh">WIN%</b><small>${changed ? `${changed} outcome${changed === 1 ? "" : "s"} changed` : "as it stands"}</small></div>
         <ol class="wi-st">${standings}</ol>${rows.length > shownRows.length || whatIf.all ? `<button type="button" class="wi-more" data-wiall="1">${whatIf.all ? "Show fewer ▴" : `All ${rows.length} ▾`}</button>` : ""}</div>
       <div class="wi-body">
         <div class="wi-gh2"><span>GAME OUTCOMES</span><small>${changed}/${open.length} simulated</small>${changed ? `<button type="button" class="wi-reset" data-wireset="1">Reset all</button>` : ""}</div>
