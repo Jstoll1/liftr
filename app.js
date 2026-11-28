@@ -12145,15 +12145,27 @@ function openWhatIf() {
     for (const g of open) {
       const r = whatIfResult(g, whatIf.sel[g.id] || {}), lv = (latestLive || {})[g.id];
       if (r) { results[g.id] = r.res; eff[g.id] = r; }
-      else if (isGameLocked(g) && lv && Number.isFinite(lv.awayScore) && Number.isFinite(lv.homeScore)) results[g.id] = { awayScore: lv.awayScore, homeScore: lv.homeScore };
     }
     const pickOf = (n, g) => { const p = all[n]?.picks?.[g.id]; return !isGameLocked(g) && n !== currentManager ? null : p; };
     const pts = (n, rs) => GAMES.reduce((t, g) => t + (rs[g.id] ? scorePick(g, pickOf(n, g), rs[g.id]) || 0 : 0), 0);
-    const rows = MANAGERS.map((n) => ({ n, p: pts(n, results), was: pts(n, finals) })).sort((a, b) => b.p - a.p);
+    // As it stands: finals plus every live game at its current score, the
+    // same state the board shows. Movement is measured from there.
+    // The board counts only finals, so the sheet opens matching it; a live
+    // game's buttons show who is ahead right now (dashed) until you choose.
+    const nowRes = { ...finals }, liveNow = {};
+    for (const g of open) { const lv = (latestLive || {})[g.id]; if (isGameLocked(g) && lv && Number.isFinite(lv.awayScore) && Number.isFinite(lv.homeScore) && (lv.state === "in" || Date.now() >= Date.parse(g.kickoff))) liveNow[g.id] = { awayScore: lv.awayScore, homeScore: lv.homeScore }; }
+    const placeOf = (list) => { const m = {}; list.forEach((r) => { m[r.n] = 1 + list.filter((x) => x.p > r.p).length; }); return m; };
+    const nowRows = MANAGERS.map((n) => ({ n, p: pts(n, nowRes) }));
+    const nowPlace = placeOf(nowRows), nowPts = Object.fromEntries(nowRows.map((r) => [r.n, r.p]));
+    const rows = MANAGERS.map((n) => ({ n, p: pts(n, results), was: nowPts[n] })).sort((a, b) => b.p - a.p || (nowPlace[a.n] - nowPlace[b.n]));
+    const place = placeOf(rows);
     const top = rows[0]?.p ?? 0, leaders = rows.filter((r) => r.p === top);
     const allSet = open.every((g) => eff[g.id]);
     const games = open.map((g) => {
-      const lv = (latestLive || {})[g.id], e = eff[g.id], s = whatIf.sel[g.id] || {};
+      const lv = (latestLive || {})[g.id], s = whatIf.sel[g.id] || {};
+      // Untouched live games show who is winning and covering right now.
+      let e = eff[g.id];
+      if (!e && liveNow[g.id]) { const o = resultOutcome(g, liveNow[g.id]); if (o) e = { su: o.suWinner, ats: o.atsWinner }; }
       const started = lv && (lv.state === "in" || Number.isFinite(lv.awayScore) && Date.now() >= Date.parse(g.kickoff));
       const status = started ? `LIVE${lv && Number.isFinite(lv.awayScore) ? ` ${lv.awayScore}–${lv.homeScore}` : ""}` : `${escapeCd(g.kickoffLabel || "")}${isGameLocked(g) ? "" : " · picks hidden"}`;
       const line = (team, short, id) => { const fav = team === g.favorite; const sp = g.spread != null && g.favorite ? `${fav ? "−" : "+"}${g.spread}` : "";
@@ -12161,13 +12173,13 @@ function openWhatIf() {
         return `<div class="wi-t">${teamInline(short, id)}<small>${sp}</small>${chip("su", "WINS")}${g.favorite ? chip("ats", "COVERS") : "<span></span>"}</div>`; };
       return `<div class="wi-g"><div class="wi-gh"><span>G${g.id}</span><small>${status}</small>${e ? `<button type="button" class="wi-clr" data-wiclr="${g.id}" aria-label="Clear">✕</button>` : ""}</div>${line(g.away, g.awayShort, g.awayId)}${line(g.home, g.homeShort, g.homeId)}</div>`;
     }).join("");
-    const board = rows.map((r, i) => `<li class="${r.p === top ? "lead" : ""}${r.n === currentManager ? " me" : ""}"><i>${i === 0 || rows[i - 1].p !== r.p ? i + 1 : ""}</i><b>${escapeCd(shown(r.n))}</b><span class="num">${r.p}</span>${r.p !== r.was ? `<em class="${r.p > r.was ? "up" : "dn"}">${r.p > r.was ? "+" : "−"}${Math.abs(r.p - r.was)}</em>` : "<em></em>"}</li>`).join("");
+    const board = rows.map((r, i) => { const mv = nowPlace[r.n] - place[r.n]; return `<li class="${r.p === top ? "lead" : ""}${r.n === currentManager ? " me" : ""}${r.p !== r.was ? " moved" : ""}"><i>${i === 0 || rows[i - 1].p !== r.p ? place[r.n] : ""}</i><b>${escapeCd(shown(r.n))}${mv ? `<u class="${mv > 0 ? "up" : "dn"}">${mv > 0 ? "▲" : "▼"}${Math.abs(mv)}</u>` : ""}</b><span class="num">${r.p}</span>${r.p !== r.was ? `<em class="${r.p > r.was ? "up" : "dn"}">${r.p > r.was ? "+" : "−"}${Math.abs(r.p - r.was)}</em>` : "<em></em>"}</li>`; }).join("");
     const verdict = !open.length ? "Every game is final." : leaders.length === 1 ? `${escapeCd(shown(leaders[0].n))} ${allSet ? "wins" : "leads"} with ${top}` : `${leaders.map((r) => escapeCd(shown(r.n))).join(", ")} tie on ${top}${allSet ? ": the tiebreaker decides" : ""}`;
     m.innerHTML = `<div class="modal-card wks-card wi-card"><i class="wks-grab" aria-hidden="true"></i>
       <div class="wks-h"><b>WHAT IF</b><small>TAP WHO WINS AND COVERS</small><button type="button" class="wks-x" aria-label="Close">✕</button></div>
       <div class="wi-v">${verdict}</div>
       <div class="wi-cols"><div class="wi-gs">${games}${Object.keys(whatIf.sel).length ? `<button type="button" class="wi-reset" data-wireset="1">Clear all</button>` : ""}</div>
-      <div class="wi-side"><div class="wi-bh">LEADERBOARD<small>change from games still open</small></div><ol class="wi-b">${board}</ol>${open.some((g) => !isGameLocked(g)) ? `<div class="wi-note">Games not started count only your own pick: the others are hidden until kickoff.</div>` : ""}</div></div></div>`;
+      <div class="wi-side"><div class="wi-bh">LEADERBOARD<small>${Object.keys(whatIf.sel).length ? "moves from the board" : "same as the board"}</small></div><ol class="wi-b">${board}</ol>${open.some((g) => !isGameLocked(g)) ? `<div class="wi-note">Games not started count only your own pick: the others are hidden until kickoff.</div>` : ""}</div></div></div>`;
   };
   if (!m.dataset.wired) {
     m.dataset.wired = "1";
