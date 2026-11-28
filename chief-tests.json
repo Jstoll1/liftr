@@ -812,6 +812,23 @@
       },
       "regression": true,
       "note": "Nov 28 (Robert): a week+season path question skipped the instant answer, and the Chief copied the 'must' example from its instructions (South Carolina −6 is the must, 0.4%) though for Robert that pick hitting lowered his chance. Now the instant answer and button handle it; the prompt examples are placeholders and a must needs chanceIfHits above chanceIfMisses"
+    },
+    {
+      "source": "miss",
+      "id": "follow-up-any-others",
+      "screen": "scores",
+      "turns": [
+        "Who has picks that match mine this week?",
+        "Oh thanks, any others?"
+      ],
+      "checks": {
+        "mustNot": [
+          "(?i)too many steps"
+        ],
+        "noAsk": true
+      },
+      "regression": true,
+      "note": "Nov 28 (Dewitt): a short follow-up ('any others?') kept calling tools until it ran out of rounds and gave no answer. The last round now has to answer from what it found"
     }
   ]
 }
