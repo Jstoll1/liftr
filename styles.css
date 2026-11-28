@@ -11057,6 +11057,13 @@ i.lk.rank-lk.lk-up, i.lk.rank-lk.lk-dn { display: inline-block; box-sizing: bord
 #scoreboard-screen .lb-head:has(.wi-btn:not(.lb-folded)) #leaderboard-toggle { padding-right: 146px !important; }
 #whatif-open.lb-folded { display: none !important; }
 .wi-card { max-height: min(88dvh, 820px); overflow-y: auto; }
+.wi-top { position: sticky; top: -14px; z-index: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 8px; padding: 8px 0; background: var(--bg); }
+.wi-top span { display: flex; align-items: baseline; justify-content: center; gap: 5px; min-width: 0; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--card-bg); }
+.wi-top span:first-child { border-color: rgba(var(--arcade-gold-rgb), .7); }
+.wi-top i { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 8px; color: var(--neon-yellow); }
+.wi-top b { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wi-top span.me b { color: var(--neon-cyan); }
+.wi-top em { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 10px; color: var(--neon-yellow); }
 .wi-v { margin: 2px 0 10px; font-family: 'Press Start 2P', monospace; font-size: 10px; line-height: 1.5; color: var(--neon-yellow); }
 .wi-cols { display: grid; gap: 12px; }
 @media (min-width: 700px) { .wi-card { max-width: 900px; } .wi-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } .wi-side { position: sticky; top: 0; } }
