@@ -11084,7 +11084,7 @@ i.lk.rank-lk.lk-up, i.lk.rank-lk.lk-dn { display: inline-block; box-sizing: bord
 .wi-my { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 6px; background: rgba(var(--neon-cyan-rgb), .12); color: var(--neon-cyan); font-style: normal; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .wi-my.none { display: none; }
 .wi-ob { position: relative; }
-.wi-ob.pays::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--neon-cyan); }
+.wi-ob.pays::after { content: "YOU"; position: absolute; top: 3px; right: 4px; font-family: 'Press Start 2P', monospace; font-size: 5.5px; color: var(--neon-cyan); }
 .wi-gk { display: flex; flex-direction: column; gap: 4px; flex: none; width: 46px; }
 .wi-gk b { font-family: 'Press Start 2P', monospace; font-size: 8px; font-weight: 400; color: var(--neon-cyan); }
 .wi-gk small { font-family: 'Press Start 2P', monospace; font-size: 6.5px; color: rgba(255, 255, 255, .5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
