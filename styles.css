@@ -11081,10 +11081,10 @@ html.phone.land .wi-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1f
 .wi-row.on { background: rgba(var(--neon-green-rgb), .14); border-color: var(--neon-green); }
 .wi-row.on > em { color: var(--neon-green); }
 .wi-row.on.auto { background: none; border-style: dashed; }
-.wi-cov { display: block; width: 100%; margin: 6px 0 0; padding: 5px 10px; border-radius: 14px; border: 1px solid rgba(var(--neon-cyan-rgb), .35); background: none; color: rgba(255, 255, 255, .7); font-family: 'Press Start 2P', monospace; font-size: 7px; cursor: pointer; }
+.wi-cov { display: block; width: 100%; margin: 6px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 10px; border-radius: 14px; border: 1px solid rgba(var(--neon-cyan-rgb), .35); background: none; color: rgba(255, 255, 255, .7); font-family: 'Press Start 2P', monospace; font-size: 7px; cursor: pointer; }
 .wi-cov.on { border-color: var(--neon-green); color: var(--neon-green); }
 .wi-cov.auto { border-style: dashed; }
-.wi-cov.off { opacity: .35; cursor: default; }
+.wi-cov.no { border-color: var(--neon-pink); color: var(--neon-pink); }
 .wi-gs { align-items: stretch; }
 .wi-bh { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font-family: 'Press Start 2P', monospace; font-size: 8px; color: var(--neon-yellow); }
 .wi-bh small { font-family: inherit; color: rgba(255, 255, 255, .5); font-size: 7px; }

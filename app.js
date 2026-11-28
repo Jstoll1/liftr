@@ -12186,7 +12186,7 @@ function openWhatIf() {
       const winner = !k ? null : k === "aw" ? g.away : k === "hw" ? g.home : k === "dw" ? (fav === g.home ? g.away : g.home) : fav;
       const row = (team, short, id) => { const isFav = team === fav, on = winner === team;
         return `<button type="button" class="wi-row${on ? (auto ? " on auto" : " on") : ""}" data-wig="${g.id}" data-wit="${escapeCd(team)}"><span class="wi-tn">${teamInline(short, id)}</span><small>${fav ? `${isFav ? "−" : "+"}${g.spread}` : ""}</small>${lv && started && Number.isFinite(lv.awayScore) ? `<b class="num">${team === g.away ? lv.awayScore : lv.homeScore}</b>` : ""}${on ? `<em>${auto ? "NOW" : "WINS"}</em>` : ""}</button>`; };
-      const coverToggle = fav && Math.ceil(sp) - 1 >= 1 ? (winner === fav ? `<button type="button" class="wi-cov${k === "fc" ? " on" : ""}${auto ? " auto" : ""}" data-wicov="${g.id}">${k === "fc" ? "✓" : "✕"} covers −${escapeCd(String(g.spread))}</button>` : `<button type="button" class="wi-cov off" disabled>${winner ? "✓" : ""} covers ${winner ? `+${escapeCd(String(g.spread))}` : `−${escapeCd(String(g.spread))}`}</button>`) : "";
+      const coverToggle = fav && Math.ceil(sp) - 1 >= 1 ? `<button type="button" class="wi-cov${winner === fav ? (k === "fc" ? " on" : " no") : ""}${auto && winner === fav ? " auto" : ""}" data-wicov="${g.id}">${winner === fav ? (k === "fc" ? "✓ " : "✕ ") : ""}covers −${escapeCd(String(g.spread))}</button>` : "";
       return `<div class="wi-g"><div class="wi-gh"><b>G${g.id}</b><small>${status}</small></div>${row(g.away, g.awayShort, g.awayId)}${row(g.home, g.homeShort, g.homeId)}${coverToggle}</div>`;
     }).join("");
     const board = rows.map((r, i) => { const mv = nowPlace[r.n] - place[r.n]; return `<li class="${r.p === top ? "lead" : ""}${r.n === currentManager ? " me" : ""}${r.p !== r.was ? " moved" : ""}"><i>${i === 0 || rows[i - 1].p !== r.p ? place[r.n] : ""}</i><b>${escapeCd(shown(r.n))}${mv ? `<u class="${mv > 0 ? "up" : "dn"}">${mv > 0 ? "▲" : "▼"}${Math.abs(mv)}</u>` : ""}</b><span class="num">${r.p}</span>${r.p !== r.was ? `<em class="${r.p > r.was ? "up" : "dn"}">${r.p > r.was ? "+" : "−"}${Math.abs(r.p - r.was)}</em>` : "<em></em>"}</li>`; }).join("");
@@ -12207,7 +12207,8 @@ function openWhatIf() {
         if (cur === want || (want === "fc" && cur === "fw")) delete whatIf.sel[g.id]; else whatIf.sel[g.id] = want;
         paint(); return; }
       const cv = e.target.closest("[data-wicov]");
-      if (cv) { const id = cv.dataset.wicov; const g = GAMES.find((x) => String(x.id) === id); const cur = whatIf.sel[id] || (g && liveNow0(g)); whatIf.sel[id] = cur === "fc" ? "fw" : "fc"; paint(); return; }
+      // Covers: one tap makes the favourite win and cover; again, win but not cover; again, clear.
+      if (cv) { const id = cv.dataset.wicov, cur = whatIf.sel[id]; if (cur === "fc") whatIf.sel[id] = "fw"; else if (cur === "fw") delete whatIf.sel[id]; else whatIf.sel[id] = "fc"; paint(); return; }
       const c = e.target.closest("[data-wiclr]"); if (c) { delete whatIf.sel[c.dataset.wiclr]; paint(); return; }
       if (e.target.closest("[data-wireset]")) { whatIf.sel = {}; paint(); }
     });
