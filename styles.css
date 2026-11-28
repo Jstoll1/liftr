@@ -11061,7 +11061,9 @@ i.lk.rank-lk.lk-up, i.lk.rank-lk.lk-dn { display: inline-block; box-sizing: bord
 .wi-cols { display: grid; gap: 12px; }
 @media (min-width: 700px) { .wi-card { max-width: 900px; } .wi-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } .wi-side { position: sticky; top: 0; } }
 html.phone.land .wi-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
-.wi-gs { display: grid; gap: 8px; }
+.wi-gs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wi-gs > .wi-g:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 4px); }
+.wi-gs > .wi-reset { grid-column: 1 / -1; }
 .wi-g { padding: 7px 8px 8px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--card-bg); }
 .wi-gh { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; min-width: 0; }
 .wi-gh b { font-family: 'Press Start 2P', monospace; font-size: 8px; color: var(--neon-cyan); font-weight: 400; }
@@ -11069,13 +11071,21 @@ html.phone.land .wi-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1f
 .wi-m small { color: rgba(255, 255, 255, .55); font-size: 12px; }
 .wi-m i { font-style: normal; color: rgba(255, 255, 255, .45); font-size: 12px; margin: 0 2px; }
 .wi-gh > small { margin-left: auto; font-family: 'Press Start 2P', monospace; font-size: 7px; color: rgba(255, 255, 255, .55); white-space: nowrap; }
-.wi-seg { display: grid; gap: 6px; }
-.wi-seg.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.wi-seg.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.wi-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 6px; border-radius: 8px; border: 1px solid rgba(var(--neon-cyan-rgb), .3); background: none; color: rgba(255, 255, 255, .7); font-family: 'Press Start 2P', monospace; font-size: 7.5px; white-space: nowrap; cursor: pointer; }
-.wi-seg button img { width: 18px; height: 18px; object-fit: contain; }
-.wi-seg button.on { background: rgba(var(--neon-green-rgb), .16); border-color: var(--neon-green); color: var(--neon-green); }
-.wi-seg button.on.auto { background: none; border-style: dashed; }
+.wi-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; width: 100%; min-height: 34px; margin-top: 4px; padding: 0 8px; border-radius: 8px; border: 1px solid rgba(var(--neon-cyan-rgb), .22); background: none; color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.wi-row, .wi-row .wi-tn, .wi-row .wi-tn * { font-family: 'Chakra Petch', system-ui, sans-serif !important; }
+.wi-tn, .wi-tn * { font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; }
+.wi-tn { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.wi-row small { color: rgba(255, 255, 255, .55); font-size: 11px; }
+.wi-row .num { font-family: 'Press Start 2P', monospace; font-size: 10px; text-align: right; color: rgba(255, 255, 255, .7); }
+.wi-row > em { display: none; font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 7px; text-align: right; }
+.wi-row.on { background: rgba(var(--neon-green-rgb), .14); border-color: var(--neon-green); }
+.wi-row.on > em { color: var(--neon-green); }
+.wi-row.on.auto { background: none; border-style: dashed; }
+.wi-cov { display: block; width: 100%; margin: 6px 0 0; padding: 5px 10px; border-radius: 14px; border: 1px solid rgba(var(--neon-cyan-rgb), .35); background: none; color: rgba(255, 255, 255, .7); font-family: 'Press Start 2P', monospace; font-size: 7px; cursor: pointer; }
+.wi-cov.on { border-color: var(--neon-green); color: var(--neon-green); }
+.wi-cov.auto { border-style: dashed; }
+.wi-cov.off { opacity: .35; cursor: default; }
+.wi-gs { align-items: stretch; }
 .wi-bh { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font-family: 'Press Start 2P', monospace; font-size: 8px; color: var(--neon-yellow); }
 .wi-bh small { font-family: inherit; color: rgba(255, 255, 255, .5); font-size: 7px; }
 .wi-note { margin-top: 8px; font-size: 12px; color: rgba(255, 255, 255, .55); }

@@ -12139,6 +12139,7 @@ function whatIfResult(g, k) {
   const favBy = k === "dw" ? -1 : k === "fw" ? 1 : Math.floor(sp) + 1;
   return { res: favHome ? { homeScore: 21 + Math.max(0, favBy), awayScore: 21 + Math.max(0, -favBy) } : { awayScore: 21 + Math.max(0, favBy), homeScore: 21 + Math.max(0, -favBy) } };
 }
+function liveNow0(g) { const lv = (latestLive || {})[g.id]; return lv && Number.isFinite(lv.awayScore) && Number.isFinite(lv.homeScore) && isGameLocked(g) ? whatIfKeyOf(g, { awayScore: lv.awayScore, homeScore: lv.homeScore }) : null; }
 function whatIfKeyOf(g, res) {
   const o = resultOutcome(g, res); if (!o) return null;
   if (!g.favorite) return o.suWinner === g.home ? "hw" : o.suWinner === g.away ? "aw" : null;
@@ -12178,18 +12179,20 @@ function openWhatIf() {
     const games = open.map((g) => {
       const lv = (latestLive || {})[g.id], pick = whatIf.sel[g.id];
       // Untouched live games show how they stand right now (dashed).
-      const nowK = !pick && liveNow[g.id] ? whatIfKeyOf(g, liveNow[g.id]) : null;
+      const k = pick || (liveNow[g.id] ? whatIfKeyOf(g, liveNow[g.id]) : null), auto = !pick && !!k;
       const started = lv && (lv.state === "in" || Number.isFinite(lv.awayScore) && Date.now() >= Date.parse(g.kickoff));
       const status = started ? `LIVE${lv && Number.isFinite(lv.awayScore) ? ` ${lv.awayScore}–${lv.homeScore}` : ""}` : `${escapeCd(g.kickoffLabel || "")}${isGameLocked(g) ? "" : " · picks hidden"}`;
-      const fav = g.favorite, sp = fav ? ` ${fav === g.away ? "−" : "+"}${g.spread}` : "";
-      const head = `<span class="wi-m">${teamInline(g.awayShort, g.awayId)}<small>${escapeCd(sp)}</small><i>at</i>${teamInline(g.homeShort, g.homeId)}</span>`;
-      const seg = whatIfOpts(g).map((o) => `<button type="button" class="${pick === o.k ? "on" : nowK === o.k ? "on auto" : ""}" data-wig="${g.id}" data-wik="${o.k}" aria-label="${escapeCd(o.team)} ${o.lab.toLowerCase()}"><img src="${logoUrl(o.id)}" alt="" onerror="this.remove()">${o.lab}</button>`).join("");
-      return `<div class="wi-g"><div class="wi-gh"><b>G${g.id}</b>${head}<small>${status}</small></div><div class="wi-seg n${whatIfOpts(g).length}">${seg}</div></div>`;
+      const fav = g.favorite, sp = Number(g.spread) || 0;
+      const winner = !k ? null : k === "aw" ? g.away : k === "hw" ? g.home : k === "dw" ? (fav === g.home ? g.away : g.home) : fav;
+      const row = (team, short, id) => { const isFav = team === fav, on = winner === team;
+        return `<button type="button" class="wi-row${on ? (auto ? " on auto" : " on") : ""}" data-wig="${g.id}" data-wit="${escapeCd(team)}"><span class="wi-tn">${teamInline(short, id)}</span><small>${fav ? `${isFav ? "−" : "+"}${g.spread}` : ""}</small>${lv && started && Number.isFinite(lv.awayScore) ? `<b class="num">${team === g.away ? lv.awayScore : lv.homeScore}</b>` : ""}${on ? `<em>${auto ? "NOW" : "WINS"}</em>` : ""}</button>`; };
+      const coverToggle = fav && Math.ceil(sp) - 1 >= 1 ? (winner === fav ? `<button type="button" class="wi-cov${k === "fc" ? " on" : ""}${auto ? " auto" : ""}" data-wicov="${g.id}">${k === "fc" ? "✓" : "✕"} covers −${escapeCd(String(g.spread))}</button>` : `<button type="button" class="wi-cov off" disabled>${winner ? "✓" : ""} covers ${winner ? `+${escapeCd(String(g.spread))}` : `−${escapeCd(String(g.spread))}`}</button>`) : "";
+      return `<div class="wi-g"><div class="wi-gh"><b>G${g.id}</b><small>${status}</small></div>${row(g.away, g.awayShort, g.awayId)}${row(g.home, g.homeShort, g.homeId)}${coverToggle}</div>`;
     }).join("");
     const board = rows.map((r, i) => { const mv = nowPlace[r.n] - place[r.n]; return `<li class="${r.p === top ? "lead" : ""}${r.n === currentManager ? " me" : ""}${r.p !== r.was ? " moved" : ""}"><i>${i === 0 || rows[i - 1].p !== r.p ? place[r.n] : ""}</i><b>${escapeCd(shown(r.n))}${mv ? `<u class="${mv > 0 ? "up" : "dn"}">${mv > 0 ? "▲" : "▼"}${Math.abs(mv)}</u>` : ""}</b><span class="num">${r.p}</span>${r.p !== r.was ? `<em class="${r.p > r.was ? "up" : "dn"}">${r.p > r.was ? "+" : "−"}${Math.abs(r.p - r.was)}</em>` : "<em></em>"}</li>`; }).join("");
     const verdict = !open.length ? "Every game is final." : leaders.length === 1 ? `${escapeCd(shown(leaders[0].n))} ${allSet ? "wins" : "leads"} with ${top}` : `${leaders.map((r) => escapeCd(shown(r.n))).join(", ")} tie on ${top}${allSet ? ": the tiebreaker decides" : ""}`;
     m.innerHTML = `<div class="modal-card wks-card wi-card"><i class="wks-grab" aria-hidden="true"></i>
-      <div class="wks-h"><b>WHAT IF</b><small>TAP HOW EACH GAME ENDS</small><button type="button" class="wks-x" aria-label="Close">✕</button></div>
+      <div class="wks-h"><b>WHAT IF</b><small>TAP THE WINNER</small><button type="button" class="wks-x" aria-label="Close">✕</button></div>
       <div class="wi-v">${verdict}</div>
       <div class="wi-cols"><div class="wi-gs">${games}${Object.keys(whatIf.sel).length ? `<button type="button" class="wi-reset" data-wireset="1">Clear all</button>` : ""}</div>
       <div class="wi-side"><div class="wi-bh">LEADERBOARD<small>${Object.keys(whatIf.sel).length ? "moves from the board" : "same as the board"}</small></div><ol class="wi-b">${board}</ol>${open.some((g) => !isGameLocked(g)) ? `<div class="wi-note">Games not started count only your own pick: the others are hidden until kickoff.</div>` : ""}</div></div></div>`;
@@ -12198,7 +12201,13 @@ function openWhatIf() {
     m.dataset.wired = "1";
     m.addEventListener("click", (e) => {
       const b = e.target.closest("[data-wig]");
-      if (b) { if (whatIf.sel[b.dataset.wig] === b.dataset.wik) delete whatIf.sel[b.dataset.wig]; else whatIf.sel[b.dataset.wig] = b.dataset.wik; paint(); return; }
+      if (b) { const g = GAMES.find((x) => String(x.id) === b.dataset.wig); if (!g) return; const t = b.dataset.wit;
+        const want = !g.favorite ? (t === g.home ? "hw" : "aw") : t === g.favorite ? "fc" : "dw";
+        const cur = whatIf.sel[g.id];
+        if (cur === want || (want === "fc" && cur === "fw")) delete whatIf.sel[g.id]; else whatIf.sel[g.id] = want;
+        paint(); return; }
+      const cv = e.target.closest("[data-wicov]");
+      if (cv) { const id = cv.dataset.wicov; const g = GAMES.find((x) => String(x.id) === id); const cur = whatIf.sel[id] || (g && liveNow0(g)); whatIf.sel[id] = cur === "fc" ? "fw" : "fc"; paint(); return; }
       const c = e.target.closest("[data-wiclr]"); if (c) { delete whatIf.sel[c.dataset.wiclr]; paint(); return; }
       if (e.target.closest("[data-wireset]")) { whatIf.sel = {}; paint(); }
     });
