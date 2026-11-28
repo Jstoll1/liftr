@@ -5098,7 +5098,7 @@ function maybeShowWhatIfIntro(force = false) {
     const m = document.createElement("div");
     m.className = "pi-screen wi-intro"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "New feature: What If");
     m.innerHTML = `<div class="pi-card">
-      <div class="wii-h"><img src="assets/images/chief/chief2-96.webp" alt=""><div><span class="pi-new">NEW</span><b>WHAT IF</b></div><button type="button" class="pi-x" aria-label="Close">✕</button></div>
+      <div class="wii-h"><img src="assets/images/chief/chief2-96.webp" alt=""><div><span class="pi-new">CHIEF ANNOUNCES:</span><b>WHAT IF</b></div><button type="button" class="pi-x" aria-label="Close">✕</button></div>
       <p class="wii-p">Pick how the games still going end and watch the standings move. See your best finish and what to root for.</p>
       <div class="wii-demo" aria-hidden="true"><span>🏆 LEADERBOARD</span><i class="wii-if">IF</i><i>SIM</i><i>VS</i></div>
       <div class="wii-cap">Tap <b>IF</b> above the leaderboard</div>
