@@ -12183,6 +12183,17 @@ function whatIfKeyOf(g, res) {
   if (o.suWinner === g.favorite && o.atsWinner === null) return "push";
   return o.suWinner === g.favorite ? "fw" : null;
 }
+// The same outcome in full for the rooting guide: logo, team and the line.
+function whatIfLine(g, k) {
+  const fav = g.favorite, sp = escapeCd(String(g.spread)), nm = (t) => t === g.home ? g.homeShort : g.awayShort, id = (t) => t === g.home ? g.homeId : g.awayId;
+  const T = (t) => teamInline(nm(t), id(t));
+  if (!fav) return `${T(k === "hw" ? g.home : g.away)} wins`;
+  const dog = fav === g.home ? g.away : g.home, under = Math.ceil(Number(g.spread) || 0) - 1;
+  if (k === "dw") return `${T(dog)} +${sp} wins`;
+  if (k === "fw") return `${T(fav)} wins by ${under > 1 ? `1–${under}` : "1"} · ${escapeCd(nm(dog))} +${sp} covers`;
+  if (k === "fc") return `${T(fav)} −${sp} covers`;
+  return `${T(fav)} −${sp} push`;
+}
 function whatIfLabel(g, k) { const o = whatIfOpts(g).find((x) => x.k === k); return !o ? "" : o.k === "push" ? "Push" : `${o.team} ${o.lab.toLowerCase()}`; }
 function openWhatIf() {
   const m = bottomSheet("whatif");
@@ -12256,9 +12267,9 @@ function openWhatIf() {
       }).filter((t) => t.swing > 0 || t.avgSwing > 0.05).sort((x, y) => y.swing - x.swing || y.avgSwing - x.avgSwing).slice(0, 5);
       if (tips.length) guide = `<section class="wi-guide"><div class="wi-h">ROOTING GUIDE <small>tap for why</small></div><ul>${tips.map((t) => {
         const open1 = whatIf.guideOpen === String(t.g.id);
-        const why = `${escapeCd(whatIfLabel(t.g, t.best.k))} puts you first in ${pctS(t.best.rate)} of the combinations left, against ${pctS(t.worst.rate)} if ${escapeCd(whatIfLabel(t.g, t.worst.k))}. ${t.best.me - t.best.rv > 0 ? `It's worth ${t.best.me} to you and ${t.best.rv} to ${escapeCd(shown(rival))}.` : t.best.me > 0 ? `It pays you ${t.best.me}.` : `You score nothing here, but it costs the players around you.`}`;
-        const table = `<table class="wi-bd"><thead><tr><th>Outcome</th><th>You</th><th>${escapeCd(shown(rival).slice(0, 8))}</th><th>1st</th><th>Avg</th></tr></thead><tbody>${t.os.map((o) => `<tr class="${o.k === t.best.k ? "best" : ""}"><td>${escapeCd(whatIfLabel(t.g, o.k))}</td><td>${o.me > 0 ? "+" : ""}${o.me}</td><td>${o.rv > 0 ? "+" : ""}${o.rv}</td><td>${pctS(o.rate)}</td><td>${o.avg ? o.avg.toFixed(1) : "–"}</td></tr>`).join("")}</tbody></table>`;
-        return `<li class="${open1 ? "open" : ""}"><div class="wi-gt" data-wiguide="${t.g.id}" role="button" tabindex="0" aria-expanded="${open1}"><b>${escapeCd(whatIfLabel(t.g, t.best.k))}</b><small>G${t.g.id}</small><em class="up">${pctS(t.best.rate)}</em><i aria-hidden="true">${open1 ? "▴" : "▾"}</i></div>${open1 ? `<div class="wi-why"><p>${why}</p>${table}<button type="button" class="wi-apply" data-wig="${t.g.id}" data-wik="${t.best.k}">Set ${escapeCd(whatIfLabel(t.g, t.best.k))}</button></div>` : ""}</li>`; }).join("")}</ul><div class="wi-note">% = how often you finish first (ties count) across every combination of the games you haven't set, each counted once, not weighted by odds. Avg = your average place.</div></section>`;
+        const why = `${whatIfLine(t.g, t.best.k)} puts you first in ${pctS(t.best.rate)} of the combinations left, against ${pctS(t.worst.rate)} if ${whatIfLine(t.g, t.worst.k)}. ${t.best.me - t.best.rv > 0 ? `It's worth ${t.best.me} to you and ${t.best.rv} to ${escapeCd(shown(rival))}.` : t.best.me > 0 ? `It pays you ${t.best.me}.` : `You score nothing here, but it costs the players around you.`}`;
+        const table = `<table class="wi-bd"><thead><tr><th>Outcome</th><th>You</th><th>${escapeCd(shown(rival).slice(0, 8))}</th><th>1st</th><th>Avg</th></tr></thead><tbody>${t.os.map((o) => `<tr class="${o.k === t.best.k ? "best" : ""}"><td>${whatIfLine(t.g, o.k)}</td><td>${o.me > 0 ? "+" : ""}${o.me}</td><td>${o.rv > 0 ? "+" : ""}${o.rv}</td><td>${pctS(o.rate)}</td><td>${o.avg ? o.avg.toFixed(1) : "–"}</td></tr>`).join("")}</tbody></table>`;
+        return `<li class="${open1 ? "open" : ""}"><div class="wi-gt" data-wiguide="${t.g.id}" role="button" tabindex="0" aria-expanded="${open1}"><b>${whatIfLine(t.g, t.best.k)}</b><small>G${t.g.id}</small><em class="up">${pctS(t.best.rate)}</em><i aria-hidden="true">${open1 ? "▴" : "▾"}</i></div>${open1 ? `<div class="wi-why"><p>${why}</p>${table}<button type="button" class="wi-apply" data-wig="${t.g.id}" data-wik="${t.best.k}">Set ${escapeCd(whatIfLabel(t.g, t.best.k))}</button></div>` : ""}</li>`; }).join("")}</ul><div class="wi-note">% = how often you finish first (ties count) across every combination of the games you haven't set, each counted once, not weighted by odds. Avg = your average place.</div></section>`;
     }
     const games = open.map((g) => {
       const lv = (latestLive || {})[g.id], pick = whatIf.sel[g.id], nowK = liveNow0(g);
