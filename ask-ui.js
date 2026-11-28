@@ -721,14 +721,15 @@
     // round trip and hand over the chance and the button at once.
     const fast = (() => {
       if (typeof openPathCard !== "function" || typeof winChanceMemo === "undefined" || !winChanceMemo.out) return null;
-      if (/fantasy|playoff|season|beat|\bvs\b|versus|ahead of|pass\b|stop|if\b/i.test(q)) return null;
+      const seasonToo = /season/i.test(q) && /week/i.test(q);
+      if (/fantasy|playoff|beat|\bvs\b|versus|ahead of|pass\b|stop|if\b/i.test(q) || (/season/i.test(q) && !seasonToo)) return null;
       if (!/(path|what (games? )?(do|does) \w+ (need|have to)|need to (win|hit|happen)|have to (get|hit|win)|how (do|does|can) \w+ win|what has to happen)/i.test(q)) return null;
       const named = (typeof MANAGERS !== "undefined" ? MANAGERS : []).filter((n) => new RegExp(`\\b${n}\\b`, "i").test(q.replace(/compootah/ig, "")));
       const who = named.length === 1 ? named[0] : named.length ? null : currentManager;
       const p = who && winChanceMemo.out[who];
       if (!who || p == null) return null;
       const pctTxt = p >= 0.995 ? "over 99%" : p > 0 && p < 0.001 ? "under 0.1%" : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`;
-      return p <= 0 ? null : `${who === currentManager ? "You're" : `${shown(who)} is`} at ${pctTxt} to win the week.\n[[PATH:${who}]]`;
+      return p <= 0 ? null : `${who === currentManager ? "You're" : `${shown(who)} is`} at ${pctTxt} to win the week.${seasonToo ? "\nFor the season, ask that one on its own." : ""}\n[[PATH:${who}]]`;
     })();
     // 'Why does Curt have a higher % than me': answered here from the same
     // numbers the Chief's edge tool uses, so the lines and the reason are
