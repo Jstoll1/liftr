@@ -12236,6 +12236,19 @@ function openWhatIf() {
         <div class="wi-note">Counts every combination of the ${free.length} game${free.length === 1 ? "" : "s"} you haven't set, each counted once, not weighted by odds.</div></div>` : ""}
         <button type="button" class="wi-more" data-wipath="1">${whatIf.pathOpen ? "Less ▴" : "Root for, a winning scenario ▾"}</button></section>`;
     }
+    // Rooting guide: for each game you haven't set, the outcome that gains
+    // you most on your nearest rival, biggest swing first.
+    let guide = "";
+    if (me && MANAGERS.includes(me)) {
+      const others = rows.filter((n) => n !== me);
+      const rival = projPlace[me] === 1 ? others[0] : rows.find((n) => n !== me && projPlace[n] <= projPlace[me]) || others[0];
+      const tips = open.filter((g) => !whatIf.sel[g.id]).map((g) => {
+        const ds = whatIfOpts(g).map((o) => ({ k: o.k, d: (gain[g.id][o.k][me] || 0) - (gain[g.id][o.k][rival] || 0) }));
+        const best = ds.reduce((x, y) => (y.d > x.d ? y : x)), worst = Math.min(...ds.map((x) => x.d));
+        return { g, k: best.k, d: best.d, swing: best.d - worst };
+      }).filter((t) => t.swing > 0 && t.d > 0).sort((x, y) => y.swing - x.swing || y.d - x.d).slice(0, 4);
+      if (rival && tips.length) guide = `<section class="wi-guide"><div class="wi-h">ROOTING GUIDE <small>vs ${escapeCd(shown(rival))}</small></div><ul>${tips.map((t) => `<li data-wig="${t.g.id}" data-wik="${t.k}" role="button" tabindex="0"><b>${escapeCd(whatIfLabel(t.g, t.k))}</b><small>G${t.g.id}</small><em class="up">+${t.d}</em></li>`).join("")}</ul></section>`;
+    }
     const games = open.map((g) => {
       const lv = (latestLive || {})[g.id], pick = whatIf.sel[g.id], nowK = liveNow0(g);
       const started = lv && (lv.state === "in" || Number.isFinite(lv.awayScore) && Date.now() >= Date.parse(g.kickoff));
@@ -12245,7 +12258,10 @@ function openWhatIf() {
       const mp = me ? pickOf(me, g) : null;
       const myTag = mp?.team ? `<em class="wi-my" title="Your pick"><img src="${logoUrl(mp.team === g.home ? g.homeId : g.awayId)}" alt="${escapeCd(mp.team)}" onerror="this.replaceWith(document.createTextNode('${escapeCd((mp.team === g.home ? g.homeShort : g.awayShort).slice(0, 4))}'))">${mp.mode === "ATS" ? `${mp.team === g.favorite ? "−" : "+"}${escapeCd(String(g.spread))}` : "SU"}${mp.lock ? "🔒" : ""}</em>` : "";
       const pays = (k) => me && mp?.team && gain[g.id]?.[k]?.[me] > 0;
-      const btns = whatIfOpts(g).map((o) => `<button type="button" class="wi-ob${pick === o.k ? " on" : ""}${!pick && nowK === o.k ? " now" : ""}${pays(o.k) ? " pays" : ""}" data-wig="${g.id}" data-wik="${o.k}">${o.team ? `<b>${escapeCd(o.team)}</b>` : ""}<small>${o.lab}</small></button>`).join("");
+      const code = (t) => { const l = (latestLive || {})[g.id], n = t === g.home ? g.homeShort : g.awayShort, ab = t === g.home ? l?.homeAbbr : l?.awayAbbr; return escapeCd(ab || (n.length <= 6 ? n : /\s/.test(n) ? n.split(/\s+/).map((w) => w[0]).join("").toUpperCase() : n.slice(0, 4).toUpperCase())); }, sp = Number(g.spread) || 0, dogT = fav === g.home ? g.away : g.home;
+      const short = (k) => !fav ? `${code(k === "hw" ? g.home : g.away)} wins` : k === "dw" ? `${code(dogT)} wins` : k === "fw" ? `${code(fav)} by ${Math.ceil(sp) - 1 > 1 ? `1–${Math.ceil(sp) - 1}` : "1"}` : k === "fc" ? `${code(fav)} by ${Math.floor(sp) + 1}+` : "Push";
+      const ptsFor = (k) => { if (!me || !mp?.team) return ""; const v = gain[g.id]?.[k]?.[me] || 0; return v ? `<em class="${v > 0 ? "up" : "dn"}">${v > 0 ? "+" : "−"}${Math.abs(v)}</em>` : ""; };
+      const btns = whatIfOpts(g).map((o) => `<button type="button" class="wi-ob${pick === o.k ? " on" : ""}${!pick && nowK === o.k ? " now" : ""}" data-wig="${g.id}" data-wik="${o.k}" aria-label="${escapeCd(whatIfLabel(g, o.k))}"><span>${short(o.k)}</span>${ptsFor(o.k)}</button>`).join("");
       return `<div class="wi-gr${pick ? " set" : ""}"><div class="wi-gl"><span class="wi-gk"><b>G${g.id}${mp?.lock ? " 🔒" : ""}</b><small>${status}</small></span><span class="wi-gm">${teamInline(g.awayShort, g.awayId)}${fav === g.away ? `<i>−${escapeCd(String(g.spread))}</i>` : ""}${started && Number.isFinite(lv?.awayScore) ? `<b class="wi-sc">${lv.awayScore}</b>` : ""}<u>at</u>${teamInline(g.homeShort, g.homeId)}${fav === g.home ? `<i>−${escapeCd(String(g.spread))}</i>` : ""}${started && Number.isFinite(lv?.homeScore) ? `<b class="wi-sc">${lv.homeScore}</b>` : ""}</span></div><div class="wi-obs n${whatIfOpts(g).length}">${btns}</div></div>`;
     }).join("");
     const scroll = m.querySelector(".wi-body")?.scrollTop || 0;
@@ -12254,6 +12270,7 @@ function openWhatIf() {
         <div class="wi-sh"><span>PROJECTED STANDINGS</span><small>${changed ? `${changed} outcome${changed === 1 ? "" : "s"} changed` : "as it stands"}</small></div>
         <ol class="wi-st">${standings}</ol>${rows.length > shownRows.length || whatIf.all ? `<button type="button" class="wi-more" data-wiall="1">${whatIf.all ? "Show fewer ▴" : `All ${rows.length} ▾`}</button>` : ""}</div>
       <div class="wi-body">
+        ${guide}
         <div class="wi-gh2"><span>GAME OUTCOMES</span><small>${changed}/${open.length} simulated</small>${changed ? `<button type="button" class="wi-reset" data-wireset="1">Reset all</button>` : ""}</div>
         ${games || `<div class="wi-note">Every game is final.</div>`}
         ${path}
