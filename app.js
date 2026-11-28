@@ -12231,9 +12231,10 @@ function openWhatIf() {
       const root = free.map((g) => { const rc = rootCount[g.id] || {}; const opts = whatIfOpts(g); const tot = Object.values(rc).reduce((t, x) => t + x, 0); if (!tot) return null; const top = Object.entries(rc).sort((x, y) => y[1] - x[1])[0]; const share = top[1] / tot; return share > 1 / opts.length + 0.05 ? { g, k: top[0], share } : null; }).filter(Boolean).sort((x, y) => y.share - x.share).slice(0, 4);
       path = `<section class="wi-path"><div class="wi-h">YOUR PATH TO FIRST</div>
         <div class="wi-bw"><span><small>BEST</small><b>${ord(best)}</b></span><span><small>WORST</small><b>${ord(worst)}</b></span><span><small>FIRST IN</small><b>${firsts}/${combos}</b></span></div>
-        ${firsts ? `${root.length ? `<div class="wi-sub">Root for</div><ul class="wi-root">${root.map((r) => `<li><b>${escapeCd(whatIfLabel(r.g, r.k))}</b><small>G${r.g.id} · in ${Math.round(r.share * 100)}% of your wins</small></li>`).join("")}</ul>` : ""}
+        ${whatIf.pathOpen ? `<div class="wi-more2">${firsts ? `${root.length ? `<div class="wi-sub">Root for</div><ul class="wi-root">${root.map((r) => `<li><b>${escapeCd(whatIfLabel(r.g, r.k))}</b><small>G${r.g.id} · in ${Math.round(r.share * 100)}% of your wins</small></li>`).join("")}</ul>` : ""}
           ${winSel ? `<button type="button" class="wi-try" data-witry="${escapeCd(JSON.stringify(Object.fromEntries(free.map((g) => [g.id, winSel[g.id]]))))}">Show a winning scenario</button>` : ""}` : `<div class="wi-sub">No remaining results put you first${changed ? " with these choices" : ""}.</div>`}
-        <div class="wi-note">Counts every combination of the ${free.length} game${free.length === 1 ? "" : "s"} you haven't set, each counted once, not weighted by odds.</div></section>`;
+        <div class="wi-note">Counts every combination of the ${free.length} game${free.length === 1 ? "" : "s"} you haven't set, each counted once, not weighted by odds.</div></div>` : ""}
+        <button type="button" class="wi-more" data-wipath="1">${whatIf.pathOpen ? "Less ▴" : "Root for, a winning scenario ▾"}</button></section>`;
     }
     const games = open.map((g) => {
       const lv = (latestLive || {})[g.id], pick = whatIf.sel[g.id], nowK = liveNow0(g);
@@ -12242,7 +12243,7 @@ function openWhatIf() {
       const fav = g.favorite, fn = fav === g.home ? g.homeShort : g.awayShort;
       // Your pick on this game, tight to the matchup, and a dot on the outcomes that pay you.
       const mp = me ? pickOf(me, g) : null;
-      const myTag = mp?.team ? `<em class="wi-my">You: ${escapeCd(mp.team === g.home ? g.homeShort : g.awayShort)} ${mp.mode === "ATS" ? `${mp.team === g.favorite ? "−" : "+"}${escapeCd(String(g.spread))}` : "SU"}${mp.lock ? " 🔒" : ""}</em>` : me ? `<em class="wi-my none">No pick</em>` : "";
+      const myTag = mp?.team ? `<em class="wi-my" title="Your pick"><img src="${logoUrl(mp.team === g.home ? g.homeId : g.awayId)}" alt="${escapeCd(mp.team)}" onerror="this.replaceWith(document.createTextNode('${escapeCd((mp.team === g.home ? g.homeShort : g.awayShort).slice(0, 4))}'))">${mp.mode === "ATS" ? `${mp.team === g.favorite ? "−" : "+"}${escapeCd(String(g.spread))}` : "SU"}${mp.lock ? "🔒" : ""}</em>` : "";
       const pays = (k) => me && mp?.team && gain[g.id]?.[k]?.[me] > 0;
       const btns = whatIfOpts(g).map((o) => `<button type="button" class="wi-ob${pick === o.k ? " on" : ""}${!pick && nowK === o.k ? " now" : ""}${pays(o.k) ? " pays" : ""}" data-wig="${g.id}" data-wik="${o.k}">${o.team ? `<b>${escapeCd(o.team)}</b>` : ""}<small>${o.lab}</small></button>`).join("");
       return `<div class="wi-gr${pick ? " set" : ""}"><div class="wi-gl"><span class="wi-gk"><b>G${g.id}</b><small>${status}</small></span><span class="wi-gm">${teamInline(g.awayShort, g.awayId)}${fav === g.away ? `<i>−${escapeCd(String(g.spread))}</i>` : ""}<u>at</u>${teamInline(g.homeShort, g.homeId)}${fav === g.home ? `<i>−${escapeCd(String(g.spread))}</i>` : ""}</span>${myTag}</div><div class="wi-obs n${whatIfOpts(g).length}">${btns}</div></div>`;
@@ -12268,6 +12269,7 @@ function openWhatIf() {
       const t = e.target.closest("[data-witry]"); if (t) { try { Object.assign(whatIf.sel, JSON.parse(t.dataset.witry)); } catch {} m.__paint(); return; }
       if (e.target.closest("[data-wireset]")) { whatIf.sel = {}; m.__paint(); }
       if (e.target.closest("[data-wiall]")) { whatIf.all = !whatIf.all; m.__paint(); }
+      if (e.target.closest("[data-wipath]")) { whatIf.pathOpen = !whatIf.pathOpen; m.__paint(); }
     });
   }
   m.__paint = paint;
