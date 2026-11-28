@@ -12171,7 +12171,9 @@ function openWhatIf() {
     const rows = MANAGERS.slice().sort((x, y) => proj[y] - proj[x] || nowPlace[x] - nowPlace[y]);
     const tie = (n) => rows.filter((x) => proj[x] === proj[n]).length > 1;
     const prev = whatIf.prev || {};
-    const standings = rows.map((n) => { const mv = nowPlace[n] - projPlace[n], d = proj[n] - now[n], bump = prev[n] != null && prev[n] !== proj[n];
+    // Short by default: the top three, plus you, plus anyone who moved; tap to see everyone.
+    const shownRows = whatIf.all ? rows : rows.filter((n, i) => i < 3 || n === me || proj[n] !== now[n] || projPlace[n] !== nowPlace[n]);
+    const standings = shownRows.map((n) => { const mv = nowPlace[n] - projPlace[n], d = proj[n] - now[n], bump = prev[n] != null && prev[n] !== proj[n];
       return `<li class="${n === me ? "me" : ""}${projPlace[n] === 1 ? " lead" : ""}${bump ? " bump" : ""}"><i class="num">${tie(n) ? "T" : ""}${String(projPlace[n]).padStart(2, "0")}</i><b>${escapeCd(shown(n))}</b><u class="${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv > 0 ? `↑ ${mv}` : mv < 0 ? `↓ ${-mv}` : "—"}</u><em class="${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d ? `${d > 0 ? "+" : "−"}${Math.abs(d)}` : ""}</em><span class="num">${proj[n]}</span></li>`; }).join("");
     whatIf.prev = proj;
     // Your path: every remaining combination of the games you haven't set.
@@ -12210,7 +12212,7 @@ function openWhatIf() {
     m.innerHTML = `<div class="modal-card wks-card wi-card"><i class="wks-grab" aria-hidden="true"></i>
       <div class="wi-top2"><div class="wks-h"><b>WHAT IF</b><small>SCENARIO SIMULATOR</small><button type="button" class="wks-x" aria-label="Close">✕</button></div>
         <div class="wi-sh"><span>PROJECTED STANDINGS</span><small>${changed ? `${changed} outcome${changed === 1 ? "" : "s"} changed` : "as it stands"}</small></div>
-        <ol class="wi-st">${standings}</ol></div>
+        <ol class="wi-st">${standings}</ol>${rows.length > shownRows.length || whatIf.all ? `<button type="button" class="wi-more" data-wiall="1">${whatIf.all ? "Show fewer ▴" : `All ${rows.length} ▾`}</button>` : ""}</div>
       <div class="wi-body">
         <div class="wi-gh2"><span>GAME OUTCOMES</span><small>${changed}/${open.length} simulated</small>${changed ? `<button type="button" class="wi-reset" data-wireset="1">Reset all</button>` : ""}</div>
         ${games || `<div class="wi-note">Every game is final.</div>`}
@@ -12226,6 +12228,7 @@ function openWhatIf() {
       if (b) { if (whatIf.sel[b.dataset.wig] === b.dataset.wik) delete whatIf.sel[b.dataset.wig]; else whatIf.sel[b.dataset.wig] = b.dataset.wik; m.__paint(); return; }
       const t = e.target.closest("[data-witry]"); if (t) { try { Object.assign(whatIf.sel, JSON.parse(t.dataset.witry)); } catch {} m.__paint(); return; }
       if (e.target.closest("[data-wireset]")) { whatIf.sel = {}; m.__paint(); }
+      if (e.target.closest("[data-wiall]")) { whatIf.all = !whatIf.all; m.__paint(); }
     });
   }
   m.__paint = paint;
