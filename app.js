@@ -8662,7 +8662,7 @@ async function openInsights(gameId) {
     const rp = slot.rp && slot.rp.key === pKey && now - slot.rp.at < 3200 && !brkNow ? slot.rp : null;
     const rpAge = rp ? (now - rp.at) / 1000 : 0;
     if (rp && rp.from != null) mem.spot = rp.from;
-    const pKind = !rp ? "" : /sack/i.test(pType) ? "sack" : /incomplet/i.test(pType) || (/intercept/i.test(pType) && /incomplete/i.test(String(lastP?.text || "")) && !/intercepted by/i.test(String(lastP?.text || ""))) ? "inc" : /intercept/i.test(pType) ? "int" : /pass/i.test(pType) ? "pass" : /punt|kickoff/i.test(pType) ? "kick" : /rush|run/i.test(pType) ? "run" : /penalty/i.test(pType) ? "pen" : "";
+    const pKind = !rp ? "" : /sack/i.test(pType) ? "sack" : /incomplet/i.test(pType) || (/intercept/i.test(pType) && /incomplete/i.test(String(lastP?.text || "")) && (/overturned|reversed/i.test(String(lastP?.text || "")) || !/intercepted by/i.test(String(lastP?.text || "")))) ? "inc" : /intercept/i.test(pType) ? "int" : /pass/i.test(pType) ? "pass" : /punt|kickoff/i.test(pType) ? "kick" : /rush|run/i.test(pType) ? "run" : /penalty/i.test(pType) ? "pen" : "";
     const ydsTxt = Number.isFinite(pYds) && pYds ? ` ${pYds > 0 ? "+" : "−"}${Math.abs(pYds)}` : "";
     const pLabel = { pass: `PASS${ydsTxt}`, run: `RUN${ydsTxt}`, sack: `SACK${ydsTxt}`, inc: "INCOMPLETE", int: (() => { const off = lastP?.start?.team?.id != null ? String(lastP.start.team.id) : null; const def = off === String(game.awayId) ? game.home : off === String(game.homeId) ? game.away : null; return def ? `${teamCode(game, def)} INTERCEPTS` : "INTERCEPTED"; })(), kick: /punt/i.test(pType) ? "PUNT" : "KICKOFF", pen: `PENALTY${ydsTxt}` }[pKind] || "";
     const pTone = pKind === "sack" || pKind === "int" || (Number.isFinite(pYds) && pYds < 0) ? " neg" : pKind === "inc" || pKind === "pen" || pKind === "kick" ? " neu" : "";
@@ -8904,7 +8904,7 @@ async function openInsights(gameId) {
       else if (/turnover on downs/i.test(t)) pills.push(["TURNOVER ON DOWNS", "to"]);
       // An interception overturned on review is an incompletion: say so. A
       // real one names the team that made the pick (the side not on offence).
-      else if (/intercept/i.test(t) && /incomplete/i.test(txt) && !/intercepted by/i.test(txt)) pills.push(["INT OVERTURNED · INCOMPLETE", "dim"]);
+      else if (/intercept/i.test(t) && /incomplete/i.test(txt) && (/overturned|reversed/i.test(txt) || !/intercepted by/i.test(txt))) pills.push(["INT OVERTURNED · INCOMPLETE", "dim"]);
       else if (/intercept/i.test(t)) { const off = p.start?.team?.id != null ? String(p.start.team.id) : null; const def = off == null ? null : off === String(game.awayId) ? game.home : off === String(game.homeId) ? game.away : null; pills.push([def ? `${teamCode(game, def)} INTERCEPTS` : "INTERCEPTED", "to"]); }
       else if (/fumble/i.test(t)) pills.push(/opponent/i.test(type) || (p.end?.team?.id != null && p.start?.team?.id != null && String(p.end.team.id) !== String(p.start.team.id)) ? ["FUMBLE LOST", "to"] : ["FUMBLE · KEPT", "dim"]);
       else if (/\bsack/i.test(t)) pills.push([y != null && y < 0 ? `SACK · ${yds(-y)} LOSS` : "SACK", "loss"]);
