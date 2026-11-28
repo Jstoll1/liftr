@@ -11051,3 +11051,38 @@ i.lk.rank-lk.lk-up, i.lk.rank-lk.lk-dn { display: inline-block; box-sizing: bord
   html.phone .ps-two .ps-side .rd-tb { border-top: 0; padding: 10px 12px; border: 1px solid var(--card-border); border-radius: 10px; }
   html.phone .ask-fab { font-size: 0; gap: 0; }
 }
+
+/* ==== RETRO: what if ==== */
+#scoreboard-screen .lb-head .wi-btn { position: absolute; right: 100px; top: 50%; transform: translateY(-50%); z-index: 2; }
+#scoreboard-screen .lb-head:has(.wi-btn:not(.lb-folded)) #leaderboard-toggle { padding-right: 146px !important; }
+#whatif-open.lb-folded { display: none !important; }
+.wi-card { max-height: min(88dvh, 820px); overflow-y: auto; }
+.wi-v { margin: 2px 0 10px; font-family: 'Press Start 2P', monospace; font-size: 10px; line-height: 1.5; color: var(--neon-yellow); }
+.wi-cols { display: grid; gap: 12px; }
+@media (min-width: 700px) { .wi-card { max-width: 900px; } .wi-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } .wi-side { position: sticky; top: 0; } }
+html.phone.land .wi-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+.wi-gs { display: grid; gap: 8px; }
+.wi-g { padding: 6px 8px 7px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--card-bg); }
+.wi-gh { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-family: 'Press Start 2P', monospace; font-size: 8px; color: var(--neon-cyan); }
+.wi-gh small { font-family: inherit; color: rgba(255, 255, 255, .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wi-clr { margin-left: auto; width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--card-border); background: none; color: inherit; font-size: 10px; cursor: pointer; }
+.wi-t { display: grid; grid-template-columns: minmax(0, 1fr) 40px 64px 72px; align-items: center; gap: 6px; padding: 2px 0; font-size: 14px; }
+.wi-t small { text-align: right; font-size: 12px; color: rgba(255, 255, 255, .55); }
+.wi-t button { min-height: 30px; padding: 0 4px; border-radius: 7px; border: 1px solid rgba(var(--neon-cyan-rgb), .3); background: none; color: rgba(255, 255, 255, .6); font-family: 'Press Start 2P', monospace; font-size: 7px; cursor: pointer; }
+.wi-t button.on { background: rgba(var(--neon-green-rgb), .16); border-color: var(--neon-green); color: var(--neon-green); }
+.wi-t button.on.auto { background: none; border-style: dashed; }
+.wi-bh { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font-family: 'Press Start 2P', monospace; font-size: 8px; color: var(--neon-yellow); }
+.wi-bh small { font-family: inherit; color: rgba(255, 255, 255, .5); font-size: 7px; }
+.wi-note { margin-top: 8px; font-size: 12px; color: rgba(255, 255, 255, .55); }
+.wi-b { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.wi-b li { display: grid; grid-template-columns: 18px minmax(0, 1fr) 34px 34px; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 7px; font-size: 14px; }
+.wi-b li:nth-child(odd) { background: rgba(255, 255, 255, .025); }
+.wi-b li i { font-style: normal; font-size: 11px; color: rgba(255, 255, 255, .55); }
+.wi-b li b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wi-b li .num { text-align: right; font-family: 'Press Start 2P', monospace; font-size: 11px; }
+.wi-b li em { font-style: normal; font-size: 11px; text-align: right; }
+.wi-b li em.up { color: var(--neon-green); }
+.wi-b li em.dn { color: var(--neon-pink); }
+.wi-b li.lead b, .wi-b li.lead .num { color: var(--neon-yellow); }
+.wi-b li.me b { color: var(--neon-cyan); }
+.wi-reset { justify-self: center; padding: 6px 14px; border-radius: 16px; border: 1px solid var(--card-border); background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }

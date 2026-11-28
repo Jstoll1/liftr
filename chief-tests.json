@@ -773,6 +773,25 @@
       },
       "regression": true,
       "note": "Nov 27 (Jake): the Chief said the league vs the chalk line 'isn't recorded yet'; the phone's week summaries leave out the slate, so chalk was never worked out. The worker now adds each week's chalk, and season() gives a league summary"
+    },
+    {
+      "source": "feature",
+      "id": "what-if-button",
+      "screen": "scores",
+      "turns": [
+        "What does the IF button do?"
+      ],
+      "checks": {
+        "must": [
+          "(?i)win",
+          "(?i)cover"
+        ],
+        "mustNot": [
+          "(?i)I don't know|not sure what"
+        ],
+        "noAsk": true
+      },
+      "note": "Nov 28: the What If sheet (IF by SIM and VS) shipped; the Chief should explain it"
     }
   ]
 }
