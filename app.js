@@ -5821,7 +5821,8 @@ function playerBreakdownHtml(name, state, results, live, opts = {}) {
     const top = wd.swing && e.game.id === wd.swing.game.id;
     return `<span class="rd-sway${top ? " top" : ""}" title="Hit it: ${winChanceLabel(e.ifHit, { alive: true })} · Miss it: ${winChanceLabel(e.ifMiss, { alive: true })}"><span class="rd-sway-bar">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= lit ? "on" : ""}"></i>`).join("")}</span></span>`;
   };
-  const rows = ordered.map((game) => {
+  // Only actual picks: a game this player left blank is not listed.
+  const rows = ordered.filter((game) => opts.vs || !isGameLocked(game) || state.picks[game.id]?.team).map((game) => {
     const locked = isGameLocked(game);
     const pick = state.picks[game.id];
     const g = live[game.id];
