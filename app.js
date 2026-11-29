@@ -11324,6 +11324,14 @@ function bottomSheet(id) {
   document.body.appendChild(m);
   m.addEventListener("click", (e) => { if (e.target === m || e.target.closest(".wks-x")) m.classList.add("hidden"); });
   pullToClose(m, () => m.querySelector(".wks-card"), () => m.classList.add("hidden"), 70);
+  // It opens over whatever is showing (a player card sits higher than the
+  // sheet's own layer), so lift it above the top open overlay each time.
+  new MutationObserver(() => {
+    if (m.classList.contains("hidden")) return;
+    m.style.zIndex = "";
+    const top = Math.max(0, ...[...document.querySelectorAll(".modal-overlay:not(.hidden)")].filter((x) => x !== m).map((x) => Number(getComputedStyle(x).zIndex) || 0));
+    if (top >= (Number(getComputedStyle(m).zIndex) || 0)) m.style.zIndex = String(top + 1);
+  }).observe(m, { attributes: true, attributeFilter: ["class"] });
   return m;
 }
 
