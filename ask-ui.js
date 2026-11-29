@@ -299,7 +299,7 @@ function askSheetBtn(x) {
         return { member: n, weeks: wks, lowestWeeks: pts.length ? wks.filter((x) => x.points === lo).map((x) => x.week) : [], lowest: pts.length ? lo : null, highestWeeks: pts.length ? wks.filter((x) => x.points === hi).map((x) => x.week) : [], highest: pts.length ? hi : null }; });
       // Each member's season pick record by kind, as the player card and the
       // stat sheets show it (locks, spread, to win, underdogs, all picks).
-      const pickRecords = typeof playerSeason === "function" ? { meaning: "Season pick records per member: locks (hit-miss), spread and to-win hit %, underdog %, all picks hit-miss; rank them for 'how have my locks done'.", members: MANAGERS.map((n) => { const d = playerSeason(n) || {}; return { member: n, locks: `${d.lockW || 0}-${d.lockL || 0}`, picks: `${d.w || 0}-${d.l || 0}`, spreadPct: d.ats ?? null, spreadPicks: d.atsN || 0, toWinPct: d.su ?? null, toWinPicks: d.suN || 0, underdogPct: d.dog ?? null }; }) } : null;
+      const pickRecords = typeof playerSeason === "function" ? { meaning: "Season pick records per member: locks (hit-miss), spread and to-win hit %, underdog %, all picks hit-miss; rank them for 'how have my locks done'.", members: MANAGERS.map((n) => { const d = playerSeason(n) || {}; return { member: n, locks: `${d.lockW || 0}-${d.lockL || 0}`, picks: `${d.w || 0}-${d.l || 0}`, spreadPct: d.ats ?? null, spreadPicks: d.atsN || 0, toWinPct: d.su ?? null, toWinPicks: d.suN || 0, underdogPct: d.dog ?? null, underdogs: `${d.dogW || 0} of ${d.dogN || 0}` }; }) } : null;
       return { pickRecords, weekByWeek: { meaning: "Every sealed week's points and place for each member (exhibition weeks marked; say whether a claim counts them).", members: weekly }, chalkLine, weeksSealed: Object.values(weekSummaries).filter((w) => w?.complete).length, seasonWeeks: total, weeksLeft: total != null ? Math.max(0, total - sealedN) : null, thisWeekCounts: total != null && !weekSummaries[currentWeek]?.complete, currentWeek, includesThisWeek: list.some((r) => r.thisWeekSoFar != null), members: list };
     },
     // When members were knocked out (could no longer catch the leader on
@@ -796,6 +796,34 @@ function askSheetBtn(x) {
       if (clean) out.push(gain > gap ? `Win ${k === 1 ? "it" : k === 2 ? "both" : `all ${k}`} and you pass ${on}.` : gain === gap ? `Win ${k === 1 ? "it" : k === 2 ? "both" : `all ${k}`} and you draw level with ${on}.` : `Even winning ${k === 1 ? "it" : "all " + k} leaves you ${gap - gain} short of ${on}.`);
       return out.join("\n");
     })();
+    // 'How are my locks / how many dogs have hit / my ATS record': the
+    // season record by kind, ranked against the league, straight from the
+    // numbers the player card and the stat sheet use (the model kept
+    // answering with weekly points or this week alone). The sheet button
+    // under it opens the full ranking.
+    const rec = (() => {
+      if (typeof statSpec !== "function" || typeof playerSeason !== "function") return null;
+      if (/fantasy|\bif\b|\bwhy\b|this week|tonight|today|need/i.test(q)) return null;
+      if (!/\b(how|record|perform|many|doing|done|rate|percent|%|hit|good|bad|best|worst)/i.test(q)) return null;
+      const KIND = [[/\block(s|ed)?\b/i, "🔒 LOCKS", "Locks"], [/under.?dogs?|\bdogs?\b/i, "dogPct", "Underdogs"], [/\b(ats|against the spread|spread)\b/i, "atsPct", "Against the spread"], [/straight.?up|\bsu\b|to.?win picks/i, "TO WIN", "To win picks"]];
+      const hit = KIND.find(([re]) => re.test(q)); if (!hit) return null;
+      const named = MANAGERS.filter((n) => new RegExp(`\\b${n}\\b`, "i").test(q));
+      if (named.length > 1) return null;
+      const who = named[0] || currentManager; if (!who) return null;
+      const st = statSpec(hit[1]); if (!st) return null;
+      const rows = MANAGERS.map((n) => { const d = playerSeason(n); const v = d && st.get(d); return v != null && Number.isFinite(v) ? { n, v, d } : null; }).filter(Boolean).sort((a, b) => (st.low ? a.v - b.v : b.v - a.v));
+      const me = rows.find((r) => r.n === who); if (!me) return null;
+      const fmt = st.rfmt || st.fmt, better = (a, b) => (st.low ? a < b : a > b);
+      const place = 1 + rows.filter((r) => better(r.v, me.v)).length, tied = rows.filter((r) => r.v === me.v).length > 1;
+      const avg = rows.reduce((a, r) => a + r.v, 0) / rows.length, top = rows[0];
+      const recTxt = st.rec ? st.rec(me.d) : "";
+      const you = who === currentManager, nm = you ? "Your" : `${shown(who)}'s`;
+      const lead = hit[1] === "dogPct" && me.d.dogN != null ? `${me.d.dogW} of ${me.d.dogN} underdog picks hit (${fmt(me.v)})` : `${you ? hit[2] : `${shown(who)}'s ${hit[2].toLowerCase()}`}: ${recTxt ? `${recTxt} (${fmt(me.v)})` : fmt(me.v)}`;
+      const avgTxt = /%/.test(fmt(1)) ? `${Math.round(avg)}%` : avg.toFixed(1);
+      const dogWho = hit[1] === "dogPct" && !you ? `${shown(who)}: ` : "";
+      return `**${dogWho}${lead}, ${tied ? "T-" : ""}${String(ordinal(place)).toLowerCase()} of ${rows.length} this season.**\nLeague average ${avgTxt}; best ${top.n === who ? (you ? "is you" : shown(who)) : `${shown(top.n)} ${fmt(top.v)}`}.`.replace(/^\*\*: /, "**");
+    })();
+    if (rec) { item.a = rec; convo.push({ role: "assistant", content: rec }); busy = false; sheet(); if (typeof track === "function") track("ask-rec-fast", { event: true }); return; }
     if (why) { item.a = why; convo.push({ role: "assistant", content: why }); busy = false; sheet(); if (typeof track === "function") track("ask-why-fast", { event: true }); return; }
     if (fast) { item.a = fast; convo.push({ role: "assistant", content: fast }); busy = false; sheet(); if (typeof track === "function") track("ask-path-fast", { event: true }); return; }
     let logId = null;
