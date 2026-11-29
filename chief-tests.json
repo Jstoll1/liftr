@@ -829,6 +829,45 @@
       },
       "regression": true,
       "note": "Nov 28 (Dewitt): a short follow-up ('any others?') kept calling tools until it ran out of rounds and gave no answer. The last round now has to answer from what it found"
+    },
+    {
+      "source": "miss",
+      "id": "best-single-season",
+      "screen": "scores",
+      "turns": [
+        "What is regarded as best single season in league history."
+      ],
+      "checks": {
+        "mustNot": [
+          "(?i)week \\d+ (performance|score)",
+          "(?i)best single season[^.]*week \\d"
+        ],
+        "must": [
+          "(?i)season"
+        ]
+      },
+      "regression": true,
+      "note": "Nov 28 (Jake): the pick'em half answered 'best single season' with one week's score (Skills, week 5, 21). A season is the season total"
+    },
+    {
+      "source": "miss",
+      "id": "follow-up-keeps-year",
+      "screen": "scores",
+      "turns": [
+        "What is regarded as best single season in league history.",
+        "Who was on Jake's team"
+      ],
+      "checks": {
+        "mustNot": [
+          "(?i)2026",
+          "Smith-Njigba"
+        ],
+        "must": [
+          "(?i)2021|Herbert"
+        ]
+      },
+      "regression": true,
+      "note": "Nov 28 (Jake): after an answer about Jake's 2021 season, 'who was on Jake's team' listed his 2026 roster. Follow-ups keep the year"
     }
   ]
 }
