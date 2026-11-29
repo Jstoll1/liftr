@@ -823,6 +823,55 @@ function askSheetBtn(x) {
       const dogWho = hit[1] === "dogPct" && !you ? `${shown(who)}: ` : "";
       return `**${dogWho}${lead}, ${tied ? "T-" : ""}${String(ordinal(place)).toLowerCase()} of ${rows.length} this season.**\nLeague average ${avgTxt}; best ${top.n === who ? (you ? "is you" : shown(who)) : `${shown(top.n)} ${fmt(top.v)}`}.`.replace(/^\*\*: /, "**");
     })();
+    // More common questions answered here from the same tools the Chief
+    // would call, worded the same way every time.
+    const common = (() => {
+      if (/fantasy|archive|all.?time|history|ever\b|\bif\b(?! it ended)|\bwhy\b|\bbeat\b|\bvs\b|versus|ship|title|playoff/i.test(q)) return null;
+      const named = MANAGERS.filter((n) => new RegExp(`\\b${n}\\b`, "i").test(q));
+      if (named.length > 1) return null;
+      const who = named[0] || currentManager, you = who === currentManager, Nm = you ? "You" : shown(who);
+      const pctTxt = (p) => p >= 0.995 ? "over 99%" : p > 0 && p < 0.001 ? "under 0.1%" : `${(p * 100).toFixed(p < 0.1 ? 1 : 0)}%`;
+      const ord = (n, t) => `${t ? "T-" : ""}${String(ordinal(n)).toLowerCase()}`;
+      // 1. Week chance: can I still win, am I out / cooked / dead, my odds this week.
+      if (/(can|could) (i|\w+) still win|am i (out|cooked|dead|done|alive)|is \w+ (out|cooked|dead|done|alive)|(really )?out( already)?\b\W*$|(my|his|\w+'s) (chance|odds|win ?%|percent)|what are my (chances|odds)/i.test(q) && !/season/i.test(q)) {
+        if (!who) return null;
+        const r = TOOLS.needs({ member: who }); if (!r || r.error || (r.picksHidden && /Everyone/.test(r.picksHidden))) return null;
+        if (r.status === "out") return `**${you ? "You're" : `${Nm} is`} out this week.** ${r.outBecause || ""}`.trim();
+        const b = banked(who);
+        if (r.status === "long shot") return `**${you ? "You're" : `${Nm} is`} alive, but only just:** one path left${r.onlyPath?.length ? `: ${r.onlyPath.slice(0, 3).join(", ")}` : ""}.\n[[PATH:${who}]]`;
+        return `**${you ? "You're" : `${Nm} is`} at ${pctTxt(r.chanceToWin)} to win the week**${b.max ? `, ${b.pts} points banked and ${b.max} possible` : ""}.\n[[PATH:${who}]]`;
+      }
+      // 2. This week's leader / if it ended now.
+      if ((/if it ended (right )?now|who (wins|is winning) (the|this) week|leading (the|this) week/i.test(q) || (/who('s| is) (winning|leading|ahead|in first)/i.test(q) && /week|pick.?em|right now/i.test(q))) && !/season/i.test(q)) {
+        const r = TOOLS.endedNow(); if (!r || r.oddsAvailable === false || !r.standings?.length) return null;
+        const top = r.tiedForFirst || (r.winner ? [r.winner] : []); if (!top.length) return null;
+        const rest = r.standings.filter((x) => !top.includes(x.member)).slice(0, 3).map((x) => `${shown(x.member)} ${x.points}`).join(", ");
+        const pts = r.standings[0].points;
+        return `**${top.length > 1 ? `${top.map(shown).join(" and ")} would tie at ${pts}` : `${shown(top[0])} would win with ${pts}`}** if it ended now${r.tiebreaker && top.length > 1 ? ` (${r.tiebreaker})` : ""}.${rest ? `\nNext: ${rest}.` : ""}${r.notStartedIgnored?.length ? `\n${r.notStartedIgnored.length} game${r.notStartedIgnored.length === 1 ? "" : "s"} not started yet.` : ""}`;
+      }
+      // 3. Season: most weeks won, season leader, how is X doing in the pick'em.
+      const sz = /most (weeks|weekly wins|trophies)|weeks won/i.test(q) ? "weeks"
+        : /who('s| is) (leading|winning|first|on top) (the )?(pick.?em )?season|season (leader|standings)|leading the pick.?em/i.test(q) ? "lead"
+        : /how (is|'s) \w+ doing|how am i doing|where do i stand|my (place|rank)\b/i.test(q) && /pick.?em|season/i.test(q) ? "me" : null;
+      if (sz) {
+        const S = TOOLS.season(); const list = (S && !S.error && Array.isArray(S.members) ? S.members : []).filter((x) => x && x.member && x.seasonPoints != null);
+        if (!list.length) return null;
+        if (sz === "weeks") {
+          const xs = list.slice().sort((a, b) => (b.weeksWon || 0) - (a.weeksWon || 0)), hi = xs[0].weeksWon || 0;
+          if (!hi) return "Nobody has won a week yet.";
+          const lead = xs.filter((x) => (x.weeksWon || 0) === hi), more = xs.filter((x) => !lead.includes(x) && x.weeksWon).slice(0, 4);
+          return `**${lead.map((x) => shown(x.member)).join(" and ")} ${lead.length > 1 ? "lead" : "leads"} with ${hi} weekly win${hi === 1 ? "" : "s"}.**${more.length ? `\nThen ${more.map((x) => `${shown(x.member)} ${x.weeksWon}`).join(", ")}.` : ""}`;
+        }
+        const xs = list.slice().sort((a, b) => (a.place || 99) - (b.place || 99)), t = xs[0];
+        if (sz === "lead") { const n2 = xs[1]; return `**${shown(t.member)} leads the pick'em season with ${t.seasonPoints} points**${n2 ? `, ${t.seasonPoints - n2.seasonPoints} ahead of ${shown(n2.member)}` : ""}.`; }
+        const m = xs.find((x) => x.member === who); if (!m) return null;
+        const n2 = xs.find((x) => x.member !== who);
+        const gap = t.member === who ? (n2 ? `, ${m.seasonPoints - n2.seasonPoints} ahead of ${shown(n2.member)}` : "") : `, ${t.seasonPoints - m.seasonPoints} behind ${shown(t.member)}`;
+        return `**${you ? "You're" : `${Nm} is`} ${ord(m.place, m.tied)} in the pick'em season with ${m.seasonPoints} points**${gap}.\n${m.weeksWon ? `${m.weeksWon} week${m.weeksWon === 1 ? "" : "s"} won` : "No weekly wins yet"}${m.winnings ? `, $${m.winnings} earned` : ""}${m.thisWeekSoFar != null ? `; ${m.thisWeekSoFar} so far this week` : ""}.`;
+      }
+      return null;
+    })();
+    if (common) { item.a = common; convo.push({ role: "assistant", content: common }); busy = false; sheet(); if (typeof track === "function") track("ask-common-fast", { event: true }); return; }
     if (rec) { item.a = rec; convo.push({ role: "assistant", content: rec }); busy = false; sheet(); if (typeof track === "function") track("ask-rec-fast", { event: true }); return; }
     if (why) { item.a = why; convo.push({ role: "assistant", content: why }); busy = false; sheet(); if (typeof track === "function") track("ask-why-fast", { event: true }); return; }
     if (fast) { item.a = fast; convo.push({ role: "assistant", content: fast }); busy = false; sheet(); if (typeof track === "function") track("ask-path-fast", { event: true }); return; }
