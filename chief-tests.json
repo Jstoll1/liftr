@@ -868,6 +868,24 @@
       },
       "regression": true,
       "note": "Nov 28 (Jake): after an answer about Jake's 2021 season, 'who was on Jake's team' listed his 2026 roster. Follow-ups keep the year"
+    },
+    {
+      "source": "miss",
+      "id": "locks-season-record",
+      "screen": "scores",
+      "turns": [
+        "How have my locks performed"
+      ],
+      "checks": {
+        "must": [
+          "\\d+-\\d+"
+        ],
+        "mustNot": [
+          "(?i)^[^.]*this week[^.]*\\.\\s*keep up"
+        ]
+      },
+      "regression": true,
+      "note": "Nov 29 (Jake): 'how have my locks performed' answered with this week's lock only. Season now carries pickRecords (locks hit-miss per member); the answer leads with the season record"
     }
   ]
 }
