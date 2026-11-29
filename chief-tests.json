@@ -886,6 +886,45 @@
       },
       "regression": true,
       "note": "Nov 29 (Jake): 'how have my locks performed' answered with this week's lock only. Season now carries pickRecords (locks hit-miss per member); the answer leads with the season record"
+    },
+    {
+      "source": "miss",
+      "id": "ats-performance",
+      "screen": "scores",
+      "turns": [
+        "How is my ats performance"
+      ],
+      "checks": {
+        "must": [
+          "\\d+-\\d+",
+          "(?i)of 10"
+        ],
+        "mustNot": [
+          "(?i)highest scoring week",
+          "(?i)lowest"
+        ]
+      },
+      "regression": true,
+      "note": "Nov 29 (Jake): ATS performance answered with best and worst weekly points. Now answered on the phone from the season ATS record and rank"
+    },
+    {
+      "source": "miss",
+      "id": "underdogs-hit",
+      "screen": "scores",
+      "turns": [
+        "How many underdogs have hit for me"
+      ],
+      "checks": {
+        "must": [
+          "\\d+ of \\d+"
+        ],
+        "mustNot": [
+          "(?i)you're out",
+          "(?i)let me know"
+        ]
+      },
+      "regression": true,
+      "note": "Nov 29 (Jake): led with being OUT this week and never gave the underdog count. Now the season count and rank, nothing unasked"
     }
   ]
 }
