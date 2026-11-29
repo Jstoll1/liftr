@@ -2119,7 +2119,9 @@ document.addEventListener("click", (e) => {
   // Player sheet: a tap on an impact bar shows that game's hit / miss odds.
   const bar = e.target.closest?.(".ps-row .rd-sway");
   if (bar) { e.preventDefault(); e.stopPropagation(); const w = bar.closest(".ps-row").querySelector(".ps-what"); if (w) { w.hidden = !w.hidden; bar.closest(".ps-row").classList.toggle("what", !w.hidden); } return; }
-  const r = e.target.closest?.(".rd-row[data-rdgame], .ps-row[data-rdgame], .rd-tb[data-rdgame], .h2x-mid[data-rdgame]");
+  // A pick on either side of a VS row opens the same game as the middle.
+  const pk = e.target.closest?.(".h2x-pick");
+  const r = e.target.closest?.(".rd-row[data-rdgame], .ps-row[data-rdgame], .rd-tb[data-rdgame], .h2x-mid[data-rdgame]") || (pk && pk.parentElement?.querySelector(".h2x-mid[data-rdgame]"));
   if (!r || e.target.closest("[data-locks]")) return;
   e.preventDefault(); e.stopPropagation();
   const g = GAMES.find((x) => String(x.id) === r.dataset.rdgame); if (!g) return;
