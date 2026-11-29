@@ -12029,12 +12029,14 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) setT
     const popup = loadMe() === "Jake" && el.closest("[role=dialog], .modal-overlay, .wpx-overlay");
     if (popup) {
       // The chat log is reading: answer text and the gaps between bubbles.
-      if (el.closest(".ask-log") && !el.closest("[data-reask]")) return;
+      if (el.closest(".ask-log, .ask-a") && !el.closest("[data-reask], button, a, [data-askpath]")) return;
       if (el === popup || el.closest("button, a, input, select, textarea, label, summary, [role=button], [onclick], [data-past], [data-pot-row]")) return;
     } else {
       if (el.closest("[class^=ins-], [class*=' ins-']")) return;
       // Explainer steps are reading, not controls.
       if (el.closest(".wpx-steps")) return;
+      // A Chief answer is reading too (its buttons still count).
+      if (el.closest(".ask-a") && !el.closest("button, a, [data-askpath], [data-reask]")) return;
       if (interactive(el) || !(el.textContent || "").trim() && el.tagName !== "IMG") return;
       // Looks tappable: an image, a logo, a badge, a name, a number.
       if (!el.closest("img, [class*=logo], [class*=badge], [class*=chip], [class*=score], [class*=name], [class*=card], [class*=row]")) return;

@@ -462,6 +462,13 @@
       "at": 1795910620000,
       "commit": "7d449c8",
       "note": "A pick on either side of a VS row now opens that game, like the matchup in the middle"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".ask-p",
+      "at": 1795919491000,
+      "commit": "be47d04",
+      "note": "Chief answer paragraphs are plain reading text; taps on them no longer log as dead taps (answer buttons still do)"
     }
   ]
 }
