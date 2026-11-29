@@ -10978,7 +10978,19 @@ function openPlayerCard(name, again) {
   const max = Math.max(1, ...bars.map((x) => x.score || 0));
   const pct = d.w + d.l ? Math.round((d.w / (d.w + d.l)) * 100) : null;
   // A fighting game stat bar: label, value, ten segments filled to the share.
-  const bar = (label, val, share, note = "") => `<div class="plc-sb ${/WORST/.test(label) ? "t-mid" : share >= 0.6 ? "t-hi" : share >= 0.45 ? "t-mid" : "t-lo"}" data-statrank="${label}" role="button" tabindex="0"><span>${label}</span><i>${Array.from({ length: 10 }, (_, k) => `<u class="${k < Math.round(share * 10) ? "on" : ""}"></u>`).join("")}</i><b>${val}</b><em>${note}</em>${statPlace(label, name)}</div>`;
+  // Each bar sits where this player ranks in the league (worst to best, the
+  // same scale as the stat's sheet), so 2nd of 10 reads near full; the
+  // absolute share is the fallback before the league loads.
+  const leagueShare = (label, fallback) => {
+    const st = typeof statSpec === "function" ? statSpec(label) : null;
+    if (!st) return fallback;
+    const vals = MANAGERS.map((n) => st.get(playerSeason(n))).filter((v) => v != null && Number.isFinite(v));
+    const mine = st.get(playerSeason(name));
+    if (vals.length < 2 || mine == null) return fallback;
+    const best = st.low ? Math.min(...vals) : Math.max(...vals), worst = st.low ? Math.max(...vals) : Math.min(...vals);
+    return best === worst ? 1 : Math.max(0.05, (mine - worst) / (best - worst));
+  };
+  const bar = (label, val, share0, note = "", share = leagueShare(label, share0)) => `<div class="plc-sb ${/WORST/.test(label) ? "t-mid" : share >= 0.6 ? "t-hi" : share >= 0.45 ? "t-mid" : "t-lo"}" data-statrank="${label}" role="button" tabindex="0"><span>${label}</span><i>${Array.from({ length: 10 }, (_, k) => `<u class="${k < Math.round(share * 10) ? "on" : ""}"></u>`).join("")}</i><b>${val}</b><em>${note}</em>${statPlace(label, name)}</div>`;
   const logo = (full, known) => { const id = known || teamIdOf(full); return id ? `<img src="${logoUrl(id)}" alt="" loading="lazy">` : `<span class="plc-nologo"></span>`; };
   const pick = (p, hit) => !p ? "" : `<div class="plc-pick ${hit ? "hit" : "miss"}">
       <div class="plc-pt"><small>${hit ? "BEST PICK" : "WORST PICK"} · WEEK ${p.week}${p.lock ? ` <span class="plc-lock">🔒 LOCK</span>` : ""}</small><b>${hit ? `+${p.pts}` : "0"} PTS</b></div>
