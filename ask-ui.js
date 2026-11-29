@@ -1,3 +1,30 @@
+// A pick'em stat question links to the page that already ranks it (the
+// stat sheet: every member, then week by week), so the answer is one tap
+// from the full picture.
+const ASK_SHEETS = [
+  [/\block(s|ed)?\b|🔒/i, "🔒 LOCKS", "LOCKS"],
+  [/tie.?breaker/i, "tbOff", "TIEBREAKER"],
+  [/under.?dogs?|\bdogs?\b/i, "dogPct", "UNDERDOGS"],
+  [/\b(ats|against the spread|on (the )?spread|vs (the )?spread|cover(s|ed|ing)?)\b/i, "atsPct", "VS SPREAD"],
+  [/straight.?up|\bsu\b|to.?win picks/i, "TO WIN", "TO WIN"],
+  [/weekly wins|weeks? won|won .{0,10}weeks|trophies/i, "weeklyWins", "WEEKLY WINS"],
+  [/best week|highest.{0,12}week/i, "BEST WEEK", "BEST WEEK"],
+  [/worst week|lowest.{0,12}week/i, "WORST WEEK", "WORST WEEK"],
+  [/average week|avg week|per week/i, "AVG WEEK", "AVG WEEK"],
+  [/average finish|avg finish/i, "avgFinish", "AVG FINISH"],
+  [/picks? right|hit rate|win(ning)? percent|record/i, "hitPct", "PICKS RIGHT"],
+];
+function askSheetBtn(x) {
+  if (!x.a || x.a.includes("[[WHICH_LEAGUE]]") || typeof openStatSheet !== "function") return "";
+  const q = String(x.q || "");
+  if (/fantasy|archive|all.?time|ever\b.*(title|champ)/i.test(q)) return "";
+  const hit = ASK_SHEETS.find(([re]) => re.test(q));
+  if (!hit) return "";
+  const ms = typeof MANAGERS !== "undefined" ? MANAGERS : [];
+  const who = ms.find((n) => new RegExp(`\\b${n}\\b`, "i").test(q)) || (typeof currentManager !== "undefined" ? currentManager : "") || ms[0];
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  return `<div class="ask-which"><button type="button" data-asksheet="${esc(hit[1])}" data-who="${esc(who)}">${hit[2]} · SEE THE RANKING ›</button></div>`;
+}
 // Ask Chief: "If Michigan wins, can I still win?"
 // The Worker's model only reads the question into who and which game
 // outcomes it assumes. The numbers here come from the app's own win-chance
@@ -678,6 +705,7 @@
         if (e.target.closest("[data-askcopy]")) { copyChat(); return; }
         const rq = e.target.closest("[data-reask]");
         if (rq) { const i = m.querySelector(".ask-f input"); if (i && !i.disabled) { i.value = rq.dataset.reask; i.focus(); i.setSelectionRange(i.value.length, i.value.length); } if (typeof noteUse === "function") noteUse("ask-reask"); return; }
+        const sb = e.target.closest("[data-asksheet]"); if (sb && typeof openStatSheet === "function") { m.remove(); openStatSheet(sb.dataset.asksheet, sb.dataset.who, "league"); if (typeof track === "function") track("ask-sheet-open", { event: true, d: sb.dataset.asksheet }); return; }
         const pb = e.target.closest("[data-askpath]"); if (pb) { m.remove(); openPathCard(pb.dataset.askpath); if (typeof track === "function") track("ask-path-open", { event: true }); return; }
         const c = e.target.closest("[data-ask]"); if (c) send(c.dataset.ask);
       });
@@ -694,7 +722,7 @@
       document.body.appendChild(m);
     }
     m.innerHTML = `<div class="ask-card"><span class="ask-grip" aria-hidden="true"></span><div class="ask-h"><b><span class="ask-title"><img class="chief-ico" src="assets/images/chief/chief2-96.webp" alt="" aria-hidden="true" decoding="async">ASK CHIEF</span></b>${log.length ? `<button type="button" class="ask-cp" data-askcopy="1">${copied ? "✓ Copied" : "Copy"}</button>` : ""}<button type="button" class="ask-x" aria-label="Close">✕</button></div>
-      <div class="ask-log">${log.length ? log.map((x) => `<p class="ask-q" role="button" tabindex="0" data-reask="${esc(x.q)}" title="Tap to ask again or edit">${esc(x.q)}</p><div class="ask-a${x.a == null ? " wait" : ""}">${x.a == null ? "Working it out…" : fmtA(String(x.a).replace("[[WHICH_LEAGUE]]", "").replace(/\[\[PATH:[^\]]*\]\]/g, "").trim())}</div>${(() => { const pm = x.a && String(x.a).match(/\[\[PATH:([^\]]+)\]\]/); const who = pm && (typeof MANAGERS !== "undefined" ? MANAGERS : []).find((n) => n.toLowerCase() === pm[1].trim().toLowerCase()); return who && typeof openPathCard === "function" ? `<div class="ask-which"><button type="button" data-askpath="${esc(who)}">🏁 ${who === (typeof currentManager !== "undefined" && currentManager) ? "YOUR" : esc(shown(who).toUpperCase()) + "'S"} PATH TO WIN</button></div>` : ""; })()}${x.a && (x.a.includes("[[WHICH_LEAGUE]]") || (String(x.a).length < 80 && /fantasy.{0,12}pick.?.?em|pick.?.?em.{0,12}fantasy/i.test(x.a) && /\?\s*$/.test(x.a))) && x === log[log.length - 1] && !busy ? `<div class="ask-which"><button type="button" data-ask="${esc(x.q)} (pick'em)">🏈 PICK'EM</button><button type="button" data-ask="${esc(x.q)} (fantasy league)">🏆 FANTASY</button></div>` : ""}`).join("") : `<p class="ask-hint">This week and every season: odds, what-ifs, picks, records and the archive.</p>`}</div>
+      <div class="ask-log">${log.length ? log.map((x) => `<p class="ask-q" role="button" tabindex="0" data-reask="${esc(x.q)}" title="Tap to ask again or edit">${esc(x.q)}</p><div class="ask-a${x.a == null ? " wait" : ""}">${x.a == null ? "Working it out…" : fmtA(String(x.a).replace("[[WHICH_LEAGUE]]", "").replace(/\[\[PATH:[^\]]*\]\]/g, "").trim())}</div>${(() => { const pm = x.a && String(x.a).match(/\[\[PATH:([^\]]+)\]\]/); const who = pm && (typeof MANAGERS !== "undefined" ? MANAGERS : []).find((n) => n.toLowerCase() === pm[1].trim().toLowerCase()); return who && typeof openPathCard === "function" ? `<div class="ask-which"><button type="button" data-askpath="${esc(who)}">🏁 ${who === (typeof currentManager !== "undefined" && currentManager) ? "YOUR" : esc(shown(who).toUpperCase()) + "'S"} PATH TO WIN</button></div>` : ""; })()}${askSheetBtn(x)}${x.a && (x.a.includes("[[WHICH_LEAGUE]]") || (String(x.a).length < 80 && /fantasy.{0,12}pick.?.?em|pick.?.?em.{0,12}fantasy/i.test(x.a) && /\?\s*$/.test(x.a))) && x === log[log.length - 1] && !busy ? `<div class="ask-which"><button type="button" data-ask="${esc(x.q)} (pick'em)">🏈 PICK'EM</button><button type="button" data-ask="${esc(x.q)} (fantasy league)">🏆 FANTASY</button></div>` : ""}`).join("") : `<p class="ask-hint">This week and every season: odds, what-ifs, picks, records and the archive.</p>`}</div>
       ${log.length ? "" : `<div class="ask-chips">${chips().map((c) => `<button type="button" data-ask="${esc(c)}"><span>${esc(c)}</span><i aria-hidden="true">↗</i></button>`).join("")}</div>`}
       <form class="ask-f"><input type="text" maxlength="200" placeholder="If Michigan wins can I still win?" ${busy ? "disabled" : ""} autocomplete="off"><button type="submit" ${busy ? "disabled" : ""}>Ask</button></form></div>`;
     const lg = m.querySelector(".ask-log"); lg.scrollTop = lg.scrollHeight;
