@@ -9971,10 +9971,13 @@ function swipeToClose(modal, card, close) {
 // visit starts on load or after 5 minutes away; what they see is saved as
 // they look, so the next visit compares with exactly that.
 const SINCE_KEY = "brochiefs_since_v1";
-let sinceBase, sinceAway = 0;
+// What was on screen counts as seen: leaving after 20s of looking, or 3
+// minutes of looking without leaving, moves the baseline up to it, so a
+// phone left open all afternoon never keeps showing noon's games.
+let sinceBase, sinceAway = 0, sinceSeenFrom = Date.now();
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) sinceAway = Date.now();
-  else if (sinceAway && Date.now() - sinceAway > 5 * 60 * 1000) sinceBase = undefined;
+  if (document.hidden) { sinceAway = Date.now(); if (Date.now() - sinceSeenFrom > 20 * 1000) sinceBase = undefined; }
+  else { if (sinceAway && Date.now() - sinceAway > 5 * 60 * 1000) sinceBase = undefined; sinceSeenFrom = Date.now(); }
 });
 function sinceState(game, pick, l) {
   if (!pick || !l || !l.found || !(l.completed || l.state === "in")) return null;
@@ -10113,6 +10116,7 @@ function renderSinceLine(ranked, cloudPicks, live) {
   const livePts = GAMES.some((g) => live[g.id]?.found && live[g.id].state === "in" && !live[g.id].completed) ? inFlightPoints(picks, live) : null;
   const fin = GAMES.filter((g) => cov[g.id] && live[g.id]?.completed).map((g) => g.id);
   const now = { mgr: me, week: currentWeek, at: Date.now(), pts: row?.score ?? 0, place: row?.place ?? null, live: livePts, cov, fin };
+  if (sinceBase && !document.hidden && Date.now() - sinceSeenFrom > 3 * 60 * 1000) { sinceBase = undefined; sinceSeenFrom = Date.now(); }
   if (sinceBase === undefined) { try { sinceBase = JSON.parse(localStorage.getItem(SINCE_KEY) || "null"); } catch { sinceBase = null; } if (sinceBase && (sinceBase.mgr !== me || sinceBase.week !== currentWeek)) sinceBase = null; }
   try { localStorage.setItem(SINCE_KEY, JSON.stringify(now)); } catch {}
   const b = sinceBase, flips = [], liveRows = [];
