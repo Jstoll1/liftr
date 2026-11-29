@@ -455,6 +455,13 @@
       "at": 1795898523000,
       "commit": "fe60942",
       "note": "Background win% snapshot: keepalive, one retry, resend on next refresh, logged as soft; never blocks the screen"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".h2x-pick",
+      "at": 1795910620000,
+      "commit": "7d449c8",
+      "note": "A pick on either side of a VS row now opens that game, like the matchup in the middle"
     }
   ]
 }
