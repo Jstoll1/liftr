@@ -4493,7 +4493,11 @@ async function handleRecords(request, env, corsHeaders, url) {
   if (!isAdmin(env, url) && !(await deviceTokenOk(env.ARCHIVE_LOG_KEY, url.searchParams.get("device"), Date.now()))) return json({ error: "Not authorized" }, 403, corsHeaders);
   let have = (await env.LIFTR_KV.get("records", "json")) || { days: {}, best: {} };
   // hv: the hourly pace curves came later; fill once more so past days get them.
-  if (Date.now() - (have.filledAt || 0) > 6 * 3600000 || !have.hv) {
+  // The refill reads every session, which on a busy Saturday can run past
+  // the Worker's limit; a GET that already has records answers at once and
+  // leaves the refill to Live's next POST, so the panel never vanishes.
+  const hasDays = Object.keys(have.days || {}).length > 0;
+  if ((Date.now() - (have.filledAt || 0) > 6 * 3600000 || !have.hv) && !(request.method === "GET" && hasDays && have.hv)) {
     try {
       const { sessions } = await readUsage(env);
       const days = daysFromSessions(sessions).sort((a, b) => (a.d < b.d ? 1 : -1));

@@ -1837,7 +1837,8 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     if (!loadJoins.t || Date.now() - loadJoins.t > 60000) { loadJoins.t = Date.now(); loadJoins(); loadNotes(); }
     if (!loadAdminFriction.t || Date.now() - loadAdminFriction.t > 60000) { loadAdminFriction.t = Date.now(); loadAdminFriction(); }
     if (!loadOps.t || Date.now() - loadOps.t > 60000) { loadOps.t = Date.now(); loadOps(); }
-    if (!loadRecords.t) { loadRecords.t = Date.now(); loadRecords(); }
+    // Retry each minute until the records arrive: one failed first load used to hide Records for the whole visit.
+    if (!st.rec && (!loadRecords.t || Date.now() - loadRecords.t > 60000)) { loadRecords.t = Date.now(); loadRecords(); }
     if (LEAGUE === "nfl" && (!loadUc.t || Date.now() - loadUc.t > 60000)) { loadUc.t = Date.now(); loadUc(); }
     if (LEAGUE !== "nfl" && (!loadChats.t || Date.now() - loadChats.t > 60000)) { loadChats.t = Date.now(); loadChats(); }
     try {
