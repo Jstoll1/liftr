@@ -925,6 +925,66 @@
       },
       "regression": true,
       "note": "Nov 29 (Jake): led with being OUT this week and never gave the underdog count. Now the season count and rank, nothing unasked"
+    },
+    {
+      "source": "feature",
+      "id": "fast-common-1",
+      "screen": "scores",
+      "turns": [
+        "Who has won the most weeks this season?"
+      ],
+      "checks": {
+        "must": [
+          "(?i)weekly wins?"
+        ],
+        "noAsk": true
+      },
+      "note": "Nov 29: answered on the phone from the Chief's own tools (no model), same wording every time"
+    },
+    {
+      "source": "feature",
+      "id": "fast-common-2",
+      "screen": "scores",
+      "turns": [
+        "How is Curt doing in the pick'em?"
+      ],
+      "checks": {
+        "must": [
+          "(?i)\\d+(st|nd|rd|th)"
+        ],
+        "noAsk": true
+      },
+      "note": "Nov 29: answered on the phone from the Chief's own tools (no model), same wording every time"
+    },
+    {
+      "source": "feature",
+      "id": "fast-common-3",
+      "screen": "scores",
+      "turns": [
+        "Can I still win?"
+      ],
+      "checks": {
+        "must": [
+          "(?i)%|out this week"
+        ],
+        "noAsk": true
+      },
+      "note": "Nov 29: answered on the phone from the Chief's own tools (no model), same wording every time"
+    },
+    {
+      "source": "feature",
+      "id": "fast-common-4",
+      "screen": "scores",
+      "turns": [
+        "If it ended right now, who wins?"
+      ],
+      "checks": {
+        "must": [
+          "(?i)would (win|tie)"
+        ],
+        "noAsk": true
+      },
+      "note": "Nov 29: answered on the phone from the Chief's own tools (no model), same wording every time"
     }
   ]
 }
