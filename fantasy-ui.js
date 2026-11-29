@@ -89,7 +89,12 @@
   // ESPN-style mirrored lineup: one row per slot, the position in a centre
   // spine, each side's player with his game, points and projection.
   const short = (n) => { const w = String(n || "").split(" "); return /D\/ST$/.test(n) || w.length < 2 ? String(n || "") : `${w[0][0]}. ${w.slice(1).join(" ")}`; };
-  const gameLine = (p, raw) => { const g = gameOf(p); if (!g) return ""; if (!raw && (g.state === "post" || g.done) && p.line) return `<span class="fx-bx">${p.line.split(" · ").map((x, i, a) => `<span class="fx-bxp">${esc(x)}${i < a.length - 1 ? " ·" : ""}</span>`).join(" ")}</span>`; const at = `${g.away ? "@" : ""}${esc(g.opp)}`; return g.state === "pre" ? `${at} ${esc(g.detail.replace(/ - .*$/, ""))}` : `${at} ${g.away ? `${g.their}-${g.my}` : `${g.my}-${g.their}`} ${esc(g.state === "in" ? g.detail : "Final")}`; };
+  const gameLine = (p, raw) => { const g = gameOf(p); if (!g) return ""; if (!raw && (g.state === "post" || g.done) && p.line) return `<span class="fx-bx">${p.line.split(" · ").map((x, i, a) => `<span class="fx-bxp">${esc(x)}${i < a.length - 1 ? " ·" : ""}</span>`).join(" ")}</span>`; const at = `${g.away ? "@" : ""}${esc(g.opp)}`;
+    // Live: the player's own score first ("@HOU 20-13" for a Raven up 7) and
+    // a short clock ("Q4 15:00", not "15:00 - 4th") so the line fits.
+    const clock = (d) => { const m = String(d || "").match(/^(\d{1,2}:\d{2})\s*-\s*(\d)(?:st|nd|rd|th)/i); return m ? `Q${m[2]} ${m[1]}` : String(d || "").replace(/ Quarter/i, "").replace(/^Halftime$/i, "Half"); };
+    const txt = g.state === "pre" ? `${at} ${esc(g.detail.replace(/ - .*$/, ""))}` : `${at} ${g.my}-${g.their} ${esc(g.state === "in" ? clock(g.detail) : "Final")}`;
+    return raw ? txt : `<span class="fx-gl">${txt}</span>`; };
   const cell = (p, side, win, star) => { if (!p) return `<div class="fx-mc ${side} empty"></div>`; const st = stOf(p), g = gameOf(p); return `<div class="fx-mc ${side} ${st}${win ? " win" : ""}"><span class="fx-mc-n">${side === "r" ? "" : nflLogo(p.nfl)}<b>${esc(short(p.name))}</b>${side === "r" ? nflLogo(p.nfl) : ""}</span><span class="fx-mc-g">${st === "live" && g?.ball ? '<s class="fx-ball"></s>' : ""}${gameLine(p)}${status(p)}</span><span class="fx-mc-s"><em>${star ? '<i class="fx-star" title="Biggest edge in the matchup">★</i>' : ""}${st === "pre" ? "–" : pts(p.pts)}</em><small>${p.proj != null ? pts(p.proj) : ""}</small></span></div>`; };
   // Battle screen header: split cyan/purple panel, big scores, then
   // projections, then names; the leader's score lit.
