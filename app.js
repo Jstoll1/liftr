@@ -12381,7 +12381,9 @@ renderPicksScreen = withLogosKept(renderPicksScreen, () => gamesList);
     const popup = loadMe() === "Jake" && el.closest("[role=dialog], .modal-overlay, .wpx-overlay");
     if (popup) {
       // The chat log is reading: answer text and the gaps between bubbles.
-      if (el.closest(".ask-log") && !el.closest("[data-reask]")) return;
+      // Sheet captions and summaries are reading too.
+      if (el.closest(".sbr-note, .sbr-sum, .plc-sec, .wks-sub")) return;
+      if (el.closest(".ask-log, .ask-a") && !el.closest("[data-reask], button, a, [data-askpath]")) return;
       if (el === popup || el.closest("button, a, input, select, textarea, label, summary, [role=button], [onclick], [data-past], [data-pot-row]")) return;
     } else {
       if (el.closest("[class^=ins-], [class*=' ins-']")) return;
