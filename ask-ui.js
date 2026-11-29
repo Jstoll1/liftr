@@ -23,7 +23,7 @@ function askSheetBtn(x) {
   const ms = typeof MANAGERS !== "undefined" ? MANAGERS : [];
   const who = ms.find((n) => new RegExp(`\\b${n}\\b`, "i").test(q)) || (typeof currentManager !== "undefined" ? currentManager : "") || ms[0];
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  return `<div class="ask-which"><button type="button" data-asksheet="${esc(hit[1])}" data-who="${esc(who)}">${hit[2]} · SEE THE RANKING ›</button></div>`;
+  return `<div class="ask-which"><button type="button" data-asksheet="${esc(hit[1])}" data-who="${esc(who)}">${hit[2]} RANKING ›</button></div>`;
 }
 // Ask Chief: "If Michigan wins, can I still win?"
 // The Worker's model only reads the question into who and which game
@@ -297,7 +297,10 @@ function askSheetBtn(x) {
       const weekly = MANAGERS.map((n) => { const wks = sealed.map((w) => { const r = w.rows.find((x) => x.name === n); return r ? { week: w.week, points: r.score, place: r.place, ...(w.exhibition ? { exhibition: true } : {}), ...((w.winners || []).includes(n) ? { won: true } : {}) } : null; }).filter(Boolean);
         const pts = wks.map((x) => x.points).filter(Number.isFinite); const lo = Math.min(...pts), hi = Math.max(...pts);
         return { member: n, weeks: wks, lowestWeeks: pts.length ? wks.filter((x) => x.points === lo).map((x) => x.week) : [], lowest: pts.length ? lo : null, highestWeeks: pts.length ? wks.filter((x) => x.points === hi).map((x) => x.week) : [], highest: pts.length ? hi : null }; });
-      return { weekByWeek: { meaning: "Every sealed week's points and place for each member (exhibition weeks marked; say whether a claim counts them).", members: weekly }, chalkLine, weeksSealed: Object.values(weekSummaries).filter((w) => w?.complete).length, seasonWeeks: total, weeksLeft: total != null ? Math.max(0, total - sealedN) : null, thisWeekCounts: total != null && !weekSummaries[currentWeek]?.complete, currentWeek, includesThisWeek: list.some((r) => r.thisWeekSoFar != null), members: list };
+      // Each member's season pick record by kind, as the player card and the
+      // stat sheets show it (locks, spread, to win, underdogs, all picks).
+      const pickRecords = typeof playerSeason === "function" ? { meaning: "Season pick records per member: locks (hit-miss), spread and to-win hit %, underdog %, all picks hit-miss; rank them for 'how have my locks done'.", members: MANAGERS.map((n) => { const d = playerSeason(n) || {}; return { member: n, locks: `${d.lockW || 0}-${d.lockL || 0}`, picks: `${d.w || 0}-${d.l || 0}`, spreadPct: d.ats ?? null, spreadPicks: d.atsN || 0, toWinPct: d.su ?? null, toWinPicks: d.suN || 0, underdogPct: d.dog ?? null }; }) } : null;
+      return { pickRecords, weekByWeek: { meaning: "Every sealed week's points and place for each member (exhibition weeks marked; say whether a claim counts them).", members: weekly }, chalkLine, weeksSealed: Object.values(weekSummaries).filter((w) => w?.complete).length, seasonWeeks: total, weeksLeft: total != null ? Math.max(0, total - sealedN) : null, thisWeekCounts: total != null && !weekSummaries[currentWeek]?.complete, currentWeek, includesThisWeek: list.some((r) => r.thisWeekSoFar != null), members: list };
     },
     // When members were knocked out (could no longer catch the leader on
     // points) in every sealed pick'em week, replayed game by game in kickoff
