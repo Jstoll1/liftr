@@ -476,6 +476,13 @@
       "at": 1795954618000,
       "commit": "1d73707",
       "note": "Player card stat rows opened their ranking sheet underneath the card; the sheet now lifts above whatever is open"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".sbr-note",
+      "at": 1795982379000,
+      "commit": "a0a7a6a",
+      "note": "The stat sheet's caption line (and its summary) is plain reading text; taps on it no longer log as dead taps"
     }
   ]
 }
