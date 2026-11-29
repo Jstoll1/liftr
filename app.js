@@ -857,7 +857,10 @@ function parseEspnEvents(events, games = GAMES) {
         possessionText: comp.situation.possessionText || null,
         // ESPN leaves the red zone on after a field goal or touchdown until
         // the next snap: only a live down that did not just end in a score or a kick.
-        isRedZone: !!comp.situation.isRedZone && Number(comp.situation.down) > 0 && !/field goal|extra point|touchdown|kickoff|kicks? off|punts?\b|two-point|\bsafety\b|end of (the )?(quarter|half|game)/i.test(comp.situation.lastPlay?.text || ""),
+        // ESPN also leaves it on after the ball changes hands: a spot on the
+        // offense's own side ("1st & 10 at UK 35" with UK on offense) or
+        // outside the 20 is never the red zone.
+        isRedZone: !!comp.situation.isRedZone && Number(comp.situation.down) > 0 && !ownSideOrFar(comp, away, home) && !/field goal|extra point|touchdown|kickoff|kicks? off|punts?\b|two-point|\bsafety\b|end of (the )?(quarter|half|game)/i.test(comp.situation.lastPlay?.text || ""),
         awayTimeouts: Number.isFinite(comp.situation.awayTimeouts) ? comp.situation.awayTimeouts : null,
         homeTimeouts: Number.isFinite(comp.situation.homeTimeouts) ? comp.situation.homeTimeouts : null,
         lastPlay: comp.situation.lastPlay?.text || null,
@@ -868,6 +871,15 @@ function parseEspnEvents(events, games = GAMES) {
   return byId;
 }
 
+function ownSideOrFar(comp, away, home) {
+  const sit = comp.situation || {};
+  const m = String(sit.downDistanceText || sit.possessionText || "").match(/(?:\bat\s+)?\b([A-Z][A-Z&]{1,5})\s+(\d{1,2})\s*$/);
+  if (!m) return false;
+  if (+m[2] > 20) return true;
+  const pid = sit.possession != null ? String(sit.possession) : null;
+  const off = pid && String(away?.team?.id) === pid ? away : pid && String(home?.team?.id) === pid ? home : null;
+  return !!off && String(off.team?.abbreviation || "").toUpperCase() === m[1];
+}
 function possFromLastPlay(lp, awayId, homeId, st) {
   if (!lp || st?.state !== "in" || st?.completed) return null;
   // A timeout names the team that called it as the "end" team, so for
