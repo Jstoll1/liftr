@@ -10866,7 +10866,7 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-tn + .fx-sechd, .fx-tn-more + .fx-sechd { margin-top: 12px; }
 .fx-sechd::after { content: ""; flex: 1; order: 2; height: 1px; background: rgba(255, 255, 255, .08); }
 .fx-sechd span { order: 1; font-family: 'Press Start 2P', monospace; font-size: 7.5px; letter-spacing: .14em; color: var(--neon-cyan); }
-@media (prefers-reduced-motion: reduce) { .fx-road-nums b.bump, .fx-bc-big.bump, .fx-bc-r > em.bump, .fx-sc.bump, .fx-card-mu.took { animation: none; } .fx-meter i, .fx-meter s { transition: none; } .fx-card-mu:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fx-bc-bars i.live s, .fx-road-nums b.bump, .fx-bc-big.bump, .fx-bc-r > em.bump, .fx-sc.bump, .fx-card-mu.took { animation: none; } .fx-meter i, .fx-meter s { transition: none; } .fx-card-mu:active { transform: none; } }
 /* A tapped matchup opens its breakdown in a pop-up; the card frame is the pop-up's. */
 .fx-mucard .fx-thead { align-items: center; }
 .fx-mucard .fx-thead .fx-k2 { margin: 0; }
@@ -11248,7 +11248,12 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 .fx-bc-f > div:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .fx-bc-big { margin-top: 6px; font-size: 32px; line-height: 1; font-weight: 800; color: var(--arcade-gold); font-variant-numeric: tabular-nums; }
 .fx-bc-f small { font-size: 12px; color: var(--text); } .fx-bc-f small.dim { color: var(--text-dim); font-size: 11.5px; }
-.fx-bc-bars { flex: none; display: flex; align-items: flex-end; gap: 3px; height: 62px; } .fx-bc-bars i { width: 7px; border-radius: 1px; background: rgba(var(--arcade-gold-rgb), .4); } .fx-bc-bars i.now { background: var(--arcade-gold); box-shadow: 0 0 8px rgba(var(--arcade-gold-rgb), .6); }
+.fx-bc-bars { position: relative; flex: none; display: flex; align-items: flex-end; gap: 3px; height: 62px; padding-right: 2px; }
+.fx-bc-bars i { width: 7px; height: 100%; border-radius: 1px; background: rgba(var(--arcade-gold-rgb), .3); } .fx-bc-bars i.on { background: rgba(var(--arcade-gold-rgb), .8); } /* bright = a week at or above record pace */
+.fx-bc-bars i.live { position: relative; height: 100%; background: none; box-shadow: inset 0 0 0 1px rgba(var(--arcade-gold-rgb), .7); } /* this week: an outline that fills as he scores */
+.fx-bc-bars i.live s { position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); background: var(--arcade-gold); box-shadow: 0 0 8px rgba(var(--arcade-gold-rgb), .7); animation: fx-livebar 1.6s ease-in-out infinite alternate; }
+@keyframes fx-livebar { to { opacity: .65; } }
+.fx-bc-need { position: absolute; left: -4px; right: -4px; height: 0; border-top: 1px dashed rgba(var(--arcade-gold-rgb), .9); } .fx-bc-need span { position: absolute; right: 100%; top: -7px; margin-right: 4px; font-family: 'Press Start 2P', monospace; font-size: 5.5px; font-weight: normal; color: var(--arcade-gold); }
 .fx-bc-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-top: 1px solid rgba(255, 255, 255, .06); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .fx-bc-r > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .fx-bc-r b { font-size: 14.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fx-bc-r small { font-size: 11px; color: var(--text-dim); }
