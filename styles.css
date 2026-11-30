@@ -10823,7 +10823,7 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-mh i { font-style: normal; padding: 2px 4px; border-radius: 4px; font-family: 'Press Start 2P', monospace; font-size: 6px; letter-spacing: .08em; color: var(--card-bg); background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple)); }
 .fx-mh strong span { color: rgba(255, 255, 255, .5); } .fx-mh strong span.hi { color: #fff; }
 /* Motion: a score that moved pops, a lead that changed hands flashes once. */
-.fx-sc.bump, .fx-mp-n b.bump, .fx-pt b.bump, .fx-pfeat-st b.bump { display: inline-block; animation: fx-bump .5s ease-out 1; }
+.fx-sc.bump, .fx-road-nums b.bump, .fx-bc-big.bump, .fx-bc-r > em.bump { display: inline-block; animation: fx-bump .5s ease-out 1; }
 @keyframes fx-bump { 0% { transform: scale(1.25); color: var(--neon-cyan); } 100% { transform: none; } }
 .fx-card-mu.took { animation: fx-took 1.2s ease-out 1; }
 @keyframes fx-took { 0%, 30% { border-color: var(--neon-cyan); box-shadow: 0 0 16px rgba(var(--neon-cyan-rgb), .35); } 100% { } }
@@ -10866,7 +10866,7 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-tn + .fx-sechd, .fx-tn-more + .fx-sechd { margin-top: 12px; }
 .fx-sechd::after { content: ""; flex: 1; order: 2; height: 1px; background: rgba(255, 255, 255, .08); }
 .fx-sechd span { order: 1; font-family: 'Press Start 2P', monospace; font-size: 7.5px; letter-spacing: .14em; color: var(--neon-cyan); }
-@media (prefers-reduced-motion: reduce) { .fx-mp-n b.bump, .fx-pt b.bump, .fx-pfeat-st b.bump, .fx-sc.bump, .fx-card-mu.took { animation: none; } .fx-meter i, .fx-meter s { transition: none; } .fx-card-mu:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fx-road-nums b.bump, .fx-bc-big.bump, .fx-bc-r > em.bump, .fx-sc.bump, .fx-card-mu.took { animation: none; } .fx-meter i, .fx-meter s { transition: none; } .fx-card-mu:active { transform: none; } }
 /* A tapped matchup opens its breakdown in a pop-up; the card frame is the pop-up's. */
 .fx-mucard .fx-thead { align-items: center; }
 .fx-mucard .fx-thead .fx-k2 { margin: 0; }
@@ -11222,34 +11222,38 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 /* Section header extras: a LIVE dot, a count. */
 .fx-sechd .fx-livep, .fx-sechd .fx-tn-ct { order: 3; font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 6.5px; letter-spacing: .08em; color: var(--text-dim); display: inline-flex; align-items: center; gap: 5px; }
 .fx-sechd .fx-livep { color: var(--neon-cyan); }
-/* Your playoff picture: the big seed, in or out, odds, the way in. */
-.fx-mypic { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; margin: 8px 0 4px; padding: 14px; border-radius: 10px; background: var(--bg2); border: 1px solid rgba(var(--neon-green-rgb), .35); }
-.fx-mypic.out { border-color: rgba(var(--neon-pink-rgb), .35); }
-.fx-mp-n { display: flex; flex-direction: column; align-items: center; min-width: 70px; }
-.fx-mp-n small { font-family: 'Press Start 2P', monospace; font-size: 5.5px; letter-spacing: .08em; color: var(--text-meta); }
-.fx-mp-n b { font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: 26px; line-height: 1.3; color: #fff; }
-.fx-mp-n span { font-size: 10.5px; color: var(--text-dim); }
-.fx-mp-m { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 12.5px; color: var(--text); }
-.fx-mp-m em { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 9px; letter-spacing: .06em; color: var(--neon-green); }
-.fx-mypic.out .fx-mp-m em { color: var(--neon-pink); }
-.fx-mp-m b { color: #fff; }
-.fx-mp-go { grid-column: 1 / -1; margin-top: 6px; padding: 10px; border-radius: 8px; border: 1px solid rgba(var(--neon-cyan-rgb), .45); background: rgba(var(--neon-cyan-rgb), .08); color: var(--neon-cyan); font-family: 'Press Start 2P', monospace; font-size: 7.5px; letter-spacing: .06em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-/* League pulse: a featured storyline, then compact tiles coloured by kind. */
-.fx-pfeat { position: relative; margin: 8px 0 8px; padding: 14px 14px 12px; border-radius: 10px; background: var(--bg2); border: 1px solid rgba(var(--arcade-gold-rgb), .4); cursor: pointer; }
-.fx-pfeat.up { border-color: rgba(var(--neon-green-rgb), .4); }
-.fx-pfeat-k { display: block; font-family: 'Press Start 2P', monospace; font-size: 6.5px; letter-spacing: .08em; color: var(--arcade-gold); }
-.fx-pfeat.up .fx-pfeat-k { color: var(--neon-green); }
-.fx-pfeat-h { display: block; margin-top: 6px; font-size: 17px; font-weight: 700; color: #fff; } .fx-pfeat-h em { font-style: normal; color: var(--neon-green); }
-.fx-pfeat-s { display: block; margin-top: 2px; font-size: 12px; color: var(--text-dim); }
-.fx-pfeat-st { display: flex; gap: 18px; margin-top: 10px; }
-.fx-pfeat-st span { display: flex; flex-direction: column; }
-.fx-pfeat-st b { font-size: 20px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
-.fx-pfeat-st small { font-family: 'Press Start 2P', monospace; font-size: 5.5px; letter-spacing: .08em; color: var(--text-meta); margin-top: 3px; }
-.fx-pfeat .fx-px { position: absolute; top: 14px; right: 12px; font-style: normal; color: var(--text-dim); }
-.fx-ptiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.fx-ptiles.odd > .fx-pt:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 4px); }
-.fx-pt { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 11px; border-radius: 8px; background: var(--bg2); box-shadow: inset 3px 0 0 var(--tone, var(--neon-cyan)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.fx-pt.up { --tone: var(--neon-green); } .fx-pt.gd { --tone: var(--arcade-gold); } .fx-pt.cy { --tone: var(--neon-cyan); } .fx-pt.dn { --tone: var(--neon-pink); } .fx-pt.pu { --tone: var(--neon-purple); }
-.fx-pt-k { font-family: 'Press Start 2P', monospace; font-size: 5.5px; letter-spacing: .08em; color: var(--tone); }
-.fx-pt b { font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fx-pt b em { font-style: normal; color: var(--tone); }
-.fx-pt small { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Road to the playoffs: odds and projected seed big, a seed ladder with the playoff line. */
+.fx-road { margin: 10px 0 4px; padding: 14px 14px 12px; border-radius: 12px; background: var(--bg2); }
+.fx-road-h { display: flex; align-items: center; justify-content: space-between; font-family: 'Press Start 2P', monospace; font-size: 6.5px; letter-spacing: .1em; color: var(--neon-cyan); }
+.fx-road-h em { font-style: normal; display: inline-flex; align-items: center; gap: 5px; color: var(--neon-green); } .fx-road-h em i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 6px currentColor; }
+.fx-road.out .fx-road-h em { color: var(--neon-pink); }
+.fx-road-nums { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 10px; }
+.fx-road-nums span { display: flex; flex-direction: column; } .fx-road-nums .r { align-items: flex-end; }
+.fx-road-nums b { font-size: 34px; line-height: 1; font-weight: 800; color: var(--neon-green); font-variant-numeric: tabular-nums; } .fx-road.out .fx-road-nums b:first-child { color: var(--neon-pink); } .fx-road-nums .r b { color: #fff; }
+.fx-road-nums small { margin-top: 4px; font-size: 11.5px; color: var(--text-dim); }
+.fx-road-lad { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 4px; margin-top: 16px; }
+.fx-road-lad i { position: relative; display: grid; place-items: center; height: 24px; border-radius: 5px; font-style: normal; font-size: 11px; font-weight: 700; color: var(--text-dim); background: rgba(255, 255, 255, .05); }
+.fx-road-lad i.in { color: var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .12); }
+.fx-road-lad i.me { color: var(--ink); background: var(--neon-green); box-shadow: 0 0 10px rgba(var(--neon-green-rgb), .5); }
+.fx-road-lad i.me.out { background: var(--neon-pink); box-shadow: 0 0 10px rgba(var(--neon-pink-rgb), .5); }
+.fx-road-lad i.me::before { content: "▼"; position: absolute; top: -13px; font-size: 9px; color: inherit; color: var(--neon-green); } .fx-road-lad i.me.out::before { color: var(--neon-pink); }
+.fx-road-zn { display: grid; grid-template-columns: calc(100% * var(--line) / var(--n)) 1fr; gap: 6px; margin-top: 5px; font-family: 'Press Start 2P', monospace; font-size: 5.5px; letter-spacing: .12em; text-align: center; }
+.fx-road-zn span { padding-top: 5px; border-top: 1px solid rgba(var(--neon-cyan-rgb), .45); color: var(--neon-cyan); } .fx-road-zn span + span { border-color: rgba(255, 255, 255, .15); color: var(--text-dim); }
+.fx-road-f { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 11.5px; color: var(--text-dim); }
+.fx-road-f button { flex: none; border: 0; background: none; padding: 4px 0; color: var(--neon-cyan); font-family: 'Press Start 2P', monospace; font-size: 6.5px; letter-spacing: .06em; cursor: pointer; }
+/* League pulse as a broadcast: one panel, the featured storyline with real weekly bars, then ruled rows with the number big on the right. */
+.fx-bc { margin-top: 8px; border-radius: 12px; background: var(--bg2); overflow: hidden; }
+.fx-bc-k { display: block; font-family: 'Press Start 2P', monospace; font-size: 6px; letter-spacing: .08em; color: var(--tone, var(--neon-cyan)); } .fx-bc-k.gd { color: var(--arcade-gold); }
+.fx-bc-f { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 14px; background: rgba(var(--arcade-gold-rgb), .06); cursor: pointer; }
+.fx-bc-f > div:first-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fx-bc-big { margin-top: 6px; font-size: 32px; line-height: 1; font-weight: 800; color: var(--arcade-gold); font-variant-numeric: tabular-nums; }
+.fx-bc-f small { font-size: 12px; color: var(--text); } .fx-bc-f small.dim { color: var(--text-dim); font-size: 11.5px; }
+.fx-bc-bars { flex: none; display: flex; align-items: flex-end; gap: 3px; height: 62px; } .fx-bc-bars i { width: 7px; border-radius: 1px; background: rgba(var(--arcade-gold-rgb), .4); } .fx-bc-bars i.now { background: var(--arcade-gold); box-shadow: 0 0 8px rgba(var(--arcade-gold-rgb), .6); }
+.fx-bc-r { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border-top: 1px solid rgba(255, 255, 255, .06); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fx-bc-r > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fx-bc-r b { font-size: 14.5px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fx-bc-r small { font-size: 11px; color: var(--text-dim); }
+.fx-bc-r > em { flex: none; font-style: normal; font-size: 22px; font-weight: 800; color: var(--tone); font-variant-numeric: tabular-nums; }
+.fx-bc-r.up { --tone: var(--neon-green); } .fx-bc-r.gd { --tone: var(--arcade-gold); } .fx-bc-r.cy { --tone: var(--neon-cyan); } .fx-bc-r.dn { --tone: var(--neon-pink); } .fx-bc-r.pu { --tone: var(--neon-purple); }
+.fx-bc-lo { display: block; } .fx-bc-lo .fx-bc-k { margin-bottom: 6px; }
+.fx-bc-bar { display: grid !important; grid-template-columns: 64px 1fr 36px; align-items: center; gap: 10px; padding: 3px 0; }
+.fx-bc-bar b { font-size: 12.5px; font-weight: 600; } .fx-bc-bar i { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .06); } .fx-bc-bar u { display: block; height: 100%; border-radius: 3px; background: rgba(var(--neon-pink-rgb), .7); } .fx-bc-bar small { text-align: right; font-variant-numeric: tabular-nums; }
