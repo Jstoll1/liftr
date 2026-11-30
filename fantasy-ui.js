@@ -453,7 +453,7 @@
     const liveT = (o) => { const mm = (data.live?.matchups || []).find((m) => m.away?.owner === o || m.home?.owner === o); return mm ? { mm, t: mm.away?.owner === o ? mm.away : mm.home, th: mm.away?.owner === o ? mm.home : mm.away } : null; };
     const games = (o) => (data.remaining || []).filter((g) => g.home === o || g.away === o).map((g) => {
       const op = g.home === o ? g.away : g.home, lv = Number(g.week) === Number(data.live?.week) ? liveT(o) : null;
-      if (lv && lv.th?.owner === op) { const a = outlook(lv.t), b = outlook(lv.th); const p = lv.mm.final ? ((lv.t.points || 0) > (lv.th.points || 0) ? 1 : (lv.t.points || 0) < (lv.th.points || 0) ? 0 : 0.5) : phi((a.exp - b.exp) / Math.sqrt(a.sd ** 2 + b.sd ** 2)); return { week: g.week, op, p, exp: a.exp, opExp: b.exp, sd: a.sd, live: true }; }
+      if (lv && lv.th?.owner === op) { const a = outlook(lv.t), b = outlook(lv.th); const fin = muDone(lv.mm), my = Number(lv.t.points) || 0, th = Number(lv.th.points) || 0; if (fin) return { week: g.week, op, p: my > th ? 1 : my < th ? 0 : 0.5, exp: my, opExp: th, sd: 0.001, live: true, done: true, my, th }; const p = phi((a.exp - b.exp) / Math.sqrt(a.sd ** 2 + b.sd ** 2)); return { week: g.week, op, p, exp: a.exp, opExp: b.exp, sd: a.sd, live: true }; }
       return { week: g.week, op, p: pWin(o, op), exp: ppg(o), opExp: ppg(op), sd: lgSd, live: false };
     });
     return { ppg, lgSd, games };
@@ -483,7 +483,7 @@
     }
     const three = [...s].sort((x, y) => wpct(x) - wpct(y) || (x.pointsFor || 0) - (y.pointsFor || 0)).slice(0, 3);
     const rec = (o) => { const r = s.find((x) => x.owner === o); return r ? pulseRec(r) : ""; };
-    const card = (r) => { const g = M.games(r.owner), p = (lastN[r.owner] || 0) / N; return `<div class="fx-lr"><div class="fx-lr-h"><b data-fxteam="${esc(r.owner)}">${esc(r.owner)}</b><small>${pulseRec(r)} · ${pts(r.pointsFor)} PF</small><em>${pct(p)}</em><i>LAST</i></div><span class="fx-meter fx-lr-m clear"><i class="b" style="width:${Math.max(2, p * 100).toFixed(1)}%"></i></span><ul>${g.map((x) => `<li><i>WK ${esc(x.week)}</i><b>${esc(x.op)}</b><small>${x.live ? '<em class="fx-lv">LIVE</em>' : ""}${esc(rec(x.op))}</small><u class="${x.p >= 0.55 ? "up" : x.p <= 0.45 ? "dn" : ""}">${pct(x.p)}</u></li>`).join("") || `<li><span>No games left</span></li>`}</ul></div>`; };
+    const card = (r) => { const g = M.games(r.owner), p = (lastN[r.owner] || 0) / N; return `<div class="fx-lr"><div class="fx-lr-h"><b data-fxteam="${esc(r.owner)}">${esc(r.owner)}</b><small>${pulseRec(r)} · ${pts(r.pointsFor)} PF</small><em>${pct(p)}</em><i>LAST</i></div><span class="fx-meter fx-lr-m clear"><i class="b" style="width:${Math.max(2, p * 100).toFixed(1)}%"></i></span><ul>${g.map((x) => `<li><i>WK ${esc(x.week)}</i><b>${esc(x.op)}</b><small>${x.live && !x.done ? '<em class="fx-lv">LIVE</em>' : x.done ? '<em class="fx-fn">FINAL</em>' : ""}${esc(rec(x.op))}</small><u class="${x.p >= 0.55 ? "up" : x.p <= 0.45 ? "dn" : ""}">${x.done ? `${x.p > 0.5 ? "W" : x.p < 0.5 ? "L" : "T"} ${pts(x.my)}–${pts(x.th)}` : pct(x.p)}</u></li>`).join("") || `<li><span>No games left</span></li>`}</ul></div>`; };
     pulseSheet("🏁 RACE TO LAST", `${three.map(card).join("")}<p class="fx-lr-n">LAST = fewest wins, then fewest points. Win % per game.</p>`);
     try { window.noteUse?.("fantasy-pulse", "last"); } catch {}
   };
