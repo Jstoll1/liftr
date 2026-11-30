@@ -741,7 +741,7 @@
     if (big) { const [w, l] = sc(big.home) >= sc(big.away) ? [big.home, big.away] : [big.away, big.home]; tiles.push({ tone: "up", k: "BIGGEST LEAD", v: `${esc(w.owner)} <em>+${pts(sc(w) - sc(l))}</em>`, s: `over ${esc(l.owner)}`, a: `data-fxmu="${big.id}"` }); }
     const wpOf = (m) => { const a = outlook(m.away), h = outlook(m.home); return phi((a.exp - h.exp) / Math.sqrt(a.sd ** 2 + h.sd ** 2)); };
     const close = [...live].sort((a, b) => Math.abs(wpOf(a) - 0.5) - Math.abs(wpOf(b) - 0.5))[0];
-    if (close && close !== big) { const p0 = wpOf(close); tiles.push({ tone: "gd", k: "CLOSEST BATTLE", v: `${esc(close.away.owner)} vs ${esc(close.home.owner)}`, s: `${pct(p0)}–${pct(1 - p0)}`, a: `data-fxmu="${close.id}"` }); }
+    if (close && close !== big && Math.abs(wpOf(close) - 0.5) <= 0.25) { const p0 = wpOf(close); tiles.push({ tone: "gd", k: "CLOSEST BATTLE", v: `${esc(close.away.owner)} vs ${esc(close.home.owner)}`, s: `${pct(p0)}–${pct(1 - p0)}`, a: `data-fxmu="${close.id}"` }); }
     const all = []; for (const m of data.live?.matchups || []) for (const t of [m.away, m.home]) for (const p of t?.starters || []) all.push({ ...p, owner: t.owner, mu: m.id });
     const hot = all.sort((a, b) => (b.pts || 0) - (a.pts || 0))[0];
     if (hot && hot.pts > 0) tiles.push({ tone: "cy", k: "TOP PERFORMER", v: `${esc(short(hot.name))} <em>${pts(hot.pts)}</em>`, s: `for ${esc(hot.owner)}`, a: `data-fxmu="${hot.mu}" data-fxtop="${esc(hot.name)}"` });
@@ -934,9 +934,9 @@
     root.innerHTML = `<div class="fx-l">
       <div class="fx-head"><span class="fx-k">FANTASY · ${esc(data.year)}</span><span class="fx-wk">${anyLive ? `<i class="fx-dot"></i>LIVE · ` : ""}WEEK ${esc(week)}</span></div>
       ${weekOver() ? `<button type="button" class="fx-take-btn fx-rc-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_rc_${data.live?.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxrecap="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.live?.week)} RECAP</span><em>results, awards${data.take?.week === data.live?.week ? " and the Chief" : ""}</em><i>▸</i></button>` : data.take?.text ? `<button type="button" class="fx-take-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_take_${data.take.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxtake="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.take.week)} RECAP</span><em>from the Chief</em><i>▸</i></button>` : ""}
-      ${myMu ? `<div class="fx-sechd"><span>YOUR MATCHUP</span></div><div class="fx-mine-pg" data-id="${myMu.id}">${muBody(myMu.id)}</div><div class="fx-sechd"><span>AROUND THE LEAGUE</span></div>` : ""}
+      ${!wideMu() ? myPicture() : ""}${myMu ? `<div class="fx-sechd"><span>YOUR MATCHUP</span></div><div class="fx-mine-pg" data-id="${myMu.id}">${muBody(myMu.id)}</div><div class="fx-sechd"><span>AROUND THE LEAGUE</span></div>` : ""}
       ${games ? `<div class="fx-mus${myMu ? " fx-mus4" : ""}">${games}</div>` : `<p class="fx-note">This week's matchups show once ESPN posts them.</p>`}
-      </div><aside class="fx-rail">${myPicture()}${pulseHtml()}</aside><div class="fx-l2">
+      </div><aside class="fx-rail">${wideMu() ? myPicture() : ""}${pulseHtml()}</aside><div class="fx-l2">
       ${tables()}
       ${teamNewsHtml()}
       ${historyHtml()}
