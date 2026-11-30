@@ -506,6 +506,29 @@
       <p class="fx-lr-n">PROJ = now plus expected points and wins in the games left.</p>`);
     try { window.noteUse?.("fantasy-pulse", "history"); } catch {}
   };
+  // Playoff and bye odds that move with this week's live scores: the
+  // server's 4,000-season run is from before kickoff, so while games are on
+  // the phone reruns it with each live game's current chance (and a finished
+  // game's actual result). Same game model and seeding rules.
+  let lvOdds = null, lvKey = "";
+  const liveOdds = () => {
+    if (!(Number(data.live?.week) > (data.weeksPlayed || 0))) return null;
+    const key = (data.live?.matchups || []).map((m) => `${m.away?.points}|${m.home?.points}`).join(",");
+    if (key === lvKey && lvOdds) return lvOdds;
+    const s0 = stand(), M = model(), line = data.stats?.playoffTeams || data.playoffTeams || 6, N = 2000, pairs = [], seen = new Set();
+    for (const r of s0) for (const x of M.games(r.owner)) { const k = [r.owner, x.op].sort().join("|") + x.week; if (!seen.has(k)) { seen.add(k); pairs.push({ a: r.owner, ...x }); } }
+    const nrm = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    const ndiv = new Set(Object.values(data.divisionOf || {})).size, cnt = {};
+    for (let i = 0; i < N; i++) {
+      const list = s0.map((r) => ({ ...r }));
+      const by = Object.fromEntries(list.map((r) => [r.owner, r]));
+      for (const g of pairs) { let a, b; if (g.live) { const win = Math.random() < g.p; a = g.exp + nrm() * g.sd; b = g.opExp + nrm() * g.sd; if ((a > b) !== win) [a, b] = [b, a]; } else { a = g.exp + nrm() * M.lgSd; b = g.opExp + nrm() * M.lgSd; } const A = by[g.a], B = by[g.op]; if (!A || !B) continue; A.pointsFor = (A.pointsFor || 0) + a; B.pointsFor = (B.pointsFor || 0) + b; if (a > b) { A.wins++; B.losses++; } else { B.wins++; A.losses++; } }
+      const sd = seeds(line, list);
+      sd.forEach((r, k) => { const c = cnt[r.owner] ||= { playoffs: 0, bye: 0 }; c.playoffs++; if (k < Math.max(2, ndiv > 1 ? 2 : 2)) c.bye++; });
+    }
+    lvOdds = Object.fromEntries(s0.map((r) => [r.owner, { playoffs: (cnt[r.owner]?.playoffs || 0) / N, bye: (cnt[r.owner]?.bye || 0) / N }])); lvKey = key;
+    return lvOdds;
+  };
   const openRace = (idx = 0) => {
     document.getElementById("fx-mupop")?.remove();
     const st = data.stats || {}, line = st.playoffTeams || data.playoffTeams || 6, s = stand(), rem = data.remaining || [];
@@ -536,7 +559,7 @@
     const doneW = (o) => { const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(o)); if (!mm || !muDone(mm) || Number(data.live?.week) <= (data.weeksPlayed || 0)) return null; const me0 = mm.away?.owner === o ? mm.away : mm.home, th = me0 === mm.away ? mm.home : mm.away; return (me0.points || 0) > (th.points || 0) ? "w" : (me0.points || 0) < (th.points || 0) ? "l" : "t"; };
     const recOf = (r) => { const d = doneW(r.owner); return `${r.wins + (d === "w" ? 1 : 0)}-${r.losses + (d === "l" ? 1 : 0)}`; };
     const rec = (o) => { const r = s.find((x) => x.owner === o); return r ? recOf(r) : ""; };
-    const od = (o) => race.kind === "div" ? st.odds?.[o]?.bye : st.odds?.[o]?.playoffs;
+    const lo = liveOdds(), od = (o) => race.kind === "div" ? (lo?.[o]?.bye ?? st.odds?.[o]?.bye) : (lo?.[o]?.playoffs ?? st.odds?.[o]?.playoffs);
     const col = (r, proj, cls) => `<div class="fx-rv ${cls}"><span class="fx-rv-tag">${cls === "in" ? race.tags[0] : race.tags[1]}</span><b>${esc(r.owner)} <small>${recOf(r)}</small></b><em>${od(r.owner) == null ? "–" : pct(od(r.owner))}</em><i>${race.kind === "div" ? "TITLE + BYE ODDS" : "PLAYOFF ODDS"}</i><span>${proj.toFixed(1)} proj W · ${pts(r.pointsFor)} PF</span></div>`;
     const g1 = (g) => g ? `<span class="${g.op === (g === gA.find((x) => x.week === g.week) ? B.owner : A.owner) ? "vs" : ""}"><b>${esc(g.op)}</b> <small>${esc(rec(g.op))}</small> ${g.done ? `<i class="${g.p > 0.5 ? "up" : g.p < 0.5 ? "dn" : ""} fin">${g.p > 0.5 ? "W" : g.p < 0.5 ? "L" : "T"} ${pts(g.my)}–${pts(g.th)}</i>` : `<i class="${g.p >= 0.55 ? "up" : g.p <= 0.45 ? "dn" : ""}">${pct(g.p)}</i>`}</span>` : "<span>–</span>";
     const m = document.createElement("div");
@@ -551,7 +574,7 @@
       </ul>
       <div class="fx-k2 fx-rsk">GAMES LEFT</div>
       <div class="fx-rsch"><div class="fx-rsr hd"><i></i><span class="a">${esc(A.owner).toUpperCase()}<em>WIN %</em></span><span class="b">${esc(B.owner).toUpperCase()}<em>WIN %</em></span></div>${weeks.map((w) => `<div class="fx-rsr${meet && meet.week === w ? " meet" : ""}"><i${Number(w) === Number(data.live?.week) && ![...gA, ...gB].filter((g) => g.week === w).every((g) => g.done) ? ' class="lv" title="Being played now: live chance"' : ""}>WK ${w}</i>${g1(gA.find((g) => g.week === w))}${g1(gB.find((g) => g.week === w))}</div>`).join("")}</div>
-      <p class="fx-whyn fx-rnote" title="Other teams can still change the race.">WIN % from season points per game (this week: live points + projections; W/L once a game is over) · ${race.kind === "div" ? "title" : "playoff"} odds from 4,000 simulated seasons</p></div></div>`;
+      <p class="fx-whyn fx-rnote" title="Other teams can still change the race.">WIN % from season points per game (this week: live points + projections; W/L once a game is over) · ${race.kind === "div" ? "title" : "playoff"} odds from ${lo ? "2,000 simulated seasons, live with this week's scores" : "4,000 simulated seasons"}</p></div></div>`;
     m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-fxx]")) m.remove(); });
     document.body.appendChild(m);
   };
