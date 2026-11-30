@@ -521,6 +521,10 @@
     const n0 = (x) => Math.round(x).toLocaleString("en-US"), w1 = (x) => (Math.round(x * 10) / 10).toString();
     pulseSheet("👀 RACE TO HISTORY", `<div class="fx-hr-h"><b data-fxteam="${esc(o)}">${esc(o)}</b><small>${pulseRec(r)} · ${g.length} game${g.length === 1 ? "" : "s"} left${pace.pf ? ` · straight pace ${n0(pace.pf)} pts, ${pace.wins} wins` : ""}</small></div>
       <ul class="fx-hr">${row("WINS", wpct(r), expW, wR, w1)}${row("POINTS", r.pointsFor || 0, expPf, pfR, n0)}</ul>
+      ${(() => { // Every week so far: score, opponent, W/L, a bar against his best week.
+        const wk = data.weekly || [], mine = wk.filter((x) => x.owner === o).sort((a, b) => a.week - b.week); if (!mine.length) return "";
+        const hi = Math.max(...mine.map((x) => Number(x.points) || 0)), avg = mine.reduce((n, x) => n + (Number(x.points) || 0), 0) / mine.length;
+        return `<div class="fx-k2 fx-hr-k">WEEK BY WEEK<small> · avg ${pts(avg)}</small></div><ul class="fx-hwk">${mine.map((x) => { const th = wk.find((y) => y.week === x.week && y.owner === x.opponent), won = th ? x.points > th.points : null, v = Number(x.points) || 0; return `<li class="${v === hi ? "top" : ""}"><i>WK ${x.week}</i><span class="fx-hwk-b"><u style="width:${Math.max(3, (v / hi) * 100).toFixed(0)}%"></u></span><b>${pts(v)}</b><small class="${won ? "up" : won === false ? "dn" : ""}">${won ? "W" : won === false ? "L" : ""} ${esc(x.opponent || "")}</small></li>`; }).join("")}</ul>`; })()}
       <div class="fx-k2 fx-hr-k">GAMES LEFT</div><ul class="fx-hr-g">${g.map((x) => `<li><i>WK ${esc(x.week)}</i><b>${esc(x.op)}</b><span>${x.live ? '<em class="fx-lv">LIVE</em>' : ""}proj <b>${pts(x.exp)}</b></span><u class="${x.p >= 0.55 ? "up" : x.p <= 0.45 ? "dn" : ""}">${pct(x.p)}</u></li>`).join("") || "<li><span>Season done</span></li>"}</ul>
       <p class="fx-lr-n">PROJ = now plus expected points and wins in the games left.</p>`);
     try { window.noteUse?.("fantasy-pulse", "history"); } catch {}
