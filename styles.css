@@ -10737,7 +10737,8 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-cmk { position: absolute; top: -1px; left: 10px; z-index: 1; padding: 3px 7px 2px; border-radius: 0 0 5px 5px; font-family: 'Press Start 2P', monospace; font-size: 5.5px; letter-spacing: .1em; line-height: 1.4; color: var(--neon-cyan); background: var(--card-bg); }
 .fx-cmk.dim { color: var(--text-dim); }
 /* The rivalry under a matchup: all-time series and the latest twist, one quiet line. */
-.fx-riv { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; font-size: 10.5px; line-height: 1.35; color: var(--text-dim); overflow: hidden; }
+.fx-riv { display: block; font-size: 10.5px; line-height: 1.35; color: var(--text-dim); }
+.fx-riv > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* two lines, each one line */
 .fx-riv:empty { display: none; } .fx-riv-s { color: var(--text); } .fx-riv-k { display: block; margin-bottom: 4px; font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 5px; letter-spacing: .1em; color: var(--text-meta); } .fx-riv-s b { font-weight: 700; color: #fff; }
 /* An award's place in league history, beside its number. */
 .fx-aw-h.dn { color: var(--neon-pink); } .fx-aw-h { font-style: normal; font-size: 10px; color: var(--arcade-gold); white-space: nowrap; }
