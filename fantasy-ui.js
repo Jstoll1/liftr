@@ -46,8 +46,25 @@
     // NFL game states, for who is still to play (the phone can reach ESPN).
     if (Date.now() - nflAt > 55000) {
       try {
-        const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?t=${Math.floor(Date.now() / 60000)}`);
+        const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?t=${Date.now()}`, { cache: "no-store" });
         if (r.ok) { const j = await r.json(); nfl = {}; for (const ev of j.events || []) { const c = ev.competitions?.[0]; const st = c?.status?.type?.state || "pre"; const cs = c?.competitors || []; for (const t of cs) { const o = cs.find((x) => x !== t); nfl[String(t.team?.abbreviation || "").toUpperCase()] = { eid: String(ev.id || ""), date: ev.date, tm: { id: t.team?.id, abbr: t.team?.abbreviation, name: t.team?.displayName, short: t.team?.shortDisplayName || t.team?.abbreviation }, om: { id: o?.team?.id, abbr: o?.team?.abbreviation, name: o?.team?.displayName, short: o?.team?.shortDisplayName || o?.team?.abbreviation }, opp: String(o?.team?.abbreviation || ""), away: t.homeAway === "away", my: Number(t.score) || 0, their: Number(o?.score) || 0, detail: String(c?.status?.type?.shortDetail || ""), state: st, done: !!c?.status?.type?.completed, ball: st === "in" && !!c?.situation?.possession && String(c.situation.possession) === String(t.team?.id), rz: !!c?.situation?.isRedZone, sp: 0, left: st === "in" ? Math.max(0, Math.min(1, ((4 - Math.min(4, Number(c?.status?.period) || 1)) * 900 + (Number(c?.status?.clock) || 0)) / 3600)) : st === "pre" ? 1 : 0 }; } } nflAt = Date.now(); }
+      } catch {}
+      // ESPN's scoreboard can sit on a stale copy for an hour (a game over
+      // long ago still read Q3). Each game it calls live is checked against
+      // its own game page, which is fresh, and corrected.
+      try {
+        const liveIds = [...new Set(Object.values(nfl).filter((g) => g.state === "in" && g.eid).map((g) => g.eid))].slice(0, 8);
+        await Promise.all(liveIds.map(async (eid) => {
+          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${eid}&t=${Date.now()}`, { cache: "no-store" }).catch(() => null);
+          const j = r && r.ok ? await r.json().catch(() => null) : null;
+          const c = j?.header?.competitions?.[0]; if (!c) return;
+          const st = c.status?.type?.state || "in", done = !!c.status?.type?.completed || st === "post";
+          for (const t of c.competitors || []) {
+            const o = (c.competitors || []).find((x) => x !== t), g = nfl[String(t.team?.abbreviation || "").toUpperCase()];
+            if (!g || g.eid !== eid) continue;
+            Object.assign(g, { state: done ? "post" : st, done, my: Number(t.score) || 0, their: Number(o?.score) || 0, detail: String(c.status?.type?.shortDetail || g.detail), ...(done ? { ball: false, left: 0 } : {}) });
+          }
+        }));
       } catch {}
     }
     busy = false;
