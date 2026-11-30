@@ -128,7 +128,12 @@ export function historyContext(cur, archive) {
   // The all-time single-season records (full regular seasons) for the pace sheet.
   const topW = [...full].sort((a, b) => b.wins - a.wins || b.year - a.year)[0];
   const records = { pf: most ? { owner: most.owner, year: most.year, v: r1(most.pf) } : null, wins: topW ? { owner: topW.owner, year: topW.year, v: topW.wins } : null };
-  return { week: wk, before, pace, record, records, odds, streaks, streakRec };
+  // All-time weekly marks for the week's awards: top and bottom scores,
+  // biggest and closest margins (regular season, from the archive).
+  const nums = (list, re) => (list || []).map((t) => Number((String(t).match(re) || [])[1])).filter(Number.isFinite);
+  const R = archive.records || {};
+  const allTime = { hi: nums(R.highestWeeklyScores, /\s([\d.]+)\sin\s/), lo: nums(R.lowestWeeklyScores, /\s([\d.]+)\sin\s/), blow: nums(R.biggestBlowouts, /margin ([\d.]+)/), hiTop: String((R.highestWeeklyScores || [])[0] || "").replace(/ \(\w\)$/, "") };
+  return { week: wk, before, pace, record, records, odds, streaks, streakRec, allTime };
 }
 
 // Each owner's league career from the archive: titles, finals, all-time

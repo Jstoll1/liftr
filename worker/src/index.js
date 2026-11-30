@@ -365,7 +365,7 @@ const app = {
       if (!cur) return json({ error: "No fantasy season yet" }, 503, corsHeaders);
       // The Chief's take on the week just finished: written once per week.
       // v2: the first takes mixed a season total up with a week's score. v3: harder roast.
-      if (cur.weeksPlayed && (!cur.take || cur.take.week < cur.weeksPlayed || cur.take.v !== 3) && env.OPENAI_API_KEY) {
+      if (cur.weeksPlayed && (!cur.take || cur.take.week < cur.weeksPlayed || cur.take.v !== 4) && env.OPENAI_API_KEY) {
         try { cur.take = await fantasyTake(env, cur); await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(cur)); } catch {}
       }
       // All-time head to head (regular season, playoffs) for this week's pairings.
@@ -5039,7 +5039,12 @@ async function fantasyTake(env, cur) {
           week: wk,
           thisWeeksGames: week.filter((x, i, l) => l.findIndex((y) => y.owner === x.opponent) > i || !l.some((y) => y.owner === x.opponent)).map((x) => { const o = week.find((y) => y.owner === x.opponent); return { [x.owner]: x.points, [x.opponent]: o?.points ?? null, winner: o && o.points > x.points ? x.opponent : x.owner, margin: o ? Math.round(Math.abs(x.points - o.points) * 10) / 10 : null }; }),
           standingsAfterThisWeek: (cur.standings || []).map((r) => ({ rank: r.rank, owner: r.owner, record: `${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}`, seasonTotalPoints: r.pointsFor })),
-          note: "Weekly scores are in thisWeeksGames (one game, roughly 60 to 180 points). seasonTotalPoints is the whole season added up (over 1,000): never call it a week's score.",
+          // Twelve years of the league, so the take can say what ESPN can't.
+          leagueHistory: (() => { const R = MATCHUPS.leagueMatchupRecords || {}, H = MATCHUPS.headToHead || {}; return {
+            highestWeeklyScoresEver: (R.highestWeeklyScores || []).slice(0, 5), lowestWeeklyScoresEver: (R.lowestWeeklyScores || []).slice(0, 5), biggestBlowoutsEver: (R.biggestBlowouts || []).slice(0, 3),
+            thisWeeksRivalries: week.filter((x) => x.opponent && x.owner < x.opponent).map((x) => { const h = H[x.owner]?.[x.opponent]; return h ? { game: `${x.owner} vs ${x.opponent}`, allTimeRegularSeason: h.regularSeason, playoffs: h.playoffs, titleGames: h.championshipGames } : null; }).filter(Boolean),
+          }; })(),
+          note: "Weekly scores are in thisWeeksGames (one game, roughly 60 to 180 points). seasonTotalPoints is the whole season added up (over 1,000): never call it a week's score. Where this week touches leagueHistory (a score among the best or worst ever, a blowout among the biggest, a long series lead or a title-game rematch), say so in one line; only from those lists.",
         }) },
       ],
     }),
@@ -5048,7 +5053,7 @@ async function fantasyTake(env, cur) {
   const j = await res.json();
   const text = String(j?.choices?.[0]?.message?.content || "").trim();
   if (!text) throw new Error("empty take");
-  return { week: wk, v: 3, text: text.slice(0, 900), at: Date.now() };
+  return { week: wk, v: 4, text: text.slice(0, 900), at: Date.now() };
 }
 
 // Pro trial: classic is the default, so only a pro visit carries a tag.
