@@ -602,6 +602,8 @@
     if (!newsMarked) { newsMarked = true; if (!window.__liveView) setTimeout(() => { try { localStorage.setItem("brochiefs_fx_newsseen", String(Date.now())); } catch {} }, 4000); }
     return `<div class="fx-sechd"><span>YOUR TEAM · UPDATES</span></div>${items.length ? `<ul class="fx-tn">${shown.map(row).join("")}</ul>${items.length > 3 ? `<button type="button" class="fx-tn-more" data-fxnewsall="1">${newsAll ? "SHOW FEWER ▴" : `+${items.length - 3} MORE ▾`}</button>` : ""}` : `<p class="fx-note">No injuries or news on your roster in the last three days.</p>`}`;
   }
+  // A matchup is over once ESPN calls it final or every starter on both sides has played.
+  const muDone = (m) => !!m.final || [m.away, m.home].every((t) => { const o = outlook(t); return !((o.left || 0) + (o.now || 0)); });
   // A story tag on each other card, in its top-left tab (no extra height).
   const storyTag = (sa, sb, odds) => {
     if (odds == null || sa + sb <= 0) return "";
@@ -758,7 +760,7 @@
         // that moved, compared with the last paint.
         const prev = fxSeen[m.id], took = prev && prev.lead && lead && prev.lead !== lead, bump = (k, v) => prev && prev[k] !== v ? " bump" : "";
         fxSeen[m.id] = { lead, a: sa, b: sb };
-        const row = (t, o, side, v) => `<span class="fx-cr s-${side}${lead === side ? " lead" : ""}${t?.owner === me() ? " me" : ""}">${badge(t)}<b>${esc(t?.owner || "")}${mine(m) && (t?.name || data.teams?.[t?.owner]?.name) ? `<small class="fx-tmn" title="${esc(t?.name || data.teams?.[t?.owner]?.name)}">${esc(t?.name || data.teams?.[t?.owner]?.name)}</small>` : ""}${!mine(m) && !m.final ? (() => { const o = outlook(t); return (o.left || 0) + (o.now || 0) ? `<small class="fx-tmn fx-cpj">proj ${pts(o.exp)}</small>` : `<small class="fx-tmn fx-cpj fx-fin">✓ FINAL</small>`; })() : ""}</b><em class="fx-sc${bump(side, v)}">${pts(t?.points)}</em>${mine(m) && !m.final ? (() => { const o = outlook(t), n = (o.left || 0) + (o.now || 0); return `<small class="fx-lft">${n ? `${n} left` : "all played"} · proj ${pts(o.exp)}</small>`; })() : ""}</span>`;
+        const row = (t, o, side, v) => `<span class="fx-cr s-${side}${lead === side ? " lead" : ""}${t?.owner === me() ? " me" : ""}">${badge(t)}<b>${esc(t?.owner || "")}${mine(m) && (t?.name || data.teams?.[t?.owner]?.name) ? `<small class="fx-tmn" title="${esc(t?.name || data.teams?.[t?.owner]?.name)}">${esc(t?.name || data.teams?.[t?.owner]?.name)}</small>` : ""}${!mine(m) ? (muDone(m) ? "" : `<small class="fx-tmn fx-cpj">proj ${pts(outlook(t).exp)}</small>`) : ""}</b><em class="fx-sc${bump(side, v)}">${pts(t?.points)}</em>${mine(m) && !m.final ? (() => { const o = outlook(t), n = (o.left || 0) + (o.now || 0); return `<small class="fx-lft">${n ? `${n} left` : "all played"} · proj ${pts(o.exp)}</small>`; })() : ""}</span>`;
         // Battle meter: each side's chance to win, a crisp
         // divider where they meet; empty and neutral before anyone scores.
         // The bar is the chance to win: live odds while it is on, settled once final, score share only when no odds exist.
@@ -767,7 +769,7 @@
         const mstate = odds == null ? "zero" : Math.abs(odds - 0.5) < 0.12 ? "close" : "clear";
         const meter = `<span class="fx-meter ${mstate}" title="${odds == null ? "No odds yet" : `Win chance: ${esc(A?.owner)} ${pct(odds)} · ${esc(B?.owner)} ${pct(1 - odds)}`}" aria-label="${odds == null ? "" : `Win chance ${esc(A?.owner)} ${pct(odds)}`}">${odds != null ? `<i class="a" style="width:${share.toFixed(1)}%"></i><i class="b" style="width:${(100 - share).toFixed(1)}%"></i><s style="left:${share.toFixed(1)}%"></s>` : ""}</span>`;
         var card = `<div class="fx-card-mu ${state}${mine(m) ? " mine" : ""}${m.final ? " final" : ""}${took ? " took" : ""}" data-fxmu="${m.id}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(A?.owner)} ${pts(sa)} against ${esc(B?.owner)} ${pts(sb)}">
-          ${mine(m) ? `<span class="fx-cmk">YOUR MATCHUP</span>` : m.final ? `<span class="fx-cmk dim">FINAL</span>` : storyTag(sa, sb, odds)}${row(A, B, "a", sa)}${mine(m) ? `<span class="fx-vs" aria-hidden="true">VS</span>` : ""}${row(B, A, "b", sb)}
+          ${mine(m) ? `<span class="fx-cmk">YOUR MATCHUP</span>` : muDone(m) ? "" : storyTag(sa, sb, odds)}${muDone(m) ? `<span class="fx-cfin">FINAL</span>` : ""}${row(A, B, "a", sa)}${mine(m) ? `<span class="fx-vs" aria-hidden="true">VS</span>` : ""}${row(B, A, "b", sb)}
           ${mine(m) && h?.regularSeason ? `<span class="fx-mh">${allTime(h, A?.owner || true)}</span>` : ""}${meter}
         </div>`;
       }
