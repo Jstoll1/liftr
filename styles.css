@@ -11165,3 +11165,4 @@ html[data-sport="nfl"] .scorebug .bug-head .bug-lk { position: static; flex: non
   html.phone .ask-fab { font-size: 0; gap: 0; }
 }
 .h2x-pick { cursor: pointer; }
+.fx-why b.up { color: var(--neon-green); } .fx-why b.dn { color: var(--neon-pink); }
