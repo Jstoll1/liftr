@@ -11325,10 +11325,20 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 .fx-shk b { font-size: 14.5px; font-weight: 700; color: #fff; } .fx-shk small { flex-basis: 100%; font-family: 'Press Start 2P', monospace; font-size: 6px; letter-spacing: .06em; }
 .fx-shk .in small { color: var(--neon-green); } .fx-shk .out small { color: var(--neon-pink); } .fx-shk > i { font-style: normal; color: var(--text-dim); }
 .fx-sk-h { display: flex; justify-content: space-between; align-items: center; } .fx-sk-h small { font-family: 'Press Start 2P', monospace; font-size: 5.5px; color: var(--text-dim); }
-.fx-sk { position: relative; height: 72px; margin: 6px 22px 4px; }
+.fx-sk { position: relative; height: 62px; margin: 6px 22px 4px; }
 .fx-sk::before { content: ""; position: absolute; left: 0; right: 0; top: 25px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .08); }
 .fx-sk > u { position: absolute; left: 0; top: 25px; height: 3px; border-radius: 2px; background: rgba(var(--neon-pink-rgb), .7); }
 .fx-sk-p { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3px; white-space: nowrap; }
 .fx-sk-p b { font-size: 12.5px; font-weight: 700; color: var(--text); } .fx-sk-p.last b { color: var(--neon-pink); }
 .fx-sk-p i { width: 12px; height: 12px; border-radius: 50%; background: var(--neon-purple); box-shadow: 0 0 0 3px var(--bg2); } .fx-sk-p.last i { background: var(--neon-pink); }
 .fx-sk-p small { font-family: 'Press Start 2P', monospace; font-size: 5.5px; color: var(--text-dim); } .fx-sk-p em { font-style: normal; font-size: 11px; color: var(--text-dim); } .fx-sk-p.last em { color: var(--neon-pink); }
+
+/* League live: one line each, avatars centred on their names. */
+.fx-bc-k { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-bc-f small, .fx-bc-r small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fx-bc-big { display: flex; align-items: baseline; gap: 8px; } .fx-bc-big i { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 6px; letter-spacing: .08em; color: rgba(var(--arcade-gold-rgb), .7); }
+.fx-bc-r b { display: flex; align-items: center; gap: 6px; } .fx-bc-r b .fx-av { vertical-align: 0; margin: 0; } .fx-bc-r b .fx-hs { vertical-align: 0; margin: 0; } .fx-vs2 { margin: 0; }
+.fx-shk > span { flex-wrap: nowrap; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; } .fx-shk .out { grid-template-columns: 1fr auto; }
+.fx-shk .in > .fx-av { grid-row: 1 / 3; } .fx-shk .out > .fx-av { grid-row: 1 / 3; grid-column: 2; } .fx-shk .out b { grid-column: 1; grid-row: 1; } .fx-shk .out small { grid-column: 1; grid-row: 2; }
+.fx-shk small { font-family: inherit; font-size: 11.5px; letter-spacing: 0; white-space: nowrap; }
+.fx-shk .fx-av .fx-badge { width: 28px; height: 28px; font-size: 12px; border-radius: 7px; }
