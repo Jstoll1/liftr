@@ -8650,7 +8650,9 @@ async function openInsights(gameId) {
     const topOf = (teamId) => { const blk = lb.find((x) => Number(x?.team?.id) === Number(teamId)); return (blk?.leaders || []).map((cat) => { const t = cat?.leaders?.[0]; return t ? { cat: String(cat.displayName || cat.name || "").replace(/ ?Yards$/i, "").toUpperCase(), name: t.athlete?.displayName || t.athlete?.shortName || "", shot: t.athlete?.headshot?.href || null, line: t.displayValue || "" } : null; }).filter((x) => x && x.name); };
     const tA = topOf(game.awayId), tH = topOf(game.homeId);
     const cats = [...new Set([...tA, ...tH].map((x) => x.cat))].slice(0, 3);
-    const perf = (x, side) => x ? `<div class="gc-pf ${side}">${x.shot ? `<img class="gc-pfshot" src="${esc(x.shot)}" alt="" loading="lazy">` : lg(side === "a" ? game.awayId : game.homeId, "gc-pfshot")}<div><b>${esc(x.name)}</b><span>${esc(x.line)}</span></div></div>` : `<div class="gc-pf ${side} none">-</div>`;
+    // An NFL game opened from fantasy: your players (and the one it was opened for) light up.
+    const pfMine = game.league === "nfl" ? new Set([...(game.fxPlayer ? [game.fxPlayer.name] : []), ...(typeof window.fxMyPlayersIn === "function" ? window.fxMyPlayersIn([NFL_ABBR[game.awayId], NFL_ABBR[game.homeId]]) : [])].map((n) => String(n).toLowerCase())) : new Set();
+    const perf = (x, side) => x ? `<div class="gc-pf ${side}${pfMine.has(String(x.name).toLowerCase()) ? " gc-pfme" : ""}">${x.shot ? `<img class="gc-pfshot" src="${esc(x.shot)}" alt="" loading="lazy">` : lg(side === "a" ? game.awayId : game.homeId, "gc-pfshot")}<div><b>${esc(x.name)}</b><span>${esc(x.line)}</span></div></div>` : `<div class="gc-pf ${side} none">-</div>`;
     const perfHtml = cats.length ? `<div class="gc-h">TOP PERFORMERS</div><div class="gc-perf">${cats.map((c) => `<div class="gc-pfrow"><span class="gc-pfcat">${esc(c)}</span>${perf(tA.find((x) => x.cat === c), "a")}${perf(tH.find((x) => x.cat === c), "h")}</div>`).join("")}</div>` : "";
     // Recap: ESPN's article once it is the recap (filed after kickoff).
     const art = summaryRaw?.article || null;
