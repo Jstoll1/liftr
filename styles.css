@@ -11166,4 +11166,5 @@ html[data-sport="nfl"] .scorebug .bug-head .bug-lk { position: static; flex: non
   html.phone .ask-fab { font-size: 0; gap: 0; }
 }
 .h2x-pick { cursor: pointer; }
+.fx-lr .fx-fn { font-style: normal; margin-right: 6px; font-family: 'Press Start 2P', monospace; font-size: 5.5px; color: var(--text-dim); }
 .fx-why b.up { color: var(--neon-green); } .fx-why b.dn { color: var(--neon-pink); }
