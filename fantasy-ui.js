@@ -336,7 +336,11 @@
     // Second line: the series' best twist (a title-game meeting, a run, the last meeting).
     const fin = (h.championshipGames || []).slice().sort((x, y) => y.year - x.year)[0], g = h.games || [];
     let run = 0; const last = g[0]?.winner; for (const x of g) { if (x.winner === last) run++; else break; }
-    const twist = fin ? `${esc(fin.winner)} won the ${fin.year} final` : run >= 2 ? `${esc(last)} won the last ${run}` : g[0] ? `Last met ${g[0].year}: ${esc(last)} won` : "";
+    // Playoff meetings, then the series' biggest blowout (or this week's, if it beats it).
+    const po = String(h.playoffs || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/), poTxt = po && +po[2] + +po[3] ? (+po[2] === +po[3] ? `Playoffs: split ${po[2]}-${po[3]}` : `Playoffs: ${esc(+po[2] > +po[3] ? po[1] : po[4])} ${Math.max(+po[2], +po[3])}-${Math.min(+po[2], +po[3])}`) : "";
+    const big = g.filter((x) => Number.isFinite(x.w) && Number.isFinite(x.l)).sort((x, y) => (y.w - y.l) - (x.w - x.l))[0], m0 = Math.abs(sa - sb);
+    const bigTxt = done && sa !== sb && (!big || m0 > big.w - big.l) ? `Biggest rout in the series: +${Math.round(m0)}` : big ? `Biggest rout: ${esc(big.winner)} +${Math.round(big.w - big.l)} ('${String(big.year).slice(2)})` : "";
+    const twist = fin ? `${esc(fin.winner)} won the ${fin.year} final` : poTxt || (run >= 3 ? `${esc(last)} won the last ${run}` : bigTxt);
     return `<span class="fx-riv-s">Overall: ${wa === wb ? `tied ${hi}-${lo}` : `<b>${esc(lead)}</b> leads ${hi}-${lo}`}</span>${twist ? `<span class="fx-riv-t">${twist}</span>` : ""}`;
   };
 
