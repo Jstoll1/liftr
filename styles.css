@@ -4433,8 +4433,8 @@ body:has(#insights-modal.gc-full:not(.hidden)) .bottom-nav { display: none; }
 .gc-mefx .gc-mtag { white-space: nowrap; } .gc-mefx b { grid-column: 3 / 5; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .gc-mefx .gc-mpts { display: none; } .gc-mefx .gc-msay { margin-left: 0; grid-row: 2; grid-column: 4; justify-self: end; }
 .gc-mline { grid-row: 2; grid-column: 1 / 4; font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gc-plays li.gc-mepl { box-shadow: inset 3px 0 0 var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .07); }
-.gc-ptxt mark.gc-me { background: rgba(var(--neon-cyan-rgb), .22); color: #fff; padding: 0 2px; border-radius: 2px; }
+.gc-plays li.gc-mepl { box-shadow: inset 3px 0 0 var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .12); }
+.gc-ptxt mark.gc-me { background: rgba(var(--neon-cyan-rgb), .28); color: #fff; font-weight: 700; padding: 0 2px; border-radius: 2px; }
 .gc-mine b { font-family: 'Press Start 2P', monospace; font-size: 8px; color: #fff; white-space: nowrap; }
 .gc-mpts { font-family: 'Press Start 2P', monospace; font-size: 6px; color: var(--text-dim); }
 .gc-msay { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-family: 'Press Start 2P', monospace; font-size: 6.5px; letter-spacing: .04em; white-space: nowrap; }
