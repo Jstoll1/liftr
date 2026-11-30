@@ -10436,7 +10436,7 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-rr-x { font-size: 9px; color: var(--text-dim); }
 .fx-card-mu.mine .fx-lft { display: block; margin-top: 3px; font-size: 9.5px; color: rgba(255, 255, 255, .6); white-space: nowrap; }
 .fx-card-mu.mine .fx-cr.s-b .fx-lft { align-self: flex-end; }
-.fx-tn li:not(.open) .fx-tn-n { -webkit-line-clamp: 2 !important; }
+.fx-tn li:not(.open) .fx-tn-n { -webkit-line-clamp: 1 !important; }
 .fx-tn li[data-new] { box-shadow: inset 2px 0 0 var(--neon-cyan); } .fx-tn li[data-new] .fx-tn-h b::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--neon-cyan); vertical-align: 2px; }
 .fx-tn li[data-old] { opacity: .72; }
 .fx-take-btn.read { padding-top: 4px; padding-bottom: 4px; opacity: .7; } .fx-take-btn.read img { width: 18px; height: 18px; } .fx-take-btn.read em { display: none; }
@@ -10445,7 +10445,7 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-tn-one .fx-tn-hl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .fx-tn-one i { flex: none; font-style: normal; font-size: 10px; color: var(--text-dim); }
 .fx-tn li.open .fx-tn-one { display: none; }
-.fx-tn li { padding-top: 8px; padding-bottom: 8px; }
+.fx-tn li { padding-top: 6px; padding-bottom: 6px; }
 .fx-mudots { display: flex; gap: 5px; margin-left: auto; margin-right: 10px; } .fx-mudots i { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .22); cursor: pointer; } .fx-mudots i.on { width: 14px; background: var(--neon-cyan); }
 .fx-cmk.st { font-size: 5px; } .fx-cmk.st.up { color: var(--neon-green); } .fx-cmk.st.dn { color: var(--neon-pink); } .fx-cmk.st.gd { color: var(--arcade-gold); }
 .fx-pulse { list-style: none; margin: 8px 0 0; padding: 0; border-radius: 8px; border: 1px solid var(--card-border); background: rgba(255, 255, 255, .02); }
@@ -11216,3 +11216,39 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 .h2x-pick { cursor: pointer; }
 .fx-lr .fx-fn { font-style: normal; margin-right: 6px; font-family: 'Press Start 2P', monospace; font-size: 5.5px; color: var(--text-dim); }
 .fx-why b.up { color: var(--neon-green); } .fx-why b.dn { color: var(--neon-pink); }
+
+/* ==== RETRO: fantasy command center ==== */
+/* Section header extras: a LIVE dot, a count. */
+.fx-sechd .fx-livep, .fx-sechd .fx-tn-ct { margin-left: auto; font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 6.5px; letter-spacing: .08em; color: var(--text-dim); display: inline-flex; align-items: center; gap: 5px; }
+.fx-sechd .fx-livep { color: var(--neon-cyan); }
+/* Your playoff picture: the big seed, in or out, odds, the way in. */
+.fx-mypic { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; margin: 8px 0 4px; padding: 14px; border-radius: 10px; background: var(--bg2); border: 1px solid rgba(var(--neon-green-rgb), .35); }
+.fx-mypic.out { border-color: rgba(var(--neon-pink-rgb), .35); }
+.fx-mp-n { display: flex; flex-direction: column; align-items: center; min-width: 70px; }
+.fx-mp-n small { font-family: 'Press Start 2P', monospace; font-size: 5.5px; letter-spacing: .08em; color: var(--text-meta); }
+.fx-mp-n b { font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: 26px; line-height: 1.3; color: #fff; }
+.fx-mp-n span { font-size: 10.5px; color: var(--text-dim); }
+.fx-mp-m { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 12.5px; color: var(--text); }
+.fx-mp-m em { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 9px; letter-spacing: .06em; color: var(--neon-green); }
+.fx-mypic.out .fx-mp-m em { color: var(--neon-pink); }
+.fx-mp-m b { color: #fff; }
+.fx-mp-go { grid-column: 1 / -1; margin-top: 6px; padding: 10px; border-radius: 8px; border: 1px solid rgba(var(--neon-cyan-rgb), .45); background: rgba(var(--neon-cyan-rgb), .08); color: var(--neon-cyan); font-family: 'Press Start 2P', monospace; font-size: 7.5px; letter-spacing: .06em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* League pulse: a featured storyline, then compact tiles coloured by kind. */
+.fx-pfeat { position: relative; margin: 8px 0 8px; padding: 14px 14px 12px; border-radius: 10px; background: var(--bg2); border: 1px solid rgba(var(--arcade-gold-rgb), .4); cursor: pointer; }
+.fx-pfeat.up { border-color: rgba(var(--neon-green-rgb), .4); }
+.fx-pfeat-k { display: block; font-family: 'Press Start 2P', monospace; font-size: 6.5px; letter-spacing: .08em; color: var(--arcade-gold); }
+.fx-pfeat.up .fx-pfeat-k { color: var(--neon-green); }
+.fx-pfeat-h { display: block; margin-top: 6px; font-size: 17px; font-weight: 700; color: #fff; } .fx-pfeat-h em { font-style: normal; color: var(--neon-green); }
+.fx-pfeat-s { display: block; margin-top: 2px; font-size: 12px; color: var(--text-dim); }
+.fx-pfeat-st { display: flex; gap: 18px; margin-top: 10px; }
+.fx-pfeat-st span { display: flex; flex-direction: column; }
+.fx-pfeat-st b { font-size: 20px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.fx-pfeat-st small { font-family: 'Press Start 2P', monospace; font-size: 5.5px; letter-spacing: .08em; color: var(--text-meta); margin-top: 3px; }
+.fx-pfeat .fx-px { position: absolute; top: 14px; right: 12px; font-style: normal; color: var(--text-dim); }
+.fx-ptiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fx-ptiles.odd > .fx-pt:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 4px); }
+.fx-pt { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 11px; border-radius: 8px; background: var(--bg2); box-shadow: inset 3px 0 0 var(--tone, var(--neon-cyan)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fx-pt.up { --tone: var(--neon-green); } .fx-pt.gd { --tone: var(--arcade-gold); } .fx-pt.cy { --tone: var(--neon-cyan); } .fx-pt.dn { --tone: var(--neon-pink); } .fx-pt.pu { --tone: var(--neon-purple); }
+.fx-pt-k { font-family: 'Press Start 2P', monospace; font-size: 5.5px; letter-spacing: .08em; color: var(--tone); }
+.fx-pt b { font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fx-pt b em { font-style: normal; color: var(--tone); }
+.fx-pt small { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
