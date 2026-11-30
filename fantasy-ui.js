@@ -366,7 +366,7 @@
   // Twelve years of BroChiefs history against this season.
   const historyHtml = () => {
     const h = data.history; if (!h) return "";
-    const rows = [...(h.before || []).filter((x) => x.kind !== "pace").map((x) => ({ o: x.owner, t: x.line, k: x.kind, why: x.why })), ...(h.record || []).filter((x) => { const m = String(x.text).match(/is the (\d+)(?:st|nd|rd|th) best week ever/); return !m || Number(m[1]) <= 5; }).map((x) => ({ o: x.owner, t: x.text, k: "rec", why: x.why }))];
+    const rows = [...(h.before || []).filter((x) => x.kind !== "pace" && !((h.odds || []).some((y) => y.n) && ["hot", "cold", "rare"].includes(x.kind))).map((x) => ({ o: x.owner, t: x.line, k: x.kind, why: x.why })), ...(h.record || []).filter((x) => !((h.pace || []).length && /^on pace for [\d.]+ points/.test(x.text))).filter((x) => { const m = String(x.text).match(/is the (\d+)(?:st|nd|rd|th) best week ever/); return !m || Number(m[1]) <= 5; }).map((x) => ({ o: x.owner, t: x.text, k: "rec", why: x.why }))];
     // Everyone's points pace in one compact card (not a row each): owner,
     // pace and where it would rank among every season ever.
     const pc = [...(h.pace || [])].sort((a, b) => b.pf - a.pf);
