@@ -366,12 +366,16 @@
   // Twelve years of BroChiefs history against this season.
   const historyHtml = () => {
     const h = data.history; if (!h) return "";
-    const rows = [...(h.before || []).map((x) => ({ o: x.owner, t: x.line, k: x.kind, why: x.why })), ...(h.record || []).map((x) => ({ o: x.owner, t: x.text, k: "rec", why: x.why }))];
+    const rows = [...(h.before || []).filter((x) => x.kind !== "pace").map((x) => ({ o: x.owner, t: x.line, k: x.kind, why: x.why })), ...(h.record || []).filter((x) => { const m = String(x.text).match(/is the (\d+)(?:st|nd|rd|th) best week ever/); return !m || Number(m[1]) <= 5; }).map((x) => ({ o: x.owner, t: x.text, k: "rec", why: x.why }))];
+    // Everyone's points pace in one compact card (not a row each): owner,
+    // pace and where it would rank among every season ever.
+    const pc = [...(h.pace || [])].sort((a, b) => b.pf - a.pf);
+    const paceCard = pc.length ? `<li class="pace"><span class="fx-ach"><i aria-hidden="true">◆</i><span class="fx-ach-m"><span class="fx-ach-h"><b>Season pace</b></span><small>Points pace · rank among ${pc[0].of} seasons ever</small></span></span><ol class="fx-pace">${pc.map((x) => `<li${x.owner === me() ? ' class="me"' : ""}><b>${esc(x.owner)}</b><span>${Math.round(x.pf)}</span><em>${ord(x.pfRank)}</em></li>`).join("")}</ol></li>` : "";
     // One owner's lines together, record-breakers first.
     const firstAt = {}; rows.forEach((r, i) => { if (!(r.o in firstAt)) firstAt[r.o] = r.k === "rec" ? -1 : i; else if (r.k === "rec") firstAt[r.o] = Math.min(firstAt[r.o], -1); });
     rows.sort((a, b) => firstAt[a.o] - firstAt[b.o] || (a.o === b.o ? 0 : a.o.localeCompare(b.o)));
-    if (!rows.length) return "";
-    return `<div class="fx-sec"><span class="fx-k2">AGAINST HISTORY</span><ul class="fx-hist">${rows.map((r, i) => { const id = `${r.o}|${r.t}`; const on = histOpen === id; return `<li class="${esc(r.k)}${r.why ? " tap" : ""}${on ? " open" : ""}"${r.why ? ` data-fxh="${esc(id)}" role="button" tabindex="0" aria-expanded="${on}"` : ""}><span class="fx-ach"><i aria-hidden="true">${{ rec: "★", hot: "▲", cold: "▼" }[r.k] || "◆"}</i><span class="fx-ach-m"><span class="fx-ach-h">${owner(r.o)} <b>${esc(achHead(r.t))}</b></span>${achRest(r.t) ? `<small>${esc(achRest(r.t))}</small>` : ""}</span></span>${on && r.why ? tbl(r.why.head.map(esc), r.why.rows.map((x) => ({ me: x.me, c: x.c.map((v) => esc(v)) }))) : ""}</li>`; }).join("")}</ul></div>`;
+    if (!rows.length && !paceCard) return "";
+    return `<div class="fx-sec"><span class="fx-k2">AGAINST HISTORY</span><ul class="fx-hist">${rows.map((r, i) => { const id = `${r.o}|${r.t}`; const on = histOpen === id; return `<li class="${esc(r.k)}${r.why ? " tap" : ""}${on ? " open" : ""}"${r.why ? ` data-fxh="${esc(id)}" role="button" tabindex="0" aria-expanded="${on}"` : ""}><span class="fx-ach"><i aria-hidden="true">${{ rec: "★", hot: "▲", cold: "▼" }[r.k] || "◆"}</i><span class="fx-ach-m"><span class="fx-ach-h">${owner(r.o)} <b>${esc(achHead(r.t))}</b></span>${achRest(r.t) ? `<small>${esc(achRest(r.t))}</small>` : ""}</span></span>${on && r.why ? tbl(r.why.head.map(esc), r.why.rows.map((x) => ({ me: x.me, c: x.c.map((v) => esc(v)) }))) : ""}</li>`; }).join("")}${paceCard}</ul></div>`;
   };
   // Both leagues: fantasy place next to pick'em place this season.
   let pickem = null;
