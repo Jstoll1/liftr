@@ -334,7 +334,7 @@
     const E = esc, ext = fin ? `${E(fin.winner)} won the ${fin.year} final` : "";
     // This week's game told against the series: streaks first, then the series itself.
     const now = sa === sb || !(sa + sb) ? null : sa > sb ? a : b, oth = now === a ? b : a;
-    if (!now) return `${wa === wb ? `Series tied ${wa}-${wb}` : `${E(wa > wb ? a : b)} leads ${Math.max(wa, wb)}-${Math.min(wa, wb)}`}${ext ? `<br>${ext}` : ""}`;
+    if (!now) return `<i class="fx-riv-k">ALL-TIME SERIES</i>${wa === wb ? `Series tied ${wa}-${wb}` : `${E(wa > wb ? a : b)} leads ${Math.max(wa, wb)}-${Math.min(wa, wb)}`}${ext ? `<br>${ext}` : ""}`;
     const v = (past, live) => (done ? past : live);
     // Short enough for one line on a half-width card: owner first, then the twist.
     let story;
@@ -342,9 +342,9 @@
     else if (run >= 2 && last && now === last) story = `<b>${E(now)}</b> ${v("makes it", "going for")} ${run + 1} straight`;
     else {
       const na = wa + (now === a ? 1 : 0), nb = wb + (now === b ? 1 : 0), nl = na === nb ? null : na > nb ? a : b, ol = wa === wb ? null : wa > wb ? a : b, sc = `${Math.max(na, nb)}-${Math.min(na, nb)}`;
-      story = !nl ? `<b>${E(now)}</b> ${v("evens it", "would even it")} ${sc}` : nl !== ol ? `<b>${E(nl)}</b> ${v("takes the lead", "would lead")} ${sc}` : nl === now ? `<b>${E(now)}</b> ${v("ups it to", "would go")} ${sc}` : `<b>${E(now)}</b> ${v("closes to", "would close to")} ${Math.min(na, nb)}-${Math.max(na, nb)}`;
+      story = !nl ? `<b>${E(now)}</b> ${v("evens it", "would even it")} ${sc}` : nl !== ol ? `<b>${E(nl)}</b> ${v("takes the lead", "would lead")} ${sc}` : nl === now ? `<b>${E(now)}</b> ${v("goes", "would go")} ${sc}` : `<b>${E(now)}</b> ${v("closes to", "would close to")} ${Math.min(na, nb)}-${Math.max(na, nb)}`;
     }
-    return `<span class="fx-riv-s">${story}</span><br>${ext || (wa === wb ? `All-time tied ${wa}-${wb}` : `All-time ${E(wa > wb ? a : b)} ${Math.max(wa, wb)}-${Math.min(wa, wb)}`)}`;
+    return `<span class="fx-riv-s"><i class="fx-riv-k">ALL-TIME SERIES</i>${story}</span><br>${ext || (wa === wb ? `Was tied ${wa}-${wb}` : `${E(wa > wb ? a : b)} led ${Math.max(wa, wb)}-${Math.min(wa, wb)} before`)}`;
   };
 
   const leadOf = (t) => { const m = String(t || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/); if (!m) return esc(t || ""); const [, a, x, y, b] = m, X = +x, Y = +y; return X === Y ? `tied ${X}-${Y}` : X > Y ? `<b>${esc(a)}</b> leads ${X}-${Y}` : `<b>${esc(b)}</b> leads ${Y}-${X}`; };
