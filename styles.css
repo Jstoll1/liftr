@@ -10748,7 +10748,7 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-cmk.dim { color: var(--text-dim); }
 /* The rivalry under a matchup: all-time series and the latest twist, one quiet line. */
 .fx-riv { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 10.5px; line-height: 1.35; color: var(--text-dim); overflow: hidden; }
-.fx-riv:empty { display: none; }
+.fx-riv:empty { display: none; } .fx-riv-s { color: var(--text); } .fx-riv-s b { font-weight: 700; color: #fff; }
 /* An award's place in league history, beside its number. */
 .fx-aw-h.dn { color: var(--neon-pink); } .fx-aw-h { font-style: normal; font-size: 10px; color: var(--arcade-gold); white-space: nowrap; }
 /* Rows: name secondary, score the strongest thing on the card. */
