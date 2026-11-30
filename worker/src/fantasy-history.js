@@ -86,14 +86,24 @@ export function historyContext(cur, archive) {
   const allTop = (archive.records?.highestWeeklyScores || []).map((t) => Number((String(t).match(/\s([\d.]+)\sin\s/) || [])[1])).filter(Number.isFinite);
   const cutoff = allTop.length ? Math.min(...allTop) : Infinity;
   const tops = archive.records?.highestWeeklyScores || [], top1 = allTop.length ? Math.max(...allTop) : Infinity;
-  for (const g of cur.weekly || []) if (g.points >= cutoff) {
+  // The week in progress counts too (live scores, marked "so far"), so a
+  // record week shows while it is happening, not a week later.
+  const sealedWk = Math.max(0, ...(cur.weekly || []).map((x) => x.week));
+  const liveWk = Number(cur.live?.week) || 0;
+  const liveRows = liveWk > sealedWk ? (cur.live?.matchups || []).flatMap((m) => [[m.away, m.home], [m.home, m.away]].filter(([t]) => t?.owner).map(([t, o]) => ({ week: liveWk, owner: t.owner, points: r1(Number(t.points) || 0), opponent: o?.owner, live: !m.final }))) : [];
+  const weeks = [...(cur.weekly || []), ...liveRows];
+  for (const g of weeks) if (g.points >= cutoff) {
     // This season's other big weeks count too (Dewitt's 200 earlier this year).
-    const mine = (cur.weekly || []).filter((x) => x.points >= cutoff && x.points > 0);
+    const mine = weeks.filter((x) => x.points >= cutoff && x.points > 0);
     const rank = 1 + allTop.filter((x) => x > g.points).length + mine.filter((x) => x.points > g.points).length;
     const wl = tops.map((t, i) => ({ v: allTop[i], c: [String(t).replace(/ \(\w\)$/, "")] })).concat(mine.map((x) => ({ v: x.points, me: x === g, c: [`${x.owner} ${x.points} in ${cur.year || "this season"} week ${x.week}`] }))).filter((x) => Number.isFinite(x.v)).sort((a, b) => b.v - a.v).slice(0, 11);
-    record.push({ why: { head: ["#", "Week"], rows: wl.map((x, i) => ({ me: x.me, c: [i + 1, x.c[0]] })) }, owner: g.owner, text: g.points > top1 && rank === 1 ? `${g.points} in week ${g.week} is the best week ever, past ${String(tops[0] || "").replace(/ \(\w\)$/, "")}` : `${g.points} in week ${g.week} is the ${ord(rank)} best week ever` });
+    record.push({ why: { head: ["#", "Week"], rows: wl.map((x, i) => ({ me: x.me, c: [i + 1, x.c[0]] })) }, owner: g.owner, text: g.points > top1 && rank === 1 ? `${g.points} in week ${g.week}${g.live ? " so far" : ""} is the best week ever, past ${(() => { const nx = mine.filter((x) => x !== g).sort((a, b) => b.points - a.points)[0]; return nx && nx.points > top1 ? `${nx.owner} ${nx.points} in ${cur.year || "this season"} week ${nx.week}` : String(tops[0] || "").replace(/ \(\w\)$/, ""); })()}` : `${g.points} in week ${g.week}${g.live ? " so far" : ""} is the ${ord(rank)} best week ever` });
   }
 
+  // Everyone gets a line: an owner nothing above mentions gets where his
+  // points pace ranks among every season ever.
+  const said = new Set([...before.map((x) => x.owner), ...record.map((x) => x.owner)]);
+  for (const p of pace) if (!said.has(p.owner)) before.push({ owner: p.owner, kind: "pace", record: "", times: 0, why: board("pf", "Points", p), line: `on pace for ${p.pf} points: ${ord(p.pfRank)} of ${p.of} seasons ever` });
   // The all-time single-season records (full regular seasons) for the pace sheet.
   const topW = [...full].sort((a, b) => b.wins - a.wins || b.year - a.year)[0];
   const records = { pf: most ? { owner: most.owner, year: most.year, v: r1(most.pf) } : null, wins: topW ? { owner: topW.owner, year: topW.year, v: topW.wins } : null };
