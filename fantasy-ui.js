@@ -803,8 +803,19 @@
     const [ho, hx] = Object.entries(pace)[0] || [];
     const hs = ho && (data.standings || []).find((r) => r.owner === ho);
     const wks = ho ? (data.weekly || []).filter((w) => w.owner === ho).sort((x, y) => x.week - y.week).map((w) => Number(w.points) || 0) : [];
-    const mx = Math.max(1, ...wks), bars = wks.map((v, i) => `<i style="height:${Math.max(6, (v / mx) * 100).toFixed(0)}%"${i === wks.length - 1 ? ' class="now"' : ""} title="Week ${i + 1}: ${pts(v)}"></i>`).join("");
-    const feat = ho && hs ? `<div class="fx-bc-f" data-fxhist="${esc(ho)}" role="button" tabindex="0"><div><span class="fx-bc-k gd">SEASON WATCH · ${esc(ho.toUpperCase())}</span><b class="fx-bc-big">${hx.pf ? Math.round(hx.pf).toLocaleString("en-US") : hx.w}</b><small>${hx.pf ? "Projected season points" : "Projected wins"}${hx.pfRec || hx.wRec ? " · a league record" : ""}</small><small class="dim">${hs.wins}-${hs.losses} record · ${Math.round(hs.pointsFor || 0).toLocaleString("en-US")} scored</small></div>${bars ? `<div class="fx-bc-bars">${bars}</div>` : ""}</div>` : "";
+    // The chase: the points record (from the history line), what he needs a
+    // week to beat it, and this week's score so far as a live bar.
+    const recTxt = ho ? (data.history?.record || []).find((r) => r.owner === ho && /on pace for [\d.]+ points/.test(r.text))?.text || "" : "";
+    const rm = recTxt.match(/\((?:record: )?(\w+), ([\d.]+) in (\d{4})\)/), recPts = rm ? Number(rm[2]) : null, recWho = rm ? rm[1] : "";
+    const reg = data.regularSeasonWeeks || 13, scored = Number(hs?.pointsFor) || 0;
+    const lm = ho && Number(data.live?.week) > (data.weeksPlayed || 0) ? (data.live?.matchups || []).find((m) => m.away?.owner === ho || m.home?.owner === ho) : null;
+    const liveT = lm ? (lm.away?.owner === ho ? lm.away : lm.home) : null, livePts = liveT ? Number(liveT.points) || 0 : null;
+    const left = Math.max(0, reg - (data.weeksPlayed || 0)), need = recPts != null && left ? (recPts - scored) / left : null;
+    const mx = Math.max(1, ...wks, need || 0, livePts || 0);
+    const bars = wks.map((v) => `<i style="height:${Math.max(6, (v / mx) * 100).toFixed(0)}%"${v >= (need ?? Infinity) ? ' class="on"' : ""}></i>`).join("") + (livePts != null ? `<i class="live" style="--h:${Math.max(6, (livePts / mx) * 100).toFixed(0)}%;--goal:${need ? Math.min(100, (need / mx) * 100).toFixed(0) : 0}%" title="This week so far: ${pts(livePts)}"><s></s></i>` : "");
+    const line = need != null && need > 0 ? `<b class="fx-bc-need" style="bottom:${Math.min(100, (need / mx) * 100).toFixed(0)}%"><span>${Math.round(need)}</span></b>` : "";
+    const say = recPts == null ? `${hx.pf ? "Projected season points" : "Projected wins"}` : scored + (livePts || 0) > recPts ? `Past ${esc(recWho)}'s ${Math.round(recPts).toLocaleString("en-US")} already` : `Needs ${Math.round(recPts - scored).toLocaleString("en-US")} in his last ${left} to break ${esc(recWho)}'s ${Math.round(recPts).toLocaleString("en-US")}`;
+    const feat = ho && hs ? `<div class="fx-bc-f" data-fxhist="${esc(ho)}" role="button" tabindex="0"><div><span class="fx-bc-k gd">SEASON WATCH · ${esc(ho.toUpperCase())}</span><b class="fx-bc-big">${hx.pf ? Math.round(hx.pf).toLocaleString("en-US") : hx.w}</b><small>${say}${need != null && need > 0 ? ` · ${Math.round(need)} a week` : ""}</small><small class="dim">${hs.wins}-${hs.losses} record · ${Math.round(scored).toLocaleString("en-US")} scored${livePts != null ? ` · ${pts(livePts)} this week` : ""}</small></div>${wks.length ? `<div class="fx-bc-bars">${bars}${line}</div>` : ""}</div>` : "";
     const rowsH = tiles.filter((t) => t.k !== "RACE TO LAST").map((t) => `<div class="fx-bc-r ${t.tone}" ${t.a} role="button" tabindex="0"><span><span class="fx-bc-k">${t.k}</span><b>${t.v.replace(/ <em>.*<\/em>/, "")}</b><small>${t.s}</small></span><em>${(t.v.match(/<em>(.*)<\/em>/) || [])[1] || ""}</em></div>`).join("");
     const mw = Math.max(1, ...(data.standings || []).map((r) => r.wins));
     const bottom = lo.length === 3 ? `<div class="fx-bc-r dn fx-bc-lo" data-fxpulse="last" role="button" tabindex="0"><span class="fx-bc-k">RACE TO THE BOTTOM</span>${lo.map((r) => `<span class="fx-bc-bar"><b>${esc(r.owner)}</b><i><u style="width:${Math.max(4, (r.wins / mw) * 100).toFixed(0)}%"></u></i><small>${r.wins}-${r.losses}</small></span>`).join("")}</div>` : "";
