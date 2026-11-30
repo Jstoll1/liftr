@@ -127,7 +127,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // not needed for the first screen, so they load once it is up (or the
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
-const EXTRAS = ["ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=174497337064", "fantasy-ui.js?v=847448741054", "sim.js?v=374204176553", "gridcard.js?v=604833626597"];
+const EXTRAS = ["ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=174497337064", "fantasy-ui.js?v=704042797066", "sim.js?v=374204176553", "gridcard.js?v=604833626597"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -9107,8 +9107,12 @@ async function openInsights(gameId) {
     };
     // The fantasy player this NFL gamecast was opened for: his plays glow
     // and his name is marked in the text ("Q.Judkins" or "Quinshon Judkins").
-    const fxLast = game.league === "nfl" && game.fxPlayer?.name ? String(game.fxPlayer.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i, "").trim().split(/\s+/).pop() : "";
-    const fxRe = fxLast && !/d\/st/i.test(game.fxPlayer.pos || "") ? new RegExp(`((?:[A-Z][a-z]?\\.\\s?)?${fxLast.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "g") : null;
+    // Your players in this NFL game (every starter of yours on either team,
+    // plus the player it was opened for): their plays glow and their names
+    // are marked in the text ("Q.Judkins" or "Quinshon Judkins").
+    const fxNames = game.league === "nfl" ? [...new Set([...(game.fxPlayer && !/d\/st/i.test(game.fxPlayer.pos || "") ? [game.fxPlayer.name] : []), ...(typeof window.fxMyPlayersIn === "function" ? window.fxMyPlayersIn([NFL_ABBR[game.awayId], NFL_ABBR[game.homeId]]) : [])])] : [];
+    const fxLasts = fxNames.map((n) => String(n).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i, "").trim().split(/\s+/).pop()).filter((x) => x && x.length > 1);
+    const fxRe = fxLasts.length ? new RegExp(`((?:[A-Z][a-z]?\\.\\s?)?(?:${fxLasts.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")}))\\b`, "g") : null;
     const fxMark = (h) => (fxRe ? h.replace(fxRe, '<mark class="gc-me">$1</mark>') : h);
     const playsHtml = plays.length ? `<div class="gc-log${full ? " full" : ""}"><div class="gc-logh"><span>PLAY LOG${full ? ` · ALL ${totalPlays}` : ""}</span>${more}</div><ol class="gc-plays${full ? " full" : ""}">${plays.map((p) => [p, real.indexOf(p)]).map(([p, i]) => p.drive ? `<li class="gc-drv${p.now ? " now" : ""}">${lg(p.tid, "gc-dlogo")}<span>${esc(p.text.toUpperCase())}</span></li>` : p.marker ? `<li class="gc-mark${p.ms || /end|half|two.?minute/i.test(p.text) ? " ms" : ""}"><span>${esc(p.text.replace(/\.$/, "").toUpperCase())}</span></li>` : `<li class="${i === 0 ? "new" : `old${i}`}${i === 0 && fresh ? " type" : ""}${fxRe && (fxRe.lastIndex = 0, fxRe.test(p.text)) ? " gc-mepl" : ""}"><span class="gc-prompt">&gt;</span><div><span class="gc-pmeta">${esc([p.dd, p.when].filter(Boolean).join(" · "))}${p.sc ? `<em class="gc-psc">${esc(p.sc)}</em>` : ""}${p.badge ? `<span class="gc-pills">${p.badge.map(([bt, bc]) => `<b class="gc-badge ${bc}">${bc === "td" && scorerOf(p) ? lg(scorerOf(p), "gc-blogo") : ""}${esc(bt)}</b>`).join("")}</span>` : ""}</span><span class="gc-ptxt">${fxMark(hiScore(esc(p.text)))}</span></div></li>`).join("")}</ol></div>` : "";
     void pool;
