@@ -727,6 +727,31 @@
   // by record if this week's scores hold (or now), in or out under the
   // seeding rules, the playoff odds (live while games are on), and a way
   // into the scenarios.
+  // Playoff simulator: tap who wins each game left (this week's open
+  // games and the rest of the season); your seed, in or out, and every
+  // seed update at once. Games already over are fixed.
+  let simPick = {};
+  const openSim = () => {
+    const line = data.stats?.playoffTeams || data.playoffTeams || 6, M = model(), seen = new Set(), games = [];
+    for (const r of stand()) for (const x of M.games(r.owner)) { const k = [r.owner, x.op].sort().join("|") + "@" + x.week; if (seen.has(k)) continue; seen.add(k); games.push({ k, week: x.week, a: r.owner, b: x.op, p: x.p, done: !!x.done }); }
+    games.sort((x, y) => x.week - y.week || ((x.a === me() || x.b === me()) ? -1 : 1));
+    const paint = () => {
+      const L = stand().map((r) => ({ ...r }));
+      for (const g of games) { const w = g.done ? (g.p > 0.5 ? g.a : g.b) : simPick[g.k] || (g.p >= 0.5 ? g.a : g.b), l = w === g.a ? g.b : g.a; const W = L.find((r) => r.owner === w), Lo = L.find((r) => r.owner === l); if (W) W.wins++; if (Lo) Lo.losses++; }
+      const sd = seeds(line, L).map((r) => r.owner), order = [...sd, ...orderRec(L.filter((r) => !sd.includes(r.owner))).map((r) => r.owner)];
+      const my = order.indexOf(me()) + 1, inn = my && my <= line;
+      const rec = (o) => { const r = L.find((x) => x.owner === o); return r ? `${r.wins}-${r.losses}` : ""; };
+      const head = my ? `<div class="fx-sim-me ${inn ? "in" : "out"}"><b>#${my}</b><span><em>${inn ? "IN THE PLAYOFFS" : "OUT"}</em><small>${rec(me())} · your seed with these results</small></span></div>` : "";
+      const lad = `<div class="fx-road-lad" style="--n:${order.length};--line:${line}">${order.map((o, i) => `<i class="${i < line ? "in" : "out"}${o === me() ? " me" : ""}" title="${esc(o)}">${i + 1}</i>`).join("")}</div><ol class="fx-sim-seeds">${order.map((o, i) => `<li class="${i < line ? "in" : ""}${o === me() ? " me" : ""}"><i>${i + 1}</i><b>${esc(o)}</b><small>${rec(o)}</small></li>`).join("")}</ol>`;
+      const weeks = [...new Set(games.map((g) => g.week))];
+      const list = weeks.map((w) => `<div class="fx-sim-wk">WEEK ${esc(w)}</div>${games.filter((g) => g.week === w).map((g) => { const win = g.done ? (g.p > 0.5 ? g.a : g.b) : simPick[g.k] || (g.p >= 0.5 ? g.a : g.b); const btn = (o, pr) => `<button type="button" data-fxsim="${esc(g.k)}" data-o="${esc(o)}" class="${win === o ? "on" : ""}${o === me() ? " me" : ""}"${g.done ? " disabled" : ""}><b>${esc(o)}</b><small>${g.done ? (win === o ? "WON" : "LOST") : pct(pr)}</small></button>`; return `<div class="fx-sim-g${g.done ? " done" : ""}">${btn(g.a, g.p)}<i>vs</i>${btn(g.b, 1 - g.p)}</div>`; }).join("")}`).join("");
+      const body = document.querySelector("#fx-mupop .fx-sim"); if (body) body.innerHTML = `${head}${lad}<p class="fx-whyn">Tap who wins. Starts on the favourite in each game (win % under each name); games already over are locked.</p>${list}<button type="button" class="fx-sim-rs" data-fxsimrs="1">RESET TO FAVOURITES</button>`;
+    };
+    pulseSheet("🎮 PLAYOFF SIMULATOR", '<div class="fx-sim"></div>');
+    const m = document.getElementById("fx-mupop");
+    m.addEventListener("click", (e) => { const b = e.target.closest("[data-fxsim]"); if (b && !b.disabled) { simPick[b.dataset.fxsim] = b.dataset.o; try { window.noteUse?.("fantasy-sim-pick"); } catch {} paint(); } if (e.target.closest("[data-fxsimrs]")) { simPick = {}; paint(); } });
+    paint(); try { window.noteUse?.("fantasy-sim-open"); } catch {}
+  };
   const myPicture = () => {
     const o = me(); if (!o || !(data.standings || []).some((r) => r.owner === o)) return "";
     const line = data.stats?.playoffTeams || data.playoffTeams || 6, hd = holdCalc();
@@ -741,7 +766,7 @@
     const lead = hd ? hd.divLead(o) : divWinners().has(o);
     const odds = liveOdds()?.[o]?.playoffs ?? data.stats?.odds?.[o]?.playoffs;
     const ri = races(line).findIndex((r) => r.a === o || r.b === o);
-    const go = ri >= 0 ? `data-fxrace="${ri}"` : hd ? `data-fxpulse="hold"` : `data-fxteam="${esc(o)}"`;
+    const go = `data-fxsimopen="1"`;
     const ordx = (k) => `${k}${["th", "st", "nd", "rd"][(k % 100 > 10 && k % 100 < 14) ? 0 : k % 10 < 4 ? k % 10 : 0]}`;
     const n = seedOrder.length, cells = seedOrder.map((x, i) => `<i class="${i < line ? "in" : "out"}${x === o ? " me" : ""}" title="${esc(x)}">${i + 1}</i>`).join("");
     const note = lead && dn ? `${esc(dn)} division leader · ${ordx(rank)} by record` : inn ? `${ordx(rank)} by record` : (() => { const lastIn = projList.find((r) => r.owner === sd[sd.length - 1]), mine = projList.find((r) => r.owner === o), gb = lastIn && mine ? lastIn.wins - mine.wins : 0; return gb > 0 ? `${gb} game${gb === 1 ? "" : "s"} back of the last spot` : "On the bubble"; })();
@@ -956,8 +981,9 @@
     root.innerHTML = `<div class="fx-l">
       <div class="fx-head"><span class="fx-k">FANTASY · ${esc(data.year)}</span><span class="fx-wk">${anyLive ? `<i class="fx-dot"></i>LIVE · ` : ""}WEEK ${esc(week)}</span></div>
       ${weekOver() ? `<button type="button" class="fx-take-btn fx-rc-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_rc_${data.live?.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxrecap="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.live?.week)} RECAP</span><em>results, awards${data.take?.week === data.live?.week ? " and the Chief" : ""}</em><i>▸</i></button>` : data.take?.text ? `<button type="button" class="fx-take-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_take_${data.take.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxtake="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.take.week)} RECAP</span><em>from the Chief</em><i>▸</i></button>` : ""}
-      ${!wideMu() ? myPicture() : ""}${myMu ? `<div class="fx-sechd"><span>YOUR MATCHUP</span></div><div class="fx-mine-pg" data-id="${myMu.id}">${muBody(myMu.id)}</div><div class="fx-sechd"><span>AROUND THE LEAGUE</span></div>` : ""}
+      ${myMu ? `<div class="fx-sechd"><span>YOUR MATCHUP</span></div><div class="fx-mine-pg" data-id="${myMu.id}">${muBody(myMu.id)}</div><div class="fx-sechd"><span>AROUND THE LEAGUE</span></div>` : ""}
       ${games ? `<div class="fx-mus${myMu ? " fx-mus4" : ""}">${games}</div>` : `<p class="fx-note">This week's matchups show once ESPN posts them.</p>`}
+      ${!wideMu() ? myPicture() : ""}
       </div><aside class="fx-rail">${wideMu() ? myPicture() : ""}${pulseHtml()}</aside><div class="fx-l2">
       ${tables()}
       ${historyHtml()}
@@ -1002,6 +1028,7 @@
     const hx = e.target.closest("[data-fxh]");
     if (hx && !e.target.closest(".fx-why")) { histOpen = histOpen === hx.dataset.fxh ? null : hx.dataset.fxh; try { window.noteUse?.("fantasy-history", hx.dataset.fxh.split("|")[0]); } catch {} return paint(); }
     if (e.target.closest("[data-fxrace]")) { try { window.noteUse?.("fantasy-race"); } catch {} return openRace(Number(e.target.closest("[data-fxrace]").dataset.fxrace) || 0); }
+    if (e.target.closest("[data-fxsimopen]")) return openSim();
     const fp = e.target.closest("[data-fxpulse]");
     if (fp && fp.dataset.fxpulse === "hold") { if (!holdView) return; try { window.noteUse?.("fantasy-if-holds"); } catch {} const hv = holdView;
       return pulseSheet("📈 IF SCORES HOLD", `<p class="fx-whyn">The standings by record if every score this week ends where it is now.</p>${tbl(["#", "Owner", "Record", "Move"], hv.rows.map((r) => ({ me: r.o === me(), c: [`${r.seed}`, `${esc(r.o)}${r.div ? " ★" : ""}${r.inn ? ' <b class="up">✓</b>' : ""}`, `${r.rec0} → ${r.rec}`, r.was === r.seed ? "–" : r.was > r.seed ? `<b class="up">▲${r.was - r.seed}</b>` : `<b class="dn">▼${r.seed - r.was}</b>`] })))}<p class="fx-whyn">✓ in the playoffs (${hv.line} teams; each division leader gets in)${hv.rows.some((r) => r.div) ? " · ★ division leader" : ""}.</p>`); }
