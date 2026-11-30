@@ -10566,6 +10566,11 @@ html:not(.phone) #rank-sheet .rs-top .rs-nav { display: block; }
 .fx-hist { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .fx-hist li { padding: 8px 10px; font-size: 12px; line-height: 1.4; color: rgba(255, 255, 255, .8); border-radius: 8px; border: 1px solid rgba(255, 255, 255, .05); background: linear-gradient(160deg, rgba(255, 255, 255, .035), rgba(0, 0, 0, .15)); }
 .fx-hist li.rec { border-color: rgba(var(--arcade-gold-rgb), .3); }
+/* Season pace: every owner in one card, two tight columns. */
+.fx-pace { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; }
+.fx-hist .fx-pace li { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px; gap: 6px; align-items: baseline; padding: 3px 0; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .05); border-radius: 0; background: none; font-size: 12px; }
+.fx-pace b { font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fx-pace span { font-variant-numeric: tabular-nums; color: var(--text); } .fx-pace em { font-style: normal; text-align: right; font-size: 11px; color: var(--text-dim); }
+.fx-pace li.me b { color: var(--neon-cyan); }
 .fx-ach { display: flex; align-items: center; gap: 10px; }
 .fx-ach > i { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; font-style: normal; font-size: 12px; color: var(--neon-purple); background: rgba(var(--neon-purple-rgb), .12); }
 .fx-hist li.rec .fx-ach > i { color: var(--arcade-gold); background: rgba(var(--arcade-gold-rgb), .12); }
