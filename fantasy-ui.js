@@ -952,6 +952,8 @@
   window.fantasyOpen.ready = () => !!data;
   // The gamecast asks for a fantasy player's latest points while it is open.
   // The gamecast marks the asker's own starters in an NFL game (by team).
+  // Which owner has this player in his starting lineup this week (gamecast tags).
+  window.fxOwnerOf = (name) => { const n = String(name || "").toLowerCase(); for (const mm of data?.live?.matchups || []) for (const t of [mm.away, mm.home]) for (const p of t?.starters || []) if (String(p.name).toLowerCase() === n) return { owner: t.owner, mine: t.owner === me() }; return null; };
   window.fxMyPlayersIn = (abbrs) => { const set = new Set((abbrs || []).map((x) => String(x || "").toUpperCase())); for (const mm of data?.live?.matchups || []) for (const t of [mm.away, mm.home]) if (t?.owner === me()) return (t.starters || []).filter((p) => set.has(String(p.nfl || "").toUpperCase()) && !/D\/ST/.test(p.slot || p.pos || "")).map((p) => p.name); return []; };
   window.fxPlayerNow = (name, owner) => { for (const mm of data?.live?.matchups || []) for (const t of [mm.away, mm.home]) if (!owner || t?.owner === owner) for (const x of t?.starters || []) if (x.name === name) return { pts: x.pts, proj: x.proj, line: x.line }; return null; };
   window.fantasyMeChanged = () => { teamNews = null; teamNewsAt = 0; newsOpen = null; newsAll = false; card = null; chipOpen = null; document.getElementById("fx-mupop")?.remove(); document.getElementById("fx-team")?.remove(); paint(); };
