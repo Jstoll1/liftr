@@ -599,7 +599,7 @@
     </ul></div>${rg.length ? `<div class="fx-sec"><span class="fx-k2">BENCH REGRET · SEASON</span><ul class="fx-aw">${rg.slice(0, 5).map((x, i) => `<li><small>${i + 1}</small>${owner(x.owner)}<span>${pts(x.season)} pts left${x.worst ? ` · worst wk ${x.worst.week} (${pts(x.worst.left)})` : ""}</span></li>`).join("")}</ul></div>` : ""}`;
   };
 
-  let fullById = {}, histOpen = null, chipOpen = null;
+  let fullById = {}, histOpen = null, chipOpen = null, holdView = null;
   // Your team's updates: injuries from ESPN fantasy and each player's
   // latest news, most important first (injured starters, then injured
   // bench, then fresh news). Fetched for the signed-in owner only.
@@ -678,9 +678,13 @@
         const order = (list) => { const sd = seeds(line, list).map((r) => r.owner); return [...sd, ...orderRec(list.filter((r) => !sd.includes(r.owner))).map((r) => r.owner)]; };
         const before = order(now), after = order(proj);
         const ins = after.slice(0, line).filter((o) => !before.slice(0, line).includes(o)), outs = before.slice(0, line).filter((o) => !after.slice(0, line).includes(o));
-        const ordx = (n) => `${n}${["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
-        if (ins.length) for (const o of ins.slice(0, 2)) { const out1 = outs[ins.indexOf(o)] || outs[0]; out.push([`📈 <span class="fx-pk">IF IT HOLDS</span> <b>${esc(o)}</b> climbs to ${ordx(after.indexOf(o) + 1)} and into a playoff spot${out1 ? `, <b>${esc(out1)}</b> drops out` : ""}`, `data-fxmu="${muOf[o]}"`]); }
-        else { const mv = after.map((o, i) => ({ o, d: before.indexOf(o) - i })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0]; if (mv && mv.d) out.push([`📈 <span class="fx-pk">IF IT HOLDS</span> <b>${esc(mv.o)}</b> ${mv.d > 0 ? "climbs" : "drops"} to ${ordx(after.indexOf(mv.o) + 1)}${after.indexOf(mv.o) < line ? "" : ", outside the playoffs"}`, `data-fxmu="${muOf[mv.o]}"`]); }
+        const dv = data.divisionOf || {}, dname = (o) => (data.divisions || []).find((d) => d.id === dv[o])?.name || "";
+        const ndiv = new Set(Object.values(dv)).size, divLead = (o) => ndiv > 1 && after.indexOf(o) < ndiv;
+        const seedTxt = (o) => { const n = after.indexOf(o) + 1; return n <= line ? `the ${n} seed${divLead(o) && dname(o) ? ` (${esc(dname(o))} leader)` : ""}` : `${n}th`; };
+        // Kept for the sheet a tap opens: every owner now and if it holds.
+        holdView = { line, rows: after.map((o, i) => { const r = proj.find((x) => x.owner === o), r0 = now.find((x) => x.owner === o); return { o, seed: i + 1, was: before.indexOf(o) + 1, rec: `${r.wins}-${r.losses}`, rec0: `${r0.wins}-${r0.losses}`, div: divLead(o) }; }) };
+        if (ins.length) out.push([`📈 <span class="fx-pk">IF SCORES HOLD</span> <b>${esc(ins[0])}</b> in as ${seedTxt(ins[0])}${outs.length ? ` · <b>${esc(outs[0])}</b> out` : ""}`, `data-fxpulse="hold"`]);
+        else { const mv = after.map((o, i) => ({ o, d: before.indexOf(o) - i })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0]; if (mv && mv.d) out.push([`📈 <span class="fx-pk">IF SCORES HOLD</span> <b>${esc(mv.o)}</b> ${mv.d > 0 ? "up" : "down"} to ${seedTxt(mv.o)}`, `data-fxpulse="hold"`]); }
       }
     } catch {}
     if (lo.length === 3) out.push([`🏁 <span class="fx-pk">RACE TO LAST</span> ${lo.map((r) => `<b>${esc(r.owner)}</b> ${r.wins}-${r.losses}`).join(" · ")}`, `data-fxpulse="last"`]);
@@ -903,7 +907,10 @@
     const hx = e.target.closest("[data-fxh]");
     if (hx && !e.target.closest(".fx-why")) { histOpen = histOpen === hx.dataset.fxh ? null : hx.dataset.fxh; try { window.noteUse?.("fantasy-history", hx.dataset.fxh.split("|")[0]); } catch {} return paint(); }
     if (e.target.closest("[data-fxrace]")) { try { window.noteUse?.("fantasy-race"); } catch {} return openRace(Number(e.target.closest("[data-fxrace]").dataset.fxrace) || 0); }
-    if (e.target.closest("[data-fxpulse]")) return openLast();
+    const fp = e.target.closest("[data-fxpulse]");
+    if (fp && fp.dataset.fxpulse === "hold") { if (!holdView) return; try { window.noteUse?.("fantasy-if-holds"); } catch {} const hv = holdView;
+      return pulseSheet("📈 IF SCORES HOLD", `<p class="fx-whyn">The standings if every score this week ends where it is now. ${data.divisions?.length > 1 ? "Division leaders take the top seeds." : ""}</p>${tbl(["Seed", "Owner", "Record", "Move"], hv.rows.map((r) => ({ me: r.o === me(), c: [r.seed <= hv.line ? `${r.seed}${r.div ? " ★" : ""}` : `${r.seed}`, esc(r.o), `${r.rec0} → ${r.rec}`, r.was === r.seed ? "–" : r.was > r.seed ? `<b class="up">▲${r.was - r.seed}</b>` : `<b class="dn">▼${r.seed - r.was}</b>`] })))}<p class="fx-whyn">Top ${hv.line} make the playoffs${hv.rows.some((r) => r.div) ? " · ★ division leader" : ""}.</p>`); }
+    if (fp) return openLast();
     const hs = e.target.closest("[data-fxhist]"); if (hs) return openHist(hs.dataset.fxhist);
     const mu = e.target.closest("[data-fxmu]");
     if (mu) { const id = Number(mu.dataset.fxmu); openMu(id);
