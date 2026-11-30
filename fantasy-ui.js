@@ -333,7 +333,11 @@
     let wa = w[a] || 0, wb = w[b] || 0; if (!wa && !wb && !(sa + sb)) return "";
     if (done && sa !== sb) { if (sa > sb) wa++; else wb++; } const v = "";
     const hi = Math.max(wa, wb), lo = Math.min(wa, wb), lead = wa > wb ? a : b;
-    return `<span class="fx-riv-s">Overall: ${wa === wb ? `${v ? "would be " : ""}tied ${hi}-${lo}` : `<b>${esc(lead)}</b> ${v}${v ? "lead" : "leads"} ${hi}-${lo}`}</span>`;
+    // Second line: the series' best twist (a title-game meeting, a run, the last meeting).
+    const fin = (h.championshipGames || []).slice().sort((x, y) => y.year - x.year)[0], g = h.games || [];
+    let run = 0; const last = g[0]?.winner; for (const x of g) { if (x.winner === last) run++; else break; }
+    const twist = fin ? `${esc(fin.winner)} won the ${fin.year} final` : run >= 2 ? `${esc(last)} won the last ${run}` : g[0] ? `Last met ${g[0].year}: ${esc(last)} won` : "";
+    return `<span class="fx-riv-s">Overall: ${wa === wb ? `tied ${hi}-${lo}` : `<b>${esc(lead)}</b> leads ${hi}-${lo}`}</span>${twist ? `<span class="fx-riv-t">${twist}</span>` : ""}`;
   };
 
 
