@@ -687,15 +687,17 @@
       if (live > done && ms.length) {
         const now = stand(), muOf = {}, proj = now.map((r) => ({ ...r }));
         for (const m of ms) { const a = Number(m.away.points) || 0, h = Number(m.home.points) || 0; for (const [t, mine, opp] of [[m.away, a, h], [m.home, h, a]]) { const r = proj.find((x) => x.owner === t.owner); if (!r) continue; muOf[t.owner] = m.id; r.pointsFor = (r.pointsFor || 0) + mine; if (mine > opp) r.wins++; else if (mine < opp) r.losses++; else r.ties = (r.ties || 0) + 1; } }
-        const order = (list) => { const sd = seeds(line, list).map((r) => r.owner); return [...sd, ...orderRec(list.filter((r) => !sd.includes(r.owner))).map((r) => r.owner)]; };
-        const before = order(now), after = order(proj);
-        const ins = after.slice(0, line).filter((o) => !before.slice(0, line).includes(o)), outs = before.slice(0, line).filter((o) => !after.slice(0, line).includes(o));
+        // Plain record order (what members read as the standings); who is in
+        // the playoffs still follows the seeding rules (division leaders get in).
+        const order = (list) => orderRec(list).map((r) => r.owner), inSet = (list) => new Set(seeds(line, list).map((r) => r.owner));
+        const before = order(now), after = order(proj), inB = inSet(now), inA = inSet(proj);
+        const ins = after.filter((o) => inA.has(o) && !inB.has(o)), outs = before.filter((o) => inB.has(o) && !inA.has(o));
         const dv = data.divisionOf || {}, dname = (o) => (data.divisions || []).find((d) => d.id === dv[o])?.name || "";
-        const ndiv = new Set(Object.values(dv)).size, divLead = (o) => ndiv > 1 && after.indexOf(o) < ndiv;
-        const seedTxt = (o) => { const n = after.indexOf(o) + 1; return n <= line ? `the ${n} seed${divLead(o) && dname(o) ? ` (${esc(dname(o))} leader)` : ""}` : `${n}th`; };
+        const ndiv = new Set(Object.values(dv)).size, divTop = new Set(ndiv > 1 ? [...new Set(Object.values(dv))].map((d) => orderRec(proj.filter((r) => dv[r.owner] === d))[0]?.owner) : []), divLead = (o) => divTop.has(o);
+        const ordn = (n) => `${n}${["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10 < 4 ? n % 10 : 0]}`, seedTxt = (o) => `${ordn(after.indexOf(o) + 1)}${divLead(o) && dname(o) ? ` (${esc(dname(o))} leader)` : ""}`;
         // Kept for the sheet a tap opens: every owner now and if it holds.
-        holdView = { line, rows: after.map((o, i) => { const r = proj.find((x) => x.owner === o), r0 = now.find((x) => x.owner === o); return { o, seed: i + 1, was: before.indexOf(o) + 1, rec: `${r.wins}-${r.losses}`, rec0: `${r0.wins}-${r0.losses}`, div: divLead(o) }; }) };
-        if (ins.length) out.push([`📈 <span class="fx-pk">IF SCORES HOLD</span> <b>${esc(ins[0])}</b> in as ${seedTxt(ins[0])}${outs.length ? ` · <b>${esc(outs[0])}</b> out` : ""}`, `data-fxpulse="hold"`]);
+        holdView = { line, rows: after.map((o, i) => { const r = proj.find((x) => x.owner === o), r0 = now.find((x) => x.owner === o); return { o, seed: i + 1, was: before.indexOf(o) + 1, rec: `${r.wins}-${r.losses}`, rec0: `${r0.wins}-${r0.losses}`, div: divLead(o), inn: inA.has(o) }; }) };
+        if (ins.length) out.push([`📈 <span class="fx-pk">IF SCORES HOLD</span> <b>${esc(ins[0])}</b> into the playoffs, ${seedTxt(ins[0])}${outs.length ? ` · <b>${esc(outs[0])}</b> out` : ""}`, `data-fxpulse="hold"`]);
         else { const mv = after.map((o, i) => ({ o, d: before.indexOf(o) - i })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0]; if (mv && mv.d) out.push([`📈 <span class="fx-pk">IF SCORES HOLD</span> <b>${esc(mv.o)}</b> ${mv.d > 0 ? "up" : "down"} to ${seedTxt(mv.o)}`, `data-fxpulse="hold"`]); }
       }
     } catch {}
@@ -921,7 +923,7 @@
     if (e.target.closest("[data-fxrace]")) { try { window.noteUse?.("fantasy-race"); } catch {} return openRace(Number(e.target.closest("[data-fxrace]").dataset.fxrace) || 0); }
     const fp = e.target.closest("[data-fxpulse]");
     if (fp && fp.dataset.fxpulse === "hold") { if (!holdView) return; try { window.noteUse?.("fantasy-if-holds"); } catch {} const hv = holdView;
-      return pulseSheet("📈 IF SCORES HOLD", `<p class="fx-whyn">The standings if every score this week ends where it is now. ${data.divisions?.length > 1 ? "Division leaders take the top seeds." : ""}</p>${tbl(["Seed", "Owner", "Record", "Move"], hv.rows.map((r) => ({ me: r.o === me(), c: [r.seed <= hv.line ? `${r.seed}${r.div ? " ★" : ""}` : `${r.seed}`, esc(r.o), `${r.rec0} → ${r.rec}`, r.was === r.seed ? "–" : r.was > r.seed ? `<b class="up">▲${r.was - r.seed}</b>` : `<b class="dn">▼${r.seed - r.was}</b>`] })))}<p class="fx-whyn">Top ${hv.line} make the playoffs${hv.rows.some((r) => r.div) ? " · ★ division leader" : ""}.</p>`); }
+      return pulseSheet("📈 IF SCORES HOLD", `<p class="fx-whyn">The standings by record if every score this week ends where it is now.</p>${tbl(["#", "Owner", "Record", "Move"], hv.rows.map((r) => ({ me: r.o === me(), c: [`${r.seed}`, `${esc(r.o)}${r.div ? " ★" : ""}${r.inn ? ' <b class="up">✓</b>' : ""}`, `${r.rec0} → ${r.rec}`, r.was === r.seed ? "–" : r.was > r.seed ? `<b class="up">▲${r.was - r.seed}</b>` : `<b class="dn">▼${r.seed - r.was}</b>`] })))}<p class="fx-whyn">✓ in the playoffs (${hv.line} teams; each division leader gets in)${hv.rows.some((r) => r.div) ? " · ★ division leader" : ""}.</p>`); }
     if (fp) return openLast();
     const hs = e.target.closest("[data-fxhist]"); if (hs) return openHist(hs.dataset.fxhist);
     const mu = e.target.closest("[data-fxmu]");
