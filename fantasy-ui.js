@@ -448,12 +448,14 @@
   const picture = (line) => {
     const sd = seeds(line); if (sd.length < 6 || line !== 6) return "";
     const dw = divWinners(), t = (n) => { const r = sd[n - 1]; return `<span class="fx-br-t${r.owner === me() ? " me" : ""}"><i>${n}</i><b>${esc(r.owner)}</b><small>${r.wins}-${r.losses}</small>${dw.has(r.owner) ? '<u>DIV WIN</u>' : ""}</span>`; };
-    const tbd = (x) => `<span class="fx-br-t tbd"><i></i><b>Winner ${x}</b></span>`;
+    // Your road to the title: your box, the semi you would reach, the final.
+    const ms0 = sd.findIndex((r) => r.owner === me()) + 1, side = [1, 4, 5].includes(ms0) ? "a" : [2, 3, 6].includes(ms0) ? "b" : "", P = (cls) => (cls ? " path" : "");
+    const tbd = (x) => `<span class="fx-br-t tbd${(x === "4/5" && [4, 5].includes(ms0)) || (x === "3/6" && [3, 6].includes(ms0)) ? " path" : ""}"><i></i><b>Winner ${x}</b></span>`;
     return `<div class="fx-br" aria-label="Playoff bracket if the season ended today"><div class="fx-br-k">IF IT ENDED TODAY</div><div class="fx-br-g">
       <div class="fx-br-h">ROUND 1</div><div class="fx-br-h">SEMIS · BYES</div><div class="fx-br-h">FINAL</div>
-      <div class="fx-br-m r1 a">${t(4)}${t(5)}</div><div class="fx-br-m sf a">${t(1)}${tbd("4/5")}</div>
-      <div class="fx-br-f">🏆</div>
-      <div class="fx-br-m r1 b">${t(3)}${t(6)}</div><div class="fx-br-m sf b">${t(2)}${tbd("3/6")}</div>
+      <div class="fx-br-m r1 a${P([4, 5].includes(ms0))}">${t(4)}${t(5)}</div><div class="fx-br-m sf a${P(side === "a")}">${t(1)}${tbd("4/5")}</div>
+      <div class="fx-br-f${P(side)}">🏆</div>
+      <div class="fx-br-m r1 b${P([3, 6].includes(ms0))}">${t(3)}${t(6)}</div><div class="fx-br-m sf b${P(side === "b")}">${t(2)}${tbd("3/6")}</div>
     </div></div>`;
   };
   // The season model shared by the pulse sheets: each team's points per game
@@ -933,6 +935,7 @@
     fullById = Object.fromEntries(cards.map((g) => [g.id, g.full]));
     const pop = document.querySelector("#fx-mupop .fx-tcard");
     if (pop && fullById[pop.dataset.id]) pop.querySelector(".fx-popbody").innerHTML = muBody(Number(pop.dataset.id));
+    const prevVals = Object.fromEntries([...root.querySelectorAll(".fx-mp-n b, .fx-pt b, .fx-pfeat-st b")].map((el, i) => [`${el.className.replace(" bump", "")}|${el.parentElement?.className}|${i}`, el.textContent]));
     root.innerHTML = `<div class="fx-l">
       <div class="fx-head"><span class="fx-k">FANTASY · ${esc(data.year)}</span><span class="fx-wk">${anyLive ? `<i class="fx-dot"></i>LIVE · ` : ""}WEEK ${esc(week)}</span></div>
       ${weekOver() ? `<button type="button" class="fx-take-btn fx-rc-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_rc_${data.live?.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxrecap="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.live?.week)} RECAP</span><em>results, awards${data.take?.week === data.live?.week ? " and the Chief" : ""}</em><i>▸</i></button>` : data.take?.text ? `<button type="button" class="fx-take-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_take_${data.take.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxtake="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.take.week)} RECAP</span><em>from the Chief</em><i>▸</i></button>` : ""}
@@ -944,6 +947,8 @@
       ${historyHtml()}
       ${awards()}
       <p class="fx-note">From ESPN · updated ${esc(new Date(data.exportedAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</p></div>`;
+    // A number that changed since the last paint (a seed, a lead, a pace) pops once.
+    [...root.querySelectorAll(".fx-mp-n b, .fx-pt b, .fx-pfeat-st b")].forEach((el, k) => { const was = prevVals[`${el.className}|${el.parentElement?.className}|${k}`]; if (was != null && was !== el.textContent) el.classList.add("bump"); });
   }
 
   root.addEventListener("click", (e) => {
