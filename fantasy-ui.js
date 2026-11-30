@@ -323,6 +323,18 @@
   // "Connie 6-11 Jake" -> "Jake leads 11-6"; "Connie 3-0 Jake" -> "Connie 3-0".
   // Every meeting, regular season and playoffs together: "Jake leads 17-8".
   const allTime = (h, plate) => { const w = {}; for (const t of [h?.regularSeason, h?.playoffs]) { const m = String(t || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/); if (m) { w[m[1]] = (w[m[1]] || 0) + +m[2]; w[m[4]] = (w[m[4]] || 0) + +m[3]; } } const [a, b] = Object.keys(w); if (plate && a && b) { const l = plate in w ? plate : a, r = l === a ? b : a; return `<i>H2H</i><strong aria-label="All time ${esc(l)} ${w[l]}, ${esc(r)} ${w[r]}"><span class="${w[l] >= w[r] ? "hi" : ""}">${w[l]}</span>–<span class="${w[r] >= w[l] ? "hi" : ""}">${w[r]}</span></strong>`; } return a && b ? leadOf(`${a} ${w[a]}-${w[b]} ${b}`) : leadOf(h?.regularSeason); };
+  // The rivalry in one line, for any card: a title-game meeting first,
+  // else the all-time series and who has won the last few.
+  const rivalry = (h, a, b) => {
+    if (!h || !a || !b) return "";
+    const fin = (h.championshipGames || []).slice().sort((x, y) => y.year - x.year)[0];
+    const w = {}; for (const t of [h.regularSeason, h.playoffs]) { const m = String(t || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/); if (m) { w[m[1]] = (w[m[1]] || 0) + +m[2]; w[m[4]] = (w[m[4]] || 0) + +m[3]; } }
+    const wa = w[a] || 0, wb = w[b] || 0; if (!wa && !wb) return "";
+    const series = wa === wb ? `Series tied ${wa}-${wb}` : `${esc(wa > wb ? a : b)} leads ${Math.max(wa, wb)}-${Math.min(wa, wb)}`;
+    const g = h.games || []; let run = 0; const last = g[0]?.winner; for (const x of g) { if (x.winner === last) run++; else break; }
+    const tail = fin ? `${esc(fin.winner)} won the ${fin.year} final` : run >= 2 ? `${esc(last)} won the last ${run}` : g[0] ? `${esc(last)} won in ${g[0].year}` : "";
+    return `${series}${tail ? `<br>${tail}` : ""}`;
+  };
   const leadOf = (t) => { const m = String(t || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/); if (!m) return esc(t || ""); const [, a, x, y, b] = m, X = +x, Y = +y; return X === Y ? `tied ${X}-${Y}` : X > Y ? `<b>${esc(a)}</b> leads ${X}-${Y}` : `<b>${esc(b)}</b> leads ${Y}-${X}`; };
   // Each chip opens the games behind it: every regular-season meeting, the
   // playoff ones, a final, or the last few.
@@ -561,16 +573,29 @@
       <div class="fx-sts t-${tab}">${set.rows.join("")}</div>`}<p class="fx-note">Tap an owner for their team.</p>`; return wideMu() && side ? `<div class="fx-tw"><div class="fx-tw-a">${body}</div><div class="fx-tw-b">${side}</div></div>` : side + body; })()}`;
   };
 
+  // Where a week's number sits in league history (regular season, all-time lists).
+  const rankIn = (v, list, low) => { if (!Number.isFinite(v) || !list?.length) return ""; const n = 1 + list.filter((x) => (low ? x < v : x > v)).length; return n <= list.length ? (n === 1 ? (low ? "lowest ever" : "best ever") : `${String(n)}${["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10 < 4 ? n % 10 : 0]} ${low ? "lowest" : "best"} ever`) : ""; };
+  const blowRank = (v) => { const l = data.history?.allTime?.blow || []; if (!Number.isFinite(v) || !l.length) return ""; const n = 1 + l.filter((x) => x > v).length; return n <= l.length ? (n === 1 ? "biggest ever" : `${n}${["th", "st", "nd", "rd"][n % 10 < 4 && (n < 11 || n > 13) ? n % 10 : 0]} biggest ever`) : ""; };
   const awards = () => {
     const a = data.stats?.awards, rg = data.stats?.regret || [];
     if (!a && !rg.length) return "";
-    const li = (k, o, v) => (o ? `<li><small>${k}</small>${owner(o)}<span>${v}</span></li>` : "");
+    // Each award set against the league's whole history, the part ESPN can't say.
+    const tag = (t) => (t ? ` <em class="fx-aw-h${/lowest/.test(t) ? " dn" : ""}">${esc(t)}</em>` : "");
+    const li = (k, o, v, h = "") => (o ? `<li><small>${k}</small>${owner(o)}<span>${v}${tag(h)}</span></li>` : "");
+    // The week's best and worst starters, folded in from the old Top Performers list.
+    const all = []; for (const m of data.live?.matchups || []) for (const t of [m.away, m.home]) for (const p of t?.starters || []) all.push({ ...p, owner: t.owner });
+    const sameWeek = Number(a?.week) === Number(data.live?.week);
+    const done = sameWeek ? all.filter((p) => { const g = gameOf(p); return g && (g.state === "post" || g.done); }) : [];
+    const mvp = [...done].sort((x, y) => (y.pts || 0) - (x.pts || 0))[0];
+    const bust = done.filter((p) => p.proj && !/D\/ST|K/.test(p.slot || "")).sort((x, y) => (x.pts - x.proj) - (y.pts - y.proj))[0];
+    const pl = (k, p, v) => (p ? `<li><small>${k}</small>${owner(p.owner)}<span>${nflLogo(p.nfl)} ${esc(short(p.name))} ${v}</span></li>` : "");
     return `<div class="fx-sec"><span class="fx-k2">WEEK ${esc(a?.week ?? "")} AWARDS</span><ul class="fx-aw">
-      ${li("TOP SCORE", a?.top?.owner, pts(a?.top?.points))}${li("LOW SCORE", a?.low?.owner, pts(a?.low?.points))}
-      ${a?.blowout ? li("BLOWOUT", a.blowout.winner, `by ${pts(a.blowout.margin)} over ${esc(a.blowout.loser)}`) : ""}
+      ${li("TOP SCORE", a?.top?.owner, pts(a?.top?.points), rankIn(Number(a?.top?.points), data.history?.allTime?.hi))}${li("LOW SCORE", a?.low?.owner, pts(a?.low?.points), rankIn(Number(a?.low?.points), data.history?.allTime?.lo, true))}
+      ${a?.blowout ? li("BLOWOUT", a.blowout.winner, `by ${pts(a.blowout.margin)} over ${esc(a.blowout.loser)}`, blowRank(Number(a.blowout.margin))) : ""}
       ${a?.closest ? li("NAIL-BITER", a.closest.winner, `by ${pts(a.closest.margin)} over ${esc(a.closest.loser)}`) : ""}
       ${a?.luckiestWin ? li("LUCKIEST WIN", a.luckiestWin.winner, `won with ${pts(a.luckiestWin.w)}`) : ""}
       ${a?.unluckiestLoss ? li("TOUGH LOSS", a.unluckiestLoss.owner, `lost with ${pts(a.unluckiestLoss.points)}`) : ""}
+      ${pl("MVP", mvp, pts(mvp?.pts))}${bust && bust.pts < bust.proj - 5 ? pl("BUST", bust, `${pts(bust.pts)} of ${pts(bust.proj)} proj`) : ""}
     </ul></div>${rg.length ? `<div class="fx-sec"><span class="fx-k2">BENCH REGRET · SEASON</span><ul class="fx-aw">${rg.slice(0, 5).map((x, i) => `<li><small>${i + 1}</small>${owner(x.owner)}<span>${pts(x.season)} pts left${x.worst ? ` · worst wk ${x.worst.week} (${pts(x.worst.left)})` : ""}</span></li>`).join("")}</ul></div>` : ""}`;
   };
 
@@ -687,10 +712,10 @@
     const perfect = teams.filter(({ t }) => Number.isFinite(t?.best) && t.best - P(t) < 0.05).map(({ t }) => t.owner);
     const tile = (k, cls, big, who, sub) => `<div class="fx-wr-t ${cls}"><span class="fx-wr-k">${k}</span><b>${big}</b><span class="fx-wr-w">${who}</span>${sub ? `<small>${sub}</small>` : ""}</div>`;
     const tiles = [
-      hi && tile("TOP SCORE", "gold", pts(P(hi.t)), esc(hi.t.owner), `beat ${esc(hi.o?.owner || "")}`),
-      lo && tile("LOW SCORE", "pink", pts(P(lo.t)), esc(lo.t.owner), `vs ${esc(lo.o?.owner || "")}`),
+      hi && tile("TOP SCORE", "gold", pts(P(hi.t)), esc(hi.t.owner), `beat ${esc(hi.o?.owner || "")}${rankIn(P(hi.t), data.history?.allTime?.hi) ? ` · ${rankIn(P(hi.t), data.history?.allTime?.hi)}` : ""}`),
+      lo && tile("LOW SCORE", "pink", pts(P(lo.t)), esc(lo.t.owner), `vs ${esc(lo.o?.owner || "")}${rankIn(P(lo.t), data.history?.allTime?.lo, true) ? ` · ${rankIn(P(lo.t), data.history?.allTime?.lo, true)}` : ""}`),
       close && tile("CLOSEST", "cyan", `${pts(close.d)}`, `${esc(close.w.owner)} over ${esc(close.l.owner)}`, `${pts(close.ws)}–${pts(close.ls)}`),
-      blow && tile("BLOWOUT", "purple", `${pts(blow.d)}`, `${esc(blow.w.owner)} over ${esc(blow.l.owner)}`, `${pts(blow.ws)}–${pts(blow.ls)}`),
+      blow && tile("BLOWOUT", "purple", `${pts(blow.d)}`, `${esc(blow.w.owner)} over ${esc(blow.l.owner)}`, `${pts(blow.ws)}–${pts(blow.ls)}${blowRank(blow.d) ? ` · ${blowRank(blow.d)}` : ""}`),
       mvp && tile("MVP", "green", pts(mvp.p.pts), `${esc(short(mvp.p.name))}`, `${esc(mvp.o)}${mvp.p.line ? ` · ${esc(mvp.p.line)}` : ""}`),
       bust && tile("BIGGEST BUST", "pink", `${pts(bust.p.pts)}`, `${esc(short(bust.p.name))}`, `${esc(bust.o)} · proj ${pts(bust.p.proj)}`),
       regret && regret.v > 0.05 && tile("BENCH BLUNDER", "pink", `−${pts(regret.v)}`, esc(regret.o), "left on the bench"),
@@ -781,7 +806,7 @@
         const meter = `<span class="fx-meter ${mstate}" title="${odds == null ? "No odds yet" : `Win chance: ${esc(A?.owner)} ${pct(odds)} · ${esc(B?.owner)} ${pct(1 - odds)}`}" aria-label="${odds == null ? "" : `Win chance ${esc(A?.owner)} ${pct(odds)}`}">${odds != null ? `<i class="a" style="width:${share.toFixed(1)}%"></i><i class="b" style="width:${(100 - share).toFixed(1)}%"></i><s style="left:${share.toFixed(1)}%"></s>` : ""}</span>`;
         var card = `<div class="fx-card-mu ${state}${mine(m) ? " mine" : ""}${m.final ? " final" : ""}${took ? " took" : ""}" data-fxmu="${m.id}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(A?.owner)} ${pts(sa)} against ${esc(B?.owner)} ${pts(sb)}">
           ${mine(m) ? `<span class="fx-cmk">YOUR MATCHUP</span>` : muDone(m) ? "" : storyTag(sa, sb, odds)}${muDone(m) ? `<span class="fx-cfin">FINAL</span>` : ""}${row(A, B, "a", sa)}${mine(m) ? `<span class="fx-vs" aria-hidden="true">VS</span>` : ""}${row(B, A, "b", sb)}
-          ${mine(m) && h?.regularSeason ? `<span class="fx-mh">${allTime(h, A?.owner || true)}</span>` : ""}${meter}
+          ${mine(m) && h?.regularSeason ? `<span class="fx-mh">${allTime(h, A?.owner || true)}</span>` : ""}${!mine(m) && h ? `<span class="fx-riv">${rivalry(h, A?.owner, B?.owner)}</span>` : ""}${meter}
         </div>`;
       }
       if (!isOpen) return { card, full: "", mine: mine(m) };
@@ -807,7 +832,6 @@
       </div><aside class="fx-rail">${pulseHtml()}${teamNewsHtml()}</aside><div class="fx-l2">
       ${tables()}
       ${historyHtml()}
-      ${performers()}
       ${awards()}
       <p class="fx-note">From ESPN · updated ${esc(new Date(data.exportedAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</p></div>`;
   }
