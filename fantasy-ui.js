@@ -325,27 +325,17 @@
   const allTime = (h, plate) => { const w = {}; for (const t of [h?.regularSeason, h?.playoffs]) { const m = String(t || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/); if (m) { w[m[1]] = (w[m[1]] || 0) + +m[2]; w[m[4]] = (w[m[4]] || 0) + +m[3]; } } const [a, b] = Object.keys(w); if (plate && a && b) { const l = plate in w ? plate : a, r = l === a ? b : a; return `<i>H2H</i><strong aria-label="All time ${esc(l)} ${w[l]}, ${esc(r)} ${w[r]}"><span class="${w[l] >= w[r] ? "hi" : ""}">${w[l]}</span>–<span class="${w[r] >= w[l] ? "hi" : ""}">${w[r]}</span></strong>`; } return a && b ? leadOf(`${a} ${w[a]}-${w[b]} ${b}`) : leadOf(h?.regularSeason); };
   // The rivalry in one line, for any card: a title-game meeting first,
   // else the all-time series and who has won the last few.
+  // The all-time series in one line, counting this week's game once it is
+  // over: "Overall: Robert leads 2-1".
   const rivalry = (h, a, b, sa = 0, sb = 0, done = false) => {
     if (!h || !a || !b) return "";
-    const fin = (h.championshipGames || []).slice().sort((x, y) => y.year - x.year)[0];
     const w = {}; for (const t of [h.regularSeason, h.playoffs]) { const m = String(t || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/); if (m) { w[m[1]] = (w[m[1]] || 0) + +m[2]; w[m[4]] = (w[m[4]] || 0) + +m[3]; } }
-    const wa = w[a] || 0, wb = w[b] || 0, g = h.games || [];
-    let run = 0; const last = g[0]?.winner; for (const x of g) { if (x.winner === last) run++; else break; }
-    const E = esc, ext = fin ? `${E(fin.winner)} won the ${fin.year} final` : "";
-    // This week's game told against the series: streaks first, then the series itself.
-    const now = sa === sb || !(sa + sb) ? null : sa > sb ? a : b, oth = now === a ? b : a;
-    if (!now) return `<i class="fx-riv-k">ALL-TIME SERIES</i>${wa === wb ? `Series tied ${wa}-${wb}` : `${E(wa > wb ? a : b)} leads ${Math.max(wa, wb)}-${Math.min(wa, wb)}`}${ext ? `<br>${ext}` : ""}`;
-    const v = (past, live) => (done ? past : live);
-    // Short enough for one line on a half-width card: owner first, then the twist.
-    let story;
-    if (run >= 3 && last && now !== last) story = `<b>${E(now)}</b> ${v("ends", "would end")} ${E(last)}'s ${run}-win run`;
-    else if (run >= 2 && last && now === last) story = `<b>${E(now)}</b> ${v("makes it", "going for")} ${run + 1} straight`;
-    else {
-      const na = wa + (now === a ? 1 : 0), nb = wb + (now === b ? 1 : 0), nl = na === nb ? null : na > nb ? a : b, ol = wa === wb ? null : wa > wb ? a : b, sc = `${Math.max(na, nb)}-${Math.min(na, nb)}`;
-      story = !nl ? `<b>${E(now)}</b> ${v("evens it", "would even it")} ${sc}` : nl !== ol ? `<b>${E(nl)}</b> ${v("takes the lead", "would lead")} ${sc}` : nl === now ? `<b>${E(now)}</b> ${v("goes", "would go")} ${sc}` : `<b>${E(now)}</b> ${v("closes to", "would close to")} ${Math.min(na, nb)}-${Math.max(na, nb)}`;
-    }
-    return `<span class="fx-riv-s"><i class="fx-riv-k">ALL-TIME SERIES</i>${story}</span><br>${ext || (wa === wb ? `Was tied ${wa}-${wb}` : `${E(wa > wb ? a : b)} led ${Math.max(wa, wb)}-${Math.min(wa, wb)} before`)}`;
+    let wa = w[a] || 0, wb = w[b] || 0; if (!wa && !wb && !(sa + sb)) return "";
+    if (done && sa !== sb) { if (sa > sb) wa++; else wb++; } const v = "";
+    const hi = Math.max(wa, wb), lo = Math.min(wa, wb), lead = wa > wb ? a : b;
+    return `<span class="fx-riv-s">Overall: ${wa === wb ? `${v ? "would be " : ""}tied ${hi}-${lo}` : `<b>${esc(lead)}</b> ${v}${v ? "lead" : "leads"} ${hi}-${lo}`}</span>`;
   };
+
 
   const leadOf = (t) => { const m = String(t || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/); if (!m) return esc(t || ""); const [, a, x, y, b] = m, X = +x, Y = +y; return X === Y ? `tied ${X}-${Y}` : X > Y ? `<b>${esc(a)}</b> leads ${X}-${Y}` : `<b>${esc(b)}</b> leads ${Y}-${X}`; };
   // Each chip opens the games behind it: every regular-season meeting, the
