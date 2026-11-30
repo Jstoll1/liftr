@@ -10781,6 +10781,8 @@ html:not(.phone) #rank-sheet .rs-top .rs-nav { display: block; }
   background: linear-gradient(135deg, rgba(var(--neon-cyan-rgb), .35), rgba(var(--neon-purple-rgb), .45)); border: 1px solid rgba(255, 255, 255, .18); transform: skewX(-8deg); }
 .fx-card-mu.mine .fx-meter { grid-column: 1 / -1; height: 8px; margin-top: 2px; }
 .fx-tmn { display: block; margin-top: 2px; font-size: 10px; font-weight: 500; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A side with every starter played: its score is final. */
+.fx-tmn.fx-fin { color: var(--neon-green); font-family: 'Press Start 2P', monospace; font-size: 7px; letter-spacing: .06em; margin-top: 5px; }
 
 .fx-card-mu.mine .fx-cr b { display: block; }
 .fx-mh { position: absolute; top: 19px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
