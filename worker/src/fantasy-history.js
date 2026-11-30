@@ -104,10 +104,31 @@ export function historyContext(cur, archive) {
   // points pace ranks among every season ever.
   const said = new Set([...before.map((x) => x.owner), ...record.map((x) => x.owner)]);
   for (const p of pace) if (!said.has(p.owner)) before.push({ owner: p.owner, kind: "pace", record: "", times: 0, why: board("pf", "Points", p), line: `on pace for ${p.pf} points: ${ord(p.pfRank)} of ${p.of} seasons ever` });
+  // What each record has meant before: every past season at this exact
+  // record after this many weeks, how many made the playoffs and won it all.
+  const madeIt = (year, owner) => { const st = seasons[year]?.standings || []; const f = st.find((x) => x.owner === owner)?.finish; return Number.isFinite(f) ? f <= (seasons[year]?.playoffTeams || 6) : null; };
+  const odds = standings.map((x) => {
+    const like = then.filter((y) => y.wins === x.wins && y.losses === x.losses);
+    const known = like.filter((y) => madeIt(y.year, y.owner) != null);
+    return { owner: x.owner, record: `${x.wins}-${x.losses}`, n: like.length, playoffs: known.filter((y) => madeIt(y.year, y.owner)).length, of: known.length, titles: like.filter((y) => seasons[y.year]?.champion === y.owner).length };
+  });
+  // Win and loss streaks: this season's current runs against the longest
+  // in-season runs in league history.
+  const runs = (list) => { let best = { n: 0 }, cur = { n: 0 }; for (const r of list) { if (cur.n && cur.won === r.won) cur.n++; else cur = { n: 1, won: r.won }; if (cur.n > best.n) best = { ...cur }; } return { best, cur }; };
+  const pastRuns = { won: { n: 0 }, lost: { n: 0 } };
+  const byYO = {}; for (const g of games) for (const [o, won] of [[g.winner, true], [g.loser, false]]) (byYO[`${g.year}|${o}`] ||= []).push({ week: g.week, won });
+  for (const [k, l] of Object.entries(byYO)) { l.sort((a, b) => a.week - b.week); let c = { n: 0 }; for (const r of l) { c = c.n && c.won === r.won ? { ...c, n: c.n + 1 } : { n: 1, won: r.won }; const slot = r.won ? "won" : "lost"; if (c.n > pastRuns[slot].n) pastRuns[slot] = { n: c.n, owner: k.split("|")[1], year: Number(k.split("|")[0]) }; } }
+  const opp = {}; for (const w of cur.weekly || []) (opp[w.week] ||= {})[w.owner] = w.points;
+  const streaks = standings.map((x) => {
+    const mine = (cur.weekly || []).filter((w) => w.owner === x.owner && opp[w.week]?.[w.opponent] != null).sort((a, b) => a.week - b.week).map((w) => ({ won: w.points > opp[w.week][w.opponent] }));
+    const { cur: c } = runs(mine); return { owner: x.owner, n: c.n, won: !!c.won };
+  }).filter((x) => x.n >= 3).sort((a, b) => b.n - a.n);
+  const streakRec = { won: pastRuns.won, lost: pastRuns.lost };
+
   // The all-time single-season records (full regular seasons) for the pace sheet.
   const topW = [...full].sort((a, b) => b.wins - a.wins || b.year - a.year)[0];
   const records = { pf: most ? { owner: most.owner, year: most.year, v: r1(most.pf) } : null, wins: topW ? { owner: topW.owner, year: topW.year, v: topW.wins } : null };
-  return { week: wk, before, pace, record, records };
+  return { week: wk, before, pace, record, records, odds, streaks, streakRec };
 }
 
 // Each owner's league career from the archive: titles, finals, all-time
