@@ -676,7 +676,7 @@
     const full = (p) => { const all = (p.news || []).filter((x) => x.headline); return `<div class="fx-tn-full">${all.length ? all.map((x) => `<div class="fx-tn-it"><p>${kindPill(`${x.headline} ${x.note || ""}`)}${esc(x.note && x.note.length > x.headline.length ? x.note : x.headline)}</p><span>${x.at ? `${ago(x.at)} ago` : ""}${x.link ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener" data-fxlink="1">ESPN ›</a>` : ""}</span></div>`).join("") : `<p class="fx-note">No ESPN notes on him this week.</p>`}</div>`; };
     const row = ({ p, n, starter }) => `<li${n?.at && newsSeen && n.at > newsSeen ? ' data-new="1"' : n?.at && newsSeen ? ' data-old="1"' : ""} data-fxnp="${esc(p.id)}" role="button" tabindex="0" aria-expanded="${newsOpen === String(p.id)}"${newsOpen === String(p.id) ? ' class="open"' : ""}>${nflLogo(p.nfl)}<span class="fx-tn-m"><span class="fx-tn-h"><b>${esc(p.name)}</b><small>${esc(p.pos || "")}${starter ? "" : " · bench"}</small>${p.injury ? `<u class="sev${SEV[p.injury] >= 3 ? " hi" : ""}">${statusTxt(p.injury)}</u>` : ""}</span>${n ? (() => { const [h, c] = noteSplit(n.headline); return `<span class="fx-tn-one">${kindPill(`${n.headline} ${n.note || ""}`)}<b class="fx-tn-hl">${esc(h)}</b>${n.at ? `<i>${ago(n.at)}</i>` : ""}</span>`; })() : ""}${newsOpen === String(p.id) ? full(p) : ""}</span></li>`;
     if (!newsMarked) { newsMarked = true; if (!window.__liveView) setTimeout(() => { try { localStorage.setItem("brochiefs_fx_newsseen", String(Date.now())); } catch {} }, 4000); }
-    return `<div class="fx-sechd"><span>YOUR TEAM · UPDATES</span></div>${items.length ? `<ul class="fx-tn">${shown.map(row).join("")}</ul>${items.length > 3 ? `<button type="button" class="fx-tn-more" data-fxnewsall="1">${newsAll ? "SHOW FEWER ▴" : `+${items.length - 3} MORE ▾`}</button>` : ""}` : `<p class="fx-note">No injuries or news on your roster in the last three days.</p>`}`;
+    return `<div class="fx-sechd"><span>ROSTER INTELLIGENCE</span>${items.length ? `<em class="fx-tn-ct">${items.length} update${items.length === 1 ? "" : "s"}</em>` : ""}</div>${items.length ? `<ul class="fx-tn">${shown.map(row).join("")}</ul>${items.length > 3 ? `<button type="button" class="fx-tn-more" data-fxnewsall="1">${newsAll ? "SHOW FEWER ▴" : `VIEW ALL ${items.length} UPDATES ↓`}</button>` : ""}` : `<p class="fx-note">No injuries or news on your roster in the last three days.</p>`}`;
   }
   // A matchup is over once ESPN calls it final or every starter on both sides has played.
   const muDone = (m) => !!m.final || [m.away, m.home].every((t) => { const o = outlook(t); return !((o.left || 0) + (o.now || 0)); });
@@ -691,24 +691,9 @@
     return t ? `<span class="fx-cmk st ${t[1]}">${t[0]}</span>` : "";
   };
   // League pulse: what's happening now, one line each, worked out from the board.
-  const pulseHtml = () => {
-    const ms = (data.live?.matchups || []).filter((m) => !m.final && m.home && m.away), out = [];
-    const sc = (t) => Number(t?.points) || 0, live = ms.filter((m) => sc(m.home) + sc(m.away) > 0);
-    const big = live.length && [...live].sort((a, b) => Math.abs(sc(b.home) - sc(b.away)) - Math.abs(sc(a.home) - sc(a.away)))[0];
-    if (big) { const [w, l] = sc(big.home) >= sc(big.away) ? [big.home, big.away] : [big.away, big.home]; out.push([`<b>${esc(w.owner)}</b> leads ${esc(l.owner)} by <b>${pts(sc(w) - sc(l))}</b>, the biggest lead`, `data-fxmu="${big.id}"`]); }
-    const wpOf = (m) => { const a = outlook(m.away), h = outlook(m.home); return phi((a.exp - h.exp) / Math.sqrt(a.sd ** 2 + h.sd ** 2)); };
-    const close = [...ms].sort((a, b) => Math.abs(wpOf(a) - 0.5) - Math.abs(wpOf(b) - 0.5))[0];
-    if (live.length && close && close !== big) { const p0 = wpOf(close); out.push([`<b>${esc(close.away.owner)} vs ${esc(close.home.owner)}</b> is the closest: ${pct(p0)}–${pct(1 - p0)}`, `data-fxmu="${close.id}"`]); }
-    const all = []; for (const m of data.live?.matchups || []) for (const t of [m.away, m.home]) for (const p of t?.starters || []) all.push({ ...p, owner: t.owner, mu: m.id });
-    const hot = all.sort((a, b) => (b.pts || 0) - (a.pts || 0))[0];
-    if (hot && hot.pts > 0) out.push([`<b>${esc(short(hot.name))}</b> tops every starter: ${pts(hot.pts)} for ${esc(hot.owner)}`, `data-fxmu="${hot.mu}" data-fxtop="${esc(hot.name)}"`]);
-    // 👀 Whoever is on a record pace this season (points and/or wins).
-    const pace = {}; for (const r of data.history?.record || []) { const t = String(r.text || ""); if (!/^on pace for/.test(t) || /fewest/.test(t)) continue; const mp = t.match(/on pace for ([\d.]+) points/), mw = t.match(/on pace for (\d+) wins/); const x = pace[r.owner] = pace[r.owner] || {}; if (mp) { x.pf = Number(mp[1]); x.pfRec = /past the record/.test(t); } if (mw) { x.w = Number(mw[1]); x.wRec = /past the record/.test(t); } }
-    for (const [o, x] of Object.entries(pace).slice(0, 2)) { const st = (data.standings || []).find((r) => r.owner === o); const bits = [st ? `<b>${st.wins}-${st.losses}${st.ties ? `-${st.ties}` : ""}</b> · <b>${Math.round(st.pointsFor || 0).toLocaleString("en-US")}</b> pts now` : "", x.pf || x.w ? `pace ${[x.pf ? `<b>${Math.round(x.pf).toLocaleString("en-US")}</b> pts` : "", x.w ? `<b>${x.w}</b> wins` : ""].filter(Boolean).join(" · ")}` : ""].filter(Boolean); if (bits.length) out.unshift([`👀 <span class="fx-pk">RACE TO HISTORY</span> <b>${esc(o)}</b><span class="fx-psub">${bits.join(" · ")}</span>`, `data-fxhist="${esc(o)}"`]); }
-    // 🏁 The race to last: the three worst records (fewest points breaks a tie).
-    const lo = [...(data.standings || [])].sort((x, y) => (x.wins + (x.ties || 0) / 2) - (y.wins + (y.ties || 0) / 2) || (x.pointsFor || 0) - (y.pointsFor || 0)).slice(0, 3);
-    // If this week's scores hold: who climbs into (or falls out of) a
-    // playoff spot, else the biggest move in the seeding. Tap for the game.
+  // If this week's scores hold: the standings by record, who is in the
+  // playoffs (seeding rules: division leaders get in) and who moves.
+  const holdCalc = () => {
     try {
       const live = data.live?.week, done = data.weeksPlayed || 0, line = data.stats?.playoffTeams || data.playoffTeams || 6;
       const ms = (data.live?.matchups || []).filter((m) => m.home && m.away && (Number(m.home.points) || 0) + (Number(m.away.points) || 0) > 0);
@@ -725,12 +710,56 @@
         const ordn = (n) => `${n}${["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10 < 4 ? n % 10 : 0]}`, seedTxt = (o) => `${ordn(after.indexOf(o) + 1)}${divLead(o) && dname(o) ? ` (${esc(dname(o))} leader)` : ""}`;
         // Kept for the sheet a tap opens: every owner now and if it holds.
         holdView = { line, rows: after.map((o, i) => { const r = proj.find((x) => x.owner === o), r0 = now.find((x) => x.owner === o); return { o, seed: i + 1, was: before.indexOf(o) + 1, rec: `${r.wins}-${r.losses}`, rec0: `${r0.wins}-${r0.losses}`, div: divLead(o), inn: inA.has(o) }; }) };
-        if (ins.length) out.push([`📈 <span class="fx-pk">IF SCORES HOLD</span> <b>${esc(ins[0])}</b> into the playoffs, ${seedTxt(ins[0])}${outs.length ? ` · <b>${esc(outs[0])}</b> out` : ""}`, `data-fxpulse="hold"`]);
-        else { const mv = after.map((o, i) => ({ o, d: before.indexOf(o) - i })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0]; if (mv && mv.d) out.push([`📈 <span class="fx-pk">IF SCORES HOLD</span> <b>${esc(mv.o)}</b> ${mv.d > 0 ? "up" : "down"} to ${seedTxt(mv.o)}`, `data-fxpulse="hold"`]); }
+        return { ins, outs, before, after, inA, inB, seedTxt, divLead, dname, line, ordn };
       }
     } catch {}
-    if (lo.length === 3) out.push([`🏁 <span class="fx-pk">RACE TO LAST</span> ${lo.map((r) => `<b>${esc(r.owner)}</b> ${r.wins}-${r.losses}`).join(" · ")}`, `data-fxpulse="last"`]);
-    return out.length ? `<div class="fx-sechd"><span>LEAGUE PULSE</span></div><ul class="fx-pulse">${out.map(([x, a]) => `<li ${a} role="button" tabindex="0">${x}<span class="fx-px">▸</span></li>`).join("")}</ul>` : "";
+    return null;
+  };
+  // Your playoff picture: the asker's own stakes first. Where you would sit
+  // by record if this week's scores hold (or now), in or out under the
+  // seeding rules, the playoff odds (live while games are on), and a way
+  // into the scenarios.
+  const myPicture = () => {
+    const o = me(); if (!o || !(data.standings || []).some((r) => r.owner === o)) return "";
+    const line = data.stats?.playoffTeams || data.playoffTeams || 6, hd = holdCalc();
+    const order = hd ? hd.after : orderRec(stand()).map((r) => r.owner), inn = hd ? hd.inA.has(o) : seeds(line).some((r) => r.owner === o);
+    const n = order.indexOf(o) + 1; if (!n) return "";
+    const dv = data.divisionOf || {}, dn = (data.divisions || []).find((d) => d.id === dv[o])?.name || "";
+    const lead = hd ? hd.divLead(o) : divWinners().has(o);
+    const odds = liveOdds()?.[o]?.playoffs ?? data.stats?.odds?.[o]?.playoffs;
+    const ri = races(line).findIndex((r) => r.a === o || r.b === o);
+    const go = ri >= 0 ? `data-fxrace="${ri}"` : hd ? `data-fxpulse="hold"` : `data-fxteam="${esc(o)}"`;
+    const ordx = (k) => `${k}${["th", "st", "nd", "rd"][(k % 100 > 10 && k % 100 < 14) ? 0 : k % 10 < 4 ? k % 10 : 0]}`;
+    return `<div class="fx-sechd"><span>YOUR PLAYOFF PICTURE</span></div><div class="fx-mypic ${inn ? "in" : "out"}"><div class="fx-mp-n"><small>${hd ? "IF SCORES HOLD" : "STANDINGS"}</small><b>#${n}</b><span>by record</span></div><div class="fx-mp-m"><em>${inn ? "IN THE PLAYOFFS" : "OUT OF THE PLAYOFFS"}</em><span>${lead && dn ? `${esc(dn)} division leader` : inn ? "Holding a playoff spot" : (() => { const lastIn = order.filter((x) => (hd ? hd.inA : new Set(seeds(line).map((r) => r.owner))).has(x)).pop(), wOf = (x) => { const r = stand().find((y) => y.owner === x); return r ? r.wins : 0; }, gb = lastIn ? wOf(lastIn) - wOf(o) : 0; return gb > 0 ? `${gb} game${gb === 1 ? "" : "s"} back of the last spot` : "On the bubble"; })()}</span>${odds != null ? `<span>Playoff odds <b>${pct(odds)}</b>${liveOdds() ? " · live" : ""}</span>` : ""}</div><button type="button" class="fx-mp-go" ${go}>EXPLORE PLAYOFF SCENARIOS →</button></div>`;
+  };
+  // League pulse: one featured storyline, the rest as compact tiles, each
+  // coloured by what it is (green lead, gold close, cyan star, pink last,
+  // purple playoffs). Every tile opens its sheet or game.
+  const pulseHtml = () => {
+    const ms = (data.live?.matchups || []).filter((m) => !m.final && m.home && m.away), tiles = [];
+    const sc = (t) => Number(t?.points) || 0, live = ms.filter((m) => sc(m.home) + sc(m.away) > 0 && !muDone(m));
+    const big = live.length && [...live].sort((a, b) => Math.abs(sc(b.home) - sc(b.away)) - Math.abs(sc(a.home) - sc(a.away)))[0];
+    if (big) { const [w, l] = sc(big.home) >= sc(big.away) ? [big.home, big.away] : [big.away, big.home]; tiles.push({ tone: "up", k: "BIGGEST LEAD", v: `${esc(w.owner)} <em>+${pts(sc(w) - sc(l))}</em>`, s: `over ${esc(l.owner)}`, a: `data-fxmu="${big.id}"` }); }
+    const wpOf = (m) => { const a = outlook(m.away), h = outlook(m.home); return phi((a.exp - h.exp) / Math.sqrt(a.sd ** 2 + h.sd ** 2)); };
+    const close = [...live].sort((a, b) => Math.abs(wpOf(a) - 0.5) - Math.abs(wpOf(b) - 0.5))[0];
+    if (close && close !== big) { const p0 = wpOf(close); tiles.push({ tone: "gd", k: "CLOSEST BATTLE", v: `${esc(close.away.owner)} vs ${esc(close.home.owner)}`, s: `${pct(p0)}–${pct(1 - p0)}`, a: `data-fxmu="${close.id}"` }); }
+    const all = []; for (const m of data.live?.matchups || []) for (const t of [m.away, m.home]) for (const p of t?.starters || []) all.push({ ...p, owner: t.owner, mu: m.id });
+    const hot = all.sort((a, b) => (b.pts || 0) - (a.pts || 0))[0];
+    if (hot && hot.pts > 0) tiles.push({ tone: "cy", k: "TOP PERFORMER", v: `${esc(short(hot.name))} <em>${pts(hot.pts)}</em>`, s: `for ${esc(hot.owner)}`, a: `data-fxmu="${hot.mu}" data-fxtop="${esc(hot.name)}"` });
+    const hd = holdCalc();
+    if (hd) { const { ins, outs, after, before, seedTxt } = hd; if (ins.length) tiles.push({ tone: "pu", k: "IF SCORES HOLD", v: `${esc(ins[0])} in`, s: `${seedTxt(ins[0])}${outs.length ? ` · ${esc(outs[0])} out` : ""}`, a: `data-fxpulse="hold"` }); else { const mv = after.map((o, i) => ({ o, d: before.indexOf(o) - i })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0]; if (mv && mv.d) tiles.push({ tone: "pu", k: "IF SCORES HOLD", v: `${esc(mv.o)} ${mv.d > 0 ? "▲" : "▼"}${Math.abs(mv.d)}`, s: `to ${seedTxt(mv.o)}`, a: `data-fxpulse="hold"` }); } }
+    const lo = [...(data.standings || [])].sort((x, y) => (x.wins + (x.ties || 0) / 2) - (y.wins + (y.ties || 0) / 2) || (x.pointsFor || 0) - (y.pointsFor || 0)).slice(0, 3);
+    if (lo.length === 3) tiles.push({ tone: "dn", k: "RACE TO LAST", v: `${esc(lo[0].owner)} <em>${lo[0].wins}-${lo[0].losses}</em>`, s: `${esc(lo[1].owner)} ${lo[1].wins}-${lo[1].losses} · ${esc(lo[2].owner)} ${lo[2].wins}-${lo[2].losses}`, a: `data-fxpulse="last"` });
+    // Featured: whoever is chasing history (record pace), else the biggest lead.
+    const pace = {}; for (const r of data.history?.record || []) { const t = String(r.text || ""); if (!/^on pace for/.test(t) || /fewest/.test(t)) continue; const mp = t.match(/on pace for ([\d.]+) points/), mw = t.match(/on pace for (\d+) wins/); const x = pace[r.owner] = pace[r.owner] || {}; if (mp) { x.pf = Number(mp[1]); x.pfRec = /past the record/.test(t); } if (mw) { x.w = Number(mw[1]); x.wRec = /past the record/.test(t); } }
+    const [ho, hx] = Object.entries(pace)[0] || [];
+    const hs = ho && (data.standings || []).find((r) => r.owner === ho);
+    let feat = "";
+    if (ho && hs) feat = `<div class="fx-pfeat" data-fxhist="${esc(ho)}" role="button" tabindex="0"><span class="fx-pfeat-k">👀 RACE TO HISTORY</span><b class="fx-pfeat-h">${esc(ho)} is chasing history.</b><div class="fx-pfeat-st"><span><b>${hs.wins}-${hs.losses}</b><small>RECORD</small></span><span><b>${Math.round(hs.pointsFor || 0).toLocaleString("en-US")}</b><small>POINTS</small></span>${hx.pf ? `<span><b>${Math.round(hx.pf).toLocaleString("en-US")}</b><small>PACE</small></span>` : hx.w ? `<span><b>${hx.w}</b><small>WIN PACE</small></span>` : ""}</div><i class="fx-px">▸</i></div>`;
+    else if (tiles[0]?.tone === "up") { const t = tiles.shift(); feat = `<div class="fx-pfeat up" ${t.a} role="button" tabindex="0"><span class="fx-pfeat-k">${t.k}</span><b class="fx-pfeat-h">${t.v}</b><small class="fx-pfeat-s">${t.s}</small><i class="fx-px">▸</i></div>`; }
+    if (!feat && !tiles.length) return "";
+    const anyLive = live.length > 0;
+    return `<div class="fx-sechd"><span>LEAGUE PULSE</span>${anyLive ? '<em class="fx-livep"><i class="fx-dot"></i>LIVE</em>' : ""}</div>${feat}<div class="fx-ptiles${tiles.length % 2 ? " odd" : ""}">${tiles.map((t) => `<div class="fx-pt ${t.tone}" ${t.a} role="button" tabindex="0"><span class="fx-pt-k">${t.k}</span><b>${t.v}</b><small>${t.s}</small></div>`).join("")}</div>`;
   };
   // Tap a player in the live lineup: his card opens under that row (tap
   // again to close): game, points against projection, season numbers.
@@ -909,8 +938,9 @@
       ${weekOver() ? `<button type="button" class="fx-take-btn fx-rc-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_rc_${data.live?.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxrecap="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.live?.week)} RECAP</span><em>results, awards${data.take?.week === data.live?.week ? " and the Chief" : ""}</em><i>▸</i></button>` : data.take?.text ? `<button type="button" class="fx-take-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_take_${data.take.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxtake="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.take.week)} RECAP</span><em>from the Chief</em><i>▸</i></button>` : ""}
       ${myMu ? `<div class="fx-sechd"><span>YOUR MATCHUP</span></div><div class="fx-mine-pg" data-id="${myMu.id}">${muBody(myMu.id)}</div><div class="fx-sechd"><span>AROUND THE LEAGUE</span></div>` : ""}
       ${games ? `<div class="fx-mus${myMu ? " fx-mus4" : ""}">${games}</div>` : `<p class="fx-note">This week's matchups show once ESPN posts them.</p>`}
-      </div><aside class="fx-rail">${pulseHtml()}${teamNewsHtml()}</aside><div class="fx-l2">
+      </div><aside class="fx-rail">${myPicture()}${pulseHtml()}</aside><div class="fx-l2">
       ${tables()}
+      ${teamNewsHtml()}
       ${historyHtml()}
       ${awards()}
       <p class="fx-note">From ESPN · updated ${esc(new Date(data.exportedAt).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}</p></div>`;
