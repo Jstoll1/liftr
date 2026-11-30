@@ -8845,7 +8845,7 @@ async function openInsights(gameId) {
       const fp = { ...game.fxPlayer, ...(typeof window.fxPlayerNow === "function" ? window.fxPlayerNow(game.fxPlayer.name, game.fxPlayer.owner) || {} : {}) };
       const P = Number(fp.pts) || 0, J = Number(fp.proj), tone = Number.isFinite(J) && J > 0 ? (P >= J ? "up" : "") : "";
       const tid = String(fp.team || "").toUpperCase() === String(NFL_ABBR[game.awayId] || "").toUpperCase() ? game.awayId : game.homeId;
-      mineHtml = `<div class="gc-mine ${tone}"><span class="gc-mtag">${fp.mine ? "YOUR PLAYER" : esc(String(fp.owner || "").toUpperCase())}</span>${lg(tid, "gc-mlogo")}<b>${esc(fp.name)}</b><span class="gc-mpts">${esc(fp.pos || "")}${fp.line ? ` · ${esc(fp.line)}` : ""}</span><span class="gc-msay"><i></i>${P.toFixed(1)} PTS${Number.isFinite(J) ? ` · PROJ ${J.toFixed(1)}` : ""}</span></div>`;
+      mineHtml = `<div class="gc-mine gc-mefx ${tone}"><span class="gc-mtag">${fp.mine ? "YOUR PLAYER" : esc(String(fp.owner || "").toUpperCase())}</span>${lg(tid, "gc-mlogo")}<b>${esc(fp.name)}</b><span class="gc-mpts">${esc(fp.pos || "")}</span><span class="gc-msay"><i></i>${P.toFixed(1)} PTS${Number.isFinite(J) ? ` · PROJ ${J.toFixed(1)}` : ""}</span><span class="gc-mline">${esc([fp.pos, fp.line].filter(Boolean).join(" · "))}</span></div>`;
     }
     // At a break, a mini box score replaces down and distance.
     const bsTeams = summaryRaw?.boxscore?.teams || [];
@@ -9105,7 +9105,12 @@ async function openInsights(gameId) {
       if (!p.scorer && p.tid != null) p.scorer = p.tid;
       return p.scorer;
     };
-    const playsHtml = plays.length ? `<div class="gc-log${full ? " full" : ""}"><div class="gc-logh"><span>PLAY LOG${full ? ` · ALL ${totalPlays}` : ""}</span>${more}</div><ol class="gc-plays${full ? " full" : ""}">${plays.map((p) => [p, real.indexOf(p)]).map(([p, i]) => p.drive ? `<li class="gc-drv${p.now ? " now" : ""}">${lg(p.tid, "gc-dlogo")}<span>${esc(p.text.toUpperCase())}</span></li>` : p.marker ? `<li class="gc-mark${p.ms || /end|half|two.?minute/i.test(p.text) ? " ms" : ""}"><span>${esc(p.text.replace(/\.$/, "").toUpperCase())}</span></li>` : `<li class="${i === 0 ? "new" : `old${i}`}${i === 0 && fresh ? " type" : ""}"><span class="gc-prompt">&gt;</span><div><span class="gc-pmeta">${esc([p.dd, p.when].filter(Boolean).join(" · "))}${p.sc ? `<em class="gc-psc">${esc(p.sc)}</em>` : ""}${p.badge ? `<span class="gc-pills">${p.badge.map(([bt, bc]) => `<b class="gc-badge ${bc}">${bc === "td" && scorerOf(p) ? lg(scorerOf(p), "gc-blogo") : ""}${esc(bt)}</b>`).join("")}</span>` : ""}</span><span class="gc-ptxt">${hiScore(esc(p.text))}</span></div></li>`).join("")}</ol></div>` : "";
+    // The fantasy player this NFL gamecast was opened for: his plays glow
+    // and his name is marked in the text ("Q.Judkins" or "Quinshon Judkins").
+    const fxLast = game.league === "nfl" && game.fxPlayer?.name ? String(game.fxPlayer.name).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i, "").trim().split(/\s+/).pop() : "";
+    const fxRe = fxLast && !/d\/st/i.test(game.fxPlayer.pos || "") ? new RegExp(`((?:[A-Z][a-z]?\\.\\s?)?${fxLast.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "g") : null;
+    const fxMark = (h) => (fxRe ? h.replace(fxRe, '<mark class="gc-me">$1</mark>') : h);
+    const playsHtml = plays.length ? `<div class="gc-log${full ? " full" : ""}"><div class="gc-logh"><span>PLAY LOG${full ? ` · ALL ${totalPlays}` : ""}</span>${more}</div><ol class="gc-plays${full ? " full" : ""}">${plays.map((p) => [p, real.indexOf(p)]).map(([p, i]) => p.drive ? `<li class="gc-drv${p.now ? " now" : ""}">${lg(p.tid, "gc-dlogo")}<span>${esc(p.text.toUpperCase())}</span></li>` : p.marker ? `<li class="gc-mark${p.ms || /end|half|two.?minute/i.test(p.text) ? " ms" : ""}"><span>${esc(p.text.replace(/\.$/, "").toUpperCase())}</span></li>` : `<li class="${i === 0 ? "new" : `old${i}`}${i === 0 && fresh ? " type" : ""}${fxRe && (fxRe.lastIndex = 0, fxRe.test(p.text)) ? " gc-mepl" : ""}"><span class="gc-prompt">&gt;</span><div><span class="gc-pmeta">${esc([p.dd, p.when].filter(Boolean).join(" · "))}${p.sc ? `<em class="gc-psc">${esc(p.sc)}</em>` : ""}${p.badge ? `<span class="gc-pills">${p.badge.map(([bt, bc]) => `<b class="gc-badge ${bc}">${bc === "td" && scorerOf(p) ? lg(scorerOf(p), "gc-blogo") : ""}${esc(bt)}</b>`).join("")}</span>` : ""}</span><span class="gc-ptxt">${fxMark(hiScore(esc(p.text)))}</span></div></li>`).join("")}</ol></div>` : "";
     void pool;
     const wpHtml = "";
     const sp = Array.isArray(summaryRaw?.scoringPlays) ? summaryRaw.scoringPlays : [];
