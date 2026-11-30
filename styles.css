@@ -4433,6 +4433,8 @@ body:has(#insights-modal.gc-full:not(.hidden)) .bottom-nav { display: none; }
 .gc-mefx .gc-mtag { white-space: nowrap; } .gc-mefx b { grid-column: 3 / 5; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .gc-mefx .gc-mpts { display: none; } .gc-mefx .gc-msay { margin-left: 0; grid-row: 2; grid-column: 4; justify-self: end; }
 .gc-mline { grid-row: 2; grid-column: 1 / 4; font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gc-pf.gc-pfme { border-color: rgba(var(--neon-cyan-rgb), .7) !important; background: rgba(var(--neon-cyan-rgb), .1) !important; box-shadow: 0 0 10px rgba(var(--neon-cyan-rgb), .25); }
+.gc-pf.gc-pfme b::after { content: "YOURS"; margin-left: 6px; padding: 1px 4px; border-radius: 3px; vertical-align: 2px; font-family: 'Press Start 2P', monospace; font-size: 5.5px; font-weight: normal; color: var(--ink); background: var(--neon-cyan); }
 .gc-plays li.gc-mepl { box-shadow: inset 3px 0 0 var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .12); }
 .gc-ptxt mark.gc-me { background: rgba(var(--neon-cyan-rgb), .28); color: #fff; font-weight: 700; padding: 0 2px; border-radius: 2px; }
 .gc-mine b { font-family: 'Press Start 2P', monospace; font-size: 8px; color: #fff; white-space: nowrap; }
