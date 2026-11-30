@@ -620,7 +620,7 @@
     if (live.length && close && close !== big) { const p0 = wpOf(close); out.push([`<b>${esc(close.away.owner)} vs ${esc(close.home.owner)}</b> is the closest: ${pct(p0)}–${pct(1 - p0)}`, `data-fxmu="${close.id}"`]); }
     const all = []; for (const m of data.live?.matchups || []) for (const t of [m.away, m.home]) for (const p of t?.starters || []) all.push({ ...p, owner: t.owner, mu: m.id });
     const hot = all.sort((a, b) => (b.pts || 0) - (a.pts || 0))[0];
-    if (hot && hot.pts > 0) out.push([`<b>${esc(short(hot.name))}</b> tops every starter: ${pts(hot.pts)} for ${esc(hot.owner)}`, `data-fxmu="${hot.mu}"`]);
+    if (hot && hot.pts > 0) out.push([`<b>${esc(short(hot.name))}</b> tops every starter: ${pts(hot.pts)} for ${esc(hot.owner)}`, `data-fxmu="${hot.mu}" data-fxtop="${esc(hot.name)}"`]);
     // 👀 Whoever is on a record pace this season (points and/or wins).
     const pace = {}; for (const r of data.history?.record || []) { const t = String(r.text || ""); if (!/^on pace for/.test(t) || /fewest/.test(t)) continue; const mp = t.match(/on pace for ([\d.]+) points/), mw = t.match(/on pace for (\d+) wins/); const x = pace[r.owner] = pace[r.owner] || {}; if (mp) { x.pf = Number(mp[1]); x.pfRec = /past the record/.test(t); } if (mw) { x.w = Number(mw[1]); x.wRec = /past the record/.test(t); } }
     for (const [o, x] of Object.entries(pace).slice(0, 2)) { const st = (data.standings || []).find((r) => r.owner === o); const bits = [st ? `<b>${st.wins}-${st.losses}${st.ties ? `-${st.ties}` : ""}</b> · <b>${Math.round(st.pointsFor || 0).toLocaleString("en-US")}</b> pts now` : "", x.pf || x.w ? `pace ${[x.pf ? `<b>${Math.round(x.pf).toLocaleString("en-US")}</b> pts` : "", x.w ? `<b>${x.w}</b> wins` : ""].filter(Boolean).join(" · ")}` : ""].filter(Boolean); if (bits.length) out.unshift([`👀 <span class="fx-pk">RACE TO HISTORY</span> <b>${esc(o)}</b><span class="fx-psub">${bits.join(" · ")}</span>`, `data-fxhist="${esc(o)}"`]); }
@@ -836,7 +836,9 @@
     if (e.target.closest("[data-fxpulse]")) return openLast();
     const hs = e.target.closest("[data-fxhist]"); if (hs) return openHist(hs.dataset.fxhist);
     const mu = e.target.closest("[data-fxmu]");
-    if (mu) { const id = Number(mu.dataset.fxmu); openMu(id); try { const mm = data.live?.matchups?.find((x) => x.id === id); window.noteUse?.("fantasy-matchup", mm ? `${mm.away?.owner} vs ${mm.home?.owner}` : ""); } catch {} paint(); }
+    if (mu) { const id = Number(mu.dataset.fxmu); openMu(id);
+      // The top starter line opens his own card on top of his matchup.
+      if (mu.dataset.fxtop) { const el = [...document.querySelectorAll("#fx-mupop .fx-mr .fx-mc:not(.empty)")].find((x) => x.querySelector(".fx-mc-n b")?.textContent === short(mu.dataset.fxtop)); if (el) playerCard(el); } try { const mm = data.live?.matchups?.find((x) => x.id === id); window.noteUse?.("fantasy-matchup", mm ? `${mm.away?.owner} vs ${mm.home?.owner}` : ""); } catch {} paint(); }
   });
   root.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-fxmu],[data-fxo],[data-fxh],[data-fxrace],[data-fxpulse],[data-fxhist]")) { e.preventDefault(); e.target.click(); } });
 
