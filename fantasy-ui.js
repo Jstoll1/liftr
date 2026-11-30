@@ -675,7 +675,7 @@
   const playerCard = (pc) => {
     const row = pc.closest(".fx-mr"), side = pc.classList.contains("l") ? "l" : "r";
     const owner = side === "l" ? row.dataset.fxl : row.dataset.fxr, mm = (data.live?.matchups || []).find((m) => m.away?.owner === owner || m.home?.owner === owner), t = mm?.away?.owner === owner ? mm.away : mm?.home;
-    const p = t?.starters?.[Number(row.dataset.fxpi)]; if (!p) return;
+    const p = (row.dataset.fxbn ? t?.bench : t?.starters)?.[Number(row.dataset.fxbn && side === "r" ? row.dataset.fxpr : row.dataset.fxpi)]; if (!p) return;
     const r = (data.rosters?.[owner] || []).find((x) => x.name === p.name) || {}, st = stOf(p), left = remaining(p), g = gameLine(p, true);
     const n = (teamNews?.players || []).find((x) => x.name === p.name)?.news?.find((x) => x.headline);
     const html = `<div class="fx-pc-h">${nflLogo(p.nfl)}<b>${esc(p.name)}</b><small>${esc(p.pos || "")} · ${esc(p.nfl || "")} · ${esc(owner)}</small>${p.injury ? `<u class="sev">${esc(statusTxt(p.injury))}</u>` : ""}</div>
@@ -749,7 +749,19 @@
       return `<div class="fx-pg-bn ${k}"><div class="fx-pg-bh"><b>${esc(t?.owner || "")}</b><small>BENCH ${pts(tot)}</small></div>${left != null ? `<p class="fx-pg-best">Best lineup <b>${pts(t.best)}</b> · ${left > 0.05 ? `<em>${pts(left)} left on bench</em>` : "<em class=\"ok\">set perfectly</em>"}</p>` : ""}<ul>${b.map((p) => `<li class="${stOf(p)}">${nflLogo(p.nfl) || "<span></span>"}<span class="fx-pg-bp"><b>${esc(short(p.name))}</b><small>${esc(p.slot === "IR" ? "IR" : p.pos || "")}${stOf(p) === "done" && p.line ? ` · ${esc(p.line)}` : gameLine(p, true) ? ` · ${gameLine(p, true)}` : ""}</small></span><em>${stOf(p) === "pre" ? "–" : pts(p.pts)}</em></li>`).join("") || "<li class=\"none\">No bench</li>"}</ul></div>`; };
     return `${pos}<div class="fx-pg-box"><h4>BENCH</h4><div class="fx-pg-bns">${bench(L, "a")}${bench(Rt, "b")}</div></div>`;
   };
-  const muBody = (id) => wideMu() ? `<div class="fx-pg"><div class="fx-pg-main">${fullById[id] || ""}</div><aside class="fx-pg-side">${muSide(id)}</aside></div>` : fullById[id] || "";
+  // Phone: both benches under the lineups, mirrored like the starters
+  // (best bench first), with what each lineup left on the bench.
+  const benchMirror = (id) => {
+    const mm = (data.live?.matchups || []).find((x) => x.id === id); if (!mm) return "";
+    const fl = mm.home?.owner === me(), L = fl ? mm.home : mm.away, Rt = fl ? mm.away : mm.home;
+    const bl = (t) => (t?.bench || []).map((p, i) => ({ p, i })).filter((x) => x.p.slot !== "IR").sort((x, y) => (y.p.pts || 0) - (x.p.pts || 0));
+    const a = bl(L), b = bl(Rt), n = Math.max(a.length, b.length); if (!n) return "";
+    const left = (t) => (Number.isFinite(t?.best) ? Math.max(0, t.best - (Number(t.points) || 0)) : null), la = left(L), lb = left(Rt);
+    const lt = (v) => (v == null ? "" : v > 0.05 ? `${pts(v)} left on bench` : "best lineup ✓");
+    let rows = ""; for (let i = 0; i < n; i++) { const x = a[i], y = b[i]; rows += `<div class="fx-mr fx-bnr" data-fxbn="1" data-fxpi="${x ? x.i : -1}" data-fxl="${esc(L?.owner || "")}" data-fxr="${esc(Rt?.owner || "")}">${cell(x?.p, "l")}<i class="fx-ms">BN</i>${cell(y?.p, "r")}</div>`.replace('data-fxpi="' + (x ? x.i : -1) + '"', `data-fxpi="${x ? x.i : -1}" data-fxpr="${y ? y.i : -1}"`); }
+    return `<div class="fx-bnh"><span>${esc(lt(la))}</span><b>BENCH</b><span>${esc(lt(lb))}</span></div><div class="fx-mir fx-bnm">${rows}</div>`;
+  };
+  const muBody = (id) => wideMu() ? `<div class="fx-pg"><div class="fx-pg-main">${fullById[id] || ""}</div><aside class="fx-pg-side">${muSide(id)}</aside></div>` : (() => { const f = fullById[id] || "", bn = benchMirror(id), k = f.lastIndexOf('<p class="fx-note fx-sdkey"'); return k >= 0 ? f.slice(0, k) + bn + f.slice(k) : f + bn; })();
   const openMu = (id) => {
     document.getElementById("fx-mupop")?.remove();
     const m = document.createElement("div");
