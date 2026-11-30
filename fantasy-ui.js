@@ -409,7 +409,7 @@
   // Head-to-head wins this season (the league's seeding tiebreak).
   const h2hWins = () => { const h = {}, wk = data.weekly || []; for (const g of wk) { const o = wk.find((y) => y.week === g.week && y.owner === g.opponent); if (o && g.points > o.points) { h[g.owner] = h[g.owner] || {}; h[g.owner][g.opponent] = (h[g.owner][g.opponent] || 0) + 1; } } return h; };
   const orderRec = (list) => { const h = h2hWins(), s = [...list].sort((x, y) => wpct(y) - wpct(x) || (y.pointsFor || 0) - (x.pointsFor || 0)), out = []; for (let i = 0; i < s.length;) { let j = i; while (j < s.length && wpct(s[j]) === wpct(s[i])) j++; const g = s.slice(i, j), hw = (r) => g.reduce((n, x) => n + (h[r.owner]?.[x.owner] || 0), 0); out.push(...g.sort((x, y) => hw(y) - hw(x) || (y.pointsFor || 0) - (x.pointsFor || 0))); i = j; } return out; };
-  const seeds = (line) => { const s = stand(), dv = data.divisionOf || {}; const divs = [...new Set(s.map((r) => dv[r.owner]).filter((d) => d != null))]; if (divs.length < 2) return orderRec(s).slice(0, line); const win = orderRec(divs.map((d) => orderRec(s.filter((r) => dv[r.owner] === d))[0])); return [...win, ...orderRec(s.filter((r) => !win.includes(r)))].slice(0, line); };
+  const seeds = (line, list) => { const s = list || stand(), dv = data.divisionOf || {}; const divs = [...new Set(s.map((r) => dv[r.owner]).filter((d) => d != null))]; if (divs.length < 2) return orderRec(s).slice(0, line); const win = orderRec(divs.map((d) => orderRec(s.filter((r) => dv[r.owner] === d))[0])); return [...win, ...orderRec(s.filter((r) => !win.includes(r)))].slice(0, line); };
   const divWinners = () => { const s = stand(), dv = data.divisionOf || {}; const divs = [...new Set(s.map((r) => dv[r.owner]).filter((d) => d != null))]; return divs.length < 2 ? new Set() : new Set(divs.map((d) => orderRec(s.filter((r) => dv[r.owner] === d))[0]?.owner)); };
   // Races worth showing: the last playoff spot and each division title,
   // only while the chaser is within one win and can still catch up.
@@ -664,6 +664,22 @@
     for (const [o, x] of Object.entries(pace).slice(0, 2)) { const st = (data.standings || []).find((r) => r.owner === o); const bits = [st ? `<b>${st.wins}-${st.losses}${st.ties ? `-${st.ties}` : ""}</b> · <b>${Math.round(st.pointsFor || 0).toLocaleString("en-US")}</b> pts now` : "", x.pf || x.w ? `pace ${[x.pf ? `<b>${Math.round(x.pf).toLocaleString("en-US")}</b> pts` : "", x.w ? `<b>${x.w}</b> wins` : ""].filter(Boolean).join(" · ")}` : ""].filter(Boolean); if (bits.length) out.unshift([`👀 <span class="fx-pk">RACE TO HISTORY</span> <b>${esc(o)}</b><span class="fx-psub">${bits.join(" · ")}</span>`, `data-fxhist="${esc(o)}"`]); }
     // 🏁 The race to last: the three worst records (fewest points breaks a tie).
     const lo = [...(data.standings || [])].sort((x, y) => (x.wins + (x.ties || 0) / 2) - (y.wins + (y.ties || 0) / 2) || (x.pointsFor || 0) - (y.pointsFor || 0)).slice(0, 3);
+    // If this week's scores hold: who climbs into (or falls out of) a
+    // playoff spot, else the biggest move in the seeding. Tap for the game.
+    try {
+      const live = data.live?.week, done = data.weeksPlayed || 0, line = data.stats?.playoffTeams || data.playoffTeams || 6;
+      const ms = (data.live?.matchups || []).filter((m) => m.home && m.away && (Number(m.home.points) || 0) + (Number(m.away.points) || 0) > 0);
+      if (live > done && ms.length) {
+        const now = stand(), muOf = {}, proj = now.map((r) => ({ ...r }));
+        for (const m of ms) { const a = Number(m.away.points) || 0, h = Number(m.home.points) || 0; for (const [t, mine, opp] of [[m.away, a, h], [m.home, h, a]]) { const r = proj.find((x) => x.owner === t.owner); if (!r) continue; muOf[t.owner] = m.id; r.pointsFor = (r.pointsFor || 0) + mine; if (mine > opp) r.wins++; else if (mine < opp) r.losses++; else r.ties = (r.ties || 0) + 1; } }
+        const order = (list) => { const sd = seeds(line, list).map((r) => r.owner); return [...sd, ...orderRec(list.filter((r) => !sd.includes(r.owner))).map((r) => r.owner)]; };
+        const before = order(now), after = order(proj);
+        const ins = after.slice(0, line).filter((o) => !before.slice(0, line).includes(o)), outs = before.slice(0, line).filter((o) => !after.slice(0, line).includes(o));
+        const ordx = (n) => `${n}${["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
+        if (ins.length) for (const o of ins.slice(0, 2)) { const out1 = outs[ins.indexOf(o)] || outs[0]; out.push([`📈 <span class="fx-pk">IF IT HOLDS</span> <b>${esc(o)}</b> climbs to ${ordx(after.indexOf(o) + 1)} and into a playoff spot${out1 ? `, <b>${esc(out1)}</b> drops out` : ""}`, `data-fxmu="${muOf[o]}"`]); }
+        else { const mv = after.map((o, i) => ({ o, d: before.indexOf(o) - i })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0]; if (mv && mv.d) out.push([`📈 <span class="fx-pk">IF IT HOLDS</span> <b>${esc(mv.o)}</b> ${mv.d > 0 ? "climbs" : "drops"} to ${ordx(after.indexOf(mv.o) + 1)}${after.indexOf(mv.o) < line ? "" : ", outside the playoffs"}`, `data-fxmu="${muOf[mv.o]}"`]); }
+      }
+    } catch {}
     if (lo.length === 3) out.push([`🏁 <span class="fx-pk">RACE TO LAST</span> ${lo.map((r) => `<b>${esc(r.owner)}</b> ${r.wins}-${r.losses}`).join(" · ")}`, `data-fxpulse="last"`]);
     return out.length ? `<div class="fx-sechd"><span>LEAGUE PULSE</span></div><ul class="fx-pulse">${out.map(([x, a]) => `<li ${a} role="button" tabindex="0">${x}<span class="fx-px">▸</span></li>`).join("")}</ul>` : "";
   };
