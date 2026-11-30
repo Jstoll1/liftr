@@ -127,7 +127,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // not needed for the first screen, so they load once it is up (or the
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
-const EXTRAS = ["ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=174497337064", "fantasy-ui.js?v=251389796688", "sim.js?v=374204176553", "gridcard.js?v=604833626597"];
+const EXTRAS = ["ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=174497337064", "fantasy-ui.js?v=976008226896", "sim.js?v=374204176553", "gridcard.js?v=604833626597"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -8107,6 +8107,7 @@ function insightsLinks(game) {
   const eventId = live?.eventId || insightsCache.eventIds?.[game.id] || insightsCache.data?.briefs?.[game.id]?.eventId || null;
   const q = encodeURIComponent(`${game.away} ${game.home} football`);
   const links = [];
+  if (game.league === "nfl") return eventId ? [{ label: "ESPN Gamecast", sub: "box score and stats", href: `https://www.espn.com/nfl/game/_/gameId/${eventId}` }, { label: "Box score", sub: "every player", href: `https://www.espn.com/nfl/boxscore/_/gameId/${eventId}` }] : [];
   if (eventId) links.push({ label: "ESPN Gamecast", sub: "preview, odds tab, matchup stats", href: `https://www.espn.com/college-football/game/_/gameId/${eventId}` });
   // ESPN's college injury pages are usually empty, so these search this
   // week's news for injury reporting on each team instead.
@@ -8142,7 +8143,7 @@ async function fetchEspnSummary(eventId, fresh = false) {
   // refresh asks for a copy no CDN has seen (the old 15-minute stamp kept
   // the play log a drive behind the scoreboard).
   const stamp = fresh ? Date.now() : Math.floor(Date.now() / 900000);
-  const promise = fetch(`https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary?event=${eventId}&t=${stamp}`, fresh ? { cache: "no-store" } : undefined)
+  const promise = fetch(`https://site.api.espn.com/apis/site/v2/sports/football/${typeof NFL_EVENTS !== "undefined" && NFL_EVENTS.has(String(eventId)) ? "nfl" : "college-football"}/summary?event=${eventId}&t=${stamp}`, fresh ? { cache: "no-store" } : undefined)
     .then((res) => res.ok ? res.json() : null)
     .catch(() => null)
     .then((data) => { if (!data) delete summaryCache[eventId]; return data; });
@@ -8478,6 +8479,36 @@ function openPastGame(g, side, e) {
   openInsights(id);
 }
 const insLive = (id) => latestLive[id] ?? sideLive[id];
+// NFL gamecast for fantasy players: the same game sheet, field and play
+// log as a college game, fed from ESPN's NFL feed (openInsights swaps in
+// NFL logos for an NFL game).
+const NFL_ABBR = {}, NFL_EVENTS = new Set();
+const NFL_API = "https://site.api.espn.com/apis/site/v2/sports/football/nfl";
+async function refreshNflGuest(g) {
+  try {
+    const j = await fetchCapped(`${NFL_API}/scoreboard?t=${Date.now()}`, { cache: "no-store" }, 6000).then((r) => (r && r.ok ? r.json() : null)).catch(() => null);
+    const ev = (j?.events || []).find((e) => String(e.id) === String(g.eventId));
+    if (!ev) return;
+    const real = { ...g, kickoff: ev.date || g.kickoff };
+    const got = parseEspnEvents([ev], [real])[g.id];
+    if (got) sideLive[g.id] = { ...got, eventId: String(ev.id) };
+  } catch {}
+}
+window.openNflGamecast = async (x) => {
+  if (!x?.eventId || !x.away?.id || !x.home?.id) return;
+  const id = `nfl${x.eventId}`;
+  NFL_EVENTS.add(String(x.eventId));
+  const A = Number(x.away.id), H = Number(x.home.id);
+  NFL_ABBR[A] = String(x.away.abbr || "").toLowerCase(); NFL_ABBR[H] = String(x.home.abbr || "").toLowerCase();
+  const kick = x.date || new Date().toISOString();
+  pastGuests[id] = { id, league: "nfl", eventId: String(x.eventId), away: x.away.name || x.away.abbr, home: x.home.name || x.home.abbr, awayShort: x.away.short || x.away.abbr, homeShort: x.home.short || x.home.abbr, awayId: A, homeId: H, favorite: null, spread: 0, kickoff: kick, kickoffLabel: new Date(kick).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET", tv: x.tv || "" };
+  sideLive[id] = sideLive[id] || { found: true, state: x.state || "in", completed: x.state === "post", eventId: String(x.eventId), awayScore: x.away.score ?? null, homeScore: x.home.score ?? null, detail: x.detail || "" };
+  await refreshNflGuest(pastGuests[id]);
+  noteUse("nfl-gamecast", `${x.away.abbr}@${x.home.abbr}`);
+  openInsights(id);
+  // Over the fantasy pop-ups it was opened from.
+  const m = document.getElementById("insights-modal"); if (m) { if (m.parentElement !== document.body) document.body.appendChild(m); m.style.zIndex = "9200"; }
+};
 // Taps inside the game info sheet and the All Picks table: a last five
 // chip opens that game's gamecast, the preview expands, a pick's logo
 // opens its game.
@@ -8501,9 +8532,12 @@ async function openInsights(gameId) {
   const modal = document.getElementById("insights-modal");
   const game = GAMES.find((g) => g.id === gameId) || sideGuestGame(gameId);
   if (!modal || !game) return;
+  // An NFL game (a fantasy player's) draws NFL logos everywhere in the sheet.
+  const logoUrl = game.league === "nfl" ? (id) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500-dark/${NFL_ABBR[id] || id}.png&w=${LOGO_PX}&h=${LOGO_PX}` : window.logoUrl;
   { const l = insLive(gameId); const kind = l?.found && l.state === "in" && !l.completed ? "gamecast" : l?.found && l.completed ? "game-final" : "game-info"; noteUse(kind, gameId); if (kind === "gamecast") { sessionUse.add(`gamecast-g${gameId}`); gcStart(gameId); } }
   const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const body = modal.querySelector("#insights-body");
+  modal.style.zIndex = "";
   if (window.__gcFull) window.__gcFull[gameId] = false;
   modal.classList.remove("gc-full");
   const favShort = game.favorite === game.home ? game.homeShort : game.awayShort;
@@ -8809,7 +8843,7 @@ async function openInsights(gameId) {
     const bsTeams = summaryRaw?.boxscore?.teams || [];
     const stat = (id, ...names) => { const t = bsTeams.find((x) => Number(x.team?.id) === Number(id)); const st = (t?.statistics || []).find((x) => names.includes(x.name)); return st?.displayValue ?? null; };
     const bsRow = (label, ...names) => { const a = stat(game.awayId, ...names), h = stat(game.homeId, ...names); return a == null && h == null ? "" : `<div class="gc-bs-r"><b>${esc(a ?? "-")}</b><span>${label}</span><b>${esc(h ?? "-")}</b></div>`; };
-    const boxHtml = brk ? (() => { const rows = bsRow("TOTAL YARDS", "totalYards") + bsRow("PASSING", "netPassingYards", "passingYards") + bsRow("RUSHING", "rushingYards") + bsRow("TURNOVERS", "turnovers") + bsRow("POSSESSION", "possessionTime"); return rows ? `<div class="gc-bs"><div class="gc-bs-h"><span>${esc(A)}</span><span>${esc(brkLabel === "HALFTIME" ? "FIRST HALF" : "SO FAR")}</span><span>${esc(H)}</span></div>${rows}</div>` : ""; })() : "";
+    const boxHtml = brk || game.league === "nfl" ? (() => { const rows = bsRow("TOTAL YARDS", "totalYards") + bsRow("PASSING", "netPassingYards", "passingYards") + bsRow("RUSHING", "rushingYards") + bsRow("TURNOVERS", "turnovers") + bsRow("POSSESSION", "possessionTime"); return rows ? `<div class="gc-bs"><div class="gc-bs-h"><span>${esc(A)}</span><span>${esc(brkLabel === "HALFTIME" ? "FIRST HALF" : "SO FAR")}</span><span>${esc(H)}</span></div>${rows}</div>` : ""; })() : "";
     const ddLine = brk ? boxHtml : scoreShow ? `<div class="gc-dd"><b>${esc(scoreShow.kind === "td" ? `${scoreShow.abbr} touchdown` : scoreShow.good ? `${scoreShow.abbr} field goal` : `${scoreShow.abbr} field goal no good`)} · kickoff next</b></div>` : dd ? `<div class="gc-dd${sit.isRedZone ? " rz" : ""}"><b>${esc(dd.replace(/\s+at\s+.*$/i, ""))}</b>${/\bat\s+/.test(dd) ? `<span>${esc(dd.replace(/^.*?\bat\s+/i, "at "))}</span>` : ""}${sit.isRedZone ? `<em>RED ZONE</em>` : ""}</div>` : `<div class="gc-dd"><b>${esc(sit.possessionText || (possA ? `${A} ball · between plays` : possH ? `${H} ball · between plays` : "Between plays"))}</b></div>`;
     // Last three plays: the current drive first, the previous drive if the
     // current one is too short, else the scoreboard's last play.
@@ -9092,7 +9126,10 @@ async function openInsights(gameId) {
     // The full game log takes the whole screen: the score and the down on
     // top as ever, then every play.
     if (full) return `<div class="gc gc-fs">${strip}${ddLine}${playsHtml}</div>`;
-    return `<div class="gc">${strip}${mineHtml}${field}${ddLine}${playsHtml}${roomHtml}${wpHtml}${spHtml}</div>`;
+    // An NFL game (opened from a fantasy player) also keeps the two teams'
+    // numbers so far under the play log.
+    const nflBox = game.league === "nfl" && !brk ? boxHtml : "";
+    return `<div class="gc">${strip}${mineHtml}${field}${ddLine}${playsHtml}${nflBox}${roomHtml}${wpHtml}${spHtml}</div>`;
   };
   // Built as a function and prepended once abbrOf exists below.
   const liveBlock = () => {
@@ -9575,7 +9612,7 @@ async function openInsights(gameId) {
     if (!alive()) { clearInterval(liveTimer); return; }
     const l = insLive(gameId);
     if (!(l && l.found && l.state === "in" && !l.completed)) return;
-    try { await (sideGuestGame(gameId) ? fetchSideLive(Date.now() - sideLiveAt > 10000) : fetchLiveScores()); } catch {}
+    try { await (game.league === "nfl" ? refreshNflGuest(game) : sideGuestGame(gameId) ? fetchSideLive(Date.now() - sideLiveAt > 10000) : fetchLiveScores()); } catch {}
     const id = insLive(gameId)?.eventId || null;
     if (id) { try { const raw = await fetchEspnSummary(id, true); if (raw) { summaryRaw = raw; noteSummaryScore(gameId, raw); } } catch {} }
     if (alive()) paint();
