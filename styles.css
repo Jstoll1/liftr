@@ -11300,3 +11300,12 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 .fx-sim-g button.on { border-color: var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .12); color: #fff; } .fx-sim-g button.on.me { border-color: var(--neon-green); background: rgba(var(--neon-green-rgb), .12); }
 .fx-sim-g.done button { opacity: .55; cursor: default; }
 .fx-sim-rs { display: block; width: 100%; margin-top: 12px; padding: 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .12); background: none; color: var(--text-dim); font-family: 'Press Start 2P', monospace; font-size: 6.5px; cursor: pointer; }
+
+/* Race to History: every week so far, a bar against his best week. */
+.fx-hr-k small { font-family: inherit; font-size: inherit; color: var(--text-dim); }
+.fx-hwk { list-style: none; margin: 6px 0 4px; padding: 0; }
+.fx-hwk li { display: grid; grid-template-columns: 44px 1fr 46px 76px; align-items: center; gap: 8px; padding: 4px 0; font-size: 12px; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+.fx-hwk i { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 6px; color: var(--neon-cyan); }
+.fx-hwk-b { height: 7px; border-radius: 3px; background: rgba(255, 255, 255, .05); } .fx-hwk-b u { display: block; height: 100%; border-radius: 3px; background: rgba(var(--arcade-gold-rgb), .45); }
+.fx-hwk li.top .fx-hwk-b u { background: var(--arcade-gold); box-shadow: 0 0 6px rgba(var(--arcade-gold-rgb), .6); }
+.fx-hwk b { text-align: right; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; } .fx-hwk small { color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fx-hwk small.up { color: var(--neon-green); } .fx-hwk small.dn { color: var(--neon-pink); }
