@@ -127,7 +127,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // not needed for the first screen, so they load once it is up (or the
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
-const EXTRAS = ["ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=174497337064", "fantasy-ui.js?v=778489542116", "sim.js?v=374204176553", "gridcard.js?v=604833626597"];
+const EXTRAS = ["ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=174497337064", "fantasy-ui.js?v=257331459450", "sim.js?v=374204176553", "gridcard.js?v=604833626597"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -8651,8 +8651,10 @@ async function openInsights(gameId) {
     const tA = topOf(game.awayId), tH = topOf(game.homeId);
     const cats = [...new Set([...tA, ...tH].map((x) => x.cat))].slice(0, 3);
     // An NFL game opened from fantasy: your players (and the one it was opened for) light up.
-    const pfMine = game.league === "nfl" ? new Set([...(game.fxPlayer ? [game.fxPlayer.name] : []), ...(typeof window.fxMyPlayersIn === "function" ? window.fxMyPlayersIn([NFL_ABBR[game.awayId], NFL_ABBR[game.homeId]]) : [])].map((n) => String(n).toLowerCase())) : new Set();
-    const perf = (x, side) => x ? `<div class="gc-pf ${side}${pfMine.has(String(x.name).toLowerCase()) ? " gc-pfme" : ""}">${x.shot ? `<img class="gc-pfshot" src="${esc(x.shot)}" alt="" loading="lazy">` : lg(side === "a" ? game.awayId : game.homeId, "gc-pfshot")}<div><b>${esc(x.name)}</b><span>${esc(x.line)}</span></div></div>` : `<div class="gc-pf ${side} none">-</div>`;
+    // An NFL game opened from fantasy: a leader on a fantasy roster this week
+    // is tagged with that owner (YOURS for the asker's), and yours glow.
+    const pfOwner = (n) => (game.league === "nfl" && typeof window.fxOwnerOf === "function" ? window.fxOwnerOf(n) : null);
+    const perf = (x, side) => { if (!x) return `<div class="gc-pf ${side} none">-</div>`; const ow = pfOwner(x.name); return `<div class="gc-pf ${side}${ow ? (ow.mine ? " gc-pfme" : " gc-pfopp") : ""}" data-pfown="${ow ? esc(ow.mine ? "YOURS" : String(ow.owner).toUpperCase()) : ""}">${x.shot ? `<img class="gc-pfshot" src="${esc(x.shot)}" alt="" loading="lazy">` : lg(side === "a" ? game.awayId : game.homeId, "gc-pfshot")}<div><b>${esc(x.name)}</b><span>${esc(x.line)}</span></div></div>`; };
     const perfHtml = cats.length ? `<div class="gc-h">TOP PERFORMERS</div><div class="gc-perf">${cats.map((c) => `<div class="gc-pfrow"><span class="gc-pfcat">${esc(c)}</span>${perf(tA.find((x) => x.cat === c), "a")}${perf(tH.find((x) => x.cat === c), "h")}</div>`).join("")}</div>` : "";
     // Recap: ESPN's article once it is the recap (filed after kickoff).
     const art = summaryRaw?.article || null;
