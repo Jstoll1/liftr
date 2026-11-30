@@ -340,7 +340,11 @@
     const po = String(h.playoffs || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/), poTxt = po && +po[2] + +po[3] ? (+po[2] === +po[3] ? `Playoffs: split ${po[2]}-${po[3]}` : `Playoffs: ${esc(+po[2] > +po[3] ? po[1] : po[4])} ${Math.max(+po[2], +po[3])}-${Math.min(+po[2], +po[3])}`) : "";
     const big = g.filter((x) => Number.isFinite(x.w) && Number.isFinite(x.l)).sort((x, y) => (y.w - y.l) - (x.w - x.l))[0], m0 = Math.abs(sa - sb);
     const bigTxt = done && sa !== sb && (!big || m0 > big.w - big.l) ? `Biggest rout in the series: +${Math.round(m0)}` : big ? `Biggest rout: ${esc(big.winner)} +${Math.round(big.w - big.l)} ('${String(big.year).slice(2)})` : "";
-    const twist = (run >= 3 ? `${esc(last)} won the last ${run}` : "") || bigTxt || (fin ? `${esc(fin.winner)} won the ${fin.year} final` : "") || poTxt;
+    // Mixed across the page: each card takes the first kind (in this order)
+    // no earlier card has used, so not every card says the same thing.
+    const cand = [["run", run >= 3 ? `${esc(last)} won the last ${run}` : ""], ["rout", bigTxt], ["final", fin ? `${esc(fin.winner)} won the ${fin.year} final` : ""], ["po", poTxt]].filter((x) => x[1]);
+    const pick = cand.find((x) => !rivUsed.has(x[0])) || cand[0]; if (pick) rivUsed.add(pick[0]);
+    const twist = pick ? pick[1] : "";
     return `<span class="fx-riv-s">Overall: ${wa === wb ? `tied ${hi}-${lo}` : `<b>${esc(lead)}</b> leads ${hi}-${lo}`}</span>${twist ? `<span class="fx-riv-t">${twist}</span>` : ""}`;
   };
 
@@ -514,7 +518,7 @@
   // server's 4,000-season run is from before kickoff, so while games are on
   // the phone reruns it with each live game's current chance (and a finished
   // game's actual result). Same game model and seeding rules.
-  let lvOdds = null, lvKey = "";
+  let lvOdds = null, lvKey = "", rivUsed = new Set();
   const liveOdds = () => {
     if (!(Number(data.live?.week) > (data.weeksPlayed || 0))) return null;
     const key = (data.live?.matchups || []).map((m) => `${m.away?.points}|${m.home?.points}`).join(",");
@@ -846,6 +850,7 @@
     const anyLive = Object.values(nfl).some((g) => g.state === "in");
     // The signed-in owner's matchup first, marked as theirs.
     const mine = (m) => m.home?.owner === me() || m.away?.owner === me();
+    rivUsed = new Set();
     const cards = [...(lw?.matchups || [])].sort((a, b) => mine(b) - mine(a)).map((m) => {
       const isOpen = true, oa = outlook(m.away), oh = outlook(m.home);
       const wp = m.final ? null : phi((oa.exp - oh.exp) / Math.sqrt(oa.sd ** 2 + oh.sd ** 2));
