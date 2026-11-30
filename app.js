@@ -127,7 +127,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // not needed for the first screen, so they load once it is up (or the
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
-const EXTRAS = ["ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=174497337064", "fantasy-ui.js?v=976008226896", "sim.js?v=374204176553", "gridcard.js?v=604833626597"];
+const EXTRAS = ["ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=174497337064", "fantasy-ui.js?v=897893632104", "sim.js?v=374204176553", "gridcard.js?v=604833626597"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -8501,7 +8501,7 @@ window.openNflGamecast = async (x) => {
   const A = Number(x.away.id), H = Number(x.home.id);
   NFL_ABBR[A] = String(x.away.abbr || "").toLowerCase(); NFL_ABBR[H] = String(x.home.abbr || "").toLowerCase();
   const kick = x.date || new Date().toISOString();
-  pastGuests[id] = { id, league: "nfl", eventId: String(x.eventId), away: x.away.name || x.away.abbr, home: x.home.name || x.home.abbr, awayShort: x.away.short || x.away.abbr, homeShort: x.home.short || x.home.abbr, awayId: A, homeId: H, favorite: null, spread: 0, kickoff: kick, kickoffLabel: new Date(kick).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET", tv: x.tv || "" };
+  pastGuests[id] = { id, league: "nfl", fxPlayer: x.player || null, eventId: String(x.eventId), away: x.away.name || x.away.abbr, home: x.home.name || x.home.abbr, awayShort: x.away.short || x.away.abbr, homeShort: x.home.short || x.home.abbr, awayId: A, homeId: H, favorite: null, spread: 0, kickoff: kick, kickoffLabel: new Date(kick).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET", tv: x.tv || "" };
   sideLive[id] = sideLive[id] || { found: true, state: x.state || "in", completed: x.state === "post", eventId: String(x.eventId), awayScore: x.away.score ?? null, homeScore: x.home.score ?? null, detail: x.detail || "" };
   await refreshNflGuest(pastGuests[id]);
   noteUse("nfl-gamecast", `${x.away.abbr}@${x.home.abbr}`);
@@ -8838,6 +8838,14 @@ async function openInsights(gameId) {
       const say = cash === "push" ? "PUSH RIGHT NOW" : cash === "up" ? (mine.mode === "SU" ? `WINNING BY ${by}` : `COVERING BY ${by}`) : (mine.mode === "SU" ? (margin === 0 ? "TIED" : `DOWN ${by}`) : (mine.lock && lockRule() ? `NEEDS ${by}` : `NEEDS ${by} MORE`));
       const lkm = mine.lock && lockRule();
       mineHtml = `<div class="gc-mine ${cash}${lkm ? " lk" : ""}"><span class="gc-mtag">${lkm ? "🔒 YOUR LOCK" : "YOUR PICK"}</span>${lg(mySide === "away" ? game.awayId : game.homeId, "gc-mlogo")}<b>${esc(mySide === "away" ? A : H)} ${esc(terms)}</b><span class="gc-mpts">${lkm ? `${pointValue(game, mine.team, mine.mode)}+${lockRule().hit}` : worth} PT</span><span class="gc-msay"><i></i>${esc(say)}${lkm && cash === "down" && lockRule().miss < 0 ? ` · ${String(lockRule().miss).replace("-", "−")}` : ""}</span></div>`;
+    }
+    // An NFL game opened from a fantasy player: that player, called out
+    // under the score with his points so far against his projection.
+    if (game.league === "nfl" && game.fxPlayer) {
+      const fp = { ...game.fxPlayer, ...(typeof window.fxPlayerNow === "function" ? window.fxPlayerNow(game.fxPlayer.name, game.fxPlayer.owner) || {} : {}) };
+      const P = Number(fp.pts) || 0, J = Number(fp.proj), tone = Number.isFinite(J) && J > 0 ? (P >= J ? "up" : "") : "";
+      const tid = String(fp.team || "").toUpperCase() === String(NFL_ABBR[game.awayId] || "").toUpperCase() ? game.awayId : game.homeId;
+      mineHtml = `<div class="gc-mine ${tone}"><span class="gc-mtag">${fp.mine ? "YOUR PLAYER" : esc(String(fp.owner || "").toUpperCase())}</span>${lg(tid, "gc-mlogo")}<b>${esc(fp.name)}</b><span class="gc-mpts">${esc(fp.pos || "")}${fp.line ? ` · ${esc(fp.line)}` : ""}</span><span class="gc-msay"><i></i>${P.toFixed(1)} PTS${Number.isFinite(J) ? ` · PROJ ${J.toFixed(1)}` : ""}</span></div>`;
     }
     // At a break, a mini box score replaces down and distance.
     const bsTeams = summaryRaw?.boxscore?.teams || [];
