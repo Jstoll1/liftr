@@ -11213,4 +11213,5 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 .wii-later { border: 1px solid var(--card-border); background: none; color: rgba(255, 255, 255, .7); }
 .wii-go { border: 1px solid var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .15); color: var(--neon-cyan); }
 .h2x-pick { cursor: pointer; }
+.fx-lr .fx-fn { font-style: normal; margin-right: 6px; font-family: 'Press Start 2P', monospace; font-size: 5.5px; color: var(--text-dim); }
 .fx-why b.up { color: var(--neon-green); } .fx-why b.dn { color: var(--neon-pink); }
