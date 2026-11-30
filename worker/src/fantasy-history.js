@@ -80,7 +80,7 @@ export function historyContext(cur, archive) {
   for (const p of pace) {
     if (p.pfRank <= 3) record.push({ why: board("pf", "Points", p), owner: p.owner, text: p.pfRank === 1 ? `on pace for ${p.pf} points, past the record${most ? ` (${most.owner}, ${r1(most.pf)} in ${most.year})` : ""}` : `on pace for ${p.pf} points, the ${ord(p.pfRank)} most ever${most ? ` (record: ${most.owner}, ${r1(most.pf)} in ${most.year})` : ""}` });
     if (p.pfRank >= p.of - 1) record.push({ why: lowBoard(p), owner: p.owner, text: `on pace for ${p.pf} points, the ${p.pfRank === p.of ? "fewest" : "2nd fewest"} ever${least ? ` (low: ${least.owner}, ${r1(least.pf)} in ${least.year})` : ""}` });
-    if (p.winRank === 1) { const best = Math.max(0, ...full.map((x) => x.wins)), who = full.filter((x) => x.wins === best).sort((a, b) => b.year - a.year)[0]; record.push({ why: board("wins", "Wins", p), owner: p.owner, text: p.wins > best ? `on pace for ${p.wins} wins, past the record of ${best} (${who.owner}, ${who.year})` : `on pace for ${p.wins} wins, tying the record (${who.owner}, ${who.year})` }); }
+    if (p.winRank === 1) { const best = Math.max(0, ...full.map((x) => x.wins)), who = full.filter((x) => x.wins === best).sort((a, b) => b.year - a.year)[0]; record.push({ why: board("wins", "Wins", p), owner: p.owner, text: p.wins > best ? `on pace for ${p.wins} wins · a new record, past ${who.owner}'s ${best} in ${who.year}` : `on pace for ${p.wins} wins · ties ${who.owner}'s ${who.year} record` }); }
   }
   // This season's top weeks against the all-time top ten.
   const allTop = (archive.records?.highestWeeklyScores || []).map((t) => Number((String(t).match(/\s([\d.]+)\sin\s/) || [])[1])).filter(Number.isFinite);
@@ -103,7 +103,7 @@ export function historyContext(cur, archive) {
     const took = g.points > top1 && rank === 1 && nx && nx.points > top1;
     if (!took && mine.some((x) => x !== g && x.points > g.points && x.points > top1 && rank === 2 && g.points > top1)) continue;
     const wkTxt = (x) => `${x.points} in week ${x.week}${x.live ? " so far" : ""}`;
-    if (took) { record.push({ why: { head: ["#", "Week"], rows: wl.map((x, i) => ({ me: x.me, c: [i + 1, x.c[0]] })) }, owner: g.owner, text: `${nx.owner === g.owner ? "beats his own" : `surpasses ${nx.owner}'s`} mark for the best week ever: ${wkTxt(g)}, past ${nx.points} in week ${nx.week}` }); continue; }
+    if (took) { record.push({ why: { head: ["#", "Week"], rows: wl.map((x, i) => ({ me: x.me, c: [i + 1, x.c[0]] })) }, owner: g.owner, text: `${g.points}, best week ever · tops ${nx.owner === g.owner ? "his own" : `${nx.owner}'s`} ${nx.points}` }); continue; }
     record.push({ why: { head: ["#", "Week"], rows: wl.map((x, i) => ({ me: x.me, c: [i + 1, x.c[0]] })) }, owner: g.owner, text: g.points > top1 && rank === 1 ? `${g.points} in week ${g.week}${g.live ? " so far" : ""} is the best week ever, past ${(() => { const nx = mine.filter((x) => x !== g).sort((a, b) => b.points - a.points)[0]; return nx && nx.points > top1 ? `${nx.owner} ${nx.points} in ${cur.year || "this season"} week ${nx.week}` : String(tops[0] || "").replace(/ \(\w\)$/, ""); })()}` : `${g.points} in week ${g.week}${g.live ? " so far" : ""} is the ${ord(rank)} best week ever` });
   }
 

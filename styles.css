@@ -10584,7 +10584,7 @@ html:not(.phone) #rank-sheet .rs-top .rs-nav { display: block; }
 .fx-hist li.cold .fx-ach > i { color: var(--neon-pink); background: rgba(var(--neon-pink-rgb), .1); }
 .fx-ach-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .fx-ach-h { font-size: 12.5px; color: #fff; }
-.fx-ach-h b { font-weight: 700; }
+.fx-ach-h b { font-weight: 700; } .fx-ach-r { font-size: inherit; font-weight: 400; color: var(--text-dim); } /* the context rides on the headline's line */
 .fx-ach-m small { font-size: 11px; line-height: 1.35; color: var(--text-dim); }
 .fx-aw li.bust small { color: var(--neon-pink); }
 .fx-tabs button { font-size: 6px; }
