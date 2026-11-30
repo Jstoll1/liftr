@@ -97,6 +97,13 @@ export function historyContext(cur, archive) {
     const mine = weeks.filter((x) => x.points >= cutoff && x.points > 0);
     const rank = 1 + allTop.filter((x) => x > g.points).length + mine.filter((x) => x.points > g.points).length;
     const wl = tops.map((t, i) => ({ v: allTop[i], c: [String(t).replace(/ \(\w\)$/, "")] })).concat(mine.map((x) => ({ v: x.points, me: x === g, c: [`${x.owner} ${x.points} in ${cur.year || "this season"} week ${x.week}`] }))).filter((x) => Number.isFinite(x.v)).sort((a, b) => b.v - a.v).slice(0, 11);
+    // A week this season that took the record from another this-season
+    // week: one row ("Jake surpasses Dewitt's mark"), and the passed week drops.
+    const nx = mine.filter((x) => x !== g).sort((a, b) => b.points - a.points)[0];
+    const took = g.points > top1 && rank === 1 && nx && nx.points > top1;
+    if (!took && mine.some((x) => x !== g && x.points > g.points && x.points > top1 && rank === 2 && g.points > top1)) continue;
+    const wkTxt = (x) => `${x.points} in week ${x.week}${x.live ? " so far" : ""}`;
+    if (took) { record.push({ why: { head: ["#", "Week"], rows: wl.map((x, i) => ({ me: x.me, c: [i + 1, x.c[0]] })) }, owner: g.owner, text: `${nx.owner === g.owner ? "beats his own" : `surpasses ${nx.owner}'s`} mark for the best week ever: ${wkTxt(g)}, past ${nx.points} in week ${nx.week}` }); continue; }
     record.push({ why: { head: ["#", "Week"], rows: wl.map((x, i) => ({ me: x.me, c: [i + 1, x.c[0]] })) }, owner: g.owner, text: g.points > top1 && rank === 1 ? `${g.points} in week ${g.week}${g.live ? " so far" : ""} is the best week ever, past ${(() => { const nx = mine.filter((x) => x !== g).sort((a, b) => b.points - a.points)[0]; return nx && nx.points > top1 ? `${nx.owner} ${nx.points} in ${cur.year || "this season"} week ${nx.week}` : String(tops[0] || "").replace(/ \(\w\)$/, ""); })()}` : `${g.points} in week ${g.week}${g.live ? " so far" : ""} is the ${ord(rank)} best week ever` });
   }
 
