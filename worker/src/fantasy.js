@@ -17,7 +17,10 @@ export function inNflWindow(now = Date.now()) {
   const d = et.getDay(), h = et.getHours();
   return (d === 4 && h >= 20) || (d === 0 && h >= 13) || (d === 1 && (h < 2 || h >= 20)) || (d === 5 && h < 2) || (d === 2 && h < 2);
 }
-export const freshFor = (now = Date.now()) => (inNflWindow(now) ? 2 * 60000 : 3 * 3600000);
+// Wednesday 9 PM Eastern the board flips to the new week: refresh often
+// in the hour after so the switch shows within minutes.
+const flipHour = (now) => { const et = new Date(new Date(now).toLocaleString("en-US", { timeZone: "America/New_York" })); return et.getDay() === 3 && et.getHours() === 21; };
+export const freshFor = (now = Date.now()) => (inNflWindow(now) || flipHour(now) ? 2 * 60000 : 3 * 3600000);
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -119,8 +122,8 @@ export function bestLineup(players, slots) {
 // Pure: ESPN league JSON for one scoring period (mTeam + mMatchup +
 // mMatchupScore with scoringPeriodId) -> this week's matchups, each side
 // with its team name, logo, live total and lineup (starters, then bench).
-export function buildLiveWeek(league, ownerMap) {
-  const week = Number(league.status?.currentMatchupPeriod || league.scoringPeriodId || 0);
+export function buildLiveWeek(league, ownerMap, weekOverride) {
+  const week = Number(weekOverride || league.status?.currentMatchupPeriod || league.scoringPeriodId || 0);
   const team = {};
   for (const t of league.teams || []) {
     const owner = (t.owners || []).map((id) => ownerMap[id]).find(Boolean) || null;
@@ -147,7 +150,7 @@ export function buildLiveWeek(league, ownerMap) {
     const players = entries.map((e) => {
       const p = e.playerPoolEntry?.player || {};
       const slot = SLOT[e.lineupSlotId] || "BE";
-      const sp = Number(league.scoringPeriodId || week);
+      const sp = Number(weekOverride || league.scoringPeriodId || week);
       const proj = (p.stats || []).find((x) => x.statSourceId === 1 && Number(x.scoringPeriodId) === sp)?.appliedTotal;
       const act = (p.stats || []).find((x) => x.statSourceId === 0 && Number(x.scoringPeriodId) === sp)?.stats;
       return { id: p.id || null, name: p.fullName || "Player", pos: POS[p.defaultPositionId] || slot, slot, pts: r2(e.playerPoolEntry?.appliedStatTotal), line: statLine(act, POS[p.defaultPositionId] || slot),
@@ -186,10 +189,15 @@ export async function pullCurrentSeason(env, ownerMap, { force = false, now = Da
   catch (e) { await status({ ok: false, error: String(e.message || e), how }); throw e; }
   // The live week: lineups and points for the current scoring period.
   try {
-    const sp = cur.currentScoringPeriod;
+    // ESPN moves to the new week on Tuesday; the league keeps last week's
+    // scoreboard up until Wednesday 9 PM Eastern, then shows the new week.
+    const et = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hour12: false }).formatToParts(new Date(now));
+    const day = et.find((x) => x.type === "weekday")?.value, hr = Number(et.find((x) => x.type === "hour")?.value) % 24;
+    const hold = day === "Tue" || (day === "Wed" && hr < 21);
+    const sp0 = cur.currentScoringPeriod, sp = sp0 && hold && sp0 > 1 && (cur.weeksPlayed || 0) >= sp0 - 1 ? sp0 - 1 : sp0;
     if (sp) {
       const wr = await fetch(`${url.split("?")[0]}?view=mTeam&view=mMatchup&view=mMatchupScore&scoringPeriodId=${sp}`, { headers: { Accept: "application/json" } });
-      if (wr.ok) cur.live = buildLiveWeek(await wr.json(), ownerMap);
+      if (wr.ok) { cur.live = buildLiveWeek(await wr.json(), ownerMap, sp !== sp0 ? sp : null); if (sp !== sp0) cur.live.held = true; }
     }
   } catch (e) { cur.liveError = String(e.message || e).slice(0, 120); }
   // Bench regret by week, kept across pulls: what each owner scored against
