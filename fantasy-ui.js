@@ -456,7 +456,7 @@
   const races = (line) => {
     const s = stand(), sd = seeds(line), reg = data.regularSeasonWeeks || 13, out = [];
     const left = (r) => Math.max(0, reg - ((r.wins || 0) + (r.losses || 0) + (r.ties || 0)));
-    const add = (a, b, kind, label, tags) => { if (!a || !b) return; const gap = wpct(a) - wpct(b); if (gap > 1 || gap > left(b)) return; out.push({ a: a.owner, b: b.owner, kind, label, tags, gap, left: left(a) }); };
+    const add = (a, b, kind, label, tags) => { if (!a || !b) return; const gap = wpct(a) - wpct(b); if (gap > 1 || gap > left(b)) return; const pool = kind === "div" ? s.filter((r) => data.divisionOf?.[r.owner] === data.divisionOf?.[a.owner]) : s; const level = gap === 0 ? pool.filter((r) => wpct(r) === wpct(a)) : []; out.push({ a: a.owner, b: b.owner, kind, label, tags, gap, left: left(a), c: level.length === 3 ? level.find((r) => r.owner !== a.owner && r.owner !== b.owner)?.owner : null }); };
     add(sd[sd.length - 1], orderRec(s.filter((r) => !sd.includes(r)))[0], "spot", `LAST PLAYOFF SPOT · SEED ${line}`, ["IN", "OUT"]);
     for (const d of data.divisions || []) { const rs = orderRec(s.filter((r) => data.divisionOf?.[r.owner] === d.id)); if (rs.length > 1) add(rs[0], rs[1], "div", `${String(d.name || "DIVISION").toUpperCase()} TITLE · BYE`, ["LEADS", "CHASES"]); }
     return out.sort((x, y) => x.gap - y.gap);
@@ -465,7 +465,7 @@
   // teams, and the gap or who holds the tie (the seeding rules decide it).
   const bubble = (line) => { const rs = races(line); if (!rs.length) return ""; const st = stand();
     const rows = rs.map((r, i) => { const A = st.find((x) => x.owner === r.a), B = st.find((x) => x.owner === r.b); const k = r.kind === "spot" ? `SEED ${line}` : r.label.split(" ")[0]; const tag = r.gap === 0 ? `${esc(A.owner).toUpperCase()} HOLDS${r.kind === "spot" ? ` #${line}` : ""}` : `${r.gap} GAME${r.gap === 1 ? "" : "S"}`;
-      return `<button type="button" class="fx-rr" data-fxrace="${i}"><span class="fx-rr-k">${esc(k)}</span><span class="fx-rr-t"><b>${esc(A.owner)}</b> <em>${A.wins}-${A.losses}</em><i>vs</i><b>${esc(B.owner)}</b> <em>${B.wins}-${B.losses}</em></span><span class="fx-rr-g${r.gap === 0 ? " tie" : ""}">${tag}</span><span class="fx-rr-x">▸</span></button>`; }).join("");
+      return `<button type="button" class="fx-rr" data-fxrace="${i}"><span class="fx-rr-k">${esc(k)}</span><span class="fx-rr-t">${r.c ? `<u class="fx-3w">3-WAY TIE</u>` : ""}<b>${esc(A.owner)}</b> <em>${A.wins}-${A.losses}</em><i>vs</i><b>${esc(B.owner)}</b> <em>${B.wins}-${B.losses}</em>${r.c ? `<i>vs</i><b>${esc(r.c)}</b>` : ""}</span><span class="fx-rr-g${r.gap === 0 ? " tie" : ""}">${tag}</span><span class="fx-rr-x">▸</span></button>`; }).join("");
     const left = rs[0].left; return `<div class="fx-races"><div class="fx-races-h"><span>PLAYOFF RACES</span><small>${left ? `${left} week${left === 1 ? "" : "s"} left` : "final week"}</small></div>${rows}</div>`; };
   // The race sheet: every team still in doubt, its odds, projected wins,
   // and each game left with a win chance from season scoring.
@@ -611,7 +611,7 @@
     const m = document.createElement("div");
     m.id = "fx-mupop"; m.className = "fx-team"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Playoff race");
     m.innerHTML = `<div class="fx-tcard"><div class="fx-thead"><span class="fx-k2">${esc(race.label)}</span><button type="button" class="fx-x" data-fxx="1" aria-label="Close">✕</button></div><div class="fx-popbody">
-      <div class="fx-rvs${C ? " three" : ""}">${col(A, projA, "in")}${C ? "" : '<i class="fx-rv-x">VS</i>'}${col(B, projB, "out")}${C ? col(C, wpct(C) + gC.reduce((n, g) => n + g.p, 0), "out") : ""}</div>${od(A.owner) != null && od(B.owner) != null && od(A.owner) + od(B.owner) > 0 ? (() => { const sh = Math.min(97, Math.max(3, od(A.owner) / (od(A.owner) + od(B.owner)) * 100)); return `<span class="fx-meter fx-rmeter clear"><i class="a" style="width:${sh.toFixed(1)}%"></i><i class="b" style="width:${(100 - sh).toFixed(1)}%"></i><s style="left:${sh.toFixed(1)}%"></s></span>`; })() : ""}
+      ${C ? `<div class="fx-3wb"><b>3-WAY TIE</b><span>${esc(A.owner)}, ${esc(B.owner)} and ${esc(C.owner)} all ${recOf(A)} · ${multi ? "points for decides it" : "head to head decides it"}</span></div>` : ""}<div class="fx-rvs${C ? " three" : ""}">${col(A, projA, "in")}${C ? "" : '<i class="fx-rv-x">VS</i>'}${col(B, projB, "out")}${C ? col(C, wpct(C) + gC.reduce((n, g) => n + g.p, 0), "out") : ""}</div>${od(A.owner) != null && od(B.owner) != null && od(A.owner) + od(B.owner) > 0 ? (() => { const sh = Math.min(97, Math.max(3, od(A.owner) / (od(A.owner) + od(B.owner)) * 100)); return `<span class="fx-meter fx-rmeter clear"><i class="a" style="width:${sh.toFixed(1)}%"></i><i class="b" style="width:${(100 - sh).toFixed(1)}%"></i><s style="left:${sh.toFixed(1)}%"></s></span>`; })() : ""}
       <ul class="fx-rfacts">
         <li><i>TIEBREAK</i><span><b>${esc(holds)}</b> · ${esc(tieWhy)}${meet ? (hA !== hB ? ` · a week ${meet.week} ${esc(hA > hB ? B.owner : A.owner)} win evens it, then points for` : ` · the week ${meet.week} winner takes it`) : ""}</span></li>
         ${meet ? `<li class="hot"><i>SHOWDOWN</i><span>Week ${meet.week} head to head · <b>${esc(meet.p >= 0.5 ? A.owner : B.owner)}</b> ${pct(Math.max(meet.p, 1 - meet.p))}</span></li>` : ""}

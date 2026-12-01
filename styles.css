@@ -11327,3 +11327,8 @@ html[data-sport="nfl"] .scorebug .bug-head .bug-lk { position: static; flex: non
 .fx-rsch.three .fx-rsr.hd span { font-size: 6px; } .fx-rsch.three .fx-rsr.hd span em { display: none; }
 .fx-rsch.three .fx-rsr > span { min-width: 0; overflow: hidden; white-space: nowrap; } .fx-rsch.three .fx-rsr > span small { display: none; }
 .fx-rsch.three .fx-rsr i.fin { font-size: 10px; }
+
+/* A three-way tie: called out in gold on the races strip and the race sheet. */
+.fx-3w { display: inline-block; margin-right: 6px; padding: 2px 5px; border-radius: 4px; text-decoration: none; font-family: 'Press Start 2P', monospace; font-size: 5.5px; letter-spacing: .06em; color: var(--ink); background: var(--arcade-gold); vertical-align: 1px; }
+.fx-3wb { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; padding: 10px 12px; border-radius: 8px; background: rgba(var(--arcade-gold-rgb), .1); box-shadow: inset 3px 0 0 var(--arcade-gold); }
+.fx-3wb b { flex: none; font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: 8px; color: var(--arcade-gold); text-shadow: 0 0 8px rgba(var(--arcade-gold-rgb), .5); } .fx-3wb span { font-size: 12px; color: var(--text); }
