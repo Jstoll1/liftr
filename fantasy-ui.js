@@ -431,7 +431,11 @@
   // best other records. Without divisions, straight record order.
   // Head-to-head wins this season (the league's seeding tiebreak).
   const h2hWins = () => { const h = {}, wk = data.weekly || []; for (const g of wk) { const o = wk.find((y) => y.week === g.week && y.owner === g.opponent); if (o && g.points > o.points) { h[g.owner] = h[g.owner] || {}; h[g.owner][g.opponent] = (h[g.owner][g.opponent] || 0) + 1; } } return h; };
-  const orderRec = (list) => { const h = h2hWins(), s = [...list].sort((x, y) => wpct(y) - wpct(x) || (y.pointsFor || 0) - (x.pointsFor || 0)), out = []; for (let i = 0; i < s.length;) { let j = i; while (j < s.length && wpct(s[j]) === wpct(s[i])) j++; const g = s.slice(i, j), hw = (r) => g.reduce((n, x) => n + (h[r.owner]?.[x.owner] || 0), 0); out.push(...g.sort((x, y) => hw(y) - hw(x) || (y.pointsFor || 0) - (x.pointsFor || 0))); i = j; } return out; };
+  const orderRec = (list) => { const h = h2hWins(), s = [...list].sort((x, y) => wpct(y) - wpct(x) || (y.pointsFor || 0) - (x.pointsFor || 0)), out = []; for (let i = 0; i < s.length;) { let j = i; while (j < s.length && wpct(s[j]) === wpct(s[i])) j++; const g = s.slice(i, j), hw = (r) => g.reduce((n, x) => n + (h[r.owner]?.[x.owner] || 0), 0);
+    // ESPN: head to head breaks a two-team tie; three or more level (or a
+    // points-for seeding rule) go by points for.
+    const byH2H = g.length === 2 && !/POINT/i.test(String(data.playoffTiebreak || ""));
+    out.push(...g.sort((x, y) => (byH2H ? hw(y) - hw(x) : 0) || (y.pointsFor || 0) - (x.pointsFor || 0))); i = j; } return out; };
   const seeds = (line, list) => { const s = list || stand(), dv = data.divisionOf || {}; const divs = [...new Set(s.map((r) => dv[r.owner]).filter((d) => d != null))]; if (divs.length < 2) return orderRec(s).slice(0, line); const win = orderRec(divs.map((d) => orderRec(s.filter((r) => dv[r.owner] === d))[0])); return [...win, ...orderRec(s.filter((r) => !win.includes(r)))].slice(0, line); };
   const divWinners = () => { const s = stand(), dv = data.divisionOf || {}; const divs = [...new Set(s.map((r) => dv[r.owner]).filter((d) => d != null))]; return divs.length < 2 ? new Set() : new Set(divs.map((d) => orderRec(s.filter((r) => dv[r.owner] === d))[0]?.owner)); };
   // Races worth showing: the last playoff spot and each division title,
@@ -571,12 +575,13 @@
     const gA = games(A.owner), gB = games(B.owner), weeks = [...new Set([...gA, ...gB].map((g) => g.week))].sort((x, y) => x - y);
     const projA = wpct(A) + gA.reduce((n, g) => n + g.p, 0), projB = wpct(B) + gB.reduce((n, g) => n + g.p, 0);
     const h = h2hWins(), hA = h[A.owner]?.[B.owner] || 0, hB = h[B.owner]?.[A.owner] || 0;
-    const holds = hA > hB ? A.owner : hB > hA ? B.owner : (A.pointsFor || 0) >= (B.pointsFor || 0) ? A.owner : B.owner, tieWhy = hA !== hB ? `head to head ${Math.max(hA, hB)}-${Math.min(hA, hB)}` : "points for (head to head even)";
+    const lvl = wpct(A) === wpct(B) ? s.filter((r) => wpct(r) === wpct(A) && (race.kind !== "div" || data.divisionOf?.[r.owner] === data.divisionOf?.[A.owner])).length : 2, multi = lvl >= 3 || /POINT/i.test(String(data.playoffTiebreak || ""));
+    const holds = !multi && hA > hB ? A.owner : !multi && hB > hA ? B.owner : (A.pointsFor || 0) >= (B.pointsFor || 0) ? A.owner : B.owner, tieWhy = multi ? `points for (${lvl}-way tie: head to head is skipped)` : hA !== hB ? `head to head ${Math.max(hA, hB)}-${Math.min(hA, hB)}` : "points for (head to head even)";
     const meet = gA.find((g) => g.op === B.owner);
     // Magic number: A's wins plus B's losses that lock A ahead of B.
     // Counts the tiebreak only when it can't change: a head-to-head lead
     // bigger than the meetings left (a points-for edge is never locked).
-    const meetsLeft = gA.filter((g) => g.op === B.owner).length, locked = holds === A.owner && hA !== hB && Math.abs(hA - hB) > meetsLeft;
+    const meetsLeft = gA.filter((g) => g.op === B.owner).length, locked = !multi && holds === A.owner && hA !== hB && Math.abs(hA - hB) > meetsLeft;
     const dw = (gs) => gs.filter((g) => g.done).reduce((n, g) => n + g.p, 0), magic = Math.max(0, wpct(B) + dw(gB) + gB.filter((g) => !g.done).length - wpct(A) - dw(gA) + (locked ? 0 : 1));
     // Records count this week's game once it is over (the standings lag a day).
     const doneW = (o) => { const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(o)); if (!mm || !muDone(mm) || Number(data.live?.week) <= (data.weeksPlayed || 0)) return null; const me0 = mm.away?.owner === o ? mm.away : mm.home, th = me0 === mm.away ? mm.home : mm.away; return (me0.points || 0) > (th.points || 0) ? "w" : (me0.points || 0) < (th.points || 0) ? "l" : "t"; };
