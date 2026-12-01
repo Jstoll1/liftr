@@ -11359,3 +11359,8 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 .fx-tp em { font-style: normal; font-size: 19px; font-weight: 800; color: var(--neon-cyan); font-variant-numeric: tabular-nums; } .fx-tp li:first-child em { color: var(--arcade-gold); }
 .fx-tp li.me b { color: var(--neon-cyan); }
 .fx-tp b { display: flex; align-items: center; gap: 7px; } .fx-own { flex: none; padding: 2px 5px; border-radius: 999px; text-decoration: none; font-family: 'Press Start 2P', monospace; font-size: 5.5px; font-weight: normal; letter-spacing: .06em; color: var(--text); background: rgba(255, 255, 255, .1); } .fx-own.me { color: var(--ink); background: var(--neon-cyan); } /* owner pill beside the player */
+/* Your matchup, tighter: H2H rides in the byline, less air around the scores. */
+.fx-riv.mine { display: flex; justify-content: center; align-items: baseline; gap: 8px; margin-top: 0; }
+.fx-riv.mine > span { display: inline; } .fx-riv-h2h { flex: none; padding: 2px 6px; border-radius: 4px; font-family: 'Press Start 2P', monospace; font-size: 6.5px; color: var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .12); }
+.fx-riv.mine .fx-riv-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.fx-card-mu.mine { gap: 4px; padding-top: 14px; padding-bottom: 10px; }
