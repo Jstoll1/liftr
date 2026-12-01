@@ -339,7 +339,7 @@
     // A run of 3+, then the series' biggest rout (this week's if it beats it), then a title-game meeting, then the playoff record.
     const po = String(h.playoffs || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/), poTxt = po && +po[2] + +po[3] ? (+po[2] === +po[3] ? `Playoffs: split ${po[2]}-${po[3]}` : `Playoffs: ${esc(+po[2] > +po[3] ? po[1] : po[4])} ${Math.max(+po[2], +po[3])}-${Math.min(+po[2], +po[3])}`) : "";
     const big = g.filter((x) => Number.isFinite(x.w) && Number.isFinite(x.l)).sort((x, y) => (y.w - y.l) - (x.w - x.l))[0], m0 = Math.abs(sa - sb);
-    const bigTxt = done && sa !== sb && (!big || m0 > big.w - big.l) ? `Biggest rout in the series: +${Math.round(m0)}` : big ? `Biggest rout: ${esc(big.winner)} +${Math.round(big.w - big.l)} ('${String(big.year).slice(2)})` : "";
+    const bigTxt = sa !== sb && (done || m0 >= 40) && (!big || m0 > big.w - big.l) ? `${done ? "Series-record rout" : "Series-record rout pace"}: +${Math.round(m0)}` : big ? `Biggest rout: ${esc(big.winner)} +${Math.round(big.w - big.l)} ('${String(big.year).slice(2)})` : "";
     // Mixed across the page: each card takes the first kind (in this order)
     // no earlier card has used, so not every card says the same thing.
     const cand = [["run", run >= 3 ? `${esc(last)} won the last ${run}` : ""], ["rout", bigTxt], ["final", fin ? `${esc(fin.winner)} won the ${fin.year} final` : ""], ["po", poTxt]].filter((x) => x[1]);
@@ -980,7 +980,7 @@
         // that moved, compared with the last paint.
         const prev = fxSeen[m.id], took = prev && prev.lead && lead && prev.lead !== lead, bump = (k, v) => prev && prev[k] !== v ? " bump" : "";
         fxSeen[m.id] = { lead, a: sa, b: sb };
-        const row = (t, o, side, v) => `<span class="fx-cr s-${side}${lead === side ? " lead" : ""}${t?.owner === me() ? " me" : ""}">${badge(t)}<b>${esc(t?.owner || "")}${mine(m) && (t?.name || data.teams?.[t?.owner]?.name) ? `<small class="fx-tmn" title="${esc(t?.name || data.teams?.[t?.owner]?.name)}">${esc(t?.name || data.teams?.[t?.owner]?.name)}</small>` : ""}${!mine(m) ? (muDone(m) ? "" : `<small class="fx-tmn fx-cpj">proj ${pts(outlook(t).exp)}</small>`) : ""}</b><em class="fx-sc${bump(side, v)}">${pts(t?.points)}</em>${mine(m) && !m.final ? (() => { const o = outlook(t), n = (o.left || 0) + (o.now || 0); return `<small class="fx-lft">${n ? `${n} left` : "all played"} · proj ${pts(o.exp)}</small>`; })() : ""}</span>`;
+        const row = (t, o, side, v) => `<span class="fx-cr s-${side}${lead === side ? " lead" : ""}${t?.owner === me() ? " me" : ""}">${badge(t)}<b>${esc(t?.owner || "")}${mine(m) && (t?.name || data.teams?.[t?.owner]?.name) ? `<small class="fx-tmn" title="${esc(t?.name || data.teams?.[t?.owner]?.name)}">${esc(t?.name || data.teams?.[t?.owner]?.name)}</small>` : ""}${!mine(m) ? (muDone(m) ? "" : `<small class="fx-tmn fx-cpj">proj ${pts(outlook(t).exp)}</small>`) : ""}</b><em class="fx-sc${bump(side, v)}">${pts(t?.points)}</em>${mine(m) && !m.final ? (() => { const o = outlook(t), n = (o.left || 0) + (o.now || 0); return `<small class="fx-lft">${n ? `${n} left · proj ${pts(o.exp)}` : "all played"}</small>`; })() : ""}</span>`;
         // Battle meter: each side's chance to win, a crisp
         // divider where they meet; empty and neutral before anyone scores.
         // The bar is the chance to win: live odds while it is on, settled once final, score share only when no odds exist.
@@ -990,7 +990,7 @@
         const meter = `<span class="fx-meter ${mstate}" title="${odds == null ? "No odds yet" : `Win chance: ${esc(A?.owner)} ${pct(odds)} · ${esc(B?.owner)} ${pct(1 - odds)}`}" aria-label="${odds == null ? "" : `Win chance ${esc(A?.owner)} ${pct(odds)}`}">${odds != null ? `<i class="a" style="width:${share.toFixed(1)}%"></i><i class="b" style="width:${(100 - share).toFixed(1)}%"></i><s style="left:${share.toFixed(1)}%"></s>` : ""}</span>`;
         var card = `<div class="fx-card-mu ${state}${mine(m) ? " mine" : ""}${m.final ? " final" : ""}${took ? " took" : ""}" data-fxmu="${m.id}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(A?.owner)} ${pts(sa)} against ${esc(B?.owner)} ${pts(sb)}">
           ${mine(m) ? `<span class="fx-cmk">YOUR MATCHUP</span>` : muDone(m) ? "" : storyTag(sa, sb, odds)}${muDone(m) ? `<span class="fx-cfin">FINAL</span>` : ""}${row(A, B, "a", sa)}${mine(m) ? `<span class="fx-vs" aria-hidden="true">VS</span>` : ""}${row(B, A, "b", sb)}
-          ${mine(m) && h?.regularSeason ? `<span class="fx-mh">${allTime(h, A?.owner || true)}</span>` : ""}${h ? `<span class="fx-riv${mine(m) ? " mine" : ""}">${rivalry(h, A?.owner, B?.owner, sa, sb, muDone(m))}</span>` : ""}${meter}
+          ${h ? `<span class="fx-riv${mine(m) ? " mine" : ""}">${mine(m) && h?.regularSeason ? `<span class="fx-riv-h2h">H2H ${(() => { const w = {}; for (const t of [h.regularSeason, h.playoffs]) { const mm = String(t || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/); if (mm) { w[mm[1]] = (w[mm[1]] || 0) + +mm[2]; w[mm[4]] = (w[mm[4]] || 0) + +mm[3]; } } return `${w[A?.owner] || 0}-${w[B?.owner] || 0}`; })()}</span>` : ""}${rivalry(h, A?.owner, B?.owner, sa, sb, muDone(m))}</span>` : ""}${meter}
         </div>`;
       }
       if (!isOpen) return { card, full: "", mine: mine(m) };
