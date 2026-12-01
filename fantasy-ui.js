@@ -431,12 +431,25 @@
   // best other records. Without divisions, straight record order.
   // Head-to-head wins this season (the league's seeding tiebreak).
   const h2hWins = () => { const h = {}, wk = data.weekly || []; for (const g of wk) { const o = wk.find((y) => y.week === g.week && y.owner === g.opponent); if (o && g.points > o.points) { h[g.owner] = h[g.owner] || {}; h[g.owner][g.opponent] = (h[g.owner][g.opponent] || 0) + 1; } } return h; };
-  const orderRec = (list) => { const h = h2hWins(), s = [...list].sort((x, y) => wpct(y) - wpct(x) || (y.pointsFor || 0) - (x.pointsFor || 0)), out = []; for (let i = 0; i < s.length;) { let j = i; while (j < s.length && wpct(s[j]) === wpct(s[i])) j++; const g = s.slice(i, j), hw = (r) => g.reduce((n, x) => n + (h[r.owner]?.[x.owner] || 0), 0);
-    // ESPN: head to head breaks a two-team tie; three or more level (or a
-    // points-for seeding rule) go by points for.
-    const byH2H = g.length === 2 && !/POINT/i.test(String(data.playoffTiebreak || ""));
-    out.push(...g.sort((x, y) => (byH2H ? hw(y) - hw(x) : 0) || (y.pointsFor || 0) - (x.pointsFor || 0))); i = j; } return out; };
-  const seeds = (line, list) => { const s = list || stand(), dv = data.divisionOf || {}; const divs = [...new Set(s.map((r) => dv[r.owner]).filter((d) => d != null))]; if (divs.length < 2) return orderRec(s).slice(0, line); const win = orderRec(divs.map((d) => orderRec(s.filter((r) => dv[r.owner] === d))[0])); return [...win, ...orderRec(s.filter((r) => !win.includes(r)))].slice(0, line); };
+  // ESPN's tiebreak for teams level on record: head to head among the tied
+  // teams, but only when every pair of them has met the same number of times;
+  // otherwise (or under a points seeding rule) total points for. After each
+  // seed is set the remaining tied teams start over at head to head.
+  const meetsOf = () => { const n = {}, wk = data.weekly || []; for (const g of wk) if (g.opponent && g.owner < g.opponent) { const k = `${g.owner}|${g.opponent}`; n[k] = (n[k] || 0) + 1; } return n; };
+  const orderRec = (list) => {
+    const h = h2hWins(), mt = meetsOf(), byPts = /POINT/i.test(String(data.playoffTiebreak || "")), pf = (r) => r.pointsFor || 0;
+    const met = (a, b) => mt[[a, b].sort().join("|")] || 0;
+    const pickTop = (g) => {
+      if (g.length === 1) return g[0];
+      const pairs = []; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) pairs.push(met(g[i].owner, g[j].owner));
+      const even = !byPts && pairs.every((x) => x === pairs[0]) && pairs[0] > 0;
+      if (even) { const hw = (r) => g.reduce((n, x) => n + (h[r.owner]?.[x.owner] || 0), 0), best = Math.max(...g.map(hw)), top = g.filter((r) => hw(r) === best); if (top.length < g.length) return top.length === 1 ? top[0] : pickTop(top); }
+      return [...g].sort((x, y) => pf(y) - pf(x))[0];
+    };
+    const s = [...list].sort((x, y) => wpct(y) - wpct(x) || pf(y) - pf(x)), out = [];
+    for (let i = 0; i < s.length;) { let j = i; while (j < s.length && wpct(s[j]) === wpct(s[i])) j++; let g = s.slice(i, j); while (g.length) { const t = pickTop(g); out.push(t); g = g.filter((x) => x !== t); } i = j; }
+    return out;
+  };  const seeds = (line, list) => { const s = list || stand(), dv = data.divisionOf || {}; const divs = [...new Set(s.map((r) => dv[r.owner]).filter((d) => d != null))]; if (divs.length < 2) return orderRec(s).slice(0, line); const win = orderRec(divs.map((d) => orderRec(s.filter((r) => dv[r.owner] === d))[0])); return [...win, ...orderRec(s.filter((r) => !win.includes(r)))].slice(0, line); };
   const divWinners = () => { const s = stand(), dv = data.divisionOf || {}; const divs = [...new Set(s.map((r) => dv[r.owner]).filter((d) => d != null))]; return divs.length < 2 ? new Set() : new Set(divs.map((d) => orderRec(s.filter((r) => dv[r.owner] === d))[0]?.owner)); };
   // Races worth showing: the last playoff spot and each division title,
   // only while the chaser is within one win and can still catch up.
@@ -575,8 +588,12 @@
     const gA = games(A.owner), gB = games(B.owner), weeks = [...new Set([...gA, ...gB].map((g) => g.week))].sort((x, y) => x - y);
     const projA = wpct(A) + gA.reduce((n, g) => n + g.p, 0), projB = wpct(B) + gB.reduce((n, g) => n + g.p, 0);
     const h = h2hWins(), hA = h[A.owner]?.[B.owner] || 0, hB = h[B.owner]?.[A.owner] || 0;
-    const lvl = wpct(A) === wpct(B) ? s.filter((r) => wpct(r) === wpct(A) && (race.kind !== "div" || data.divisionOf?.[r.owner] === data.divisionOf?.[A.owner])).length : 2, multi = lvl >= 3 || /POINT/i.test(String(data.playoffTiebreak || ""));
-    const holds = !multi && hA > hB ? A.owner : !multi && hB > hA ? B.owner : (A.pointsFor || 0) >= (B.pointsFor || 0) ? A.owner : B.owner, tieWhy = multi ? `points for (${lvl}-way tie: head to head is skipped)` : hA !== hB ? `head to head ${Math.max(hA, hB)}-${Math.min(hA, hB)}` : "points for (head to head even)";
+    // Who holds the tiebreak, by the same rule the seeding uses, over every team level with them.
+    const grp = wpct(A) === wpct(B) ? s.filter((r) => wpct(r) === wpct(A) && (race.kind !== "div" || data.divisionOf?.[r.owner] === data.divisionOf?.[A.owner])) : [A, B];
+    const ord = orderRec(grp).map((r) => r.owner), holds = ord.indexOf(A.owner) < ord.indexOf(B.owner) ? A.owner : B.owner;
+    const mt0 = meetsOf(), pairs0 = []; for (let x = 0; x < grp.length; x++) for (let y = x + 1; y < grp.length; y++) pairs0.push(mt0[[grp[x].owner, grp[y].owner].sort().join("|")] || 0);
+    const multi = /POINT/i.test(String(data.playoffTiebreak || "")) || !(pairs0.every((v) => v === pairs0[0]) && pairs0[0] > 0), lvl = grp.length;
+    const tieWhy = multi ? `points for${lvl > 2 ? ` (${lvl}-way tie; they have not all played each other equally, so head to head is skipped)` : ""}` : `head to head ${Math.max(hA, hB)}-${Math.min(hA, hB)}${lvl > 2 ? ` among the ${lvl} tied` : ""}`;
     const meet = gA.find((g) => g.op === B.owner);
     // Magic number: A's wins plus B's losses that lock A ahead of B.
     // Counts the tiebreak only when it can't change: a head-to-head lead
