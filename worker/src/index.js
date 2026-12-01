@@ -23,7 +23,7 @@ const MINUTES_TO_COUNT = { 15: 2, 30: 3, 45: 4, 60: 6 };
 
 import { HISTORY } from "./history-data.js";
 import { MATCHUPS } from "./matchup-data.js";
-import { pullCurrentSeason, CURRENT_KEY, freshFor } from "./fantasy.js";
+import { pullCurrentSeason, CURRENT_KEY, freshFor, holdLastWeek } from "./fantasy.js";
 import { fantasyStats, seedOrder, h2hTable } from "./fantasy-stats.js";
 import { historyContext, careers, meetings } from "./fantasy-history.js";
 import { CASES_KEY, RUNS_KEY, addCase, cleanCase, mergeRun, runRecord, turned, uniqueIds } from "./chieftest.js";
@@ -359,7 +359,10 @@ const app = {
     if (url.pathname === "/fantasy" && request.method === "GET") {
       let cur = await env.LIFTR_KV.get(CURRENT_KEY, "json");
       // An older save (before weekly scores and rosters) is re-pulled at once.
-      if (!cur || !Array.isArray(cur.weekly) || !cur.rosters || Date.now() - Date.parse(cur.exportedAt) > freshFor()) {
+      // A saved copy on the wrong week for the hold window (the new week shown
+      // before Wednesday 9 PM, or last week still held after it) is re-pulled now.
+      const wrongWeek = cur?.live && Date.now() - Date.parse(cur.exportedAt) > 60000 && (holdLastWeek() ? !cur.live.held && Number(cur.live.week) > (cur.weeksPlayed || 0) : !!cur.live.held);
+      if (!cur || !Array.isArray(cur.weekly) || !cur.rosters || wrongWeek || Date.now() - Date.parse(cur.exportedAt) > freshFor()) {
         try { await pullCurrentSeason(env, MATCHUPS.espnOwners, { force: true }); cur = await env.LIFTR_KV.get(CURRENT_KEY, "json"); } catch {}
       }
       if (!cur) return json({ error: "No fantasy season yet" }, 503, corsHeaders);

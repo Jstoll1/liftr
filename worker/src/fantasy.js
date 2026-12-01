@@ -20,6 +20,12 @@ export function inNflWindow(now = Date.now()) {
 // Wednesday 9 PM Eastern the board flips to the new week: refresh often
 // in the hour after so the switch shows within minutes.
 const flipHour = (now) => { const et = new Date(new Date(now).toLocaleString("en-US", { timeZone: "America/New_York" })); return et.getDay() === 3 && et.getHours() === 21; };
+// Tuesday through Wednesday 9 PM Eastern: show last week's scoreboard.
+export function holdLastWeek(now = Date.now()) {
+  const et = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hour12: false }).formatToParts(new Date(now));
+  const day = et.find((x) => x.type === "weekday")?.value, hr = Number(et.find((x) => x.type === "hour")?.value) % 24;
+  return day === "Tue" || (day === "Wed" && hr < 21);
+}
 export const freshFor = (now = Date.now()) => (inNflWindow(now) || flipHour(now) ? 2 * 60000 : 3 * 3600000);
 
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -191,9 +197,7 @@ export async function pullCurrentSeason(env, ownerMap, { force = false, now = Da
   try {
     // ESPN moves to the new week on Tuesday; the league keeps last week's
     // scoreboard up until Wednesday 9 PM Eastern, then shows the new week.
-    const et = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hour12: false }).formatToParts(new Date(now));
-    const day = et.find((x) => x.type === "weekday")?.value, hr = Number(et.find((x) => x.type === "hour")?.value) % 24;
-    const hold = day === "Tue" || (day === "Wed" && hr < 21);
+    const hold = holdLastWeek(now);
     const sp0 = cur.currentScoringPeriod, sp = sp0 && hold && sp0 > 1 && (cur.weeksPlayed || 0) >= sp0 - 1 ? sp0 - 1 : sp0;
     if (sp) {
       const wr = await fetch(`${url.split("?")[0]}?view=mTeam&view=mMatchup&view=mMatchupScore&scoringPeriodId=${sp}`, { headers: { Accept: "application/json" } });
