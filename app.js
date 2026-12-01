@@ -12353,7 +12353,12 @@ function openWhatIf() {
     // Chance to win the week, from the board's own engine (game odds, live
     // scores, the tiebreaker), with the outcomes you chose fixed as results.
     // The board's cached chances are put back after.
-    const winNow = winChanceMemo.out || null;
+    // Every game final: no odds to run, the board's cached chances can be
+    // stale (a 99% left from when a game was still on). The week is decided:
+    // first place 100%, everyone else 0 (a tie for first shows a dash).
+    const decided = !open.length;
+    const topScore = Math.max(...MANAGERS.map((n) => base[n])), topN = MANAGERS.filter((n) => base[n] === topScore);
+    const winNow = decided ? Object.fromEntries(MANAGERS.map((n) => [n, topN.length > 1 && topN.includes(n) ? null : n === topN[0] ? 1 : 0])) : winChanceMemo.out || null;
     let winIf = winNow;
     if (changed && typeof weekWinChances === "function") {
       const saved = winChanceMemo;
