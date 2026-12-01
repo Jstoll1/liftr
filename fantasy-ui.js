@@ -976,7 +976,7 @@
         const meter = `<span class="fx-meter ${mstate}" title="${odds == null ? "No odds yet" : `Win chance: ${esc(A?.owner)} ${pct(odds)} · ${esc(B?.owner)} ${pct(1 - odds)}`}" aria-label="${odds == null ? "" : `Win chance ${esc(A?.owner)} ${pct(odds)}`}">${odds != null ? `<i class="a" style="width:${share.toFixed(1)}%"></i><i class="b" style="width:${(100 - share).toFixed(1)}%"></i><s style="left:${share.toFixed(1)}%"></s>` : ""}</span>`;
         var card = `<div class="fx-card-mu ${state}${mine(m) ? " mine" : ""}${m.final ? " final" : ""}${took ? " took" : ""}" data-fxmu="${m.id}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(A?.owner)} ${pts(sa)} against ${esc(B?.owner)} ${pts(sb)}">
           ${mine(m) ? `<span class="fx-cmk">YOUR MATCHUP</span>` : muDone(m) ? "" : storyTag(sa, sb, odds)}${muDone(m) ? `<span class="fx-cfin">FINAL</span>` : ""}${row(A, B, "a", sa)}${mine(m) ? `<span class="fx-vs" aria-hidden="true">VS</span>` : ""}${row(B, A, "b", sb)}
-          ${mine(m) && h?.regularSeason ? `<span class="fx-mh">${allTime(h, A?.owner || true)}</span>` : ""}${!mine(m) && h ? `<span class="fx-riv">${rivalry(h, A?.owner, B?.owner, sa, sb, muDone(m))}</span>` : ""}${meter}
+          ${mine(m) && h?.regularSeason ? `<span class="fx-mh">${allTime(h, A?.owner || true)}</span>` : ""}${h ? `<span class="fx-riv${mine(m) ? " mine" : ""}">${rivalry(h, A?.owner, B?.owner, sa, sb, muDone(m))}</span>` : ""}${meter}
         </div>`;
       }
       if (!isOpen) return { card, full: "", mine: mine(m) };

@@ -11297,3 +11297,7 @@ html[data-sport="nfl"] .scorebug .bug-head .bug-lk { position: static; flex: non
 .fx-shk .out b, .fx-shk .out small { justify-self: end; justify-content: flex-end; text-align: right; }
 .fx-shk .in b, .fx-shk .in small { justify-self: start; }
 .fx-shk > span { row-gap: 2px; }
+
+/* Your matchup: the rivalry byline centred under the scores. */
+.fx-riv.mine { grid-column: 1 / -1; width: 100%; align-self: stretch; text-align: center; font-size: 12px; margin-top: 2px; } .fx-riv.mine > span { max-width: none; }
+.fx-riv.mine .fx-riv-s { display: none; } /* the H2H badge above already shows the series */
