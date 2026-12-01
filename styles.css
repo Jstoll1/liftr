@@ -11318,3 +11318,12 @@ html[data-sport="nfl"] .scorebug .bug-head .bug-lk { position: static; flex: non
 .fx-riv.mine .fx-riv-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .fx-card-mu.mine { gap: 4px; padding-top: 14px; padding-bottom: 10px; }
 .fx-bc-r b .fx-own { margin-left: 2px; } /* owner pill in the Player of the Week headline */
+
+/* Three-way race: three cards side by side, three game columns. */
+.fx-rvs.three { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px; }
+.fx-rvs.three .fx-rv { padding-left: 6px; padding-right: 6px; } .fx-rvs.three .fx-rv b { font-size: 14px; } .fx-rvs.three .fx-rv em { font-size: 22px; } .fx-rvs.three .fx-rv > span:last-child { font-size: 10px; }
+.fx-rsch.three .fx-rsr { grid-template-columns: 38px repeat(3, minmax(0, 1fr)); column-gap: 8px; font-size: 11px; }
+.fx-rsch.three .fx-rsr > span + span { padding-left: 6px; }
+.fx-rsch.three .fx-rsr.hd span { font-size: 6px; } .fx-rsch.three .fx-rsr.hd span em { display: none; }
+.fx-rsch.three .fx-rsr > span { min-width: 0; overflow: hidden; white-space: nowrap; } .fx-rsch.three .fx-rsr > span small { display: none; }
+.fx-rsch.three .fx-rsr i.fin { font-size: 10px; }
