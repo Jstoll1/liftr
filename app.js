@@ -1738,7 +1738,8 @@ function enterScreen(name) {
 function fantasyDay(now = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hour12: false }).formatToParts(now).map((x) => [x.type, x.value]));
   const h = Number(p.hour) % 24;
-  return (p.weekday === "Sun" && h >= 11) || p.weekday === "Mon";
+  // Sunday 11 AM through Wednesday 5 PM Eastern opens on Fantasy.
+  return (p.weekday === "Sun" && h >= 11) || p.weekday === "Mon" || p.weekday === "Tue" || (p.weekday === "Wed" && h < 17);
 }
 function goToPlayerSelect() {
   rememberScroll();
