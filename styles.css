@@ -11358,3 +11358,4 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 .fx-tp small { display: flex; align-items: center; gap: 4px; font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fx-tp small .fx-nfl { width: 14px; height: 14px; }
 .fx-tp em { font-style: normal; font-size: 19px; font-weight: 800; color: var(--neon-cyan); font-variant-numeric: tabular-nums; } .fx-tp li:first-child em { color: var(--arcade-gold); }
 .fx-tp li.me b { color: var(--neon-cyan); }
+.fx-tp b { display: flex; align-items: center; gap: 7px; } .fx-own { flex: none; padding: 2px 5px; border-radius: 999px; text-decoration: none; font-family: 'Press Start 2P', monospace; font-size: 5.5px; font-weight: normal; letter-spacing: .06em; color: var(--text); background: rgba(255, 255, 255, .1); } .fx-own.me { color: var(--ink); background: var(--neon-cyan); } /* owner pill beside the player */
