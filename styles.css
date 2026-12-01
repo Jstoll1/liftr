@@ -11317,3 +11317,4 @@ html[data-sport="nfl"] .scorebug .bug-head .bug-lk { position: static; flex: non
 .fx-riv.mine > span { display: inline; } .fx-riv-h2h { flex: none; padding: 2px 6px; border-radius: 4px; font-family: 'Press Start 2P', monospace; font-size: 6.5px; color: var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .12); }
 .fx-riv.mine .fx-riv-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .fx-card-mu.mine { gap: 4px; padding-top: 14px; padding-bottom: 10px; }
+.fx-bc-r b .fx-own { margin-left: 2px; } /* owner pill in the Player of the Week headline */
