@@ -592,7 +592,7 @@
       <ul class="fx-rfacts">
         <li><i>TIEBREAK</i><span><b>${esc(holds)}</b> · ${esc(tieWhy)}${meet ? (hA !== hB ? ` · a week ${meet.week} ${esc(hA > hB ? B.owner : A.owner)} win evens it, then points for` : ` · the week ${meet.week} winner takes it`) : ""}</span></li>
         ${meet ? `<li class="hot"><i>SHOWDOWN</i><span>Week ${meet.week} head to head · <b>${esc(meet.p >= 0.5 ? A.owner : B.owner)}</b> ${pct(Math.max(meet.p, 1 - meet.p))}</span></li>` : ""}
-        ${(() => { const also = race.kind === "spot" ? s.filter((r) => r !== A && r !== B && !sd.slice(0, -1).includes(r) && (wpct(r) === wpct(A) || wpct(r) === wpct(B))) : s.filter((r) => r !== A && r !== B && data.divisionOf?.[r.owner] === data.divisionOf?.[A.owner] && wpct(r) >= wpct(B)); return also.length ? `<li class="hot"><i>ALSO IN IT</i><span>${also.map((r) => `<b>${esc(r.owner)}</b> ${recOf(r)}${od(r.owner) == null ? "" : ` (${pct(od(r.owner))})`}`).join(", ")} on the same record</span></li>` : ""; })()}
+        ${(() => { const also = race.kind === "spot" ? s.filter((r) => r !== A && r !== B && !sd.slice(0, -1).includes(r) && (wpct(r) === wpct(A) || wpct(r) === wpct(B))) : s.filter((r) => r !== A && r !== B && data.divisionOf?.[r.owner] === data.divisionOf?.[A.owner] && wpct(r) >= wpct(B)); return also.length ? `<li class="hot"><i>${also.length === 1 ? "3-WAY RACE" : "ALSO IN IT"}</i><span>${also.map((r) => { const g = games(r.owner)[0]; return `<b>${esc(r.owner)}</b> ${recOf(r)}${od(r.owner) == null ? "" : ` · <b>${pct(od(r.owner))}</b> odds`}${g ? ` · wk ${g.week} vs ${esc(g.op)} ${g.done ? (g.p > 0.5 ? "W" : g.p < 0.5 ? "L" : "T") : pct(g.p)}` : ""}`; }).join("<br>")}</span></li>` : ""; })()}
         <li><i>MAGIC #</i><span>${magic ? `<b>${magic}</b> · ${esc(A.owner)} wins or ${esc(B.owner)} losses, in any mix, clinch it` : `Clinched over ${esc(B.owner)}`}</span></li>
       </ul>
       <div class="fx-k2 fx-rsk">GAMES LEFT</div>
@@ -694,7 +694,9 @@
     return `<div class="fx-sechd"><span>ROSTER WIRE</span>${items.length ? `<em class="fx-tn-ct">${items.length} update${items.length === 1 ? "" : "s"}</em>` : ""}</div>${items.length ? `<ul class="fx-tn">${shown.map(row).join("")}</ul>${items.length > 2 ? `<button type="button" class="fx-tn-more" data-fxnewsall="1">${newsAll ? "SHOW FEWER ▴" : `VIEW ALL ${items.length} UPDATES ↓`}</button>` : ""}` : `<p class="fx-note">No injuries or news on your roster in the last three days.</p>`}`;
   }
   // A matchup is over once ESPN calls it final or every starter on both sides has played.
-  const muDone = (m) => !!m.final || [m.away, m.home].every((t) => { const o = outlook(t); return !((o.left || 0) + (o.now || 0)); });
+  // Over once ESPN says final, or every starter on both sides has played and
+  // points are on the board (a new week at 0-0 with no game data is not over).
+  const muDone = (m) => !!m.final || ((Number(m.away?.points) || 0) + (Number(m.home?.points) || 0) > 0 && [m.away, m.home].every((t) => { const o = outlook(t); return !((o.left || 0) + (o.now || 0)); }));
   // A story tag on each other card, in its top-left tab (no extra height).
   const storyTag = (sa, sb, odds) => {
     if (odds == null || sa + sb <= 0) return "";
