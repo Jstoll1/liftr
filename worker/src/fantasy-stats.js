@@ -70,7 +70,16 @@ export function h2hTable(weekly) {
 export function seedOrder(owners, w, pf, playoffTeams = 6, divisionOf = null, h2h = null) {
   const byRec = (a, b) => w[b] - w[a] || pf[b] - pf[a];
   const by = (a, b) => w[b] - w[a] || (h2h ? 0 : pf[b] - pf[a]) || pf[b] - pf[a];
-  const order = (list) => { const s = [...list].sort(byRec); if (!h2h) return s; const out = []; for (let i = 0; i < s.length;) { let j = i; while (j < s.length && w[s[j]] === w[s[i]]) j++; const grp = s.slice(i, j); const hw = (o) => grp.reduce((n, x) => n + (h2h[o]?.[x] || 0), 0); out.push(...grp.sort((a, b) => hw(b) - hw(a) || pf[b] - pf[a])); i = j; } return out; };
+  // ESPN: head to head among the tied teams only if every pair has met the
+  // same number of times, else points for; start over after each seed.
+  const met = (a, b) => (h2h?.[a]?.[b] || 0) + (h2h?.[b]?.[a] || 0);
+  const pickTop = (g) => {
+    if (g.length === 1 || !h2h) return [...g].sort((a, b) => pf[b] - pf[a])[0];
+    const pairs = []; for (let x = 0; x < g.length; x++) for (let y = x + 1; y < g.length; y++) pairs.push(met(g[x], g[y]));
+    if (pairs.every((v) => v === pairs[0]) && pairs[0] > 0) { const hw = (o) => g.reduce((n, x) => n + (h2h[o]?.[x] || 0), 0), best = Math.max(...g.map(hw)), top = g.filter((o) => hw(o) === best); if (top.length < g.length) return pickTop(top); }
+    return [...g].sort((a, b) => pf[b] - pf[a])[0];
+  };
+  const order = (list) => { const s = [...list].sort(byRec); const out = []; for (let i = 0; i < s.length;) { let j = i; while (j < s.length && w[s[j]] === w[s[i]]) j++; let g = s.slice(i, j); while (g.length) { const t = pickTop(g); out.push(t); g = g.filter((x) => x !== t); } i = j; } return out; };
   const divs = divisionOf ? [...new Set(owners.map((o) => divisionOf[o]).filter((d) => d != null))] : [];
   if (divs.length < 2) return order(owners).slice(0, playoffTeams);
   const winners = order(divs.map((d) => order(owners.filter((o) => divisionOf[o] === d))[0]).filter(Boolean));
