@@ -1,4 +1,4 @@
-// Grid card: the week's starting grid as a shareable picture, on the rodeo
+// Grid card: the week's starting grid as a shareable picture, on the conference championships
 // art: each manager's name on a panel, picks and tiebreaker below, and a
 // green, yellow or red pixel flag for full, partial or nothing in.
 // Opens by tapping the four nav buttons left to right within a few seconds.
@@ -54,7 +54,7 @@
   const PANELS = [[265, 410], [263, 614], [259, 825], [256, 1047], [251, 1276], [697, 410], [705, 614], [715, 825], [724, 1047], [737, 1277]]; // measured from the art
   // Rodeo art (week 14 on). The pool hall art before it was
   // assets/grid-bg-pool-v1.webp, with bars at the old coordinates in git.
-  const BG = "assets/grid-bg-rodeo-v1.webp";
+  const BG = "assets/grid-bg-confchamp-v1.webp"; // was grid-bg-rodeo-v1.webp
   let bgImg = null;
   const loadBg = () => new Promise((res) => { if (bgImg) return res(bgImg); const im = new Image(); im.onload = () => { bgImg = im; res(im); }; im.onerror = () => res(null); im.src = BG; });
   const SMALL_FLAG = ["FFFFFFFF", "FFFFFFFF", "FFFFFFFF", "FFFFFFFF", "FFFFFFFF", "FFFFFFFF", "P.......", "P.......", "P......."];
@@ -112,33 +112,37 @@
     // at a fixed offset from its name bar (measured from panel 1).
     // Measured on the rodeo art: the red USER bars, users 1 to 5 down the
     // left, 6 to 10 down the right (each bar's top-left corner and width).
-    const BARS = [[270, 267, 225], [270, 485, 225], [270, 709, 225], [270, 933, 225], [270, 1186, 225], [782, 267, 228], [782, 485, 228], [782, 709, 228], [782, 933, 228], [782, 1186, 228]];
-    const O = { nameH: 42, cntY: 66, cntR: 215, cellX: 27, cellY: 86, cellW: 131, cellH: 26, tbX: 123, tbY: 140, flagX: 168, flagY: 88, flagW: 60, flagH: 63 };
+    // Conference championships art. Rodeo art was BARS [[270,267,225],...,[782,1186,228]]
+    // with O { nameH 42, cntY 66, cntR 215, cellX 27, cellY 86, cellW 131, cellH 26, tbX 123, tbY 140, flagX 168, flagY 88, flagW 60, flagH 63 }.
+    const BARS = [[272, 262, 225], [272, 512, 225], [278, 762, 220], [274, 1011, 222], [278, 1251, 218], [794, 262, 210], [794, 512, 210], [796, 762, 208], [792, 1011, 210], [794, 1251, 210]];
+    const O = { nameH: 42, nameW: 150, cntY: 64, cntR: 221, cellX: 32, cellY: 86, cellW: 190, cellH: 26, tbX: 132, tbY: 137, flagX: 172, flagY: 122, flagW: 52, flagH: 50 };
     // The week and the ready count ride in one plate under the title.
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     const sub = `${WEEK_LABEL.toUpperCase()} · ${left} · ${ready}/${rows.length} READY`;
     ctx.font = "700 15px 'Press Start 2P', monospace";
     const sw = ctx.measureText(sub).width + 30;
     // In the gap between the $100 title and the first row of panels.
-    const PY = 212;
+    const PY = 1490; // on the empty field under the panels
     ctx.fillStyle = "rgba(14,8,34,.9)"; ctx.fillRect(512 - sw / 2, PY, sw, 32);
     ctx.strokeStyle = "#ffd21f"; ctx.lineWidth = 3; ctx.strokeRect(512 - sw / 2, PY, sw, 32);
     ctx.fillStyle = "#ffe45e"; ctx.fillText(sub, 512, PY + 17);
 
     const BODY = "rgb(18,20,34)";
+    // Every name bar is the same crimson; read it once from panel 1 (the badges on later bars are other colours).
+    const barPx = ctx.getImageData(BARS[0][0] + O.nameW - 6, BARS[0][1] + 8, 1, 1).data;
     rows.forEach((r, i) => {
       const [bx, by, bw] = BARS[i];
       // The right column's panels are narrower: every across-offset scales
       // with the panel's own bar width (measured on panel 1, 236 wide).
       // The right column's cards start their cells further left.
-      const o = i < 5 ? O : { ...O, cntR: 218, cellX: 11, cellW: 144 };
-      const p = ctx.getImageData(bx + bw - 30, by + 30, 1, 1).data; // right of the art's USER text
+      const o = i < 5 ? O : { ...O, nameW: 140, cntR: 210, cellX: 24, cellW: 184, tbX: 128, flagX: 162 };
+      const p = barPx;
       const colour = `rgb(${p[0]},${p[1]},${p[2]})`;
       const dark = (p[0] * 0.299 + p[1] * 0.587 + p[2] * 0.114) > 170;
       const fc = r.state === "go" ? "#39ff88" : r.state === "warn" ? "#ffe45e" : "#e0102a";
       // Name over the "USER N" bar.
-      ctx.fillStyle = colour; ctx.fillRect(bx + 8, by + 3, bw - 22, o.nameH - 4);
-      ctx.font = "italic 900 22px \"Chakra Petch\", system-ui, sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillStyle = colour; ctx.fillRect(bx + 8, by + 3, o.nameW, o.nameH - 4);
+      let nf = 22; do { ctx.font = `italic 900 ${nf}px "Chakra Petch", system-ui, sans-serif`; } while (ctx.measureText(shown(r.name).toUpperCase()).width > o.nameW - 14 && --nf > 12); ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.fillStyle = dark ? "#111" : "#fff";
       ctx.fillText(shown(r.name).toUpperCase(), bx + 18, by + o.nameH / 2 + 1);
       if (r.last) {
@@ -162,14 +166,14 @@
       }
       // Tiebreaker in or not; the number stays private until kickoff.
       ctx.fillStyle = BODY; ctx.fillRect(bx + o.tbX - 4, by + o.tbY - 13, o.flagX - o.tbX - 2, 26);
-      ctx.font = "900 17px \"Chakra Petch\", system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = r.tb ? "#39ff88" : "#e0102a";
-      ctx.fillText(r.tb ? "✓ IN" : "✗", bx + o.tbX, by + o.tbY);
+      ctx.font = "900 26px \"Chakra Petch\", system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = r.tb ? "#39ff88" : "#e0102a";
+      ctx.fillText(r.tb ? "✓" : "✗", bx + o.tbX, by + o.tbY);
       // Flag box in the state colour.
       const fx = bx + o.flagX, fy = by + o.flagY;
-      ctx.fillStyle = BODY; ctx.fillRect(fx - 3, fy - 3, o.flagW + 6, o.flagH + 6);
+      ctx.fillStyle = BODY; ctx.fillRect(fx - 6, fy - 6, o.flagW + 12, o.flagH + 12);
       ctx.strokeStyle = fc; ctx.lineWidth = 5; ctx.strokeRect(fx + 2, fy + 2, o.flagW - 4, o.flagH - 4);
-      px_(ctx, SMALL_FLAG, fx + 12, fy + 18, 5, { F: fc, P: "#ddd" });
-      if (r.state === "go") for (let yy = 0; yy < 6; yy++) for (let xx = 0; xx < 8; xx++) if ((xx + yy) % 2) { ctx.fillStyle = "#052010"; ctx.fillRect(fx + 12 + xx * 5, fy + 18 + yy * 5, 5, 5); }
+      px_(ctx, SMALL_FLAG, fx + 10, fy + 7, 4, { F: fc, P: "#ddd" });
+      if (r.state === "go") for (let yy = 0; yy < 6; yy++) for (let xx = 0; xx < 8; xx++) if ((xx + yy) % 2) { ctx.fillStyle = "#052010"; ctx.fillRect(fx + 10 + xx * 4, fy + 7 + yy * 4, 4, 4); }
     });
 
     // Modal with the picture and share/save.
