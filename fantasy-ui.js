@@ -1063,6 +1063,22 @@
     [...root.querySelectorAll(".fx-road-nums b, .fx-bc-big, .fx-bc-r > em")].forEach((el, k) => { const was = prevVals[`${el.className}|${el.parentElement?.className}|${k}`]; if (was != null && was !== el.textContent) el.classList.add("bump"); });
   }
 
+  // Any owner's name on the Fantasy page or its sheets opens that owner's
+  // team, wherever it sits (a bare name was a dead tap).
+  document.addEventListener("click", (e) => {
+    const t = e.target;
+    if (!data || !(t instanceof Element) || !t.closest("#fx, .fx-team")) return;
+    if (t.closest("button, a, summary, input, select, [role='button'], .fx-mc, .fx-why, .fx-mine-pg")) return;
+    // Anything already wired (every data-fx* hook) keeps its own tap.
+    for (let el = t; el && el !== document.body; el = el.parentElement) if ([...el.attributes].some((a) => a.name.startsWith("data-fx"))) return;
+    const name = (t.textContent || "").trim();
+    if (!name || t.children.length > 1) return;
+    const o = (data.standings || []).map((r) => r.owner).find((x) => x === name || x.toUpperCase() === name.toUpperCase());
+    if (!o) return;
+    document.querySelectorAll("#fx-mupop, #fx-plpop").forEach((x) => x.remove());
+    try { window.noteUse?.("fantasy-name-tap"); } catch {}
+    openTeam(o);
+  });
   root.addEventListener("click", (e) => {
     if (e.target.closest("[data-fxrecap]")) return openRecap();
     if (e.target.closest("[data-fxtake]")) {
