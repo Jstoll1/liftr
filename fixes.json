@@ -483,6 +483,13 @@
       "at": 1795982379000,
       "commit": "a0a7a6a",
       "note": "The stat sheet's caption line (and its summary) is plain reading text; taps on it no longer log as dead taps"
+    },
+    {
+      "k": "rage",
+      "match": ".fx-hsay-ls",
+      "at": 1796255923000,
+      "commit": "b3c5287",
+      "note": "THE LONG SHOT now opens: every past team at your record after this week, with how its season ended"
     }
   ]
 }

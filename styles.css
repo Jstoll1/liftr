@@ -11290,6 +11290,12 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 .fx-hsay-r > span { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); } .fx-hsay-r small { font-size: 10.5px; color: var(--text-dim); }
 .fx-hsay-r.me { background: rgba(var(--neon-cyan-rgb), .1); } .fx-hsay-r.me b, .fx-hsay-r.me small { color: var(--neon-cyan); } .fx-hsay-r.me u { background: var(--neon-cyan); }
 .fx-hsay-ls { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: rgba(var(--neon-purple-rgb), .08); } .fx-hsay-ls p { margin: 4px 0 0; font-size: 13px; color: var(--text); }
+.fx-hsay-ls summary { list-style: none; cursor: pointer; position: relative; padding-right: 18px; -webkit-tap-highlight-color: transparent; } .fx-hsay-ls summary::-webkit-details-marker { display: none; }
+.fx-hsay-ls summary::after { content: "▾"; position: absolute; right: 0; top: 0; font-size: 12px; color: var(--neon-purple); transition: transform .15s; } .fx-hsay-ls[open] summary::after { transform: rotate(180deg); }
+.fx-hsay-past { list-style: none; margin: 8px 0 0; padding: 0; } .fx-hsay-past li { display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: baseline; padding: 5px 0; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 12.5px; color: var(--text-dim); }
+.fx-hsay-past b { font-variant-numeric: tabular-nums; color: var(--text); } .fx-hsay-past span { color: var(--text); } .fx-hsay-past em { font-style: normal; font-size: 11.5px; }
+.fx-hsay-past li.champ em { color: var(--arcade-gold); } .fx-hsay-past li.playoffs em { color: var(--neon-green); } .fx-hsay-past li.out em { color: var(--neon-pink); }
+.fx-hsay-none { margin: 6px 0 0; font-size: 11.5px; color: var(--text-dim); }
 /* Roster wire: a headshot in place of the team logo. */
 .fx-tn-hs { flex: none; width: 34px; height: 25px; object-fit: cover; object-position: top; border-radius: 4px; background: rgba(255, 255, 255, .05); } .fx-tn-hs.none { display: inline-block; }
 
