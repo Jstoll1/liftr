@@ -117,7 +117,9 @@ export function historyContext(cur, archive) {
   const odds = standings.map((x) => {
     const like = then.filter((y) => y.wins === x.wins && y.losses === x.losses);
     const known = like.filter((y) => madeIt(y.year, y.owner) != null);
-    return { owner: x.owner, record: `${x.wins}-${x.losses}`, n: like.length, playoffs: known.filter((y) => madeIt(y.year, y.owner)).length, of: known.length, titles: like.filter((y) => seasons[y.year]?.champion === y.owner).length };
+    return { owner: x.owner, record: `${x.wins}-${x.losses}`, n: like.length, playoffs: known.filter((y) => madeIt(y.year, y.owner)).length, of: known.length, titles: like.filter((y) => seasons[y.year]?.champion === y.owner).length,
+      // Who sat here before and how each season ended (THE LONG SHOT list).
+      past: like.map((y) => { const mi = madeIt(y.year, y.owner); return { owner: y.owner, year: y.year, end: seasons[y.year]?.champion === y.owner ? "champ" : mi ? "playoffs" : mi === false ? "out" : "" }; }).sort((a, b) => (a.end === "champ" ? 0 : 1) - (b.end === "champ" ? 0 : 1) || b.year - a.year) };
   });
   // Win and loss streaks: this season's current runs against the longest
   // in-season runs in league history.
