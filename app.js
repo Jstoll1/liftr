@@ -1751,7 +1751,7 @@ function goToPlayerSelect() {
   const me = loadMe();
   if (me) {
     currentManager = me;
-    if (fantasyDay()) { loginScreen.classList.add("hidden"); showHistory(); return; }
+    if (fantasyDay() && !picksStillOpen()) { loginScreen.classList.add("hidden"); showHistory(); return; }
     if (!picksStillOpen()) {
       loginScreen.classList.add("hidden");
       showScoreboard();
@@ -11915,7 +11915,8 @@ function goToScoresNow() {
   // Picks while any game can still be picked or changed; Scores once all are locked.
   // A game on right now (kicked off in the last four hours) opens Scores.
   const now = Date.now(), liveNow = GAMES.some((g) => { const k = new Date(g.kickoff).getTime(); return k <= now && now - k < 4 * 3600e3; });
-  if (fantasyDay()) showHistory(); else if (picksStillOpen() && !liveNow) showPicksScreen(); else showScoreboard();
+  // Open picks beat the Fantasy days: a new slate opens on Picks.
+  if (fantasyDay() && !picksStillOpen()) showHistory(); else if (picksStillOpen() && !liveNow) showPicksScreen(); else showScoreboard();
   document.documentElement.classList.remove("known");
 }
 (async () => {
@@ -11949,7 +11950,7 @@ function goToScoresNow() {
     // from the one this phone had (a new week, a changed game).
     // The saved slate was last week's: the new one is open for picks, so
     // go there instead of the old board.
-    if (!fantasyDay() && picksStillOpen() && !scoreboardScreen.classList.contains("hidden")) { showPicksScreen(); return; }
+    if (picksStillOpen() && (!scoreboardScreen.classList.contains("hidden") || (fantasyDay() && !historyScreen.classList.contains("hidden")))) { showPicksScreen(); return; }
     if (slateChanged && !scoreboardScreen.classList.contains("hidden")) withScrollPreserved(renderScoreboard);
     return;
   }
