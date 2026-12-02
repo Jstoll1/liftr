@@ -3933,7 +3933,7 @@ button.cd-chip { appearance: none; line-height: inherit; font-weight: inherit; c
 .hz-col .pick-mini-btn { width: clamp(68px, 22cqw, 90px); min-height: clamp(26px, 8cqw, 31px); }
 .hz-col .pick-mini-btn .pk-line { font-size: clamp(10px, 3.4cqw, 13px); }
 .hz-col .pick-mini-btn .pk-pts { font-size: clamp(7px, 2.4cqw, 9.5px); }
-.hz-tm .tm-logo { width: clamp(36px, 15cqw, 60px); height: clamp(36px, 15cqw, 60px); }
+.hz-tm .tm-logo { width: clamp(30px, 11cqw, 40px); height: clamp(30px, 11cqw, 40px); } /* same size whether or not the team record line shows */
 .hz-nm, .hz-nm.lg, .hz-nm.xl { font-size: clamp(8px, 2.7cqw, 11px); }
 .hz-rec { font-size: clamp(5.5px, 1.8cqw, 7px); }
 .hz-at { font-size: clamp(5.5px, 1.8cqw, 7px); padding: clamp(3px, 1.2cqw, 5px) clamp(2px, 1cqw, 4px); }
@@ -8230,7 +8230,7 @@ html:not(.qr-seen) .hz-mid .qr-tog { animation: qr-glint 6s ease-in-out 2s infin
 .qr-five.none em { font-style: normal; font-size: 11.5px; color: var(--text-dim); }
 
 /* Wide wordmark logos (LSU): scaled, not resized, so the card keeps its height. */
-.hz-tm .tm-logo.wide { transform: scale(1.4); }
+.hz-tm .tm-logo.wide { transform: scale(1.25); }
 
 /* Week standings over a player card: tap a weekly bar, swipe down to go back. */
 .plc-bars i[data-wkstand] { cursor: pointer; }
