@@ -490,6 +490,13 @@
       "at": 1796255923000,
       "commit": "b3c5287",
       "note": "THE LONG SHOT now opens: every past team at your record after this week, with how its season ended"
+    },
+    {
+      "k": "dead-tap",
+      "match": "Curt",
+      "at": 1796255969000,
+      "commit": "d9450c87",
+      "note": "Any bare owner name on Fantasy (and its sheets) now opens that owner's team"
     }
   ]
 }
