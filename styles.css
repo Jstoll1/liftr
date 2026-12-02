@@ -7883,7 +7883,9 @@ img.wc-trophy { width: 26px; height: 26px; object-fit: contain; filter: drop-sha
 /* The locked pick: red tinted box with a lock in its corner */
 .game-card.lotw .pick-mini-btn.selected { position: relative; background: rgba(255, 32, 121, .16) !important; border-color: #ff4f6d !important; box-shadow: 0 0 0 1px rgba(255, 79, 109, .5), 0 0 14px rgba(255, 32, 121, .3) !important; }
 .game-card.lotw .pick-mini-btn.selected::before { display: none; }
-.game-card.lotw .pick-mini-btn.selected::after { content: "🔒"; position: absolute; top: -10px; right: -10px; font-size: 13px; line-height: 1; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .8)); }
+/* Its text stays white on the red tint (Pro's selected text is dark, for a solid fill). */
+.game-card.lotw .pick-mini-btn.selected *, .game-card.lotw .pick-mini-btn.selected { color: #fff !important; }
+.game-card.lotw .pick-mini-btn.selected::after { content: "🔒"; position: absolute; top: -10px; right: -10px; font-size: 13px; line-height: 1; filter: drop-shadow(0 0 3px rgba(0, 0, 0, .8)); background: none !important; border: 0 !important; padding: 0; width: auto; height: auto; }
 /* Scoreboard: bigger corner lock on the locked pick */
 .pick-cell .pick-lk { top: 0; right: 0; font-size: 11px; padding: 1px 2px; border-radius: 0 0 0 5px; background: rgba(255, 210, 63, .9); }
 /* Scores tab: the viewer's locked game gets a gold corner lock */
