@@ -1430,6 +1430,8 @@ async function tokenOwner(env, token) {
   // (tokens from before the tag have none and still work until they expire).
   if (claims?.s && claims.s !== SPORT_TAG()) return null;
   if (!PICKS_MANAGERS.includes(claims?.m)) return null;
+  // League locked to one owner (OWNER_ONLY): every other login is refused.
+  if (env.OWNER_ONLY && claims?.m !== env.OWNER_ONLY) return null;
   if (!Number.isFinite(claims?.exp) || Date.now() >= claims.exp) return null;
   return claims.m;
 }

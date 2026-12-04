@@ -105,6 +105,8 @@ OPENAI_MODEL_PLAN = "gpt-4o"
 # A new league starts with logins required: each member claims their name
 # with a code the first time they open the app.
 AUTH_MODE = "on"
+# Locked to Jake: the Worker refuses every other member's login token.
+OWNER_ONLY = "Jake"
 
 # The live room for brochiefs.com/live, the same Durable Object the college
 # Worker runs, with its own storage under this Worker.

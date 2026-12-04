@@ -1,12 +1,16 @@
 // NFL, for now: everyone but Jake gets a construction sign instead of the
-// app (the login links are not ready). Jake gets in on a device that is
-// already his, or once on a new one with ?hardhat=1.
+// app. Jake gets in signed in as himself; on a new phone ?hardhat=1 shows
+// the sign-in gate. The NFL Worker also refuses every token but his (OWNER_ONLY).
 (function () {
   if (!window.LEAGUE || window.LEAGUE.sport !== "nfl") return;
   var ok = false;
   try {
-    if (new URLSearchParams(location.search).get("hardhat") === "1") localStorage.setItem("brochiefs_hardhat", "1");
-    ok = localStorage.getItem("brochiefs_hardhat") === "1" || localStorage.getItem("brochiefs_me_v1") === "Jake";
+    // Only Jake, signed in. ?hardhat=1 on a new phone shows the sign-in
+    // gate (nothing else); once signed in as anyone but Jake, the sign is back.
+    var tok = null; try { tok = JSON.parse(localStorage.getItem("brochiefs_token_v1") || "null"); } catch (e) {}
+    var signed = !!(tok && tok.token), jake = localStorage.getItem("brochiefs_me_v1") === "Jake";
+    ok = signed ? jake : new URLSearchParams(location.search).get("hardhat") === "1";
+    localStorage.removeItem("brochiefs_hardhat");
   } catch (e) {}
   if (ok) return;
   window.__UNDER_CONSTRUCTION = true;
