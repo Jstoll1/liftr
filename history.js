@@ -347,7 +347,9 @@ renderLineage();renderLedger();renderFranchises();renderSeasons();renderNames();
     const opts=(right)=>{const pool=mine.filter((t)=>t!==right);const fill=pool.length>=3?pickN(pool,3):pool.concat(pickN(others.filter((t)=>!mine.includes(t)),3-pool.length));return[right,...fill]};
     out.push({id:'worst',q:`Be honest, ${o}: which of these was your worst season?`,o:opts(r.worst.team),a:0,why:`${r.worst.team}, ${rec(r.worst)} in ${r.worst.year}. We don't talk about it.`,me:1});
     if(r.best.team!==r.worst.team)out.push({id:'best',q:`${o}, your finest hour. Which team had your best record?`,o:opts(r.best.team),a:0,why:`${r.best.team} went ${rec(r.best)} in ${r.best.year}. Peak ${o}.`,me:1});
-    const t=r.titles;out.push({id:'titles',q:`Quick one, ${o}: how many titles do you have?`,o:[String(t),...pickN([0,1,2,3,4].filter((x)=>x!==t).map(String),3)],a:0,why:t?`${t}. ${t>1?'Flex accepted.':'Frame it.'}`:`Zero. Still hunting, ${o}.`,me:1});
+    // The seasons behind a count: year, team and record, so the answer shows its work.
+    const list=(xs)=>xs.map((x)=>`${x.year} ${x.team} (${rec(x)})`).join(', ');
+    const t=r.titles;out.push({id:'titles',q:`Quick one, ${o}: how many titles do you have?`,o:[String(t),...pickN([0,1,2,3,4].filter((x)=>x!==t).map(String),3)],a:0,why:t?`${t}: ${list(r.seasons.filter((x)=>S[String(x.year)].champion===o))}. ${t>1?'Flex accepted.':'Frame it.'}`:`Zero. Still hunting, ${o}.`,me:1});
     const last=r.seasons[r.seasons.length-1];if(last){const n=S[String(last.year)].standings.length;out.push({id:'last',q:`Where did you finish in ${last.year}, ${o}?`,o:[String(last.rank),...pickN(Array.from({length:n},(_,k)=>String(k+1)).filter((x)=>x!==String(last.rank)),3)].map((x)=>x+(x==='1'?'st':x==='2'?'nd':x==='3'?'rd':'th')),a:0,why:`${last.rank}${last.rank===1?'st':last.rank===2?'nd':last.rank===3?'rd':'th'} of ${n} with ${last.team} (${rec(last)}).`,me:1});}
     out.push({id:'record',q:`${o}, what's your all-time record?`,o:[rec(r),...pickN([[2,-2],[-3,3],[4,-4],[-2,2],[5,-5]].map(([a2,b2])=>`${Math.max(0,r.wins+a2)}-${Math.max(0,r.losses+b2)}`).filter((x)=>x!==rec(r)),3)],a:0,why:`${rec(r)} over ${r.seasons.length} season${r.seasons.length===1?'':'s'}.`,me:1});
     // More about you: points, last places, the nemesis, bad luck, podiums.
@@ -355,15 +357,15 @@ renderLineage();renderLedger();renderFranchises();renderSeasons();renderNames();
     const years=r.seasons.map((x)=>x.year);
     const hi=r.seasons.reduce((a2,b2)=>(b2.pf>a2.pf?b2:a2));
     if(years.length>=4)out.push({id:'pf',q:`${o}, which season did you put up the most points?`,o:[String(hi.year),...pickN(years.filter((y)=>y!==hi.year).map(String),3)],a:0,why:`${hi.year}: ${num(hi.pf)} points with ${hi.team}${S[String(hi.year)].champion===o?'. And you won it all.':'. Still did not win it.'}`,me:1});
-    const lasts=r.seasons.filter((x)=>x.rank===S[String(x.year)].standings.length).length;
-    out.push({id:'lasts',q:`Be real, ${o}: how many times have you finished dead last?`,o:[String(lasts),...pickN([0,1,2,3,4].filter((x)=>x!==lasts).map(String),3)],a:0,why:lasts?`${lasts}. ${lasts>1?'A proud tradition.':'Once is plenty.'}`:'Never. Somebody had to be worse, every single year.',me:1});
+    const lastS=r.seasons.filter((x)=>x.rank===S[String(x.year)].standings.length),lasts=lastS.length;
+    out.push({id:'lasts',q:`Be real, ${o}: how many times have you finished dead last?`,o:[String(lasts),...pickN([0,1,2,3,4].filter((x)=>x!==lasts).map(String),3)],a:0,why:lasts?`${lasts}: ${list(lastS)}. ${lasts>1?'A proud tradition.':'Once is plenty.'}`:'Never. Somebody had to be worse, every single year.',me:1});
     const ahead={};for(const x of r.seasons){for(const y of S[String(x.year)].standings){if(y.owner!==o&&y.rank<x.rank)ahead[y.owner]=(ahead[y.owner]||0)+1}}
     const nem=Object.entries(ahead).sort((a2,b2)=>b2[1]-a2[1]);
     if(nem.length>=4&&nem[0][1]>nem[1][1])out.push({id:'nemesis',q:`${o}, who has finished ahead of you the most times?`,o:[nem[0][0],...pickN(nem.slice(1).map(([w])=>w),3)],a:0,why:`${nem[0][0]}, in ${nem[0][1]} of your ${r.seasons.length} seasons. Your nemesis.`,me:1});
     const unl=r.seasons.reduce((a2,b2)=>(b2.pa>a2.pa?b2:a2));
     if(years.length>=4)out.push({id:'unlucky',q:`Which season did the league pile on you the hardest, ${o}? (most points against)`,o:[String(unl.year),...pickN(years.filter((y)=>y!==unl.year).map(String),3)],a:0,why:`${unl.year}: ${num(unl.pa)} points against. ${unl.team} went ${rec(unl)}. Rough.`,me:1});
     const pods=r.podiums;
-    out.push({id:'podium',q:`${o}, how many times have you finished in the top three?`,o:[String(pods),...pickN([0,1,2,3,4,5].filter((x)=>x!==pods).map(String),3)],a:0,why:pods?`${pods}: ${r.titles} title${r.titles===1?'':'s'}, ${r.seconds} second${r.seconds===1?'':'s'}, ${r.thirds} third${r.thirds===1?'':'s'}.`:'Zero. The podium has never heard of you.',me:1});
+    out.push({id:'podium',q:`${o}, how many times have you finished in the top three?`,o:[String(pods),...pickN([0,1,2,3,4,5].filter((x)=>x!==pods).map(String),3)],a:0,why:pods?`${pods}: ${r.seasons.map((x)=>{const y=S[String(x.year)];return y.champion===o?`${x.year} champ`:y.second===o?`${x.year} 2nd`:y.third===o?`${x.year} 3rd`:''}).filter(Boolean).join(', ')}.`:'Zero. The podium has never heard of you.',me:1});
     return out;
   }
   // The questions about you that opened recent runs, so the next run leads
