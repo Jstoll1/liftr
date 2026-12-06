@@ -1,0 +1,65 @@
+# Bowl Blitz: build plan
+
+The full spec is the source of truth. It was pasted in chat on Dec 6 and is not saved in this repo. This file records the decisions that change it and the build order.
+
+## Commissioner decisions (Dec 6)
+
+- **Lock:** use the regular-season rule, not the spec's. A locked ATS pick that wins scores the pick's 2 plus 3; a loss scores −3; a push scores 0. The round multiplier applies to the whole result:
+  - ×1: +5 / −3
+  - ×2: +10 / −6
+  - ×3: +15 / −9
+
+  This applies to every acceptance test that involves a lock. The max score becomes 132, not 115.
+- **Monday Dec 7:** the W1 pick form and the Title Ticket go live. Standings, payouts and admin extras follow during the week.
+- **Lines:** taken from ESPN as in the regular season. They freeze automatically 24h before each window's first kickoff, and admin can edit them.
+- **Payment:** shown only. Being unpaid never blocks picks.
+
+## Approach
+
+Postseason mode runs inside the existing slate engine. Each window acts as a week, so it reuses the pick form, scoring, standings, admin console, auth and cron. New data lives under `bb26:` KV keys. Pick shape stays `{ team, mode: SU|ATS, lock }`:
+
+- FAV_ML is SU on the favourite.
+- DOG_ML is SU on the underdog.
+- ATS_FAV and ATS_DOG are ATS on either side.
+
+Per game it adds:
+
+- `multiplier` (×1, ×2 or ×3)
+- `round`
+- `frozenSpread`
+- `status: VOID`
+
+The postseason overrides two regular-season rules:
+
+- **Lock time:** each game locks at its own kickoff. The regular season locks the whole slate at the first kickoff (`LOCK_ALL_FROM_WEEK`).
+- **Picks hidden:** each game's picks are shown after that game kicks off. Andrew's rule (no picks ever shown to him) and signed-out previews still hold.
+
+## Order
+
+| # | Work | Target |
+|---|---|---|
+| 1 | Config, CFP dates seeded, placeholder bowls, multiplier, per-game lock, void | Dec 7 |
+| 2 | Scoring and standings module, plus the section 9 tests (lock tests use the decision above) | Dec 7 |
+| 3 | Pick and Title Ticket endpoints, checked on the server (window open, one lock per window, ATS only, finalists from opposite halves) | Dec 9 |
+| 4 | Admin: slate, lines, freeze, scores, void, paid, rulings log | Dec 10 |
+| 5 | Calendar banner, pick form with ×N badges, ticket form, overall and segment standings, payout tracker, max remaining and alive flags | Dec 14 |
+| 6 | Cron: auto FAV_ML at kickoff, line freeze, standings recompute, `notify()` stub (no channel yet) | before Dec 20 |
+| 7 | What-if, exact (3^6) | before Jan 2 |
+
+## Same-push rules (CLAUDE.md)
+
+- Each new term gets a line in the Chief glossary (`worker/src/weekask.js`):
+  - Bowl Blitz
+  - Title Ticket
+  - window
+  - multiplier
+  - Finale
+  - AUTO
+- Each feature members will ask about gets a Chief test (`chief-tests.json`).
+- Logos on every team mention.
+- BAD layout check at 390px.
+
+## Still open
+
+- Final bowl lists: 4 for W1 and 12 for W2, once pairings post.
+- Reminder channel. `notify()` does nothing until one is picked.
