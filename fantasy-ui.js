@@ -449,7 +449,19 @@
     const s = [...list].sort((x, y) => wpct(y) - wpct(x) || pf(y) - pf(x)), out = [];
     for (let i = 0; i < s.length;) { let j = i; while (j < s.length && wpct(s[j]) === wpct(s[i])) j++; let g = s.slice(i, j); while (g.length) { const t = pickTop(g); out.push(t); g = g.filter((x) => x !== t); } i = j; }
     return out;
-  };  const seeds = (line, list) => { const s = list || stand(), dv = data.divisionOf || {}; const divs = [...new Set(s.map((r) => dv[r.owner]).filter((d) => d != null))]; if (divs.length < 2) return orderRec(s).slice(0, line); const win = orderRec(divs.map((d) => orderRec(s.filter((r) => dv[r.owner] === d))[0])); return [...win, ...orderRec(s.filter((r) => !win.includes(r)))].slice(0, line); };
+  };  // Why a group of teams level on record landed in this order, in words:
+  // the rule ESPN used (head to head, or points for) and the numbers.
+  const tieWhy = (g) => {
+    const h = h2hWins(), mt = meetsOf(), byPts = /POINT/i.test(String(data.playoffTiebreak || "")), pf = (r) => r.pointsFor || 0;
+    const met = (a, b) => mt[[a, b].sort().join("|")] || 0;
+    const pairs = []; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) pairs.push([g[i].owner, g[j].owner, met(g[i].owner, g[j].owner)]);
+    const even = !byPts && pairs.every((x) => x[2] === pairs[0][2]) && pairs[0][2] > 0;
+    const vs = pairs.map(([a, b]) => { const wa = h[a]?.[b] || 0, wb = h[b]?.[a] || 0; return wa === wb ? `${esc(a)} ${wa}-${wb} ${esc(b)}` : wa > wb ? `<b>${esc(a)}</b> beat ${esc(b)}${wa + wb > 1 ? ` ${wa}-${wb}` : ""}` : `<b>${esc(b)}</b> beat ${esc(a)}${wa + wb > 1 ? ` ${wb}-${wa}` : ""}`; }).join(" · ");
+    const pts0 = [...g].sort((x, y) => pf(y) - pf(x)).map((r) => `${esc(r.owner)} ${pts(pf(r))}`).join(" · ");
+    const rule = byPts ? "League seeds ties on points for" : even ? `All met ${pairs[0][2] === 1 ? "once" : `${pairs[0][2]} times`}, so head to head first (points for if it stays level)` : `Not all met equally${pairs.length <= 3 ? ` (${pairs.map(([a, b, n]) => `${esc(a)}–${esc(b)} ${n}×`).join(", ")})` : ""}, so points for`;
+    return `<li><span>TIED ${esc(g[0].wins)}-${esc(g[0].losses)}: ${g.map((r) => esc(r.owner)).join(", ")}</span><small>${rule}.</small>${even ? `<small>Head to head: ${vs}</small>` : ""}<small>Points for: ${pts0}</small></li>`;
+  };
+  const seeds = (line, list) => { const s = list || stand(), dv = data.divisionOf || {}; const divs = [...new Set(s.map((r) => dv[r.owner]).filter((d) => d != null))]; if (divs.length < 2) return orderRec(s).slice(0, line); const win = orderRec(divs.map((d) => orderRec(s.filter((r) => dv[r.owner] === d))[0])); return [...win, ...orderRec(s.filter((r) => !win.includes(r)))].slice(0, line); };
   const divWinners = () => { const s = stand(), dv = data.divisionOf || {}; const divs = [...new Set(s.map((r) => dv[r.owner]).filter((d) => d != null))]; return divs.length < 2 ? new Set() : new Set(divs.map((d) => orderRec(s.filter((r) => dv[r.owner] === d))[0]?.owner)); };
   // Races worth showing: the last playoff spot and each division title,
   // only while the chaser is within one win and can still catch up.
@@ -800,14 +812,21 @@
       for (const g of games) { if (had.has(`${g.week}|${g.a}`)) continue; const w = g.done ? (g.p > 0.5 ? g.a : g.b) : simPick[g.k] || (g.p >= 0.5 ? g.a : g.b), l = w === g.a ? g.b : g.a; extra.push({ week: g.week, owner: w, opponent: l, points: 1 }, { week: g.week, owner: l, opponent: w, points: 0 }); }
       data.weekly = [...wk0, ...extra];
       let sd, order;
-      try { sd = seeds(line, L).map((r) => r.owner); order = [...sd, ...orderRec(L.filter((r) => !sd.includes(r.owner))).map((r) => r.owner)]; } finally { data.weekly = wk0; }
+      let ties = "";
+      try {
+        sd = seeds(line, L).map((r) => r.owner); order = [...sd, ...orderRec(L.filter((r) => !sd.includes(r.owner))).map((r) => r.owner)];
+        // Every record shared by two or more teams outside the division winners.
+        const nDiv = new Set(L.map((r) => data.divisionOf?.[r.owner]).filter((d) => d != null)).size, dw = new Set(nDiv > 1 ? sd.slice(0, nDiv) : []), grpT = {};
+        for (const o of order) { if (dw.has(o)) continue; const r = L.find((x) => x.owner === o); (grpT[`${r.wins}-${r.losses}`] ||= []).push(r); }
+        ties = Object.values(grpT).filter((g) => g.length > 1).map(tieWhy).join("");
+      } finally { data.weekly = wk0; }
       const my = order.indexOf(me()) + 1, inn = my && my <= line;
       const rec = (o) => { const r = L.find((x) => x.owner === o); return r ? `${r.wins}-${r.losses}` : ""; };
       const head = my ? `<div class="fx-sim-me ${inn ? "in" : "out"}"><b>#${my}</b><span><em>${inn ? "IN THE PLAYOFFS" : "OUT"}</em><small>${rec(me())} · your seed with these results</small></span></div>` : "";
       const lad = `<div class="fx-road-lad" style="--n:${order.length};--line:${line}">${order.map((o, i) => `<i class="${i < line ? "in" : "out"}${o === me() ? " me" : ""}" title="${esc(o)}">${i + 1}</i>`).join("")}</div><ol class="fx-sim-seeds">${order.map((o, i) => `<li class="${i < line ? "in" : ""}${o === me() ? " me" : ""}"><i>${i + 1}</i><b>${esc(o)}</b><small>${rec(o)}</small></li>`).join("")}</ol>`;
       const weeks = [...new Set(games.map((g) => g.week))];
       const list = weeks.map((w) => `<div class="fx-sim-wk">WEEK ${esc(w)}</div>${games.filter((g) => g.week === w).map((g) => { const win = g.done ? (g.p > 0.5 ? g.a : g.b) : simPick[g.k] || (g.p >= 0.5 ? g.a : g.b); const btn = (o, pr) => `<button type="button" data-fxsim="${esc(g.k)}" data-o="${esc(o)}" class="${win === o ? "on" : ""}${o === me() ? " me" : ""}"${g.done ? " disabled" : ""}><b>${esc(o)}</b><small>${g.done ? (win === o ? "WON" : "LOST") : pct(pr)}</small></button>`; return `<div class="fx-sim-g${g.done ? " done" : ""}">${btn(g.a, g.p)}<i>vs</i>${btn(g.b, 1 - g.p)}</div>`; }).join("")}`).join("");
-      const body = document.querySelector("#fx-mupop .fx-sim"); if (body) body.innerHTML = `${head}${lad}<p class="fx-whyn">Tap who wins. Starts on the favourite in each game (win % under each name); games already over are locked.</p>${list}<button type="button" class="fx-sim-rs" data-fxsimrs="1">RESET TO FAVOURITES</button>`;
+      const body = document.querySelector("#fx-mupop .fx-sim"); if (body) body.innerHTML = `${head}${lad}${ties ? `<ul class="fx-sim-ties">${ties}</ul>` : ""}<p class="fx-whyn">Tap who wins. Starts on the favourite in each game (win % under each name); games already over are locked.</p>${list}<button type="button" class="fx-sim-rs" data-fxsimrs="1">RESET TO FAVOURITES</button>`;
     };
     pulseSheet("🎮 PLAYOFF SIMULATOR", '<div class="fx-sim"></div>');
     const m = document.getElementById("fx-mupop");
