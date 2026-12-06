@@ -11307,7 +11307,7 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 .fx-sim-seeds li.in { color: var(--text); } .fx-sim-seeds li.in i { color: var(--neon-cyan); } .fx-sim-seeds li.me b { color: var(--neon-green); } .fx-sim-seeds i { font-style: normal; font-weight: 700; }
 .fx-sim-ties { list-style: none; margin: 6px 0 0; padding: 0; }
 .fx-sim-ties li { padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); } .fx-sim-ties span { display: block; font-family: 'Press Start 2P', monospace; font-size: 7px; letter-spacing: .06em; color: var(--arcade-gold); }
-.fx-sim-ties small { display: block; margin-top: 4px; font-size: 12px; line-height: 1.4; color: var(--text-dim); } .fx-sim-ties b { color: var(--text); font-weight: 700; }
+.fx-sim-ties small { display: block; margin-top: 4px; font-size: 12px; line-height: 1.4; color: var(--text-dim); } .fx-sim-ties b { color: var(--text); font-weight: 700; } .fx-sim-ties small i { font-style: normal; display: inline-block; min-width: 16px; color: var(--arcade-gold); font-weight: 700; }
 .fx-sim-wk { margin: 14px 0 6px; font-family: 'Press Start 2P', monospace; font-size: 6.5px; letter-spacing: .1em; color: var(--arcade-gold); }
 .fx-sim-g { display: grid; grid-template-columns: 1fr 22px 1fr; align-items: center; margin-bottom: 6px; }
 .fx-sim-g > i { text-align: center; font-style: normal; font-size: 10px; color: var(--text-dim); }
