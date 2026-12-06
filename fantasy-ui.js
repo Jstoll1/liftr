@@ -794,7 +794,13 @@
     const paint = () => {
       const L = stand().map((r) => ({ ...r }));
       for (const g of games) { const w = g.done ? (g.p > 0.5 ? g.a : g.b) : simPick[g.k] || (g.p >= 0.5 ? g.a : g.b), l = w === g.a ? g.b : g.a; const W = L.find((r) => r.owner === w), Lo = L.find((r) => r.owner === l); if (W) W.wins++; if (Lo) Lo.losses++; }
-      const sd = seeds(line, L).map((r) => r.owner), order = [...sd, ...orderRec(L.filter((r) => !sd.includes(r.owner))).map((r) => r.owner)];
+      // The picked results count for head to head too (ESPN breaks ties with
+      // them), so feed them in as decided games while the seeds are worked out.
+      const wk0 = data.weekly || [], had = new Set(wk0.map((x) => `${x.week}|${x.owner}`)), extra = [];
+      for (const g of games) { if (had.has(`${g.week}|${g.a}`)) continue; const w = g.done ? (g.p > 0.5 ? g.a : g.b) : simPick[g.k] || (g.p >= 0.5 ? g.a : g.b), l = w === g.a ? g.b : g.a; extra.push({ week: g.week, owner: w, opponent: l, points: 1 }, { week: g.week, owner: l, opponent: w, points: 0 }); }
+      data.weekly = [...wk0, ...extra];
+      let sd, order;
+      try { sd = seeds(line, L).map((r) => r.owner); order = [...sd, ...orderRec(L.filter((r) => !sd.includes(r.owner))).map((r) => r.owner)]; } finally { data.weekly = wk0; }
       const my = order.indexOf(me()) + 1, inn = my && my <= line;
       const rec = (o) => { const r = L.find((x) => x.owner === o); return r ? `${r.wins}-${r.losses}` : ""; };
       const head = my ? `<div class="fx-sim-me ${inn ? "in" : "out"}"><b>#${my}</b><span><em>${inn ? "IN THE PLAYOFFS" : "OUT"}</em><small>${rec(me())} · your seed with these results</small></span></div>` : "";
