@@ -786,6 +786,8 @@
     m?.addEventListener("click", (e) => { const r = e.target.closest("[data-fxtop]"); if (!r) return; m.remove(); openMu(Number(r.dataset.fxmu)); const el = [...document.querySelectorAll("#fx-mupop .fx-mr .fx-mc:not(.empty)")].find((x) => x.querySelector(".fx-mc-n b")?.textContent === short(r.dataset.fxtop)); if (el) playerCard(el); });
   };
   const openSim = () => {
+    // Every open starts on the favourites; taps from an earlier visit don't linger.
+    simPick = {};
     const line = data.stats?.playoffTeams || data.playoffTeams || 6, M = model(), seen = new Set(), games = [];
     for (const r of stand()) for (const x of M.games(r.owner)) { const k = [r.owner, x.op].sort().join("|") + "@" + x.week; if (seen.has(k)) continue; seen.add(k); games.push({ k, week: x.week, a: r.owner, b: x.op, p: x.p, done: !!x.done }); }
     games.sort((x, y) => x.week - y.week || ((x.a === me() || x.b === me()) ? -1 : 1));
