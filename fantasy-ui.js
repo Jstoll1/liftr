@@ -452,25 +452,21 @@
   };  // Why a group of teams level on record landed in this order, in words:
   // the rule ESPN used (head to head, or points for) and the numbers.
   const tieWhy = (g0) => {
-    // Walks the same steps as orderRec, one spot at a time, saying which
-    // rule placed each team (the rule starts over after every spot).
+    // The same steps as orderRec, one spot at a time, in plain words.
     const h = h2hWins(), mt = meetsOf(), byPts = /POINT/i.test(String(data.playoffTiebreak || "")), pf = (r) => r.pointsFor || 0;
     const met = (a, b) => mt[[a, b].sort().join("|")] || 0, N = (r) => `<b>${esc(r.owner)}</b>`;
     const steps = []; let g = [...g0];
     while (g.length > 1) {
-      const pairs = []; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) pairs.push([g[i], g[j], met(g[i].owner, g[j].owner)]);
-      const even = !byPts && pairs.every((x) => x[2] === pairs[0][2]) && pairs[0][2] > 0;
-      const who = g.map((r) => esc(r.owner)).join(" & ");
+      const pairs = []; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) pairs.push(met(g[i].owner, g[j].owner));
+      const even = !byPts && pairs.every((x) => x === pairs[0]) && pairs[0] > 0;
       let top = null, why = "";
       if (even) {
         const hw = (r) => g.reduce((n, x) => n + (h[r.owner]?.[x.owner] || 0), 0), best = Math.max(...g.map(hw)), lead = g.filter((r) => hw(r) === best);
-        const hh = g.length === 2 ? `${N(hw(g[0]) >= hw(g[1]) ? g[0] : g[1])} won head to head${pairs[0][2] > 1 ? ` ${Math.max(hw(g[0]), hw(g[1]))}-${Math.min(hw(g[0]), hw(g[1]))}` : ""}` : `head to head wins: ${g.map((r) => `${esc(r.owner)} ${hw(r)}`).join(", ")}`;
-        if (lead.length === 1) { top = lead[0]; why = `${who} all met ${pairs[0][2] === 1 ? "once" : `${pairs[0][2]}×`}: ${hh}.`; }
+        if (lead.length === 1) { top = lead[0]; why = g.length === 2 ? `${N(top)} beat ${esc(g.find((r) => r !== top).owner)}` : `${N(top)}: best head to head`; }
         else if (lead.length < g.length) { g = lead; continue; }
-        else why = `${who} split head to head, so points for: `;
-      } else why = byPts ? "League seeds ties on points for: " : `${who} ${g.length === 2 ? "have not met" : `did not all meet equally${g.length <= 3 ? ` (${pairs.map(([x, y, n]) => `${esc(x.owner)}–${esc(y.owner)} ${n}×`).join(", ")})` : ""}`}, so points for: `;
-      if (!top) { top = [...g].sort((x, y) => pf(y) - pf(x))[0]; why += `${N(top)} ${pts(pf(top))}, ahead of ${g.filter((r) => r !== top).map((r) => `${esc(r.owner)} ${pts(pf(r))}`).join(", ")}.`; }
-      steps.push(`<small><i>${steps.length + 1}</i>${why}</small>`);
+      }
+      if (!top) { top = [...g].sort((x, y) => pf(y) - pf(x))[0]; why = `${N(top)}: most points (${pts(pf(top))})`; }
+      steps.push(`<small>${steps.length + 1}. ${why}</small>`);
       g0 = g0.filter((r) => r !== top); g = [...g0];
     }
     return steps;
@@ -832,7 +828,7 @@
         // Every record shared by two or more teams outside the division winners.
         const nDiv = new Set(L.map((r) => data.divisionOf?.[r.owner]).filter((d) => d != null)).size, dw = new Set(nDiv > 1 ? sd.slice(0, nDiv) : []), grpT = {};
         for (const o of order) { if (dw.has(o)) continue; const r = L.find((x) => x.owner === o); (grpT[`${r.wins}-${r.losses}`] ||= []).push(r); }
-        ties = Object.values(grpT).filter((g) => g.length > 1).map((g) => `<li><span>TIED ${esc(g[0].wins)}-${esc(g[0].losses)}: ${g.map((r) => esc(r.owner)).join(", ")}</span>${tieWhy(g).join("")}</li>`).join("");
+        ties = Object.values(grpT).filter((g) => g.length > 1).map((g) => `<li><details><summary><span>TIED ${esc(g[0].wins)}-${esc(g[0].losses)}: ${g.map((r) => esc(r.owner)).join(", ")}</span><em>WHY</em></summary>${tieWhy(g).join("")}</details></li>`).join("");
       } finally { data.weekly = wk0; }
       const my = order.indexOf(me()) + 1, inn = my && my <= line;
       const rec = (o) => { const r = L.find((x) => x.owner === o); return r ? `${r.wins}-${r.losses}` : ""; };
