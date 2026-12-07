@@ -497,6 +497,13 @@
       "at": 1796255969000,
       "commit": "d9450c87",
       "note": "Any bare owner name on Fantasy (and its sheets) now opens that owner's team"
+    },
+    {
+      "k": "espn-fail",
+      "match": "nfl/scoreboard",
+      "at": 1796671971000,
+      "commit": "b3c9a141",
+      "note": "Fantasy's NFL scoreboard read is soft: a miss keeps the last saved copy (kept on the phone 6h) and logs only when there is none; it never blocked the page"
     }
   ]
 }
