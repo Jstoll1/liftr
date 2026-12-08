@@ -168,8 +168,17 @@
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
   }
 
+  // The playoffs wear the Pro look: on a Retro build, switch it on while
+  // the sheet is open and back off when it closes.
+  let proAdded = false;
+  function proOn() {
+    const h = document.documentElement; if (h.classList.contains("pro")) return;
+    h.classList.add("pro"); proAdded = true;
+    if (!document.getElementById("bbx-pro")) { const l = document.createElement("link"); l.id = "bbx-pro"; l.rel = "stylesheet"; l.href = "themes/pro.css"; document.head.appendChild(l); }
+  }
+  function close() { document.getElementById("bbx")?.remove(); if (proAdded) { document.documentElement.classList.remove("pro"); proAdded = false; } }
   async function open() {
-    document.getElementById("bbx")?.remove();
+    document.getElementById("bbx")?.remove(); proOn();
     const el = document.createElement("div");
     el.id = "bbx"; el.className = "bbx"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Bowl Blitz");
     el.innerHTML = `<div class="bbx-top"><span class="bbx-h">🏈 BOWL BLITZ</span><button type="button" class="bbx-x" data-bbx="1" aria-label="Close">✕</button></div>
@@ -196,7 +205,7 @@
     const t = e.target;
     if (t.closest("[data-bbplay]")) return open();
     if (!t.closest("#bbx")) return;
-    if (t.closest("[data-bbx]")) return document.getElementById("bbx")?.remove();
+    if (t.closest("[data-bbx]")) return close();
     const tab = t.closest("[data-bbtab]");
     if (tab) { S.tab = tab.dataset.bbtab; S.msg = ""; if (S.tab === "standings") { paint(); S.st = await fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null); } return paint(); }
     const w = t.closest("[data-bbwin]"); if (w) { S.win = w.dataset.bbwin; return paint(); }
