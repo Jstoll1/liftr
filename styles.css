@@ -11468,3 +11468,5 @@ button.fx-3wb { width: 100%; border: 0; text-align: left; font: inherit; cursor:
 /* Off-season lock (app.js MEMBER_LOCK): no nav, the interest card on top of Fantasy. */
 html.mlock #bottom-nav { display: none !important; }
 html.mlock #history-screen .bb-int { margin: 12px 12px 14px; }
+/* Bowl Blitz site (app.js BLITZ_MODE): Picks and Scores show only the game. */
+html.blitz #picks-screen > .wrap > :not(#bbx), html.blitz #scoreboard-screen > .wrap > :not(#bbx) { display: none !important; }
