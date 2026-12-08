@@ -188,7 +188,7 @@
 
   function ticketTab() {
     const tt = S.cfg?.titleTicket || {}, br = tt.bracket || [], shut = Date.now() >= Date.parse(tt.locksAt);
-    if (br.length < 12) return `<p class="bbx-none">The bracket fills in from ESPN once the 12-team field is set. Pick it through to a champion before ${fmt(tt.locksAt)}.</p>`;
+    if (br.length < 12) return `<p class="bbx-none">The bracket fills in from ESPN once the 12-team field is set. Pick it through to a champion before ${fmt(tt.locksAt)}.</p><p class="bbx-none">ESPN so far: ${S.games.filter((g) => g.round !== "BOWL" && g.home).length} of 11 playoff games have teams.</p>`;
     const P = bkPath();
     const chip = (k, x) => x ? `<button type="button" class="bbk-t${P[k] === x.team ? " on" : P[k] ? " out" : ""}" data-bbk="${k}" data-t="${esc(x.team)}"${shut ? " disabled" : ""}><i>${x.seed}</i>${logo(x.id)}<b>${esc(x.team)}</b></button>` : `<span class="bbk-t tbd"><b>—</b></span>`;
     const game = (k) => { const [a, b] = slotTeams(k, br, P); return `<div class="bbk-g">${chip(k, a)}${chip(k, b)}</div>`; };
