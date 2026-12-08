@@ -13,15 +13,21 @@
 #bbx .bbx-auto { margin: 8px 0 0; font-size: 11.5px; color: var(--text-dim); text-align: center; }
 #bbx .bbx-tbd .bbx-none { margin: 10px 0 2px; text-align: center; }
 #bbx .hz-mid > :not(.hz-at) { display: none; }
-#bbx .bbk { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 4px 0 12px; }
-#bbx .bbk-c { display: flex; flex-direction: column; min-width: 0; }
+#bbx .bbk-rs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0 10px; }
+#bbx .bbk-r { padding: 8px 2px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--text-dim); font: inherit; font-size: 9.5px; font-weight: 700; letter-spacing: .04em; cursor: pointer; }
+#bbx .bbk-r.on { border-color: var(--neon-cyan); color: var(--neon-cyan); } #bbx .bbk-r.done:not(.on) { color: var(--neon-green); }
+#bbx .bbk-win { overflow: hidden; margin: 0 0 12px; }
+#bbx .bbk { display: flex; width: 200%; transition: transform .35s cubic-bezier(.2, .9, .3, 1); }
+#bbx .bbk-c { display: flex; flex-direction: column; flex: 0 0 25%; min-width: 0; padding-right: 8px; box-sizing: border-box; }
+#bbx .bbk-c:not(.cur) .bbk-g { opacity: .85; }
+@media (prefers-reduced-motion: reduce) { #bbx .bbk { transition: none; } }
 #bbx .bbk-h { margin-bottom: 6px; text-align: center; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--text-dim); }
 #bbx .bbk-gs { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
 #bbx .bbk-g { display: flex; flex-direction: column; gap: 2px; padding: 3px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--card-bg); }
-#bbx .bbk-t { display: flex; align-items: center; gap: 3px; min-width: 0; height: 30px; padding: 0 4px; border-radius: 6px; border: 1px solid transparent; background: none; color: var(--text); font: inherit; cursor: pointer; }
+#bbx .bbk-t { display: flex; align-items: center; gap: 6px; min-width: 0; height: 36px; padding: 0 6px; border-radius: 6px; border: 1px solid transparent; background: none; color: var(--text); font: inherit; cursor: pointer; }
 #bbx .bbk-t i { flex: none; width: 13px; font-style: normal; font-size: 9.5px; font-weight: 700; color: var(--neon-cyan); }
-#bbx .bbk-t .bbt-lg { width: 17px; height: 17px; }
-#bbx .bbk-t b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; text-align: left; }
+#bbx .bbk-t .bbt-lg { width: 22px; height: 22px; }
+#bbx .bbk-t b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; text-align: left; }
 #bbx .bbk-t.on { border-color: var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .14); } #bbx .bbk-t.out { opacity: .45; }
 #bbx .bbk-t.tbd { cursor: default; } #bbx .bbk-t.tbd b { color: var(--text-dim); text-align: center; }
 #bbx .bbk-champ { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 8px; border: 1px dashed var(--arcade-gold); }
@@ -60,7 +66,7 @@
       m ? fetch(`${W}/bb/picks/me?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null,
     ]);
     S.cfg = c?.config || null; S.games = g?.games || []; S.entry = e?.entry || {};
-    S.draft = { ...(S.entry.picks || {}) }; S.ticket = S.entry.ticket ? { ...S.entry.ticket } : {}; S.tb = S.entry.tiebreaker ?? null; S.bk = null;
+    S.draft = { ...(S.entry.picks || {}) }; S.ticket = S.entry.ticket ? { ...S.entry.ticket } : {}; S.tb = S.entry.tiebreaker ?? null; S.bk = null; S.bkStage = null;
     const now = Date.now(), wins = S.cfg?.windows || [];
     S.win = S.win || ([...wins].reverse().find((w) => now >= Date.parse(w.opensAt)) || wins[0])?.id;
   }
@@ -130,12 +136,20 @@
     const tt = S.cfg?.titleTicket || {}, br = tt.bracket || [], shut = Date.now() >= Date.parse(tt.locksAt);
     if (br.length < 12) return `<p class="bbx-none">The bracket goes up once the commissioner posts the 12-team field. Pick it through to a champion before ${fmt(tt.locksAt)}.</p>`;
     const P = bkPath();
-    const chip = (k, x) => x ? `<button type="button" class="bbk-t${P[k] === x.team ? " on" : P[k] ? " out" : ""}" data-bbk="${k}" data-t="${esc(x.team)}"${shut ? " disabled" : ""}><i>${x.seed}</i>${logo(x.id)}<b>${esc(abbr(x))}</b></button>` : `<span class="bbk-t tbd"><b>—</b></span>`;
+    const chip = (k, x) => x ? `<button type="button" class="bbk-t${P[k] === x.team ? " on" : P[k] ? " out" : ""}" data-bbk="${k}" data-t="${esc(x.team)}"${shut ? " disabled" : ""}><i>${x.seed}</i>${logo(x.id)}<b>${esc(x.team)}</b></button>` : `<span class="bbk-t tbd"><b>—</b></span>`;
     const game = (k) => { const [a, b] = slotTeams(k, br, P); return `<div class="bbk-g">${chip(k, a)}${chip(k, b)}</div>`; };
     const champ = br.find((x) => x.team === P.f);
-    const col = (title, ks, extra = "") => `<div class="bbk-c"><div class="bbk-h">${title}</div><div class="bbk-gs">${ks.map(game).join("")}${extra}</div></div>`;
+    // Two rounds on screen at a time (the one to pick and where its winners
+    // go); finishing a round slides the next one in. Round chips go back.
+    const R = [["1ST ROUND", ["g1", "g2", "g3", "g4"]], ["QUARTERS", ["q1", "q2", "q3", "q4"]], ["SEMIS", ["s1", "s2"]], ["FINAL", ["f"]]];
+    if (S.bkStage == null) S.bkStage = Math.max(0, R.findIndex(([, ks]) => ks.some((k) => !P[k])));
+    if (S.bkStage < 0) S.bkStage = 3;
+    const view = Math.min(S.bkStage, 2);
+    const col = ([title, ks], i) => `<div class="bbk-c${i === S.bkStage ? " cur" : ""}"><div class="bbk-gs">${ks.map(game).join("")}${i === 3 ? `<div class="bbk-champ${champ ? " on" : ""}">${champ ? `${logo(champ.id)}<b>${esc(champ.team)}</b><small>🏆 CHAMP</small>` : "<small>🏆 CHAMP</small>"}</div>` : ""}</div></div>`;
+    const chips = R.map(([title, ks], i) => { const done = ks.every((k) => P[k]); return `<button type="button" class="bbk-r${i === S.bkStage ? " on" : ""}${done ? " done" : ""}" data-bbstage="${i}">${done ? "✓ " : ""}${title}</button>`; }).join("");
     return `<p class="bbx-tt">Pick every game through to a champion. Scores: +${tt.finalistPts} for each finalist who reaches the title game, +${tt.championPts} if your champ wins it. Locks ${fmt(tt.locksAt)}.</p>
-      <div class="bbk">${col("1ST RD", ["g1", "g2", "g3", "g4"])}${col("QTRS", ["q1", "q2", "q3", "q4"])}${col("SEMIS", ["s1", "s2"])}${col("FINAL", ["f"], `<div class="bbk-champ${champ ? " on" : ""}">${champ ? `${logo(champ.id)}<b>${esc(abbr(champ))}</b><small>🏆 CHAMP</small>` : "<small>🏆 CHAMP</small>"}</div>`)}</div>
+      <div class="bbk-rs">${chips}</div>
+      <div class="bbk-win"><div class="bbk" style="transform:translateX(-${view * 25}%)">${R.map(col).join("")}</div></div>
       <button type="button" class="bbx-save" data-bbsave="ticket"${shut || !P.f ? " disabled" : ""}>SAVE BRACKET</button>`;
   }
 
@@ -190,6 +204,7 @@
     if (o && o.matches(".pick-mini-btn")) { if (o.disabled) return; o.dataset.bbg = o.closest("[data-bbid]").dataset.bbid; o.dataset.t = o.dataset.team; o.dataset.m = o.dataset.mode; }
     if (o) { const id = o.dataset.bbg, cur = S.draft[id]; const same = cur && cur.team === o.dataset.t && cur.mode === o.dataset.m; S.draft[id] = same ? null : { team: o.dataset.t, mode: o.dataset.m, ...(cur?.lock && o.dataset.m === "ATS" ? { lock: true } : {}) }; if (!S.draft[id]) delete S.draft[id]; S.msg = ""; paint(); return save({ [id]: S.draft[id] || null }); }
     const lk = t.closest("[data-bblock]"); if (lk) { const id = lk.dataset.bblock, p = S.draft[id]; if (!p) return; p.lock = !p.lock; paint(); return save({ [id]: p }); }
+    const stg = t.closest("[data-bbstage]"); if (stg) { S.bkStage = Number(stg.dataset.bbstage); return paint(); }
     const bk = t.closest("[data-bbk]");
     if (bk) {
       const P = bkPath(), k = bk.dataset.bbk, team = bk.dataset.t;
@@ -197,7 +212,11 @@
       const old = P[k]; P[k] = old === team ? undefined : team; if (!P[k]) delete P[k];
       for (let n = NEXT[k]; n; n = NEXT[n]) if (P[n] && P[n] === old) delete P[n]; else break;
       S.ticket = { ...(S.ticket || {}), finalistA: P.s1 || null, finalistB: P.s2 || null, champion: P.f || null, path: { ...P } };
-      return paint();
+      // Round done: slide on to the next (after a beat, so the pick shows).
+      const RK = [["g1", "g2", "g3", "g4"], ["q1", "q2", "q3", "q4"], ["s1", "s2"], ["f"]], st0 = S.bkStage ?? 0;
+      paint();
+      if (st0 < 3 && RK[st0].every((x) => P[x])) setTimeout(() => { S.bkStage = st0 + 1; paint(); }, 350);
+      return;
     }
     const hf = t.closest("[data-bbhalf]"); if (hf) { const k = hf.dataset.bbhalf === "A" ? "finalistA" : "finalistB"; if (S.ticket.champion === S.ticket[k]) S.ticket.champion = null; S.ticket[k] = hf.dataset.t; return paint(); }
     const ch = t.closest("[data-bbchamp]"); if (ch) { S.ticket.champion = ch.dataset.bbchamp; return paint(); }
