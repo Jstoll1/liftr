@@ -12,6 +12,7 @@ The full spec is the source of truth. It was pasted in chat on Dec 6 and is not 
   This applies to every acceptance test that involves a lock. The max score becomes 132, not 115.
 - **Monday Dec 7:** the W1 pick form and the Title Ticket go live. Standings, payouts and admin extras follow during the week.
 - **Lines:** taken from ESPN as in the regular season. They freeze automatically 24h before each window's first kickoff, and admin can edit them.
+- **Payouts (Dec 8):** top 3 only: $1,200 / $500 / $300. No segment prizes; W1, W2 and Finale standings stay as views, with no money on them. Their tiebreakers drop away; the title game total breaks overall ties.
 - **Payment:** shown only. Being unpaid never blocks picks.
 
 ## Approach
