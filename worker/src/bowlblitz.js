@@ -27,6 +27,9 @@ export const DEFAULT_CONFIG = {
   entryFee: 200,
   lock: { hit: 3, miss: -3 },
   tiebreakerGameId: "NC",
+  // While it is being built only these members can save; open: true lets everyone in.
+  open: false,
+  testers: ["Jake"],
 };
 
 // CFP games with their official slots; teams filled in by the commissioner
@@ -220,6 +223,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   const who = async (body) => {
     const m = body?.manager;
     if (!managers.includes(m)) return null;
+    if (!cfg.open && !(cfg.testers || []).includes(m)) return null;
     if ((await deps.authMode(env)) === "on" && (await deps.tokenOwner(env, body?.token)) !== m) return null;
     return m;
   };
