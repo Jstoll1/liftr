@@ -223,7 +223,9 @@ export function parseEspnPost(j) {
     const side = (ha) => c.competitors?.find((x) => x.homeAway === ha) || {};
     const H = side("home"), A = side("away");
     const team = (x) => x.team?.location || x.team?.shortDisplayName || x.team?.displayName || "";
-    const seed = (x) => Number(x.seed ?? x.curatedRank?.current) || null;
+    const seed = (x) => Number(x.seed) || null;
+    // CFP ranking (99 = unranked), for working out seeds when ESPN gives none.
+    const rank = (x) => { const n = Number(x.curatedRank?.current); return n > 0 && n < 99 ? n : 99; };
     const o = c.odds?.[0] || {}, det = String(o.details || "");
     // "UGA -3.5": the favourite by abbreviation, the line as a positive number.
     const m = det.match(/^([A-Z&.' -]+?)\s*-(\d+(?:\.\d+)?)$/);
@@ -234,7 +236,7 @@ export function parseEspnPost(j) {
     out.push({
       espnId: String(ev.id), name: head.replace(/^College Football Playoff\s*/i, "CFP ").replace(/ Presented By.*$/i, "").trim() || ev.name, round: roundOf(head), kickoff: new Date(ev.date).toISOString(),
       home: hasTeams(H) ? team(H) : "", away: hasTeams(A) ? team(A) : "", homeId: H.team?.id || null, awayId: A.team?.id || null, homeAbbr: H.team?.abbreviation || "", awayAbbr: A.team?.abbreviation || "",
-      homeSeed: seed(H), awaySeed: seed(A), favorite: fav, spread,
+      homeSeed: seed(H), awaySeed: seed(A), homeRank: rank(H), awayRank: rank(A), favorite: fav, spread,
       status: st.completed ? "FINAL" : st.state === "in" ? "LIVE" : /cancel|postpon/i.test(st.name || "") ? "VOID" : "SCHEDULED",
       homeScore: st.state === "pre" ? null : Number(H.score), awayScore: st.state === "pre" ? null : Number(A.score),
       network: c.broadcasts?.[0]?.names?.[0] || c.geoBroadcasts?.[0]?.media?.shortName || "",
@@ -288,7 +290,21 @@ export function bracketFrom(espn) {
       if (t && sd && sd <= 12 && !seen.has(sd)) seen.set(sd, { seed: sd, team: t, id, abbr: ab });
     }
   }
-  return [...seen.values()].sort((a, b) => a.seed - b.seed);
+  if (seen.size >= 12) return [...seen.values()].sort((a, b) => a.seed - b.seed);
+  // No seeds on ESPN: from the games. The bye teams are the four already in
+  // the quarterfinals before the first round (1-4, by CFP ranking); each
+  // first-round home team is the higher seed, its game ranked by that team
+  // (5v12, 6v11, 7v10, 8v9).
+  const r1 = espn.filter((x) => x.round === "R1" && x.home && x.away);
+  const r1Teams = new Set(r1.flatMap((g) => [g.home, g.away]));
+  const byes = [];
+  for (const g of espn.filter((x) => x.round === "QF")) for (const [t, id, ab, rk] of [[g.home, g.homeId, g.homeAbbr, g.homeRank], [g.away, g.awayId, g.awayAbbr, g.awayRank]]) if (t && !r1Teams.has(t) && !byes.some((b) => b.team === t)) byes.push({ team: t, id, abbr: ab, rank: rk ?? 99 });
+  if (byes.length !== 4 || r1.length !== 4) return [];
+  const out = byes.sort((a, b) => a.rank - b.rank).map((b, i) => ({ seed: i + 1, team: b.team, id: b.id, abbr: b.abbr }));
+  r1.sort((a, b) => (a.homeRank ?? 99) - (b.homeRank ?? 99)).forEach((g, i) => {
+    out.push({ seed: 5 + i, team: g.home, id: g.homeId, abbr: g.homeAbbr }, { seed: 12 - i, team: g.away, id: g.awayId, abbr: g.awayAbbr });
+  });
+  return out.sort((a, b) => a.seed - b.seed);
 }
 
 // ---- HTTP -----------------------------------------------------------------

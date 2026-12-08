@@ -137,3 +137,21 @@ test("ESPN postseason: CFP slots by round and kickoff, bowls chosen by id, brack
   const moved = parseEspnPost({ events: [ev("1", "College Football Playoff First Round", "2026-12-19T01:00Z", ["Oregon", "2483", "ORE", 5], ["James Madison", "256", "JMU", 12], { odds: "ORE -17" })] });
   assert.equal(buildGames(moved, later, cfg, Date.parse("2026-12-18T03:00:00Z")).find((g) => g.id === "R1a").frozenSpread, 20.5);
 });
+
+test("Bracket without ESPN seeds: byes from the quarterfinals by ranking, first-round home teams 5-8", () => {
+  const e = (id, head, date, home, away) => ({ id, date, competitions: [{ notes: [{ headline: head }], status: { type: { state: "pre" } }, competitors: [
+    { homeAway: "home", team: { id: home[1], location: home[0], abbreviation: home[0].slice(0, 3) }, curatedRank: { current: home[2] } },
+    { homeAway: "away", team: { id: away[1], location: away[0], abbreviation: away[0].slice(0, 3) }, curatedRank: { current: away[2] } }] }] });
+  const j = { events: [
+    e("1", "College Football Playoff First Round", "2026-12-19T01:00Z", ["Oregon", "1", 5], ["JMU", "2", 24]),
+    e("2", "College Football Playoff First Round", "2026-12-19T17:00Z", ["Ole Miss", "3", 6], ["Tulane", "4", 20]),
+    e("3", "College Football Playoff First Round", "2026-12-19T20:30Z", ["Oklahoma", "7", 8], ["Alabama", "8", 9]),
+    e("4", "College Football Playoff First Round", "2026-12-20T00:30Z", ["Texas A&M", "5", 7], ["Miami", "6", 10]),
+    e("5", "College Football Playoff Quarterfinal", "2026-12-31T00:30Z", ["Georgia", "9", 3], ["TBD", "-1", 99]),
+    e("6", "College Football Playoff Quarterfinal", "2027-01-01T17:00Z", ["Indiana", "10", 1], ["TBD", "-1", 99]),
+    e("7", "College Football Playoff Quarterfinal", "2027-01-01T21:00Z", ["Texas Tech", "11", 4], ["TBD", "-1", 99]),
+    e("8", "College Football Playoff Quarterfinal", "2027-01-02T01:00Z", ["Ohio State", "12", 2], ["TBD", "-1", 99]),
+  ] };
+  const br = bracketFrom(parseEspnPost(j));
+  assert.deepEqual(br.map((x) => x.team), ["Indiana", "Ohio State", "Georgia", "Texas Tech", "Oregon", "Ole Miss", "Texas A&M", "Oklahoma", "Alabama", "Miami", "Tulane", "JMU"]);
+});
