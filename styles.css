@@ -11464,3 +11464,7 @@ button.fx-3wb { width: 100%; border: 0; text-align: left; font: inherit; cursor:
 .bbx-st li.me b { color: var(--neon-green); } .bbx-st i { font-style: normal; color: var(--neon-cyan); font-weight: 700; } .bbx-st b { font-size: 14px; color: var(--text); } .bbx-st b u { text-decoration: none; margin-left: 6px; font-size: 11px; color: var(--arcade-gold); }
 .bbx-st span { text-align: right; font-size: 16px; font-weight: 700; color: var(--text); } .bbx-st span small, .bbx-st em small { display: block; font-size: 10px; font-weight: 400; color: var(--text-dim); }
 .bbx-st em { font-style: normal; text-align: right; font-family: 'Press Start 2P', monospace; font-size: 6.5px; color: var(--neon-green); } .bbx-st em.t3 { color: var(--arcade-gold); } .bbx-st em.out { color: var(--neon-pink); }
+
+/* Off-season lock (app.js MEMBER_LOCK): no nav, the interest card on top of Fantasy. */
+html.mlock #bottom-nav { display: none !important; }
+html.mlock #history-screen .bb-int { margin: 12px 12px 14px; }

@@ -85,6 +85,20 @@ const WORKER_URL = "https://liftr-ai.jhs797.workers.dev";
 // never sent, and no usage is counted. Game insights and the archive, which
 // ask with POST but only read, still go through. brochiefs.com is untouched.
 const PREVIEW = /(^|\.)brochiefs-preview\.pages\.dev$/.test(location.hostname);
+// Off-season lock (Dec 2026): every member but Jake sees only the Fantasy
+// page, with the Bowl Blitz interest card on top. Picks, Scores and Trivia
+// send them to Fantasy and the bottom nav is hidden. Admin and Live views
+// are untouched. Set MEMBER_LOCK to false to open the app again.
+const MEMBER_LOCK = true;
+const MEMBER_LOCKED = MEMBER_LOCK && !/[?&]admin(=|&|$)/.test(location.search) && location.hash !== "#admin" && !/[?&]view(=|&|$)/.test(location.search) && (() => { try { return localStorage.getItem("brochiefs_me_v1") !== "Jake"; } catch { return true; } })();
+if (MEMBER_LOCKED) {
+  document.documentElement.classList.add("mlock");
+  // Function declarations, so every route to these lands on Fantasy.
+  showPicksScreen = showScoreboard = showTrivia = () => showHistory();
+  const toTop = () => { const card = document.getElementById("bb-interest"), top = document.querySelector("#history-screen .archive-main"); if (card && top && card.parentElement !== top) top.prepend(card); try { renderBbInterest(); } catch {} };
+  addEventListener("DOMContentLoaded", toTop); setTimeout(toTop, 0);
+  const sh = showHistory; showHistory = function () { sh(); toTop(); };
+}
 if (PREVIEW) {
   const realFetch = window.fetch.bind(window);
   // Plus the Bowl Blitz interest vote (poll), which counts from preview too.
