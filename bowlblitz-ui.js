@@ -12,7 +12,23 @@
 #bbx .game-meta-right em.bbx-x3 { color: var(--arcade-gold); border-color: var(--arcade-gold); }
 #bbx .bbx-auto { margin: 8px 0 0; font-size: 11.5px; color: var(--text-dim); text-align: center; }
 #bbx .bbx-tbd .bbx-none { margin: 10px 0 2px; text-align: center; }
-#bbx .hz-mid > :not(.hz-at) { display: none; }`;
+#bbx .hz-mid > :not(.hz-at) { display: none; }
+#bbx .bbt-half { margin-top: 6px; }
+#bbx .bbt-pod { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 8px; padding: 8px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card-bg); }
+#bbx .bbt-bye { display: flex; flex-direction: column; gap: 3px; } #bbx .bbt-bye small { padding-left: 30px; font-size: 9.5px; letter-spacing: .08em; color: var(--text-dim); }
+#bbx .bbt-r1 { display: flex; flex-direction: column; gap: 6px; padding-left: 10px; border-left: 2px solid var(--card-border); }
+#bbx .bbt-t { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 8px; border-radius: 8px; border: 1px solid transparent; background: rgba(255, 255, 255, .03); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+#bbx .bbt-t i { width: 16px; font-style: normal; font-size: 11px; font-weight: 700; color: var(--neon-cyan); } #bbx .bbt-t b { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+#bbx .bbt-t u { text-decoration: none; font-size: 9px; font-weight: 700; color: var(--neon-cyan); white-space: nowrap; }
+#bbx .bbt-t.on { border-color: var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .12); }
+#bbx .bbt-lg { width: 22px; height: 22px; flex: none; object-fit: contain; }
+#bbx .bbt-final { margin: 12px 0; padding: 10px; border-radius: 12px; border: 1px solid var(--arcade-gold); background: rgba(255, 210, 63, .05); }
+#bbx .bbt-fs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+#bbx .bbt-vs { font-size: 11px; font-weight: 700; color: var(--text-dim); }
+#bbx .bbt-f { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text); font: inherit; cursor: pointer; }
+#bbx .bbt-f .bbt-lg { width: 34px; height: 34px; } #bbx .bbt-f b { font-size: 13px; } #bbx .bbt-f em { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--text-dim); }
+#bbx .bbt-f.on { border-color: var(--arcade-gold); box-shadow: 0 0 14px rgba(255, 210, 63, .3); } #bbx .bbt-f.on em { color: var(--arcade-gold); }
+#bbx .bbt-f.empty { justify-content: center; min-height: 74px; font-size: 11.5px; color: var(--text-dim); text-align: center; cursor: default; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -76,15 +92,24 @@
     return `<div class="bbx-ws">${chips}</div>${gs.map(gameCard).join("") || `<p class="bbx-none">No games in this window yet.</p>`}${tb}`;
   }
 
+  // The Title Ticket as the CFP bracket: each half's pods (the bye seed
+  // against the first-round pair); tap a team to send it to the final, then
+  // star your champion. Bracket from config (titleTicket.bracket).
+  const logo = (id) => (id && typeof logoUrl === "function" ? `<img class="bbt-lg" src="${logoUrl(id)}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="bbt-lg"></span>`);
   function ticketTab() {
-    const tt = S.cfg?.titleTicket || {}, A = tt.halves?.A || [], B = tt.halves?.B || [], t = S.ticket || {}, shut = Date.now() >= Date.parse(tt.locksAt);
-    if (!A.length || !B.length) return `<p class="bbx-none">The bracket posts once the playoff field is set. Pick both finalists and the champion before ${fmt(tt.locksAt)}.</p>`;
-    const half = (k, list, sel) => `<div class="bbx-half"><div class="bbx-k">HALF ${k}</div>${list.map((x) => `<button type="button" class="bbx-tm${sel === x ? " on" : ""}" data-bbhalf="${k}" data-t="${esc(x)}"${shut ? " disabled" : ""}>${esc(x)}${t.champion === x ? " ★" : ""}</button>`).join("")}</div>`;
-    const fin = [t.finalistA, t.finalistB].filter(Boolean);
-    return `<p class="bbx-tt">+${tt.finalistPts} for each finalist who makes the title game, +${tt.championPts} if your champion wins it. Locks ${fmt(tt.locksAt)}.</p>
-      <div class="bbx-halves">${half("A", A, t.finalistA)}${half("B", B, t.finalistB)}</div>
-      ${fin.length === 2 ? `<div class="bbx-k">CHAMPION</div><div class="bbx-champ">${fin.map((x) => `<button type="button" class="bbx-tm${t.champion === x ? " on" : ""}" data-bbchamp="${esc(x)}"${shut ? " disabled" : ""}>★ ${esc(x)}</button>`).join("")}</div>` : ""}
-      <button type="button" class="bbx-save" data-bbsave="ticket"${shut ? " disabled" : ""}>SAVE TICKET</button>`;
+    const tt = S.cfg?.titleTicket || {}, br = tt.bracket || [], t = S.ticket || {}, shut = Date.now() >= Date.parse(tt.locksAt);
+    if (br.length < 12) return `<p class="bbx-none">The bracket goes up once the commissioner posts the 12-team field. Pick both finalists and the champion before ${fmt(tt.locksAt)}.</p>`;
+    const by = (n) => br.find((x) => x.seed === n) || { seed: n, team: "TBD" };
+    const row = (x, half) => { const k = half === "A" ? "finalistA" : "finalistB", on = t[k] === x.team; return `<button type="button" class="bbt-t${on ? " on" : ""}" data-bbhalf="${half}" data-t="${esc(x.team)}"${shut ? " disabled" : ""}><i>${x.seed}</i>${logo(x.id)}<b>${esc(x.team)}</b>${on ? "<u>FINAL ▸</u>" : ""}</button>`; };
+    const pod = (top, a, b, half) => `<div class="bbt-pod"><div class="bbt-bye">${row(by(top), half)}<small>BYE</small></div><div class="bbt-r1">${row(by(a), half)}${row(by(b), half)}</div></div>`;
+    const half = (k, pods) => `<div class="bbt-half"><div class="bbx-k">${k === "A" ? "TOP HALF" : "BOTTOM HALF"} · PICK ONE FINALIST</div>${pods.map(([x, y, z]) => pod(x, y, z, k)).join("")}</div>`;
+    const fin = [t.finalistA, t.finalistB], fx = (team) => br.find((x) => x.team === team);
+    const finSlot = (team) => team ? `<button type="button" class="bbt-f${t.champion === team ? " on" : ""}" data-bbchamp="${esc(team)}"${shut ? " disabled" : ""}>${logo(fx(team)?.id)}<b>${esc(team)}</b><em>${t.champion === team ? "★ CHAMP" : "☆"}</em></button>` : `<span class="bbt-f empty">Pick from this half</span>`;
+    return `<p class="bbx-tt">+${tt.finalistPts} for each finalist who reaches the title game, +${tt.championPts} if your champion wins it. Locks ${fmt(tt.locksAt)}.</p>
+      ${half("A", [[1, 8, 9], [4, 5, 12]])}
+      <div class="bbt-final"><div class="bbx-k">NATIONAL CHAMPIONSHIP · TAP ★ YOUR CHAMP</div><div class="bbt-fs">${finSlot(fin[0])}<span class="bbt-vs">VS</span>${finSlot(fin[1])}</div></div>
+      ${half("B", [[2, 7, 10], [3, 6, 11]])}
+      <button type="button" class="bbx-save" data-bbsave="ticket"${shut || !t.finalistA || !t.finalistB || !t.champion ? " disabled" : ""}>SAVE TICKET</button>`;
   }
 
   function standingsTab() {
