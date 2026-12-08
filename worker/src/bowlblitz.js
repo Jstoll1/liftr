@@ -1,0 +1,266 @@
+// Bowl Blitz: the postseason pick'em (16 bowls + every CFP game, four pick
+// windows, round multipliers, a Title Ticket). Kept apart from the weekly
+// league: its own KV keys under bb26:, its own routes under /bb/. The rules
+// are in handoffs/2026-12-06-bowl-blitz-plan.md (lock: the season rule,
+// pick + 3 on a hit, -3 on a miss, times the round multiplier; payouts top
+// three only).
+//
+// A pick is the season's shape: { team, mode: "SU" | "ATS", lock }. SU on
+// the favourite is FAV_ML (1), SU on the dog DOG_ML (3), ATS either side 2.
+
+export const BB = "bb26";
+export const K = { config: `${BB}:config`, games: `${BB}:games`, picks: (m) => `${BB}:picks:${m}`, standings: `${BB}:standings`, log: `${BB}:log` };
+
+const ET = (s) => new Date(s).toISOString(); // pass "2026-12-18T20:00:00-05:00"
+
+// The default season; the commissioner edits it in admin (stored config wins).
+export const DEFAULT_CONFIG = {
+  season: "2026-27",
+  windows: [
+    { id: "W1", name: "Kickoff", opensAt: ET("2026-12-07T09:00:00-05:00") },
+    { id: "W2", name: "New Year's", opensAt: ET("2026-12-20T09:00:00-05:00") },
+    { id: "W3", name: "Semis", opensAt: ET("2027-01-02T09:00:00-05:00") },
+    { id: "W4", name: "Title", opensAt: ET("2027-01-16T09:00:00-05:00") },
+  ],
+  titleTicket: { locksAt: ET("2026-12-18T20:00:00-05:00"), finalistPts: 3, championPts: 4, halves: { A: [], B: [] }, seeds: [] },
+  payouts: { overall: [1200, 500, 300] },
+  entryFee: 200,
+  lock: { hit: 3, miss: -3 },
+  tiebreakerGameId: "NC",
+};
+
+// CFP games with their official slots; teams filled in by the commissioner
+// (or ESPN) once known. Bowls are added in admin.
+export const DEFAULT_GAMES = [
+  ["R1a", "W1", "R1", "CFP First Round", "2026-12-18T20:00:00-05:00"],
+  ["R1b", "W1", "R1", "CFP First Round", "2026-12-19T12:00:00-05:00"],
+  ["R1c", "W1", "R1", "CFP First Round", "2026-12-19T15:30:00-05:00"],
+  ["R1d", "W1", "R1", "CFP First Round", "2026-12-19T19:30:00-05:00"],
+  ["QFa", "W2", "QF", "Fiesta Bowl (CFP QF)", "2026-12-30T19:30:00-05:00"],
+  ["QFb", "W2", "QF", "CFP Quarterfinal", "2027-01-01T12:00:00-05:00"],
+  ["QFc", "W2", "QF", "CFP Quarterfinal", "2027-01-01T16:00:00-05:00"],
+  ["QFd", "W2", "QF", "CFP Quarterfinal", "2027-01-01T20:00:00-05:00"],
+  ["SFa", "W3", "SF", "Orange Bowl (CFP SF)", "2027-01-14T19:30:00-05:00"],
+  ["SFb", "W3", "SF", "Sugar Bowl (CFP SF)", "2027-01-15T19:30:00-05:00"],
+  ["NC", "W4", "NC", "National Championship", "2027-01-25T19:30:00-05:00"],
+].map(([id, windowId, round, name, k]) => ({ id, windowId, round, name, kickoff: ET(k), away: "", home: "", favorite: "", spread: null, frozenSpread: null, status: "SCHEDULED", awayScore: null, homeScore: null }));
+
+export const MULT = { BOWL: 1, R1: 1, QF: 2, SF: 2, NC: 3 };
+export const multOf = (g) => g.multiplier || MULT[g.round] || 1;
+export const isCfp = (g) => g.round !== "BOWL";
+const line = (g) => (Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 0);
+export const dogOf = (g) => (g.favorite === g.home ? g.away : g.home);
+
+// WIN / LOSS / PUSH for a pick on a final game, or null (not final, void, bad).
+export function outcome(pick, g) {
+  if (!pick || g.status !== "FINAL" || !Number.isFinite(g.awayScore) || !Number.isFinite(g.homeScore)) return null;
+  if (g.awayScore === g.homeScore) return null; // college has overtime: flag, never score
+  const favScore = g.favorite === g.home ? g.homeScore : g.awayScore, dogScore = g.favorite === g.home ? g.awayScore : g.homeScore;
+  const margin = favScore - dogScore, ats = margin - line(g), onFav = pick.team === g.favorite;
+  if (pick.mode === "SU") return (margin > 0) === onFav ? "WIN" : "LOSS";
+  if (ats === 0) return "PUSH";
+  return (ats > 0) === onFav ? "WIN" : "LOSS";
+}
+export const baseOf = (pick, g) => (pick.mode === "ATS" ? 2 : pick.team === g.favorite ? 1 : 3);
+
+export function scorePick(pick, g, lock = DEFAULT_CONFIG.lock) {
+  if (!pick || g.status === "VOID") return 0;
+  const r = outcome(pick, g);
+  if (!r || r === "PUSH") return 0;
+  const m = multOf(g), base = baseOf(pick, g);
+  if (pick.lock && pick.mode === "ATS") return r === "WIN" ? (base + lock.hit) * m : lock.miss * m;
+  return r === "WIN" ? base * m : 0;
+}
+
+// The pick that counts: the member's, or AUTO (SU favourite, no lock) once
+// the game has kicked off with nothing picked.
+export function effectivePick(picks, g, now) {
+  const p = picks?.[g.id];
+  if (p && p.team) return p;
+  if (now >= Date.parse(g.kickoff) && g.favorite) return { team: g.favorite, mode: "SU", lock: false, auto: true };
+  return null;
+}
+
+// Validates a member's pick submission against the clock and the rules.
+export function checkPicks(next, prev, games, cfg, now) {
+  const byId = new Map(games.map((g) => [g.id, g]));
+  const win = new Map(cfg.windows.map((w) => [w.id, w]));
+  const out = { ...(prev || {}) };
+  for (const [id, p] of Object.entries(next || {})) {
+    const g = byId.get(id);
+    if (!g) return { error: `Unknown game ${id}` };
+    const w = win.get(g.windowId);
+    if (!w || now < Date.parse(w.opensAt)) return { error: `${g.name}: picks are not open yet` };
+    if (now >= Date.parse(g.kickoff)) {
+      const was = prev?.[id];
+      if (JSON.stringify(was || null) !== JSON.stringify(p || null)) return { error: `${g.name} has kicked off` };
+      continue;
+    }
+    if (g.status === "VOID") return { error: `${g.name} is off` };
+    if (p === null) { delete out[id]; continue; }
+    if (!p || ![g.home, g.away].includes(p.team) || !["SU", "ATS"].includes(p.mode)) return { error: `${g.name}: pick a team and SU or ATS` };
+    if (p.lock && p.mode !== "ATS") return { error: "The lock goes on an ATS pick" };
+    out[id] = { team: p.team, mode: p.mode, ...(p.lock ? { lock: true } : {}), at: now };
+  }
+  // One lock a window.
+  for (const w of cfg.windows) {
+    const n = Object.entries(out).filter(([id, p]) => p?.lock && byId.get(id)?.windowId === w.id).length;
+    if (n > 1) return { error: `One lock per window (${w.name})` };
+  }
+  return { picks: out };
+}
+
+export function checkTicket(t, cfg, now) {
+  const tt = cfg.titleTicket;
+  if (now >= Date.parse(tt.locksAt)) return { error: "The Title Ticket is locked" };
+  const { finalistA, finalistB, champion } = t || {};
+  if (!finalistA || !finalistB) return { error: "Pick a finalist from each half" };
+  const A = tt.halves?.A || [], B = tt.halves?.B || [];
+  if (A.length && B.length && !(A.includes(finalistA) && B.includes(finalistB))) return { error: "One finalist from each half of the bracket" };
+  if (![finalistA, finalistB].includes(champion)) return { error: "The champion must be one of your finalists" };
+  return { ticket: { finalistA, finalistB, champion, at: now } };
+}
+
+export function ticketOf(entry, cfg) {
+  if (entry?.ticket?.finalistA) return entry.ticket;
+  const s = cfg.titleTicket.seeds || [];
+  return s.length >= 2 ? { finalistA: s[0], finalistB: s[1], champion: s[0], auto: true } : null;
+}
+
+export function scoreTicket(t, games, cfg) {
+  const nc = games.find((g) => g.round === "NC");
+  if (!t || !nc || !nc.home || !nc.away) return { pts: 0, left: 10 };
+  const tt = cfg.titleTicket, inGame = [nc.home, nc.away];
+  let pts = 0;
+  for (const f of [t.finalistA, t.finalistB]) if (inGame.includes(f)) pts += tt.finalistPts;
+  const done = nc.status === "FINAL";
+  const winner = done ? (nc.homeScore > nc.awayScore ? nc.home : nc.away) : null;
+  if (done && t.champion === winner) pts += tt.championPts;
+  const left = done ? 0 : inGame.includes(t.champion) ? tt.championPts : 0;
+  return { pts, left };
+}
+
+// Standings: overall (picks + ticket), each window, CFP picks right, most
+// still possible and alive flags; ties broken by the title game total, then
+// CFP picks right, then shared.
+export function standings(entries, games, cfg, now) {
+  const lock = cfg.lock || DEFAULT_CONFIG.lock;
+  const nc = games.find((g) => g.id === cfg.tiebreakerGameId);
+  const total = nc && nc.status === "FINAL" ? nc.homeScore + nc.awayScore : null;
+  const rows = Object.entries(entries).map(([m, e]) => {
+    const w = {}; let picksPts = 0, correctCfp = 0, left = 0;
+    const lockFree = Object.fromEntries(cfg.windows.map((x) => [x.id, true])), lockM = {};
+    for (const g of games) { const p = e?.picks?.[g.id]; if (p?.lock && (g.status === "FINAL" || now >= Date.parse(g.kickoff))) lockFree[g.windowId] = false; }
+    for (const g of games) {
+      const p = effectivePick(e?.picks, g, now);
+      if (g.status === "FINAL" || g.status === "VOID") {
+        const pts = scorePick(p, g, lock); picksPts += pts; w[g.windowId] = (w[g.windowId] || 0) + pts;
+        if (isCfp(g) && p && outcome(p, g) === "WIN") correctCfp++;
+      } else { left += 3 * multOf(g); if (lockFree[g.windowId]) lockM[g.windowId] = Math.max(lockM[g.windowId] || 0, multOf(g)); }
+    }
+    // An unused lock adds most on the window's biggest multiplier (ATS 2 + hit vs DOG_ML 3).
+    for (const [wid, m] of Object.entries(lockM)) left += Math.max(0, 2 + lock.hit - 3) * m;
+    const t = scoreTicket(ticketOf(e, cfg), games, cfg);
+    const tb = e?.tiebreaker;
+    return { manager: m, overall: picksPts + t.pts, picks: picksPts, ticket: t.pts, windows: w, correctCfp, maxRemaining: left + t.left, tbGuess: Number.isFinite(tb) ? tb : null, tbDiff: total != null && Number.isFinite(tb) ? Math.abs(tb - total) : null, paid: !!e?.paid };
+  });
+  rows.sort((a, b) => b.overall - a.overall || (a.tbDiff ?? 1e9) - (b.tbDiff ?? 1e9) || b.correctCfp - a.correctCfp || a.manager.localeCompare(b.manager));
+  const third = rows[2]?.overall ?? -1e9, top = rows[0]?.overall ?? 0;
+  for (const r of rows) r.alive = { first: r.overall + r.maxRemaining >= top, top3: r.overall + r.maxRemaining >= third };
+  return { computedAt: now, rows, payouts: payoutsFor(rows, cfg) };
+}
+
+// Who is in the money: places split evenly on a full tie (same points,
+// same tiebreak, same CFP picks), whole dollars, remainder to the first.
+export function payoutsFor(rows, cfg) {
+  const pay = cfg.payouts.overall, out = {};
+  const same = (a, b) => a.overall === b.overall && a.tbDiff === b.tbDiff && a.correctCfp === b.correctCfp;
+  for (let i = 0; i < rows.length && i < pay.length;) {
+    let j = i; while (j + 1 < rows.length && same(rows[j + 1], rows[i])) j++;
+    const pot = pay.slice(i, j + 1).reduce((s, x) => s + x, 0), n = j - i + 1, each = Math.floor(pot / n);
+    for (let k = i; k <= j; k++) out[rows[k].manager] = each + (k === i ? pot - each * n : 0);
+    i = j + 1;
+  }
+  return out;
+}
+
+export const payoutTotal = (cfg) => cfg.payouts.overall.reduce((s, x) => s + x, 0);
+
+// Another member's picks for a game only once it has kicked off.
+export function picksForGame(entries, g, now) {
+  if (now < Date.parse(g.kickoff)) return null;
+  return Object.fromEntries(Object.entries(entries).map(([m, e]) => [m, effectivePick(e?.picks, g, now)]));
+}
+
+// ---- HTTP -----------------------------------------------------------------
+// deps: { json, tokenOwner, authMode, isAdmin, managers }
+export async function handleBowlBlitz(request, env, cors, url, deps) {
+  const { json, managers } = deps, KV = env.LIFTR_KV, now = Date.now();
+  if (!KV) return json({ error: "Sync not configured" }, 500, cors);
+  const noStore = { ...cors, "Cache-Control": "no-store" };
+  const cfg = { ...DEFAULT_CONFIG, ...((await KV.get(K.config, "json")) || {}) };
+  if (payoutTotal(cfg) !== cfg.entryFee * 10) return json({ error: "Payouts do not add up to the pot" }, 500, cors);
+  const games = (await KV.get(K.games, "json")) || DEFAULT_GAMES;
+  const path = url.pathname.slice(3); // after /bb
+  const loadAll = async () => Object.fromEntries(await Promise.all(managers.map(async (m) => [m, await KV.get(K.picks(m), "json")])));
+  const who = async (body) => {
+    const m = body?.manager;
+    if (!managers.includes(m)) return null;
+    if ((await deps.authMode(env)) === "on" && (await deps.tokenOwner(env, body?.token)) !== m) return null;
+    return m;
+  };
+
+  if (request.method === "GET") {
+    if (path === "/config") return json({ config: cfg, now }, 200, noStore);
+    if (path === "/games") { const w = url.searchParams.get("window"); return json({ games: w ? games.filter((g) => g.windowId === w) : games, now }, 200, noStore); }
+    if (path === "/picks/me") { const m = url.searchParams.get("manager"); if (!managers.includes(m)) return json({ error: "Who?" }, 400, cors); return json({ entry: (await KV.get(K.picks(m), "json")) || {}, now }, 200, noStore); }
+    if (path.startsWith("/picks/game/")) {
+      const g = games.find((x) => x.id === decodeURIComponent(path.slice(12)));
+      if (!g) return json({ error: "Unknown game" }, 404, cors);
+      const p = picksForGame(await loadAll(), g, now);
+      if (!p) return json({ error: "Picks show at kickoff" }, 403, cors);
+      // Andrew never sees picks (league rule).
+      if (url.searchParams.get("manager") === "Andrew") return json({ error: "Hidden" }, 403, cors);
+      return json({ picks: p }, 200, noStore);
+    }
+    if (path === "/standings") return json(standings(await loadAll(), games, cfg, now), 200, noStore);
+    return json({ error: "Not found" }, 404, cors);
+  }
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, cors);
+  let body; try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400, cors); }
+
+  if (path === "/picks" || path === "/ticket") {
+    const m = await who(body); if (!m) return json({ error: "Sign in first." }, 401, cors);
+    const entry = (await KV.get(K.picks(m), "json")) || {};
+    if (path === "/picks") {
+      const r = checkPicks(body.picks, entry.picks, games, cfg, now); if (r.error) return json({ error: r.error }, 400, cors);
+      entry.picks = r.picks;
+      if (body.tiebreaker != null) { const tb = Number(body.tiebreaker); const nc = games.find((g) => g.id === cfg.tiebreakerGameId); if (!Number.isInteger(tb) || tb < 0 || tb > 200) return json({ error: "Tiebreaker: a whole number of points" }, 400, cors); if (nc && now >= Date.parse(nc.kickoff)) return json({ error: "The tiebreaker game has kicked off" }, 400, cors); entry.tiebreaker = tb; }
+    } else {
+      const r = checkTicket(body.ticket, cfg, now); if (r.error) return json({ error: r.error }, 400, cors);
+      entry.ticket = r.ticket;
+    }
+    await KV.put(K.picks(m), JSON.stringify(entry));
+    return json({ ok: true, entry }, 200, noStore);
+  }
+
+  if (path.startsWith("/admin/")) {
+    if (!deps.isAdmin(env, url)) return json({ error: "Not authorized" }, 403, cors);
+    const act = path.slice(7), log = (detail) => KV.get(K.log, "json").then((l) => KV.put(K.log, JSON.stringify([...(l || []), { at: now, action: act, detail }].slice(-500))));
+    if (act === "config") { const next = { ...cfg, ...(body.config || {}) }; if (payoutTotal(next) !== next.entryFee * 10) return json({ error: "Payouts must add up to the pot" }, 400, cors); await KV.put(K.config, JSON.stringify(next)); await log("config"); return json({ ok: true, config: next }, 200, noStore); }
+    if (act === "games") { if (!Array.isArray(body.games)) return json({ error: "games[] needed" }, 400, cors); await KV.put(K.games, JSON.stringify(body.games)); await log(`${body.games.length} games`); return json({ ok: true }, 200, noStore); }
+    if (act === "game") {
+      // One game's fields: teams, line, score, status (FINAL / VOID).
+      const i = games.findIndex((g) => g.id === body.id); if (i < 0) return json({ error: "Unknown game" }, 404, cors);
+      const g = { ...games[i], ...(body.patch || {}) };
+      if (g.status === "FINAL" && g.homeScore === g.awayScore) return json({ error: "A tied final: check the score" }, 400, cors);
+      games[i] = g; await KV.put(K.games, JSON.stringify(games)); await log(`${g.id} ${JSON.stringify(body.patch)}`);
+      return json({ ok: true, game: g }, 200, noStore);
+    }
+    if (act === "freeze") { const w = body.window; for (const g of games) if (g.windowId === w && Number.isFinite(g.spread)) g.frozenSpread = g.spread; await KV.put(K.games, JSON.stringify(games)); await log(`freeze ${w}`); return json({ ok: true }, 200, noStore); }
+    if (act === "paid") { if (!managers.includes(body.manager)) return json({ error: "Who?" }, 400, cors); const e = (await KV.get(K.picks(body.manager), "json")) || {}; e.paid = !!body.paid; await KV.put(K.picks(body.manager), JSON.stringify(e)); await log(`${body.manager} paid ${!!body.paid}`); return json({ ok: true }, 200, noStore); }
+    if (act === "log") return json({ log: (await KV.get(K.log, "json")) || [] }, 200, noStore);
+    return json({ error: "Not found" }, 404, cors);
+  }
+  return json({ error: "Not found" }, 404, cors);
+}
