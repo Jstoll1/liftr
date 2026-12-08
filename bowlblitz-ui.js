@@ -85,7 +85,7 @@
       fetch(`${W}/bb/games?t=${Date.now()}`).then((r) => r.json()).catch(() => null),
       m ? fetch(`${W}/bb/picks/me?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null,
     ]);
-    S.cfg = c?.config || null; S.games = g?.games || []; S.entry = e?.entry || {};
+    S.cfg = c?.config || null; S.games = g?.games || []; S.espn = g?.espn || null; S.entry = e?.entry || {};
     S.st = await fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null);
     S.draft = { ...(S.entry.picks || {}) }; S.ticket = S.entry.ticket ? { ...S.entry.ticket } : {}; S.tb = S.entry.tiebreaker ?? null; S.bk = null; S.bkStage = null;
     const now = Date.now(), wins = S.cfg?.windows || [];
@@ -150,7 +150,7 @@
   function bracketBar() {
     const t = S.ticket || {}, tt = S.cfg?.titleTicket || {}, done = !!t.champion, br = tt.bracket || [], ch = br.find((x) => x.team === t.champion);
     const lg = (id) => id && typeof logoUrl === "function" ? `<img src="${logoUrl(id)}" alt="">` : "";
-    return `<button type="button" class="lotw-bar${done ? " on" : ""} bbx-bar" data-bbtab="ticket"><span class="lb-k">🏆 YOUR BRACKET</span><span class="lb-t">${Date.now() >= Date.parse(tt.locksAt) ? "locked" : `due ${fmt(tt.locksAt).replace(/,? \d+:\d+ [AP]M ET$/, "")}`}</span><span class="lb-v">${done ? `${lg(ch?.id)}<b>${esc(t.champion)}</b><small>your champ ▸</small>` : `<b>Fill out the bracket</b><small>+3 per finalist, +4 champ ▸</small>`}</span></button>`;
+    return `<button type="button" class="lotw-bar${done ? " on" : ""} bbx-bar" data-bbtab="ticket"><span class="lb-k">🏆 YOUR BRACKET</span><span class="lb-t">${Date.now() >= Date.parse(tt.locksAt) ? "locked" : `due ${fmt(tt.locksAt).replace(/,? (at )?\d+:\d+\s?[AP]M ET$/, "")}`}</span><span class="lb-v">${done ? `${lg(ch?.id)}<b>${esc(t.champion)}</b><small>your champ ▸</small>` : `<b>Fill out the bracket</b><small>+3 per finalist, +4 champ ▸</small>`}</span></button>`;
   }
   function picksTab() {
     if (S.bowlsOpen) return bowlPicker();
@@ -161,7 +161,8 @@
     const lg = (id) => id && typeof logoUrl === "function" ? `<img class="tb-logo" src="${logoUrl(id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />` : "";
     const tb = S.win === "W4" && nc ? `<div class="tiebreaker-card${S.tb == null ? " tb-missing" : ""}"><span class="tiebreaker-label">TIEBREAKER &middot; TITLE GAME &middot; TOTAL COMBINED POINTS</span><div class="tiebreaker-row"><span class="tb-game">${nc.away ? `${lg(nc.awayId)}<span class="tb-tm">${esc(shortT(nc.away))}</span><span class="tb-at">@</span>${lg(nc.homeId)}<span class="tb-tm">${esc(shortT(nc.home))}</span>` : `<span class="tb-tm">Title game</span>`}</span><input type="number" class="tiebreaker-input" inputmode="numeric" min="0" max="200" placeholder="?" value="${S.tb ?? ""}" data-bbtb="1"${started(nc) ? " disabled" : ""}><button type="button" class="tiebreaker-save" data-bbtbsave="1"${started(nc) ? " disabled" : ""}>SAVE</button></div><span class="tiebreaker-status">${S.tb != null ? `✓ Saved: ${S.tb}` : "Breaks ties for the whole pot: closest guess wins."}</span></div>` : "";
     const add = me() === "Jake" ? `<button type="button" class="bbx-add" data-bbbowls="1">＋ Choose bowls (${(S.cfg?.bowls || []).length} in)</button>` : "";
-    return `${countdownHtml(gs)}${placeHtml()}${bracketBar()}<div class="bbx-ws">${chips}</div><div class="games-list">${gs.map(gameCard).join("") || `<p class="bbx-none">No games in this window yet.</p>`}</div>${tb}${add}`;
+    const ei = S.espn, info = me() === "Jake" ? `<p class="bbx-none bbx-ei">ESPN: ${ei ? `${ei.events} games · ${ei.cfpTeams}/${ei.cfp} playoff games with teams · ${new Date(ei.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}${ei.ok && !ei.ok.every(Boolean) ? " · a feed failed" : ""}` : "not reached yet"}</p>` : "";
+    return `${countdownHtml(gs)}${placeHtml()}${bracketBar()}<div class="bbx-ws">${chips}</div><div class="games-list">${gs.map(gameCard).join("") || `<p class="bbx-none">No games in this window yet.</p>`}</div>${tb}${add}${info}`;
   }
 
   // The Title Ticket as the CFP bracket: each half's pods (the bye seed

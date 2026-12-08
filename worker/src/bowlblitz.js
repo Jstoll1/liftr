@@ -321,8 +321,16 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     const meta = (await KV.get(`${BB}:espn-at`, "json")) || {};
     if (!force && now - (meta.at || 0) < 5 * 60e3) return (await KV.get(`${BB}:espn`, "json")) || [];
     try {
-      const r = await fetch(ESPN_POST, { cf: { cacheTtl: 60 } }); if (!r.ok) throw new Error(`ESPN ${r.status}`);
-      const espn = parseEspnPost(await r.json());
+      // ESPN answers a Worker only with a browser's headers (as the rest of
+      // the Worker's ESPN calls send). Bowl week first, the date range too;
+      // merged by event id.
+      const H = { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" }, cf: { cacheTtl: 60 } };
+      const urls = ["https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&week=1&groups=80&limit=300", ESPN_POST];
+      const got = await Promise.all(urls.map((u) => fetch(u, H).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+      const seen = new Map(); for (const j of got) for (const e of parseEspnPost(j)) seen.set(e.espnId, e);
+      const espn = [...seen.values()];
+      await KV.put(`${BB}:espn-info`, JSON.stringify({ at: now, ok: got.map((j) => !!j), events: espn.length, cfp: espn.filter((e) => e.round).length, cfpTeams: espn.filter((e) => e.round && e.home && e.away).length, heads: [...new Set(espn.filter((e) => /playoff|cfp/i.test(e.name)).map((e) => e.name))].slice(0, 12) }));
+      if (!espn.length) throw new Error("ESPN empty");
       await KV.put(`${BB}:espn`, JSON.stringify(espn)); await KV.put(`${BB}:espn-at`, JSON.stringify({ at: now }));
       games = buildGames(espn, games, cfg, now); await KV.put(K.games, JSON.stringify(games));
       const br = bracketFrom(espn);
@@ -343,7 +351,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
 
   if (request.method === "GET") {
     if (path === "/config") return json({ config: cfg, now }, 200, noStore);
-    if (path === "/games") { const w = url.searchParams.get("window"); return json({ games: w ? games.filter((g) => g.windowId === w) : games, now }, 200, noStore); }
+    if (path === "/games") { const w = url.searchParams.get("window"); return json({ games: w ? games.filter((g) => g.windowId === w) : games, espn: await KV.get(`${BB}:espn-info`, "json"), now }, 200, noStore); }
     if (path === "/picks/me") { const m = url.searchParams.get("manager"); if (!managers.includes(m)) return json({ error: "Who?" }, 400, cors); return json({ entry: (await KV.get(K.picks(m), "json")) || {}, now }, 200, noStore); }
     if (path.startsWith("/picks/game/")) {
       const g = games.find((x) => x.id === decodeURIComponent(path.slice(12)));
