@@ -87,7 +87,8 @@ const WORKER_URL = "https://liftr-ai.jhs797.workers.dev";
 const PREVIEW = /(^|\.)brochiefs-preview\.pages\.dev$/.test(location.hostname);
 if (PREVIEW) {
   const realFetch = window.fetch.bind(window);
-  const readOnlyPost = /^\/(insights\/|history-ask$|week-ask$|week-chat$|season-roast$)/;
+  // Plus the Bowl Blitz interest vote (poll), which counts from preview too.
+  const readOnlyPost = /^\/(insights\/|history-ask$|week-ask$|week-chat$|season-roast$|poll$)/;
   window.fetch = (input, init = {}) => {
     const url = typeof input === "string" ? input : input?.url || "";
     const method = String(init.method || (typeof input === "string" ? "GET" : input?.method) || "GET").toUpperCase();
@@ -10517,7 +10518,7 @@ window.renderBbInterest = (o) => renderBbInterest(o);
 async function renderBbInterest(open = false) {
   const el = document.getElementById("bb-interest"); if (!el) return;
   const me = loadMe();
-  if (!me || !MANAGERS.includes(me) || !WORKER_URL || PREVIEW || window.__liveView || window.LEAGUE?.sport === "nfl") { el.classList.add("hidden"); return; }
+  if (!me || !MANAGERS.includes(me) || !WORKER_URL || window.__liveView || window.LEAGUE?.sport === "nfl") { el.classList.add("hidden"); return; }
   if (!bbChecked) { bbChecked = true; try { const r = await fetch(`${WORKER_URL}/poll?id=${BB_POLL}&manager=${encodeURIComponent(me)}&t=${Date.now()}`, { cache: "no-store", soft: true }); if (r.ok) { const v = (await r.json()).vote; if (v) { bbVote = v; try { localStorage.setItem(BB_SEEN, v); } catch {} } } } catch {} }
   el.innerHTML = bbInterestHtml(open); el.classList.toggle("done", !!bbVote && !open); el.classList.remove("hidden");
 }
