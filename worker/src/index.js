@@ -1,3 +1,4 @@
+import { handleBowlBlitz } from "./bowlblitz.js";
 import { weekAskPrompt, parseWeekAsk, WEEK_CHAT_TOOLS, weekChatSystem, cleanChat, leagueRoute, routeNote } from "./weekask.js";
 import { openaiChat } from "./costs.js";
 import { runInsights, readInsights, parseOdds, gameSnapshot, gameNews, gamePreview, previewKey, appendLineSample, lineSampleAdded, linesKey, gameInjuries, gamePicks, extractPicks, pickArchiveKey } from "./insights.js";
@@ -89,6 +90,10 @@ const app = {
     }
     if (url.pathname === "/expert-record") {
       return handleExpertRecord(request, env, corsHeaders, url);
+    }
+    // Bowl Blitz (postseason pick'em): everything under /bb/, its own bb26: keys.
+    if (url.pathname.startsWith("/bb/")) {
+      return handleBowlBlitz(request, env, corsHeaders, url, { json, tokenOwner, authMode, isAdmin, managers: PICKS_MANAGERS });
     }
     if (url.pathname === "/poll") {
       return handlePoll(request, env, corsHeaders, url);
