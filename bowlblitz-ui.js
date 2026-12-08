@@ -204,7 +204,7 @@
     if (o && o.matches(".pick-mini-btn")) { if (o.disabled) return; o.dataset.bbg = o.closest("[data-bbid]").dataset.bbid; o.dataset.t = o.dataset.team; o.dataset.m = o.dataset.mode; }
     if (o) { const id = o.dataset.bbg, cur = S.draft[id]; const same = cur && cur.team === o.dataset.t && cur.mode === o.dataset.m; S.draft[id] = same ? null : { team: o.dataset.t, mode: o.dataset.m, ...(cur?.lock && o.dataset.m === "ATS" ? { lock: true } : {}) }; if (!S.draft[id]) delete S.draft[id]; S.msg = ""; paint(); return save({ [id]: S.draft[id] || null }); }
     const lk = t.closest("[data-bblock]"); if (lk) { const id = lk.dataset.bblock, p = S.draft[id]; if (!p) return; p.lock = !p.lock; paint(); return save({ [id]: p }); }
-    const stg = t.closest("[data-bbstage]"); if (stg) { S.bkStage = Number(stg.dataset.bbstage); return paint(); }
+    const stg = t.closest("[data-bbstage]"); if (stg) { S.bkStage = Number(stg.dataset.bbstage); paint(); return document.querySelector("#bbx .bbk-rs")?.scrollIntoView({ block: "start", behavior: "smooth" }); }
     const bk = t.closest("[data-bbk]");
     if (bk) {
       const P = bkPath(), k = bk.dataset.bbk, team = bk.dataset.t;
@@ -215,7 +215,7 @@
       // Round done: slide on to the next (after a beat, so the pick shows).
       const RK = [["g1", "g2", "g3", "g4"], ["q1", "q2", "q3", "q4"], ["s1", "s2"], ["f"]], st0 = S.bkStage ?? 0;
       paint();
-      if (st0 < 3 && RK[st0].every((x) => P[x])) setTimeout(() => { S.bkStage = st0 + 1; paint(); }, 350);
+      if (st0 < 3 && RK[st0].every((x) => P[x])) setTimeout(() => { S.bkStage = st0 + 1; paint(); document.querySelector("#bbx .bbk-rs")?.scrollIntoView({ block: "start", behavior: "smooth" }); }, 350);
       return;
     }
     const hf = t.closest("[data-bbhalf]"); if (hf) { const k = hf.dataset.bbhalf === "A" ? "finalistA" : "finalistB"; if (S.ticket.champion === S.ticket[k]) S.ticket.champion = null; S.ticket[k] = hf.dataset.t; return paint(); }
