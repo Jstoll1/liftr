@@ -110,15 +110,28 @@ export function checkPicks(next, prev, games, cfg, now) {
   return { picks: out };
 }
 
+// The 12-team bracket's halves: 1 and 4 (with 5, 8, 9, 12) on one side,
+// 2 and 3 (with 6, 7, 10, 11) on the other. From titleTicket.bracket
+// ([{ seed, team, id }]) when set, else the stored halves lists.
+export const HALF_SEEDS = { A: [1, 8, 9, 4, 5, 12], B: [2, 7, 10, 3, 6, 11] };
+export function halvesOf(tt) {
+  const br = tt?.bracket || [];
+  if (br.length >= 12) { const by = (ss) => ss.map((n) => br.find((x) => x.seed === n)?.team).filter(Boolean); return { A: by(HALF_SEEDS.A), B: by(HALF_SEEDS.B) }; }
+  return { A: tt?.halves?.A || [], B: tt?.halves?.B || [] };
+}
 export function checkTicket(t, cfg, now) {
   const tt = cfg.titleTicket;
   if (now >= Date.parse(tt.locksAt)) return { error: "The Title Ticket is locked" };
   const { finalistA, finalistB, champion } = t || {};
   if (!finalistA || !finalistB) return { error: "Pick a finalist from each half" };
-  const A = tt.halves?.A || [], B = tt.halves?.B || [];
+  const { A, B } = halvesOf(tt);
   if (A.length && B.length && !(A.includes(finalistA) && B.includes(finalistB))) return { error: "One finalist from each half of the bracket" };
   if (![finalistA, finalistB].includes(champion)) return { error: "The champion must be one of your finalists" };
-  return { ticket: { finalistA, finalistB, champion, at: now } };
+  // The full bracket path the member picked (shown back to them); only the
+  // finalists and champion score.
+  const path = {};
+  for (const [k, v] of Object.entries(t?.path || {})) if (/^(g[1-4]|q[1-4]|s[12]|f)$/.test(k) && typeof v === "string") path[k] = v.slice(0, 60);
+  return { ticket: { finalistA, finalistB, champion, ...(Object.keys(path).length ? { path } : {}), at: now } };
 }
 
 export function ticketOf(entry, cfg) {
