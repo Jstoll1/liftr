@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { scorePick, checkPicks, checkTicket, scoreTicket, ticketOf, standings, payoutsFor, payoutTotal, picksForGame, effectivePick, DEFAULT_CONFIG, DEFAULT_GAMES } from "../src/bowlblitz.js";
+import { halvesOf, scorePick, checkPicks, checkTicket, scoreTicket, ticketOf, standings, payoutsFor, payoutTotal, picksForGame, effectivePick, DEFAULT_CONFIG, DEFAULT_GAMES } from "../src/bowlblitz.js";
 
 // Favourite FAV (home) by 7.5; scores set per test.
 const game = (round, fav, dog, line = 7.5, extra = {}) => ({ id: "G", windowId: "W1", round, name: "Test", kickoff: "2026-12-19T17:00:00Z", home: "FAV", away: "DOG", favorite: "FAV", spread: line, frozenSpread: line, status: "FINAL", homeScore: fav, awayScore: dog, ...extra });
@@ -93,4 +93,13 @@ test("Max score with perfect picks and every lock = 131 (16 bowls, 11 CFP, ticke
   const games = [...bowls, ...DEFAULT_GAMES.map((g) => (g.round === "NC" ? g : { ...g, home: "H", away: "A", favorite: "H" }))];
   const s = standings({ Jake: {} }, games, cfg, before);
   assert.equal(s.rows[0].maxRemaining, 131);
+});
+test("Bracket halves: 1/4/5/8/9/12 vs 2/3/6/7/10/11", () => {
+  const bracket = Array.from({ length: 12 }, (_, i) => ({ seed: i + 1, team: `T${i + 1}` }));
+  const h = halvesOf({ bracket });
+  assert.deepEqual(h.A, ["T1", "T8", "T9", "T4", "T5", "T12"]);
+  assert.deepEqual(h.B, ["T2", "T7", "T10", "T3", "T6", "T11"]);
+  const c = { ...DEFAULT_CONFIG, titleTicket: { ...DEFAULT_CONFIG.titleTicket, bracket } };
+  assert.match(checkTicket({ finalistA: "T1", finalistB: "T4", champion: "T1" }, c, Date.parse("2026-12-10T00:00:00Z")).error, /each half/);
+  assert.ok(checkTicket({ finalistA: "T5", finalistB: "T11", champion: "T11" }, c, Date.parse("2026-12-10T00:00:00Z")).ticket);
 });
