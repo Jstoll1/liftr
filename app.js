@@ -128,7 +128,8 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // not needed for the first screen, so they load once it is up (or the
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
-const EXTRAS = [...(PREVIEW || /[?&]bb=1/.test(location.search) ? ["bowlblitz-ui.js"] : []), "ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=542884280016", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
+// Bowl Blitz loads for Jake only while it is being built (and on preview).
+const EXTRAS = [...(PREVIEW || /[?&]bb=1/.test(location.search) || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })() ? ["bowlblitz-ui.js"] : []), "ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=542884280016", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -10520,6 +10521,8 @@ async function renderBbInterest(open = false) {
   const me = loadMe();
   if (!me || !MANAGERS.includes(me) || !WORKER_URL || window.__liveView || window.LEAGUE?.sport === "nfl") { el.classList.add("hidden"); return; }
   if (!bbChecked) { bbChecked = true; try { const r = await fetch(`${WORKER_URL}/poll?id=${BB_POLL}&manager=${encodeURIComponent(me)}&t=${Date.now()}`, { cache: "no-store", soft: true }); if (r.ok) { const j0 = await r.json(), v = j0.vote; bbNote = j0.note || ""; if (v) { bbVote = v; try { localStorage.setItem(BB_SEEN, v); } catch {} } } } catch {} }
+  // The game may have loaded while the vote check was out: it wins.
+  if (window.bbPlayCard) { el.innerHTML = window.bbPlayCard(); el.classList.remove("hidden", "done"); return; }
   el.innerHTML = bbInterestHtml(open); el.classList.toggle("done", !!bbVote && !open); el.classList.remove("hidden");
 }
 document.addEventListener("click", async (e) => {
