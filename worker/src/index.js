@@ -356,6 +356,16 @@ const app = {
       if (debug) return json({ owner, at: Date.now(), dbg: dbgTop, players }, 200, corsHeaders);
       return json({ owner, at: Date.now(), players }, 200, { ...corsHeaders, "Cache-Control": "public, max-age=300" });
     }
+    // The NFL scoreboard for Fantasy's game states, when the phone cannot
+    // reach ESPN itself. Cached 30 seconds at the edge; a miss is a 502 the
+    // phone treats like any other miss (it keeps what it had).
+    if (url.pathname === "/nfl-scoreboard" && request.method === "GET") {
+      try {
+        const r = await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard", { cf: { cacheTtl: 30, cacheEverything: true } });
+        if (!r.ok) return json({ error: `ESPN ${r.status}` }, 502, corsHeaders);
+        return new Response(await r.text(), { headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "public, max-age=30" } });
+      } catch { return json({ error: "ESPN unreachable" }, 502, corsHeaders); }
+    }
     if (url.pathname === "/fantasy" && request.method === "GET") {
       let cur = await env.LIFTR_KV.get(CURRENT_KEY, "json");
       // An older save (before weekly scores and rosters) is re-pulled at once.
