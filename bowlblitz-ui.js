@@ -13,6 +13,13 @@
 #bbx .bbx-auto { margin: 8px 0 0; font-size: 11.5px; color: var(--text-dim); text-align: center; }
 #bbx .bbx-tbd .bbx-none { margin: 10px 0 2px; text-align: center; }
 #bbx .hz-mid > :not(.hz-at) { display: none; }
+#bbx .bbx-add { display: block; width: 100%; margin-bottom: 12px; padding: 11px; border-radius: 10px; border: 1px dashed var(--card-border); background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+#bbx .bbx-bwh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; } #bbx .bbx-bwh b { font-size: 16px; } #bbx .bbx-bwh small { font-size: 12px; color: var(--text-dim); }
+#bbx .bbx-bw { display: grid; grid-template-columns: 1fr auto 24px; gap: 10px; align-items: center; width: 100%; margin-bottom: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+#bbx .bbx-bw b { display: block; font-size: 14px; } #bbx .bbx-bw small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--text-dim); }
+#bbx .bbx-bw-mu { font-size: 12.5px; text-align: right; } #bbx .bbx-bw-mu em { display: block; font-style: normal; white-space: nowrap; } #bbx .bbx-bw i { font-style: normal; font-size: 16px; font-weight: 700; color: var(--text-dim); text-align: center; }
+#bbx .bbx-bw.on { border-color: var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .1); } #bbx .bbx-bw.on i { color: var(--neon-cyan); }
+#bbx .bbx-bwb { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 2fr; gap: 8px; padding: 10px 0; background: var(--bg); } #bbx .bbx-bwb .bbx-save { margin: 0; }
 #bbx .bbk-rs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0 10px; }
 #bbx .bbk-r { padding: 8px 2px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--text-dim); font: inherit; font-size: 9.5px; font-weight: 700; letter-spacing: .04em; cursor: pointer; }
 #bbx .bbk-r.on { border-color: var(--neon-cyan); color: var(--neon-cyan); } #bbx .bbk-r.done:not(.on) { color: var(--neon-green); }
@@ -108,7 +115,9 @@
     const gs = S.games.filter((g) => g.windowId === S.win).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
     const nc = S.win === "W4" ? S.games.find((g) => g.id === S.cfg?.tiebreakerGameId) : null;
     const tb = nc ? `<label class="bbx-tb">TIEBREAKER · total points in the title game<input type="number" inputmode="numeric" min="0" max="200" value="${S.tb ?? ""}" data-bbtb="1"${started(nc) ? " disabled" : ""}></label>` : "";
-    return `<div class="bbx-ws">${chips}</div>${gs.map(gameCard).join("") || `<p class="bbx-none">No games in this window yet.</p>`}${tb}`;
+    if (S.bowlsOpen) return bowlPicker();
+    const add = me() === "Jake" ? `<button type="button" class="bbx-add" data-bbbowls="1">＋ Choose bowls (${(S.cfg?.bowls || []).length} in)</button>` : "";
+    return `${add}<div class="bbx-ws">${chips}</div>${gs.map(gameCard).join("") || `<p class="bbx-none">No games in this window yet.</p>`}${tb}`;
   }
 
   // The Title Ticket as the CFP bracket: each half's pods (the bye seed
@@ -132,9 +141,19 @@
     const by = (n) => br.find((x) => x.seed === n);
     return BK[k].map((v) => (typeof v === "number" ? by(v) : br.find((x) => x.team === P[v]) || null));
   }
+  // Jake's bowl slate: every ESPN bowl, tap to put it in or out, SAVE.
+  function bowlPicker() {
+    const L = S.bowls;
+    if (!L) return `<p class="bbx-none">Loading the bowls from ESPN…</p>`;
+    const on = new Set(S.bowlPick), w1 = [...on].filter((id) => { const b = L.find((x) => x.espnId === id); return b && Date.parse(b.kickoff) < Date.parse("2026-12-25T05:00:00Z"); }).length;
+    const rows = L.map((b) => `<button type="button" class="bbx-bw${on.has(b.espnId) ? " on" : ""}" data-bbbowl="${esc(b.espnId)}"><span><b>${esc(b.name)}</b><small>${fmt(b.kickoff)}${b.network ? ` · ${esc(b.network)}` : ""}</small></span><span class="bbx-bw-mu">${b.away ? `<em>${tm(b.away, b.awayId)}</em><em>at ${tm(b.home, b.homeId)}</em>` : "TBD"}${b.favorite && b.spread ? `<small>${esc(b.favorite)} −${esc(b.spread)}</small>` : ""}</span><i>${on.has(b.espnId) ? "✓" : "+"}</i></button>`).join("");
+    return `<div class="bbx-bwh"><b>${on.size} bowls in</b><small>${w1} before Christmas (W1) · ${on.size - w1} after (W2)</small></div>${rows || `<p class="bbx-none">ESPN has no bowls listed yet.</p>`}
+      <div class="bbx-bwb"><button type="button" class="bbx-tm" data-bbbowlsx="1">Cancel</button><button type="button" class="bbx-save" data-bbbowlsave="1">SAVE BOWLS</button></div>`;
+  }
+
   function ticketTab() {
     const tt = S.cfg?.titleTicket || {}, br = tt.bracket || [], shut = Date.now() >= Date.parse(tt.locksAt);
-    if (br.length < 12) return `<p class="bbx-none">The bracket goes up once the commissioner posts the 12-team field. Pick it through to a champion before ${fmt(tt.locksAt)}.</p>`;
+    if (br.length < 12) return `<p class="bbx-none">The bracket fills in from ESPN once the 12-team field is set. Pick it through to a champion before ${fmt(tt.locksAt)}.</p>`;
     const P = bkPath();
     const chip = (k, x) => x ? `<button type="button" class="bbk-t${P[k] === x.team ? " on" : P[k] ? " out" : ""}" data-bbk="${k}" data-t="${esc(x.team)}"${shut ? " disabled" : ""}><i>${x.seed}</i>${logo(x.id)}<b>${esc(x.team)}</b></button>` : `<span class="bbk-t tbd"><b>—</b></span>`;
     const game = (k) => { const [a, b] = slotTeams(k, br, P); return `<div class="bbk-g">${chip(k, a)}${chip(k, b)}</div>`; };
@@ -213,6 +232,14 @@
     if (o && o.matches(".pick-mini-btn")) { if (o.disabled) return; o.dataset.bbg = o.closest("[data-bbid]").dataset.bbid; o.dataset.t = o.dataset.team; o.dataset.m = o.dataset.mode; }
     if (o) { const id = o.dataset.bbg, cur = S.draft[id]; const same = cur && cur.team === o.dataset.t && cur.mode === o.dataset.m; S.draft[id] = same ? null : { team: o.dataset.t, mode: o.dataset.m, ...(cur?.lock && o.dataset.m === "ATS" ? { lock: true } : {}) }; if (!S.draft[id]) delete S.draft[id]; S.msg = ""; paint(); return save({ [id]: S.draft[id] || null }); }
     const lk = t.closest("[data-bblock]"); if (lk) { const id = lk.dataset.bblock, p = S.draft[id]; if (!p) return; p.lock = !p.lock; paint(); return save({ [id]: p }); }
+    if (t.closest("[data-bbbowls]")) { S.bowlsOpen = true; S.bowls = null; S.bowlPick = [...(S.cfg?.bowls || [])]; paint(); const j = await fetch(`${W}/bb/bowls?t=${Date.now()}`).then((r) => r.json()).catch(() => null); S.bowls = j?.bowls || []; S.bowlPick = (j?.chosen || S.bowlPick).map(String); return paint(); }
+    if (t.closest("[data-bbbowlsx]")) { S.bowlsOpen = false; return paint(); }
+    const bw = t.closest("[data-bbbowl]"); if (bw) { const id = bw.dataset.bbbowl; S.bowlPick = S.bowlPick.includes(id) ? S.bowlPick.filter((x) => x !== id) : [...S.bowlPick, id]; return paint(); }
+    if (t.closest("[data-bbbowlsave]")) {
+      const m = me(), tok = typeof loadAuth === "function" && loadAuth()?.manager === m ? loadAuth().token : undefined;
+      try { const r = await fetch(`${W}/bb/bowls`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manager: m, token: tok, ids: S.bowlPick }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Couldn't save"); S.msg = `✓ ${S.bowlPick.length} bowls saved`; } catch (err) { S.msg = String(err.message); }
+      S.bowlsOpen = false; await load(); return paint();
+    }
     const stg = t.closest("[data-bbstage]"); if (stg) { S.bkStage = Number(stg.dataset.bbstage); paint(); return document.querySelector("#bbx .bbk-rs")?.scrollIntoView({ block: "start", behavior: "smooth" }); }
     const bk = t.closest("[data-bbk]");
     if (bk) {

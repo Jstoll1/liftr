@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { halvesOf, scorePick, checkPicks, checkTicket, scoreTicket, ticketOf, standings, payoutsFor, payoutTotal, picksForGame, effectivePick, DEFAULT_CONFIG, DEFAULT_GAMES } from "../src/bowlblitz.js";
+import { parseEspnPost, buildGames, bracketFrom, halvesOf, scorePick, checkPicks, checkTicket, scoreTicket, ticketOf, standings, payoutsFor, payoutTotal, picksForGame, effectivePick, DEFAULT_CONFIG, DEFAULT_GAMES } from "../src/bowlblitz.js";
 
 // Favourite FAV (home) by 7.5; scores set per test.
 const game = (round, fav, dog, line = 7.5, extra = {}) => ({ id: "G", windowId: "W1", round, name: "Test", kickoff: "2026-12-19T17:00:00Z", home: "FAV", away: "DOG", favorite: "FAV", spread: line, frozenSpread: line, status: "FINAL", homeScore: fav, awayScore: dog, ...extra });
@@ -102,4 +102,38 @@ test("Bracket halves: 1/4/5/8/9/12 vs 2/3/6/7/10/11", () => {
   const c = { ...DEFAULT_CONFIG, titleTicket: { ...DEFAULT_CONFIG.titleTicket, bracket } };
   assert.match(checkTicket({ finalistA: "T1", finalistB: "T4", champion: "T1" }, c, Date.parse("2026-12-10T00:00:00Z")).error, /each half/);
   assert.ok(checkTicket({ finalistA: "T5", finalistB: "T11", champion: "T11" }, c, Date.parse("2026-12-10T00:00:00Z")).ticket);
+});
+
+const ev = (id, head, date, home, away, extra = {}) => ({ id, date, name: `${away[0]} at ${home[0]}`, competitions: [{ notes: [{ headline: head }], status: { type: { state: "pre", completed: false } }, odds: extra.odds ? [{ details: extra.odds }] : [], broadcasts: [{ names: ["ESPN"] }],
+  competitors: [{ homeAway: "home", team: { id: home[1], location: home[0], abbreviation: home[2] }, seed: home[3] }, { homeAway: "away", team: { id: away[1], location: away[0], abbreviation: away[2] }, seed: away[3] }] }] });
+test("ESPN postseason: CFP slots by round and kickoff, bowls chosen by id, bracket from seeds", () => {
+  const j = { events: [
+    ev("1", "College Football Playoff First Round", "2026-12-19T01:00Z", ["Oregon", "2483", "ORE", 5], ["James Madison", "256", "JMU", 12], { odds: "ORE -20.5" }),
+    ev("2", "College Football Playoff First Round", "2026-12-19T17:00Z", ["Ole Miss", "145", "MISS", 6], ["Tulane", "2655", "TULN", 11]),
+    ev("3", "College Football Playoff First Round", "2026-12-19T20:30Z", ["Texas A&M", "245", "TA&M", 7], ["Miami", "2390", "MIA", 10]),
+    ev("4", "College Football Playoff First Round", "2026-12-20T00:30Z", ["Oklahoma", "201", "OU", 8], ["Alabama", "333", "ALA", 9]),
+    ev("5", "College Football Playoff Quarterfinal at the Fiesta Bowl", "2026-12-31T00:30Z", ["Indiana", "84", "IU", 1], ["TBD", "-1", "TBD", null]),
+    ev("6", "College Football Playoff Quarterfinal at the Rose Bowl", "2027-01-01T17:00Z", ["Ohio State", "194", "OSU", 2], ["TBD", "-1", "TBD", null]),
+    ev("7", "College Football Playoff Quarterfinal at the Peach Bowl", "2027-01-01T21:00Z", ["Georgia", "61", "UGA", 3], ["TBD", "-1", "TBD", null]),
+    ev("8", "College Football Playoff Quarterfinal at the Cotton Bowl", "2027-01-02T01:00Z", ["Texas Tech", "2641", "TTU", 4], ["TBD", "-1", "TBD", null]),
+    ev("9", "Gasparilla Bowl", "2026-12-19T20:30Z", ["Florida", "57", "FLA"], ["Tulane", "2655", "TULN"], { odds: "FLA -6.5" }),
+    ev("10", "Duke's Mayo Bowl", "2027-01-02T20:00Z", ["NC State", "152", "NCST"], ["Iowa", "2294", "IOWA"]),
+  ] };
+  const espn = parseEspnPost(j);
+  assert.equal(espn[0].round, "R1"); assert.equal(espn[0].favorite, "Oregon"); assert.equal(espn[0].spread, 20.5);
+  assert.equal(espn[4].away, ""); // TBD
+  const cfg = { ...DEFAULT_CONFIG, bowls: ["9", "10"] };
+  const games = buildGames(espn, [], cfg, Date.parse("2026-12-10T00:00:00Z"));
+  assert.equal(games.find((g) => g.id === "R1a").home, "Oregon");
+  assert.equal(games.find((g) => g.id === "QFa").home, "Indiana");
+  assert.equal(games.find((g) => g.id === "B9").windowId, "W1");
+  assert.equal(games.find((g) => g.id === "B10").windowId, "W2");
+  assert.equal(games.find((g) => g.id === "NC").home, ""); // not on ESPN yet: the slot stays TBD
+  const br = bracketFrom(espn);
+  assert.equal(br.length, 12); assert.equal(br[0].team, "Indiana"); assert.equal(br[11].team, "James Madison");
+  // Lines freeze 24h before the window's first kickoff and never move after.
+  const later = buildGames(espn, games, cfg, Date.parse("2026-12-18T02:00:00Z"));
+  assert.equal(later.find((g) => g.id === "R1a").frozenSpread, 20.5);
+  const moved = parseEspnPost({ events: [ev("1", "College Football Playoff First Round", "2026-12-19T01:00Z", ["Oregon", "2483", "ORE", 5], ["James Madison", "256", "JMU", 12], { odds: "ORE -17" })] });
+  assert.equal(buildGames(moved, later, cfg, Date.parse("2026-12-18T03:00:00Z")).find((g) => g.id === "R1a").frozenSpread, 20.5);
 });
