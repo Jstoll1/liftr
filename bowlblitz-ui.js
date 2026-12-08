@@ -13,6 +13,10 @@
 #bbx .bbx-auto { margin: 8px 0 0; font-size: 11.5px; color: var(--text-dim); text-align: center; }
 #bbx .bbx-tbd .bbx-none { margin: 10px 0 2px; text-align: center; }
 #bbx .hz-mid > :not(.hz-at) { display: none; }
+#bbx .bbx-cd, #bbx .bbx-ps, #bbx .bbx-bar { margin-bottom: 12px; } #bbx .bbx-ps { display: flex; width: 100%; } #bbx .bbx-ps .ps-right { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+#bbx .bbx-bar .lb-v img { width: 26px; height: 26px; object-fit: contain; }
+#bbx .bbx-back { margin-bottom: 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+#bbx .tiebreaker-card { margin-top: 4px; }
 #bbx .bbx-add { display: block; width: 100%; margin-bottom: 12px; padding: 11px; border-radius: 10px; border: 1px dashed var(--card-border); background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 #bbx .bbx-bwh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; } #bbx .bbx-bwh b { font-size: 16px; } #bbx .bbx-bwh small { font-size: 12px; color: var(--text-dim); }
 #bbx .bbx-bw { display: grid; grid-template-columns: 1fr auto 24px; gap: 10px; align-items: center; width: 100%; margin-bottom: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
@@ -73,6 +77,7 @@
       m ? fetch(`${W}/bb/picks/me?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null,
     ]);
     S.cfg = c?.config || null; S.games = g?.games || []; S.entry = e?.entry || {};
+    S.st = await fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null);
     S.draft = { ...(S.entry.picks || {}) }; S.ticket = S.entry.ticket ? { ...S.entry.ticket } : {}; S.tb = S.entry.tiebreaker ?? null; S.bk = null; S.bkStage = null;
     const now = Date.now(), wins = S.cfg?.windows || [];
     S.win = S.win || ([...wins].reverse().find((w) => now >= Date.parse(w.opensAt)) || wins[0])?.id;
@@ -109,15 +114,45 @@
   }
   const savedLabel = (t) => new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }).toUpperCase();
 
+  // The season's Picks layout, piece for piece: the countdown board (next
+  // kickoff, YOUR CARD), your place, the bracket where the lock bar sits,
+  // the window's game cards, then the tiebreaker card.
+  const shortT = (t) => shortOf(t || "");
+  function countdownHtml(gs) {
+    const next = gs.filter((g) => !started(g) && g.home && g.away).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff))[0];
+    if (!next) return "";
+    const ms = Date.parse(next.kickoff) - Date.now(), tot = Math.max(0, Math.floor(ms / 1000));
+    const parts = [["DAYS", Math.floor(tot / 86400)], ["HRS", Math.floor((tot % 86400) / 3600)], ["MIN", Math.floor((tot % 3600) / 60)], ["SEC", tot % 60]].filter(([, v], i) => i > 0 || v > 0);
+    const cells = parts.map(([k, v]) => `<span class="cd-cell"><b>${String(v).padStart(2, "0")}</b><em>${k}</em></span>`).join('<i class="cd-colon">:</i>');
+    const open = gs.filter((g) => g.home && g.away), picked = open.filter((g) => S.draft[g.id]).length;
+    const riding = open.reduce((n, g) => { const p = S.draft[g.id]; return n + (p ? (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * mult(g) : 0); }, 0);
+    const chip = (ok, txt) => `<span class="cd-chip ${ok ? "ok" : "miss"}">${txt} ${ok ? "✓" : "!"}</span>`;
+    const first = gs.filter((g) => g.home).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff))[0];
+    const lg = (id) => id && typeof logoUrl === "function" ? `<img class="cd-logo" src="${logoUrl(id)}" alt="" loading="lazy">` : "";
+    return `<div class="picks-countdown bbx-cd${ms < 3600e3 ? " soon" : ""}"><span class="cd-top"><span class="cd-left"><span class="cd-label"><u></u>${next.id === first?.id ? "1ST KICKOFF" : "NEXT KICKOFF"}</span><span class="cd-cells">${cells}</span></span><span class="cd-card"><em>YOUR CARD</em><span class="cd-riding"><b>${riding}</b><i>PT<br>RIDING</i></span><span class="cd-status">${chip(picked === open.length, `${picked}/${open.length}`)}</span></span></span>
+      <span class="cd-game"><em class="cd-first">${next.id === first?.id ? "FIRST UP" : "NEXT UP"}</em><span class="cd-match">${lg(next.awayId)}<span>${esc(shortT(next.away))} <i>at</i> ${esc(shortT(next.home))}</span>${lg(next.homeId)}</span></span></div>`;
+  }
+  function placeHtml() {
+    const r = S.st?.rows || [], i = r.findIndex((x) => x.manager === me());
+    const mine = r[i];
+    return `<button type="button" class="picks-standing bbx-ps" data-bbtab="standings"><span class="ps-rank">${mine && mine.overall ? ordinal(i + 1) : "—"}</span><span class="ps-score">${mine ? mine.overall : 0} PTS</span><span class="ps-right">STANDINGS ▸</span></button>`;
+  }
+  const ordinal = (n) => n + (["th", "st", "nd", "rd"][((n % 100) - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+  function bracketBar() {
+    const t = S.ticket || {}, tt = S.cfg?.titleTicket || {}, done = !!t.champion, br = tt.bracket || [], ch = br.find((x) => x.team === t.champion);
+    const lg = (id) => id && typeof logoUrl === "function" ? `<img src="${logoUrl(id)}" alt="">` : "";
+    return `<button type="button" class="lotw-bar${done ? " on" : ""} bbx-bar" data-bbtab="ticket"><span class="lb-k">🏆 YOUR BRACKET</span><span class="lb-t">${Date.now() >= Date.parse(tt.locksAt) ? "locked" : `due ${fmt(tt.locksAt).replace(/,? \d+:\d+ [AP]M ET$/, "")}`}</span><span class="lb-v">${done ? `${lg(ch?.id)}<b>${esc(t.champion)}</b><small>your champ ▸</small>` : `<b>Fill out the bracket</b><small>+3 per finalist, +4 champ ▸</small>`}</span></button>`;
+  }
   function picksTab() {
+    if (S.bowlsOpen) return bowlPicker();
     const wins = S.cfg?.windows || [], now = Date.now();
     const chips = wins.map((w) => `<button type="button" class="bbx-w${w.id === S.win ? " on" : ""}" data-bbwin="${esc(w.id)}"${now < Date.parse(w.opensAt) ? " disabled" : ""}><b>${esc(w.id)}</b><small>${esc(w.name)}</small></button>`).join("");
     const gs = S.games.filter((g) => g.windowId === S.win).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
-    const nc = S.win === "W4" ? S.games.find((g) => g.id === S.cfg?.tiebreakerGameId) : null;
-    const tb = nc ? `<label class="bbx-tb">TIEBREAKER · total points in the title game<input type="number" inputmode="numeric" min="0" max="200" value="${S.tb ?? ""}" data-bbtb="1"${started(nc) ? " disabled" : ""}></label>` : "";
-    if (S.bowlsOpen) return bowlPicker();
+    const nc = S.games.find((g) => g.id === S.cfg?.tiebreakerGameId);
+    const lg = (id) => id && typeof logoUrl === "function" ? `<img class="tb-logo" src="${logoUrl(id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />` : "";
+    const tb = S.win === "W4" && nc ? `<div class="tiebreaker-card${S.tb == null ? " tb-missing" : ""}"><span class="tiebreaker-label">TIEBREAKER &middot; TITLE GAME &middot; TOTAL COMBINED POINTS</span><div class="tiebreaker-row"><span class="tb-game">${nc.away ? `${lg(nc.awayId)}<span class="tb-tm">${esc(shortT(nc.away))}</span><span class="tb-at">@</span>${lg(nc.homeId)}<span class="tb-tm">${esc(shortT(nc.home))}</span>` : `<span class="tb-tm">Title game</span>`}</span><input type="number" class="tiebreaker-input" inputmode="numeric" min="0" max="200" placeholder="?" value="${S.tb ?? ""}" data-bbtb="1"${started(nc) ? " disabled" : ""}><button type="button" class="tiebreaker-save" data-bbtbsave="1"${started(nc) ? " disabled" : ""}>SAVE</button></div><span class="tiebreaker-status">${S.tb != null ? `✓ Saved: ${S.tb}` : "Breaks ties for the whole pot: closest guess wins."}</span></div>` : "";
     const add = me() === "Jake" ? `<button type="button" class="bbx-add" data-bbbowls="1">＋ Choose bowls (${(S.cfg?.bowls || []).length} in)</button>` : "";
-    return `${add}<div class="bbx-ws">${chips}</div>${gs.map(gameCard).join("") || `<p class="bbx-none">No games in this window yet.</p>`}${tb}`;
+    return `${countdownHtml(gs)}${placeHtml()}${bracketBar()}<div class="bbx-ws">${chips}</div><div class="games-list">${gs.map(gameCard).join("") || `<p class="bbx-none">No games in this window yet.</p>`}</div>${tb}${add}`;
   }
 
   // The Title Ticket as the CFP bracket: each half's pods (the bye seed
@@ -183,7 +218,8 @@
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
     const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : standingsTab();
-    el.querySelector(".bbx-body").innerHTML = `${banner()}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
+    const back = S.tab !== "picks" ? `<button type="button" class="bbx-back" data-bbtab="picks">‹ Picks</button>` : "";
+    el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
   }
 
@@ -201,10 +237,12 @@
     const el = document.createElement("div");
     el.id = "bbx"; el.className = "bbx"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Bowl Blitz");
     el.innerHTML = `<div class="bbx-top"><span class="bbx-h">🏈 BOWL BLITZ</span><button type="button" class="bbx-x" data-bbx="1" aria-label="Close">✕</button></div>
-      <div class="bbx-tabs"><button type="button" data-bbtab="picks">PICKS</button><button type="button" data-bbtab="ticket">TICKET</button><button type="button" data-bbtab="standings">STANDINGS</button></div><div class="bbx-body"><p class="bbx-none">Loading…</p></div>`;
+<div class="bbx-body"><p class="bbx-none">Loading…</p></div>`;
     document.body.appendChild(el);
     try { window.noteUse?.("bowl-blitz-open"); } catch {}
     await load(); paint();
+    // The countdown ticks like the season's (only the board is redrawn).
+    clearInterval(S.tick); S.tick = setInterval(() => { const cd = document.querySelector("#bbx .bbx-cd"); if (!cd) { if (!document.getElementById("bbx")) clearInterval(S.tick); return; } const gs = S.games.filter((g) => g.windowId === S.win); const h = countdownHtml(gs); if (h) cd.outerHTML = h; }, 1000);
   }
 
   // Tap = saved, as all season: each change goes to the Worker at once.
@@ -240,6 +278,7 @@
       try { const r = await fetch(`${W}/bb/bowls`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manager: m, token: tok, ids: S.bowlPick }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Couldn't save"); S.msg = `✓ ${S.bowlPick.length} bowls saved`; } catch (err) { S.msg = String(err.message); }
       S.bowlsOpen = false; await load(); return paint();
     }
+    if (t.closest("[data-bbtbsave]")) { if (S.tb != null) return save({}, { tiebreaker: S.tb }); return; }
     const stg = t.closest("[data-bbstage]"); if (stg) { S.bkStage = Number(stg.dataset.bbstage); paint(); return document.querySelector("#bbx .bbk-rs")?.scrollIntoView({ block: "start", behavior: "smooth" }); }
     const bk = t.closest("[data-bbk]");
     if (bk) {
