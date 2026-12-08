@@ -985,6 +985,24 @@
         "noAsk": true
       },
       "note": "Nov 29: answered on the phone from the Chief's own tools (no model), same wording every time"
+    },
+    {
+      "source": "feature",
+      "id": "bowl-blitz-1",
+      "screen": "picks",
+      "turns": [
+        "What is Bowl Blitz?"
+      ],
+      "checks": {
+        "must": [
+          "(?i)postseason|bowl",
+          "(?i)\\$?200"
+        ],
+        "mustNot": [
+          "(?i)don't know|not sure what"
+        ]
+      },
+      "note": "Dec 8: Bowl Blitz interest card on Picks"
     }
   ]
 }

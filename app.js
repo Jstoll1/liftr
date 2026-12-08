@@ -2401,6 +2401,7 @@ navPicksBtn.addEventListener("click", () => {
 // one sync and one redraw. Login used to do the sync twice, back to back,
 // once un-awaited and once awaited, and redraw for each.
 function showPicksScreen() {
+  try { renderBbInterest(); } catch {}
   rememberScroll();
   historyScreen.classList.add("hidden");
   triviaScreen.classList.add("hidden");
@@ -10489,6 +10490,46 @@ async function maybeThemePoll() {
 setTimeout(() => maybeThemePoll(), 600);
 // Keep checking: picking your name later, or a failed load, still lands on the poll.
 setInterval(() => { themePollBusy = false; maybeThemePoll(); }, 5000);
+
+// Bowl Blitz interest: an inline card at the top of Picks (no pop-up) with
+// the postseason pick'em in brief and INTERESTED / NO THANKS. Stored as the
+// "bowl-blitz-v1" poll; after a vote it shrinks to one line you can change.
+const BB_POLL = "bowl-blitz-v1", BB_SEEN = `brochiefs_poll_${BB_POLL}`;
+let bbVote = (() => { try { return localStorage.getItem(BB_SEEN); } catch { return null; } })(), bbChecked = false;
+function bbInterestHtml(open) {
+  const v = bbVote;
+  if (v && !open) return `<div class="bb-int-done"><span class="bb-int-k">BOWL BLITZ</span><b>${v === "in" ? "✓ You're interested" : "No thanks"}</b><button type="button" class="bb-int-chg" data-bbopen="1">CHANGE</button></div>`;
+  return `<div class="bb-int-k">NEW · POSTSEASON PICK'EM</div><h3 class="bb-int-h">🏈 Bowl Blitz</h3>
+    <ul class="bb-int-l">
+      <li><b>$200</b> buy-in · <b>$2,000</b> pot</li>
+      <li><b>27 games</b>: 16 hand-picked bowls + all 11 playoff games</li>
+      <li>Same 1/2/3 picks and lock. Playoff rounds count <b>×2</b>, the title <b>×3</b></li>
+      <li><b>4 pick windows</b>, never more than one a week</li>
+      <li><b>Title Ticket</b>: both finalists and the champ, due Dec 18</li>
+      <li>Prizes: $900 / $400 / $200 overall, plus $150 · $150 · $200 for three segments</li>
+    </ul>
+    <div class="bb-int-b"><button type="button" class="bb-int-yes${v === "in" ? " on" : ""}" data-bb="in">INTERESTED</button><button type="button" class="bb-int-no${v === "out" ? " on" : ""}" data-bb="out">NO THANKS</button></div>
+    <p class="bb-int-err" hidden>Couldn't save that. Try again.</p>`;
+}
+async function renderBbInterest(open = false) {
+  const el = document.getElementById("bb-interest"); if (!el) return;
+  const me = loadMe();
+  if (!me || !MANAGERS.includes(me) || !WORKER_URL || PREVIEW || window.__liveView || window.LEAGUE?.sport === "nfl") { el.classList.add("hidden"); return; }
+  if (!bbChecked) { bbChecked = true; try { const r = await fetch(`${WORKER_URL}/poll?id=${BB_POLL}&manager=${encodeURIComponent(me)}&t=${Date.now()}`, { cache: "no-store", soft: true }); if (r.ok) { const v = (await r.json()).vote; if (v) { bbVote = v; try { localStorage.setItem(BB_SEEN, v); } catch {} } } } catch {} }
+  el.innerHTML = bbInterestHtml(open); el.classList.toggle("done", !!bbVote && !open); el.classList.remove("hidden");
+}
+document.addEventListener("click", async (e) => {
+  if (e.target.closest("[data-bbopen]")) { renderBbInterest(true); return; }
+  const b = e.target.closest("#bb-interest [data-bb]"); if (!b) return;
+  const me = loadMe(), el = document.getElementById("bb-interest");
+  el.querySelectorAll("button").forEach((x) => (x.disabled = true));
+  try {
+    const r = await fetch(`${WORKER_URL}/poll`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: BB_POLL, manager: me, choice: b.dataset.bb, token: loadAuth()?.manager === me ? loadAuth().token : undefined }) });
+    if (!r.ok) throw new Error();
+    bbVote = b.dataset.bb; try { localStorage.setItem(BB_SEEN, bbVote); } catch {}
+    noteUse("bowl-blitz-interest", bbVote); renderBbInterest(false);
+  } catch { el.querySelector(".bb-int-err")?.removeAttribute("hidden"); el.querySelectorAll("button").forEach((x) => (x.disabled = false)); }
+});
 
 // Messages from the Chief: the commissioner writes one on Live; it pops up
 // here once, as the Chief, on the member's next visit. THANKS CHIEF or a

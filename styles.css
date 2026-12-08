@@ -11392,3 +11392,18 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 .fx-3wb { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; padding: 10px 12px; border-radius: 8px; background: rgba(var(--arcade-gold-rgb), .1); box-shadow: inset 3px 0 0 var(--arcade-gold); }
 .fx-3wb b { flex: none; font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: 8px; color: var(--arcade-gold); text-shadow: 0 0 8px rgba(var(--arcade-gold-rgb), .5); } .fx-3wb span { font-size: 12px; color: var(--text); }
 button.fx-3wb { width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; } .fx-3wb u { display: block; margin-top: 3px; text-decoration: none; font-size: 11px; font-weight: 700; color: var(--arcade-gold); }
+
+/* ==== RETRO: Bowl Blitz interest card (top of Picks) ==== */
+.bb-int { margin: 0 0 14px; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--card-border-feature); background: var(--card-bg); }
+.bb-int.hidden { display: none; }
+.bb-int-k { display: block; font-family: 'Press Start 2P', monospace; font-size: 7px; letter-spacing: .1em; color: var(--arcade-gold); }
+.bb-int-h { margin: 8px 0 6px; font-family: 'Press Start 2P', monospace; font-size: 15px; color: #fff; }
+.bb-int-l { list-style: none; margin: 0; padding: 0; } .bb-int-l li { padding: 5px 0; font-size: 13.5px; line-height: 1.4; color: var(--text-dim); border-top: 1px solid rgba(255, 255, 255, .06); } .bb-int-l b { color: var(--text); }
+.bb-int-b { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.bb-int-b button { padding: 13px 8px; border-radius: 10px; font-family: 'Press Start 2P', monospace; font-size: 9px; letter-spacing: .06em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bb-int-yes { border: 0; background: var(--neon-green); color: var(--bg); } .bb-int-no { border: 1px solid var(--card-border); background: none; color: var(--text-dim); }
+.bb-int-b button.on { box-shadow: 0 0 0 2px #fff; } .bb-int-b button:disabled { opacity: .6; }
+.bb-int-err { margin: 8px 0 0; font-size: 12px; color: var(--neon-pink); text-align: center; }
+.bb-int.done { padding: 10px 14px; border-color: var(--card-border); }
+.bb-int-done { display: flex; align-items: center; gap: 10px; } .bb-int-done b { flex: 1; font-size: 13px; color: var(--text); } .bb-int-done .bb-int-k { font-size: 6.5px; }
+.bb-int-chg { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--neon-cyan); font-family: 'Press Start 2P', monospace; font-size: 6.5px; cursor: pointer; }
