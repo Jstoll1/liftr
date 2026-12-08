@@ -127,7 +127,11 @@ export function checkTicket(t, cfg, now) {
   const { A, B } = halvesOf(tt);
   if (A.length && B.length && !(A.includes(finalistA) && B.includes(finalistB))) return { error: "One finalist from each half of the bracket" };
   if (![finalistA, finalistB].includes(champion)) return { error: "The champion must be one of your finalists" };
-  return { ticket: { finalistA, finalistB, champion, at: now } };
+  // The full bracket path the member picked (shown back to them); only the
+  // finalists and champion score.
+  const path = {};
+  for (const [k, v] of Object.entries(t?.path || {})) if (/^(g[1-4]|q[1-4]|s[12]|f)$/.test(k) && typeof v === "string") path[k] = v.slice(0, 60);
+  return { ticket: { finalistA, finalistB, champion, ...(Object.keys(path).length ? { path } : {}), at: now } };
 }
 
 export function ticketOf(entry, cfg) {
