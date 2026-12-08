@@ -2726,6 +2726,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     const bp = st.bbPoll, BPL = { in: "✅ Interested", out: "🚫 No thanks" };
     const bbCard = !bp || !bp.of ? "" : `<section class="card tpl"><div class="tpl-h"><b>Bowl Blitz interest</b><span>${bp.voted} of ${bp.of} answered</span></div>
       <div class="tpl-bars">${Object.keys(BPL).map((k) => { const n = bp.counts?.[k] || 0, pct = bp.voted ? Math.round((100 * n) / bp.voted) : 0; const who = Object.entries(bp.votes || {}).filter(([, v]) => v === k).map(([m]) => esc(name(m))); return `<div class="tpl-r"><span class="tpl-l">${BPL[k]}</span><span class="tpl-b"><i style="width:${pct}%"></i></span><b>${n}</b><small>${who.join(", ") || "—"}</small></div>`; }).join("")}</div>
+      ${Object.keys(bp.notes || {}).length ? `<div class="tpl-w">${Object.entries(bp.notes).map(([m, n]) => `<div><b>${esc(name(m))}:</b> ${esc(n)}</div>`).join("")}</div>` : ""}
       ${(bp.waitingOn || []).length ? `<div class="tpl-w">No answer yet: ${bp.waitingOn.map((m) => esc(name(m))).join(", ")}</div>` : `<div class="tpl-w">Everyone has answered.</div>`}</section>`;
     const strips = `<div class="vote-wrap">${bbCard}${themeCard}${auditStrip()}</div>`;
     // Notification bar: who came in and who asked BI since you last

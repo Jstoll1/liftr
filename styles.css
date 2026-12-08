@@ -11399,6 +11399,8 @@ button.fx-3wb { width: 100%; border: 0; text-align: left; font: inherit; cursor:
 .bb-int-k { display: block; font-family: 'Press Start 2P', monospace; font-size: 7px; letter-spacing: .1em; color: var(--arcade-gold); }
 .bb-int-h { margin: 8px 0 6px; font-family: 'Press Start 2P', monospace; font-size: 15px; color: #fff; }
 .bb-int-l { list-style: none; margin: 0; padding: 0; } .bb-int-l li { padding: 5px 0; font-size: 13.5px; line-height: 1.4; color: var(--text-dim); border-top: 1px solid rgba(255, 255, 255, .06); } .bb-int-l b { color: var(--text); }
+.bb-int-fb { display: block; margin-top: 12px; font-size: 12px; color: var(--text-dim); }
+.bb-int-fb textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--bg2); color: var(--text); font: inherit; font-size: 16px; resize: vertical; }
 .bb-int-b { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .bb-int-b button { padding: 13px 8px; border-radius: 10px; font-family: 'Press Start 2P', monospace; font-size: 9px; letter-spacing: .06em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .bb-int-yes { border: 0; background: var(--neon-green); color: var(--bg); } .bb-int-no { border: 1px solid var(--card-border); background: none; color: var(--text-dim); }
