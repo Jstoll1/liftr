@@ -10506,7 +10506,7 @@ function bbInterestHtml(open) {
       <li>Same 1/2/3 picks and lock. Playoff rounds count <b>×2</b>, the title <b>×3</b></li>
       <li><b>4 pick windows</b>, never more than one a week</li>
       <li><b>Title Ticket</b>: both finalists and the champ, due Dec 18</li>
-      <li>Prizes: $900 / $400 / $200 overall, plus $150 · $150 · $200 for three segments</li>
+      <li>Prizes: <b>$1,200</b> / <b>$500</b> / <b>$300</b> for the top 3</li>
     </ul>
     <div class="bb-int-b"><button type="button" class="bb-int-yes${v === "in" ? " on" : ""}" data-bb="in">INTERESTED</button><button type="button" class="bb-int-no${v === "out" ? " on" : ""}" data-bb="out">NO THANKS</button></div>
     <p class="bb-int-err" hidden>Couldn't save that. Try again.</p>`;
