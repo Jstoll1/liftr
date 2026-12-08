@@ -13,6 +13,15 @@
 #bbx .bbx-auto { margin: 8px 0 0; font-size: 11.5px; color: var(--text-dim); text-align: center; }
 #bbx .bbx-tbd .bbx-none { margin: 10px 0 2px; text-align: center; }
 #bbx .hz-mid > :not(.hz-at) { display: none; }
+.bbx.bbx-inline { position: static; inset: auto; z-index: auto; display: block; padding-top: 0; background: none; }
+.bbx.bbx-inline .bbx-body { overflow: visible; padding: 0 0 16px; }
+#bbx .bbx-sr { display: grid; grid-template-columns: 1fr; gap: 4px; margin-bottom: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card-bg); }
+#bbx .bbx-sr.live { border-color: var(--live, var(--neon-cyan)); }
+#bbx .bbx-sn { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-dim); } #bbx .bbx-sn em { font-style: normal; font-size: 10.5px; font-weight: 700; }
+#bbx .bbx-st2 { display: flex; align-items: center; gap: 8px; } #bbx .bbx-st2 b { flex: 1; font-size: 15px; font-weight: 600; } #bbx .bbx-st2 i { font-style: normal; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#bbx .bbx-st2.w b, #bbx .bbx-st2.w i { color: var(--text); } #bbx .bbx-sr .bbx-st2:not(.w) b { color: var(--text); }
+#bbx .bbx-sl { width: 24px; height: 24px; object-fit: contain; flex: none; }
+#bbx .bbx-sr > small { font-size: 11.5px; color: var(--text-dim); }
 #bbx .bbx-cd, #bbx .bbx-ps, #bbx .bbx-bar { margin-bottom: 12px; } #bbx .bbx-ps { display: flex; width: 100%; } #bbx .bbx-ps .ps-right { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-dim); }
 #bbx .bbx-bar .lb-v img { width: 26px; height: 26px; object-fit: contain; }
 #bbx .bbx-back { margin-bottom: 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -215,10 +224,25 @@
       <p class="bbx-none">Prizes: $1,200 / $500 / $300. Ties: closest title game total, then most playoff picks right.</p>`;
   }
 
+  // Scores: every Bowl Blitz game with teams, live first, then finals
+  // (newest first), then what is coming up.
+  function gamesBoard() {
+    const lg = (id) => id && typeof logoUrl === "function" ? `<img class="bbx-sl" src="${logoUrl(id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="bbx-sl"></span>`;
+    const gs = S.games.filter((g) => g.home && g.away);
+    const live = gs.filter((g) => g.status === "LIVE"), fin = gs.filter((g) => g.status === "FINAL").sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff)), up = gs.filter((g) => g.status === "SCHEDULED").sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+    const row = (g) => { const done = g.status === "FINAL", sc = g.status !== "SCHEDULED", hw = done && g.homeScore > g.awayScore, aw = done && g.awayScore > g.homeScore;
+      return `<div class="bbx-sr${g.status === "LIVE" ? " live" : ""}"><span class="bbx-sn">${esc(g.name)} <em class="bbx-x${mult(g)}">×${mult(g)}</em></span>
+        <span class="bbx-st2${aw ? " w" : ""}">${lg(g.awayId)}<b>${esc(shortOf(g.away))}</b><i>${sc ? esc(g.awayScore ?? "") : ""}</i></span>
+        <span class="bbx-st2${hw ? " w" : ""}">${lg(g.homeId)}<b>${esc(shortOf(g.home))}</b><i>${sc ? esc(g.homeScore ?? "") : ""}</i></span>
+        <small>${g.status === "LIVE" ? "LIVE" : done ? "FINAL" : fmt(g.kickoff)}${!done && g.favorite && Number.isFinite(g.frozenSpread ?? g.spread) ? ` · ${esc(shortOf(g.favorite))} −${esc(g.frozenSpread ?? g.spread)}` : ""}</small></div>`; };
+    const sec = (t, list) => list.length ? `<div class="bbx-k">${t}</div>${list.map(row).join("")}` : "";
+    return `${sec("LIVE", live)}${sec("FINAL", fin)}${sec("UP NEXT", up.slice(0, 12))}` || `<p class="bbx-none">No games with teams yet.</p>`;
+  }
+
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
-    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : standingsTab();
-    const back = S.tab !== "picks" ? `<button type="button" class="bbx-back" data-bbtab="picks">‹ Picks</button>` : "";
+    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `<div class="bbx-k">BOWL BLITZ STANDINGS</div>${standingsTab()}${gamesBoard()}`;
+    const back = S.tab === "ticket" ? `<button type="button" class="bbx-back" data-bbtab="picks">‹ Picks</button>` : "";
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
   }
@@ -264,6 +288,7 @@
     if (!t.closest("#bbx")) return;
     if (t.closest("[data-bbx]")) return close();
     const tab = t.closest("[data-bbtab]");
+    if (tab && S.inline && tab.dataset.bbtab === "standings") { try { showScoreboard(); } catch {} return; }
     if (tab) { S.tab = tab.dataset.bbtab; S.msg = ""; if (S.tab === "standings") { paint(); S.st = await fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null); } return paint(); }
     const w = t.closest("[data-bbwin]"); if (w) { S.win = w.dataset.bbwin; return paint(); }
     const o = t.closest("#bbx .game-card[data-bbid] .pick-mini-btn") || t.closest("[data-bbg]");
@@ -318,8 +343,23 @@
 
   // On Picks (this build only): the card at the top opens the game.
   // Only Jake while it is being built; everyone else keeps the interest card.
-  if (me() !== "Jake") return;
-  window.bbPlayCard = () => `<div class="bb-int-k">POSTSEASON PICK'EM</div><h3 class="bb-int-h">🏈 Bowl Blitz</h3><button type="button" class="bbx-play" data-bbplay="1">PLAY BOWL BLITZ ▸</button>`;
-  try { window.renderBbInterest?.(); } catch {}
+  if (!window.BLITZ_MODE && me() !== "Jake") return;
+  if (!window.BLITZ_MODE) window.bbPlayCard = () => `<div class="bb-int-k">POSTSEASON PICK'EM</div><h3 class="bb-int-h">🏈 Bowl Blitz</h3><button type="button" class="bbx-play" data-bbplay="1">PLAY BOWL BLITZ ▸</button>`;
+  if (!window.BLITZ_MODE) try { window.renderBbInterest?.(); } catch {}
+  // The Bowl Blitz site: the same screens mounted inside the app's own
+  // Picks and Scores pages (window.BLITZ_MODE, set in app.js).
+  async function mount(where) {
+    let el = document.getElementById("bbx");
+    if (!el) { el = document.createElement("div"); el.id = "bbx"; el.className = "bbx bbx-inline"; el.innerHTML = `<div class="bbx-body"><p class="bbx-none">Loading…</p></div>`; }
+    const host = document.querySelector(where === "scores" ? "#scoreboard-screen .wrap" : "#picks-screen .wrap"); if (!host) return;
+    if (el.parentElement !== host) host.prepend(el);
+    S.inline = true; S.where = where;
+    S.tab = where === "scores" ? "standings" : S.tab === "ticket" ? "ticket" : "picks";
+    paint();
+    if (!S.cfg || Date.now() - (S.loadedAt || 0) > 60000) { await load(); S.loadedAt = Date.now(); paint(); }
+    clearInterval(S.tick); S.tick = setInterval(() => { const cd = document.querySelector("#bbx .bbx-cd"); if (!cd) return; const h = countdownHtml(S.games.filter((g) => g.windowId === S.win)); if (h) cd.outerHTML = h; }, 1000);
+  }
+  window.bbMount = mount;
   window.openBowlBlitz = open;
+  try { window.bbReady?.(); } catch {}
 })();

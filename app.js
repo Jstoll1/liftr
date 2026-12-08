@@ -89,7 +89,23 @@ const PREVIEW = /(^|\.)brochiefs-preview\.pages\.dev$/.test(location.hostname);
 // page, with the Bowl Blitz interest card on top. Picks, Scores and Trivia
 // send them to Fantasy and the bottom nav is hidden. Admin and Live views
 // are untouched. Set MEMBER_LOCK to false to open the app again.
-const MEMBER_LOCK = true;
+// Bowl Blitz site: Picks and Scores become the Bowl Blitz picks and
+// standings (Fantasy and Trivia stay), in the Pro look. Jake now; everyone
+// once BB_LAUNCH is true (which also lifts MEMBER_LOCK for them).
+const BB_LAUNCH = false;
+const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
+if (BLITZ_MODE && !/[?&](admin|view)(=|&|$)/.test(location.search) && location.hash !== "#admin") {
+  const h = document.documentElement; h.classList.add("blitz");
+  if (!h.classList.contains("pro")) { h.classList.add("pro"); const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "themes/pro.css"; document.head.appendChild(l); }
+  // Load the game now (not with the lazy extras) so Picks never shows the season.
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js"; document.head.appendChild(sc);
+  let want = null;
+  window.bbReady = () => { if (want) window.bbMount(want); };
+  const sp = showPicksScreen, ss = showScoreboard;
+  showPicksScreen = function () { sp(); want = "picks"; window.bbMount?.("picks"); };
+  showScoreboard = function () { ss(); want = "scores"; window.bbMount?.("scores"); };
+}
+const MEMBER_LOCK = !BB_LAUNCH;
 const MEMBER_LOCKED = MEMBER_LOCK && !/[?&]admin(=|&|$)/.test(location.search) && location.hash !== "#admin" && !/[?&]view(=|&|$)/.test(location.search) && (() => { try { return localStorage.getItem("brochiefs_me_v1") !== "Jake"; } catch { return true; } })();
 if (MEMBER_LOCKED) {
   document.documentElement.classList.add("mlock");
@@ -143,7 +159,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(PREVIEW || /[?&]bb=1/.test(location.search) || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })() ? ["bowlblitz-ui.js"] : []), "ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=542884280016", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js"] : []), "ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=542884280016", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -10463,6 +10479,7 @@ async function maybeThemePoll() {
   if (themePollBusy || themePollVoted) return;
   const me = loadMe();
   // A build with the game in it (preview) shows its PLAY card instead.
+  if (window.BLITZ_MODE) { el.classList.add("hidden"); return; }
   if (window.bbPlayCard && me && MANAGERS.includes(me)) { el.innerHTML = window.bbPlayCard(); el.classList.remove("hidden", "done"); return; }
   if (!me || !MANAGERS.includes(me) || !WORKER_URL || PREVIEW || window.__liveView || window.__adminEntry) return;
   try { if (localStorage.getItem(THEME_POLL_SEEN)) return; } catch {}
