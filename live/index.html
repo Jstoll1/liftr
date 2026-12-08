@@ -2722,7 +2722,12 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     const themeCard = !tp || !tp.of ? "" : `<section class="card tpl"><div class="tpl-h"><b>Theme poll</b><span>${tp.voted} of ${tp.of} voted</span></div>
       <div class="tpl-bars">${Object.keys(TPL).map((k) => { const n = tp.counts?.[k] || 0, pct = tp.voted ? Math.round((100 * n) / tp.voted) : 0; const who = Object.entries(tp.votes || {}).filter(([, v]) => v === k).map(([m]) => esc(name(m))); return `<div class="tpl-r"><span class="tpl-l">${TPL[k]}</span><span class="tpl-b"><i style="width:${pct}%"></i></span><b>${n}</b><small>${who.join(", ") || "&nbsp;"}</small></div>`; }).join("")}</div>
       ${(tp.waitingOn || []).length ? `<div class="tpl-w">Still to vote: ${tp.waitingOn.map((m) => `${esc(name(m))}${tp.views?.[m] ? ` <em>(seen ${tp.views[m].n}×)</em>` : ""}`).join(", ")}</div>` : `<div class="tpl-w">Everyone has voted.</div>`}</section>`;
-    const strips = `<div class="vote-wrap">${themeCard}${auditStrip()}</div>`;
+    // Bowl Blitz interest: who is in, who passed, who has not answered.
+    const bp = st.bbPoll, BPL = { in: "✅ Interested", out: "🚫 No thanks" };
+    const bbCard = !bp || !bp.of ? "" : `<section class="card tpl"><div class="tpl-h"><b>Bowl Blitz interest</b><span>${bp.voted} of ${bp.of} answered</span></div>
+      <div class="tpl-bars">${Object.keys(BPL).map((k) => { const n = bp.counts?.[k] || 0, pct = bp.voted ? Math.round((100 * n) / bp.voted) : 0; const who = Object.entries(bp.votes || {}).filter(([, v]) => v === k).map(([m]) => esc(name(m))); return `<div class="tpl-r"><span class="tpl-l">${BPL[k]}</span><span class="tpl-b"><i style="width:${pct}%"></i></span><b>${n}</b><small>${who.join(", ") || "—"}</small></div>`; }).join("")}</div>
+      ${(bp.waitingOn || []).length ? `<div class="tpl-w">No answer yet: ${bp.waitingOn.map((m) => esc(name(m))).join(", ")}</div>` : `<div class="tpl-w">Everyone has answered.</div>`}</section>`;
+    const strips = `<div class="vote-wrap">${bbCard}${themeCard}${auditStrip()}</div>`;
     // Notification bar: who came in and who asked BI since you last
     // cleared it (never you). Tap a part to go there; ✕ marks it seen.
     const ME = "Jake";
@@ -3174,6 +3179,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   }
   async function loadOps() {
     try { const x = await fetch(`${WORKER}/poll?id=theme-v1&all=1&${auth()}&t=${Date.now()}`, { cache: "no-store" }); if (x.ok) st.themePoll = await x.json(); } catch {}
+    try { const x = await fetch(`${WORKER}/poll?id=bowl-blitz-v1&all=1&${auth()}&t=${Date.now()}`, { cache: "no-store" }); if (x.ok) st.bbPoll = await x.json(); } catch {}
     try { const x = await fetch(`${WORKER}/ops?${auth()}&t=${Date.now()}`, { cache: "no-store" }); if (x.ok) { const j = await x.json(); st.ops = Array.isArray(j.ops) ? j.ops : []; applyOpsFixes(); st.sig = ""; render(); } } catch {}
   }
   async function loadAdminFriction() {
