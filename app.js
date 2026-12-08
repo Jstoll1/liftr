@@ -10498,28 +10498,28 @@ setInterval(() => { themePollBusy = false; maybeThemePoll(); }, 5000);
 // the postseason pick'em in brief and INTERESTED / NO THANKS. Stored as the
 // "bowl-blitz-v1" poll; after a vote it shrinks to one line you can change.
 const BB_POLL = "bowl-blitz-v1", BB_SEEN = `brochiefs_poll_${BB_POLL}`;
-let bbVote = (() => { try { return localStorage.getItem(BB_SEEN); } catch { return null; } })(), bbChecked = false;
+let bbVote = (() => { try { return localStorage.getItem(BB_SEEN); } catch { return null; } })(), bbChecked = false, bbNote = "";
 function bbInterestHtml(open) {
   const v = bbVote;
-  if (v && !open) return `<div class="bb-int-done"><span class="bb-int-k">BOWL BLITZ</span><b>${v === "in" ? "✓ You're interested" : "No thanks"}</b><button type="button" class="bb-int-chg" data-bbopen="1">CHANGE</button></div>`;
+  if (v && !open) return `<div class="bb-int-done"><span class="bb-int-k">BOWL BLITZ</span><b>${v === "in" ? "✓ You're interested" : "No thanks"}${bbNote ? " · feedback sent" : ""}</b><button type="button" class="bb-int-chg" data-bbopen="1">CHANGE</button></div>`;
   return `<div class="bb-int-k">NEW · POSTSEASON PICK'EM</div><h3 class="bb-int-h">🏈 Bowl Blitz</h3>
     <ul class="bb-int-l">
       <li><b>$200</b> buy-in · <b>$2,000</b> pot</li>
       <li><b>27 games</b>: 16 hand-picked bowls + all 11 playoff games</li>
       <li>Same 1/2/3 picks and lock. Playoff rounds count <b>×2</b>, the title <b>×3</b></li>
       <li><b>4 pick windows</b>, never more than one a week</li>
-      <li><b>Title Ticket</b>: both finalists and the champ, due Dec 18</li>
+      <li><b>Title Ticket</b>: fill out the playoff bracket, due Dec 18</li>
       <li>Prizes: <b>$1,200</b> / <b>$500</b> / <b>$300</b> for the top 3</li>
     </ul>
+    <label class="bb-int-fb">Feedback or ideas (optional)<textarea rows="2" maxlength="600" placeholder="Rules, buy-in, games, anything" data-bbnote="1">${escapeCd(bbNote)}</textarea></label>
     <div class="bb-int-b"><button type="button" class="bb-int-yes${v === "in" ? " on" : ""}" data-bb="in">INTERESTED</button><button type="button" class="bb-int-no${v === "out" ? " on" : ""}" data-bb="out">NO THANKS</button></div>
     <p class="bb-int-err" hidden>Couldn't save that. Try again.</p>`;
 }
-window.renderBbInterest = (o) => renderBbInterest(o);
 async function renderBbInterest(open = false) {
   const el = document.getElementById("bb-interest"); if (!el) return;
   const me = loadMe();
   if (!me || !MANAGERS.includes(me) || !WORKER_URL || window.__liveView || window.LEAGUE?.sport === "nfl") { el.classList.add("hidden"); return; }
-  if (!bbChecked) { bbChecked = true; try { const r = await fetch(`${WORKER_URL}/poll?id=${BB_POLL}&manager=${encodeURIComponent(me)}&t=${Date.now()}`, { cache: "no-store", soft: true }); if (r.ok) { const v = (await r.json()).vote; if (v) { bbVote = v; try { localStorage.setItem(BB_SEEN, v); } catch {} } } } catch {} }
+  if (!bbChecked) { bbChecked = true; try { const r = await fetch(`${WORKER_URL}/poll?id=${BB_POLL}&manager=${encodeURIComponent(me)}&t=${Date.now()}`, { cache: "no-store", soft: true }); if (r.ok) { const j0 = await r.json(), v = j0.vote; bbNote = j0.note || ""; if (v) { bbVote = v; try { localStorage.setItem(BB_SEEN, v); } catch {} } } } catch {} }
   el.innerHTML = bbInterestHtml(open); el.classList.toggle("done", !!bbVote && !open); el.classList.remove("hidden");
 }
 document.addEventListener("click", async (e) => {
@@ -10528,7 +10528,7 @@ document.addEventListener("click", async (e) => {
   const me = loadMe(), el = document.getElementById("bb-interest");
   el.querySelectorAll("button").forEach((x) => (x.disabled = true));
   try {
-    const r = await fetch(`${WORKER_URL}/poll`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: BB_POLL, manager: me, choice: b.dataset.bb, token: loadAuth()?.manager === me ? loadAuth().token : undefined }) });
+    const r = await fetch(`${WORKER_URL}/poll`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: BB_POLL, manager: me, choice: b.dataset.bb, note: (bbNote = String(el.querySelector("[data-bbnote]")?.value || "").trim().slice(0, 600)), token: loadAuth()?.manager === me ? loadAuth().token : undefined }) });
     if (!r.ok) throw new Error();
     bbVote = b.dataset.bb; try { localStorage.setItem(BB_SEEN, bbVote); } catch {}
     noteUse("bowl-blitz-interest", bbVote); renderBbInterest(false);
