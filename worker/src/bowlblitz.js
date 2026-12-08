@@ -167,7 +167,8 @@ export function standings(entries, games, cfg, now) {
   rows.sort((a, b) => b.overall - a.overall || (a.tbDiff ?? 1e9) - (b.tbDiff ?? 1e9) || b.correctCfp - a.correctCfp || a.manager.localeCompare(b.manager));
   const third = rows[2]?.overall ?? -1e9, top = rows[0]?.overall ?? 0;
   for (const r of rows) r.alive = { first: r.overall + r.maxRemaining >= top, top3: r.overall + r.maxRemaining >= third };
-  return { computedAt: now, rows, payouts: payoutsFor(rows, cfg) };
+  // Money shows once something has been decided.
+  return { computedAt: now, rows, payouts: games.some((g) => g.status === "FINAL") ? payoutsFor(rows, cfg) : {} };
 }
 
 // Who is in the money: places split evenly on a full tie (same points,

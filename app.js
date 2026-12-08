@@ -127,7 +127,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // not needed for the first screen, so they load once it is up (or the
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
-const EXTRAS = ["ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=542884280016", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
+const EXTRAS = [...(PREVIEW || /[?&]bb=1/.test(location.search) ? ["bowlblitz-ui.js"] : []), "ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=542884280016", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -10446,6 +10446,8 @@ async function maybeThemePoll() {
   if (window.NO_POPUPS) return;
   if (themePollBusy || themePollVoted) return;
   const me = loadMe();
+  // A build with the game in it (preview) shows its PLAY card instead.
+  if (window.bbPlayCard && me && MANAGERS.includes(me)) { el.innerHTML = window.bbPlayCard(); el.classList.remove("hidden", "done"); return; }
   if (!me || !MANAGERS.includes(me) || !WORKER_URL || PREVIEW || window.__liveView || window.__adminEntry) return;
   try { if (localStorage.getItem(THEME_POLL_SEEN)) return; } catch {}
   if (document.getElementById("theme-poll")) return;
@@ -10511,6 +10513,7 @@ function bbInterestHtml(open) {
     <div class="bb-int-b"><button type="button" class="bb-int-yes${v === "in" ? " on" : ""}" data-bb="in">INTERESTED</button><button type="button" class="bb-int-no${v === "out" ? " on" : ""}" data-bb="out">NO THANKS</button></div>
     <p class="bb-int-err" hidden>Couldn't save that. Try again.</p>`;
 }
+window.renderBbInterest = (o) => renderBbInterest(o);
 async function renderBbInterest(open = false) {
   const el = document.getElementById("bb-interest"); if (!el) return;
   const me = loadMe();
