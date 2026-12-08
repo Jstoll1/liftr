@@ -209,6 +209,88 @@ export function picksForGame(entries, g, now) {
   return Object.fromEntries(Object.entries(entries).map(([m, e]) => [m, effectivePick(e?.picks, g, now)]));
 }
 
+// ---- ESPN ----------------------------------------------------------------
+// The postseason from ESPN's scoreboard: every bowl and CFP game with teams,
+// line, score and status. CFP games fill the 11 slots by round and kickoff;
+// bowls are whichever the commissioner (Jake) picked, by ESPN id.
+export const ESPN_POST = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&groups=80&limit=300&dates=20261213-20270131";
+const roundOf = (h) => /national championship/i.test(h) ? "NC" : /semifinal/i.test(h) ? "SF" : /quarterfinal/i.test(h) ? "QF" : /playoff.*first round|first round.*playoff|cfp first round/i.test(h) ? "R1" : null;
+export function parseEspnPost(j) {
+  const out = [];
+  for (const ev of j?.events || []) {
+    const c = ev.competitions?.[0]; if (!c) continue;
+    const head = c.notes?.[0]?.headline || ev.name || "";
+    const side = (ha) => c.competitors?.find((x) => x.homeAway === ha) || {};
+    const H = side("home"), A = side("away");
+    const team = (x) => x.team?.location || x.team?.shortDisplayName || x.team?.displayName || "";
+    const seed = (x) => Number(x.seed ?? x.curatedRank?.current) || null;
+    const o = c.odds?.[0] || {}, det = String(o.details || "");
+    // "UGA -3.5": the favourite by abbreviation, the line as a positive number.
+    const m = det.match(/^([A-Z&.' -]+?)\s*-(\d+(?:\.\d+)?)$/);
+    const favAbbr = m ? m[1].trim() : null, spread = m ? Number(m[2]) : Number.isFinite(Math.abs(o.spread)) && o.spread ? Math.abs(o.spread) : null;
+    const fav = favAbbr ? (H.team?.abbreviation === favAbbr ? team(H) : A.team?.abbreviation === favAbbr ? team(A) : "") : o.homeTeamOdds?.favorite ? team(H) : o.awayTeamOdds?.favorite ? team(A) : "";
+    const st = c.status?.type || ev.status?.type || {};
+    const hasTeams = (x) => Number(x.team?.id) > 0 && !!team(x) && !/TBD/i.test(team(x));
+    out.push({
+      espnId: String(ev.id), name: head.replace(/^College Football Playoff\s*/i, "CFP ").replace(/ Presented By.*$/i, "").trim() || ev.name, round: roundOf(head), kickoff: new Date(ev.date).toISOString(),
+      home: hasTeams(H) ? team(H) : "", away: hasTeams(A) ? team(A) : "", homeId: H.team?.id || null, awayId: A.team?.id || null, homeAbbr: H.team?.abbreviation || "", awayAbbr: A.team?.abbreviation || "",
+      homeSeed: seed(H), awaySeed: seed(A), favorite: fav, spread,
+      status: st.completed ? "FINAL" : st.state === "in" ? "LIVE" : /cancel|postpon/i.test(st.name || "") ? "VOID" : "SCHEDULED",
+      homeScore: st.state === "pre" ? null : Number(H.score), awayScore: st.state === "pre" ? null : Number(A.score),
+      network: c.broadcasts?.[0]?.names?.[0] || c.geoBroadcasts?.[0]?.media?.shortName || "",
+    });
+  }
+  return out;
+}
+
+const WIN_BY_ROUND = { R1: "W1", QF: "W2", SF: "W3", NC: "W4" };
+const SLOTS = { R1: ["R1a", "R1b", "R1c", "R1d"], QF: ["QFa", "QFb", "QFc", "QFd"], SF: ["SFa", "SFb"], NC: ["NC"] };
+// A bowl's window by kickoff: before Christmas Day W1, then W2 (the rest
+// of the bowls all finish before the semis).
+const bowlWindow = (k) => (Date.parse(k) < Date.parse("2026-12-25T05:00:00Z") ? "W1" : "W2");
+
+// Merges ESPN into the games: CFP slots by round then kickoff, chosen bowls,
+// lines frozen 24h before each window's first kickoff (never changed after).
+export function buildGames(espn, prev, cfg, now) {
+  const byPrev = new Map((prev || []).map((g) => [g.id, g]));
+  const keep = (id, fresh) => {
+    const p = byPrev.get(id) || {};
+    const g = { ...p, ...fresh, id };
+    if (Number.isFinite(p.frozenSpread)) { g.frozenSpread = p.frozenSpread; g.favorite = p.favorite || g.favorite; }
+    if (p.status === "VOID" && p.voidedBy) { g.status = "VOID"; g.voidedBy = p.voidedBy; }
+    return g;
+  };
+  const out = [];
+  for (const [round, ids] of Object.entries(SLOTS)) {
+    const list = espn.filter((e) => e.round === round).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+    ids.forEach((id, i) => { const e = list[i]; const base = DEFAULT_GAMES.find((g) => g.id === id); out.push(keep(id, e ? { ...e, windowId: WIN_BY_ROUND[round], round } : { ...base })); });
+  }
+  for (const eid of cfg.bowls || []) {
+    const e = espn.find((x) => x.espnId === String(eid)); if (!e || e.round) continue;
+    out.push(keep(`B${eid}`, { ...e, round: "BOWL", windowId: bowlWindow(e.kickoff) }));
+  }
+  // Freeze each window's lines 24 hours before its first kickoff.
+  for (const w of cfg.windows) {
+    const gs = out.filter((g) => g.windowId === w.id && g.home && g.away);
+    if (!gs.length) continue;
+    const first = Math.min(...gs.map((g) => Date.parse(g.kickoff)));
+    if (now >= first - 24 * 3600e3) for (const g of gs) if (!Number.isFinite(g.frozenSpread) && Number.isFinite(g.spread)) g.frozenSpread = g.spread;
+  }
+  return out;
+}
+
+// The 12-team bracket from the CFP games: seeds 5-12 from the first round,
+// 1-4 from the quarterfinals (the bye teams, there before their opponents).
+export function bracketFrom(espn) {
+  const seen = new Map();
+  for (const e of espn.filter((x) => x.round === "R1" || x.round === "QF")) {
+    for (const [t, id, ab, sd] of [[e.home, e.homeId, e.homeAbbr, e.homeSeed], [e.away, e.awayId, e.awayAbbr, e.awaySeed]]) {
+      if (t && sd && sd <= 12 && !seen.has(sd)) seen.set(sd, { seed: sd, team: t, id, abbr: ab });
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.seed - b.seed);
+}
+
 // ---- HTTP -----------------------------------------------------------------
 // deps: { json, tokenOwner, authMode, isAdmin, managers }
 export async function handleBowlBlitz(request, env, cors, url, deps) {
@@ -217,7 +299,22 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   const noStore = { ...cors, "Cache-Control": "no-store" };
   const cfg = { ...DEFAULT_CONFIG, ...((await KV.get(K.config, "json")) || {}) };
   if (payoutTotal(cfg) !== cfg.entryFee * 10) return json({ error: "Payouts do not add up to the pot" }, 500, cors);
-  const games = (await KV.get(K.games, "json")) || DEFAULT_GAMES;
+  let games = (await KV.get(K.games, "json")) || DEFAULT_GAMES;
+  // ESPN: refreshed at most every 5 minutes, on any read (no commissioner step).
+  const sync = async (force) => {
+    const meta = (await KV.get(`${BB}:espn-at`, "json")) || {};
+    if (!force && now - (meta.at || 0) < 5 * 60e3) return (await KV.get(`${BB}:espn`, "json")) || [];
+    try {
+      const r = await fetch(ESPN_POST, { cf: { cacheTtl: 60 } }); if (!r.ok) throw new Error(`ESPN ${r.status}`);
+      const espn = parseEspnPost(await r.json());
+      await KV.put(`${BB}:espn`, JSON.stringify(espn)); await KV.put(`${BB}:espn-at`, JSON.stringify({ at: now }));
+      games = buildGames(espn, games, cfg, now); await KV.put(K.games, JSON.stringify(games));
+      const br = bracketFrom(espn);
+      if (br.length >= 12 && JSON.stringify(br) !== JSON.stringify(cfg.titleTicket.bracket || [])) { cfg.titleTicket = { ...cfg.titleTicket, bracket: br, seeds: br.slice(0, 2).map((x) => x.team) }; await KV.put(K.config, JSON.stringify(cfg)); }
+      return espn;
+    } catch { return (await KV.get(`${BB}:espn`, "json")) || []; }
+  };
+  if (request.method === "GET" && /^\/bb\/(config|games|standings)$/.test(url.pathname)) await sync(false);
   const path = url.pathname.slice(3); // after /bb
   const loadAll = async () => Object.fromEntries(await Promise.all(managers.map(async (m) => [m, await KV.get(K.picks(m), "json")])));
   const who = async (body) => {
@@ -242,11 +339,21 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       return json({ picks: p }, 200, noStore);
     }
     if (path === "/standings") return json(standings(await loadAll(), games, cfg, now), 200, noStore);
+    // Every bowl on ESPN (not CFP), for choosing which count.
+    if (path === "/bowls") { const espn = await sync(false); return json({ bowls: espn.filter((e) => !e.round).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)), chosen: cfg.bowls || [] }, 200, noStore); }
     return json({ error: "Not found" }, 404, cors);
   }
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, cors);
   let body; try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400, cors); }
 
+  // The bowl slate: a tester (Jake) chooses which ESPN bowls count.
+  if (path === "/bowls") {
+    const m = await who(body); if (!m || !(cfg.testers || []).includes(m)) return json({ error: "Not allowed" }, 403, cors);
+    const ids = [...new Set((body.ids || []).map(String))].slice(0, 40);
+    cfg.bowls = ids; await KV.put(K.config, JSON.stringify(cfg));
+    await sync(true);
+    return json({ ok: true, chosen: ids, games }, 200, noStore);
+  }
   if (path === "/picks" || path === "/ticket") {
     const m = await who(body); if (!m) return json({ error: "Sign in first." }, 401, cors);
     const entry = (await KV.get(K.picks(m), "json")) || {};
