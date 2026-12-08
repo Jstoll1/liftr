@@ -17,21 +17,21 @@
 #bbx .bbk-r { padding: 8px 2px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--text-dim); font: inherit; font-size: 9.5px; font-weight: 700; letter-spacing: .04em; cursor: pointer; }
 #bbx .bbk-r.on { border-color: var(--neon-cyan); color: var(--neon-cyan); } #bbx .bbk-r.done:not(.on) { color: var(--neon-green); }
 #bbx .bbk-win { overflow: hidden; margin: 0 0 12px; }
-#bbx .bbk { display: flex; width: 200%; transition: transform .35s cubic-bezier(.2, .9, .3, 1); }
-#bbx .bbk-c { display: flex; flex-direction: column; flex: 0 0 25%; min-width: 0; padding-right: 8px; box-sizing: border-box; }
+#bbx .bbk { display: flex; width: 400%; transition: transform .35s cubic-bezier(.2, .9, .3, 1); }
+#bbx .bbk-c { display: flex; flex-direction: column; flex: 0 0 25%; min-width: 0; padding: 0 1px; box-sizing: border-box; }
 #bbx .bbk-c:not(.cur) .bbk-g { opacity: .85; }
 @media (prefers-reduced-motion: reduce) { #bbx .bbk { transition: none; } }
 #bbx .bbk-h { margin-bottom: 6px; text-align: center; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--text-dim); }
-#bbx .bbk-gs { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
-#bbx .bbk-g { display: flex; flex-direction: column; gap: 2px; padding: 3px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--card-bg); }
-#bbx .bbk-t { display: flex; align-items: center; gap: 6px; min-width: 0; height: 36px; padding: 0 6px; border-radius: 6px; border: 1px solid transparent; background: none; color: var(--text); font: inherit; cursor: pointer; }
-#bbx .bbk-t i { flex: none; width: 13px; font-style: normal; font-size: 9.5px; font-weight: 700; color: var(--neon-cyan); }
-#bbx .bbk-t .bbt-lg { width: 22px; height: 22px; }
-#bbx .bbk-t b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 600; text-align: left; }
+#bbx .bbk-gs { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; }
+#bbx .bbk-g { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--card-bg); }
+#bbx .bbk-t { display: flex; align-items: center; gap: 12px; min-width: 0; height: 58px; padding: 0 12px; border-radius: 6px; border: 1px solid transparent; background: none; color: var(--text); font: inherit; cursor: pointer; }
+#bbx .bbk-t i { flex: none; width: 20px; font-style: normal; font-size: 13px; font-weight: 700; color: var(--neon-cyan); }
+#bbx .bbk-t .bbt-lg { width: 40px; height: 40px; }
+#bbx .bbk-t b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 600; text-align: left; }
 #bbx .bbk-t.on { border-color: var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .14); } #bbx .bbk-t.out { opacity: .45; }
 #bbx .bbk-t.tbd { cursor: default; } #bbx .bbk-t.tbd b { color: var(--text-dim); text-align: center; }
-#bbx .bbk-champ { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 8px; border: 1px dashed var(--arcade-gold); }
-#bbx .bbk-champ.on { border-style: solid; box-shadow: 0 0 14px rgba(255, 210, 63, .3); } #bbx .bbk-champ b { font-size: 12px; } #bbx .bbk-champ small { font-size: 9px; font-weight: 700; color: var(--arcade-gold); } #bbx .bbk-champ .bbt-lg { width: 26px; height: 26px; }
+#bbx .bbk-champ { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 8px; border-radius: 8px; border: 1px dashed var(--arcade-gold); }
+#bbx .bbk-champ.on { border-style: solid; box-shadow: 0 0 14px rgba(255, 210, 63, .3); } #bbx .bbk-champ b { font-size: 18px; } #bbx .bbk-champ small { font-size: 11px; font-weight: 700; color: var(--arcade-gold); } #bbx .bbk-champ .bbt-lg { width: 64px; height: 64px; }
 #bbx .bbt-half { margin-top: 6px; }
 #bbx .bbt-pod { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 8px; padding: 8px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card-bg); }
 #bbx .bbt-bye { display: flex; flex-direction: column; gap: 3px; } #bbx .bbt-bye small { padding-left: 30px; font-size: 9.5px; letter-spacing: .08em; color: var(--text-dim); }
@@ -144,7 +144,7 @@
     const R = [["1ST ROUND", ["g1", "g2", "g3", "g4"]], ["QUARTERS", ["q1", "q2", "q3", "q4"]], ["SEMIS", ["s1", "s2"]], ["FINAL", ["f"]]];
     if (S.bkStage == null) S.bkStage = Math.max(0, R.findIndex(([, ks]) => ks.some((k) => !P[k])));
     if (S.bkStage < 0) S.bkStage = 3;
-    const view = Math.min(S.bkStage, 2);
+    const view = S.bkStage;
     const col = ([title, ks], i) => `<div class="bbk-c${i === S.bkStage ? " cur" : ""}"><div class="bbk-gs">${ks.map(game).join("")}${i === 3 ? `<div class="bbk-champ${champ ? " on" : ""}">${champ ? `${logo(champ.id)}<b>${esc(champ.team)}</b><small>🏆 CHAMP</small>` : "<small>🏆 CHAMP</small>"}</div>` : ""}</div></div>`;
     const chips = R.map(([title, ks], i) => { const done = ks.every((k) => P[k]); return `<button type="button" class="bbk-r${i === S.bkStage ? " on" : ""}${done ? " done" : ""}" data-bbstage="${i}">${done ? "✓ " : ""}${title}</button>`; }).join("");
     return `<p class="bbx-tt">Pick every game through to a champion. Scores: +${tt.finalistPts} for each finalist who reaches the title game, +${tt.championPts} if your champ wins it. Locks ${fmt(tt.locksAt)}.</p>
@@ -242,6 +242,8 @@
   document.addEventListener("change", (e) => { if (e.target.matches?.("[data-bbtb]") && S.tb != null) save({}, { tiebreaker: S.tb }); });
 
   // On Picks (this build only): the card at the top opens the game.
+  // Only Jake while it is being built; everyone else keeps the interest card.
+  if (me() !== "Jake") return;
   window.bbPlayCard = () => `<div class="bb-int-k">POSTSEASON PICK'EM</div><h3 class="bb-int-h">🏈 Bowl Blitz</h3><button type="button" class="bbx-play" data-bbplay="1">PLAY BOWL BLITZ ▸</button>`;
   try { window.renderBbInterest?.(); } catch {}
   window.openBowlBlitz = open;
