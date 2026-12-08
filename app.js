@@ -10501,18 +10501,18 @@ const BB_POLL = "bowl-blitz-v1", BB_SEEN = `brochiefs_poll_${BB_POLL}`;
 let bbVote = (() => { try { return localStorage.getItem(BB_SEEN); } catch { return null; } })(), bbChecked = false, bbNote = "";
 function bbInterestHtml(open) {
   const v = bbVote;
-  if (v && !open) return `<div class="bb-int-done"><span class="bb-int-k">BOWL BLITZ</span><b>${v === "in" ? "✓ You're interested" : "No thanks"}${bbNote ? " · feedback sent" : ""}</b><button type="button" class="bb-int-chg" data-bbopen="1">CHANGE</button></div>`;
-  return `<div class="bb-int-k">NEW · POSTSEASON PICK'EM</div><h3 class="bb-int-h">🏈 Bowl Blitz</h3>
-    <ul class="bb-int-l">
-      <li><b>$200</b> buy-in · <b>$2,000</b> pot</li>
-      <li><b>27 games</b>: 16 hand-picked bowls + all 11 playoff games</li>
-      <li>Same 1/2/3 picks and lock. Playoff rounds count <b>×2</b>, the title <b>×3</b></li>
-      <li><b>4 pick windows</b>, never more than one a week</li>
-      <li><b>Title Ticket</b>: fill out the playoff bracket, due Dec 18</li>
-      <li>Prizes: <b>$1,200</b> / <b>$500</b> / <b>$300</b> for the top 3</li>
-    </ul>
-    <label class="bb-int-fb">Feedback or ideas (optional)<textarea rows="2" maxlength="600" placeholder="Rules, buy-in, games, anything" data-bbnote="1">${escapeCd(bbNote)}</textarea></label>
-    <div class="bb-int-b"><button type="button" class="bb-int-yes${v === "in" ? " on" : ""}" data-bb="in">INTERESTED</button><button type="button" class="bb-int-no${v === "out" ? " on" : ""}" data-bb="out">NO THANKS</button></div>
+  if (v && !open) return `<div class="bb-int-done"><span class="bb-int-k">BOWL BLITZ</span><b>${v === "in" ? "✓ You're interested" : "No thanks"}${bbNote ? " · feedback sent" : ""}</b><button type="button" class="bb-int-chg" data-bbopen="1">Change</button></div>`;
+  return `<div class="bb-int-k">POSTSEASON PICK'EM</div><h3 class="bb-int-h">Bowl Blitz</h3>
+    <p class="bb-int-sub">All 11 playoff games plus 16 bowls.</p>
+    <div class="bb-int-k2">TWO WAYS TO SCORE</div>
+    <ol class="bb-int-w">
+      <li><b>Weekly picks</b><span>Every game, same as the season: 1, 2 or 3 points and a lock. Playoff games count double, the title triple.</span></li>
+      <li><b>Bracket</b><span>Fill out the playoff bracket before Dec 18. +3 for each finalist you call, +4 for the champion.</span></li>
+    </ol>
+    <div class="bb-int-m"><span><b>$200</b>buy-in</span><span><b>$2,000</b>pot</span><span><b>$1,200 · $500 · $300</b>top 3 paid</span></div>
+    <p class="bb-int-n">Four pick windows, at most one a week.</p>
+    <label class="bb-int-fb">Feedback (optional)<textarea rows="2" maxlength="600" placeholder="Rules, buy-in, games, anything" data-bbnote="1">${escapeCd(bbNote)}</textarea></label>
+    <div class="bb-int-b"><button type="button" class="bb-int-yes${v === "in" ? " on" : ""}" data-bb="in">I'm interested</button><button type="button" class="bb-int-no${v === "out" ? " on" : ""}" data-bb="out">No thanks</button></div>
     <p class="bb-int-err" hidden>Couldn't save that. Try again.</p>`;
 }
 async function renderBbInterest(open = false) {

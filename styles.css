@@ -11394,24 +11394,36 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 button.fx-3wb { width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; } .fx-3wb u { display: block; margin-top: 3px; text-decoration: none; font-size: 11px; font-weight: 700; color: var(--arcade-gold); }
 
 /* ==== RETRO: Bowl Blitz interest card (top of Picks) ==== */
-.bb-int { margin: 0 0 14px; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--card-border-feature); background: var(--card-bg); }
+/* The playoffs wear the Pro look on both sites: Inter, graphite, gold. */
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(themes/fonts/inter-latin.woff2) format("woff2"); }
+.bb-int { --bbp-s1: #111418; --bbp-s2: #171b21; --bbp-line: #232830; --bbp-line2: #2e343e; --bbp-text: #eef0f3; --bbp-dim: #9aa2ae; --bbp-acc: #d4ae68; --bbp-on: #15110a;
+  margin: 0 0 14px; padding: 18px 16px 16px; border-radius: 14px; border: 1px solid var(--bbp-line2); background: var(--bbp-s1); color: var(--bbp-text); font-family: "Inter", -apple-system, system-ui, sans-serif; }
 .bb-int.hidden { display: none; }
-.bb-int-k { display: block; font-family: 'Press Start 2P', monospace; font-size: 7px; letter-spacing: .1em; color: var(--arcade-gold); }
-.bb-int-h { margin: 8px 0 6px; font-family: 'Press Start 2P', monospace; font-size: 15px; color: #fff; }
-.bb-int-l { list-style: none; margin: 0; padding: 0; } .bb-int-l li { padding: 5px 0; font-size: 13.5px; line-height: 1.4; color: var(--text-dim); border-top: 1px solid rgba(255, 255, 255, .06); } .bb-int-l b { color: var(--text); }
-.bb-int-fb { display: block; margin-top: 12px; font-size: 12px; color: var(--text-dim); }
-.bb-int-fb textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--bg2); color: var(--text); font: inherit; font-size: 16px; resize: vertical; }
+.bb-int-k, .bb-int-k2 { display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--bbp-acc); }
+.bb-int-h { margin: 6px 0 4px; font-family: inherit; font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: var(--bbp-text); }
+.bb-int-sub { margin: 0; font-size: 14px; line-height: 1.45; color: var(--bbp-dim); }
+.bb-int-k2 { margin: 18px 0 8px; color: var(--bbp-dim); }
+.bb-int-w { list-style: none; margin: 0; padding: 0; counter-reset: w; display: grid; gap: 8px; }
+.bb-int-w li { counter-increment: w; display: grid; grid-template-columns: 26px 1fr; gap: 2px 10px; padding: 12px; border-radius: 10px; background: var(--bbp-s2); }
+.bb-int-w li::before { content: counter(w); grid-row: span 2; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--bbp-on); background: var(--bbp-acc); }
+.bb-int-w b { font-size: 15px; font-weight: 700; color: var(--bbp-text); } .bb-int-w span { font-size: 13.5px; line-height: 1.45; color: var(--bbp-dim); }
+.bb-int-m { display: grid; grid-template-columns: auto auto 1fr; margin-top: 14px; border-top: 1px solid var(--bbp-line); border-bottom: 1px solid var(--bbp-line); }
+.bb-int-m span { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; font-size: 11.5px; color: var(--bbp-dim); } .bb-int-m span + span { border-left: 1px solid var(--bbp-line); } .bb-int-m span:first-child { padding-left: 0; }
+.bb-int-m b { font-size: 15px; font-weight: 700; color: var(--bbp-text); white-space: nowrap; }
+.bb-int-n { margin: 10px 0 0; font-size: 12.5px; color: var(--bbp-dim); }
+.bb-int-fb { display: block; margin-top: 16px; font-size: 12.5px; font-weight: 600; color: var(--bbp-dim); }
+.bb-int-fb textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--bbp-line2); background: var(--bbp-s2); color: var(--bbp-text); font: inherit; font-size: 16px; font-weight: 400; resize: vertical; }
 .bb-int-b { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-.bb-int-b button { padding: 13px 8px; border-radius: 10px; font-family: 'Press Start 2P', monospace; font-size: 9px; letter-spacing: .06em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.bb-int-yes { border: 0; background: var(--neon-green); color: var(--bg); } .bb-int-no { border: 1px solid var(--card-border); background: none; color: var(--text-dim); }
-.bb-int-b button.on { box-shadow: 0 0 0 2px #fff; } .bb-int-b button:disabled { opacity: .6; }
-.bb-int-err { margin: 8px 0 0; font-size: 12px; color: var(--neon-pink); text-align: center; }
-.bb-int.done { padding: 10px 14px; border-color: var(--card-border); }
-.bb-int-done { display: flex; align-items: center; gap: 10px; } .bb-int-done b { flex: 1; font-size: 13px; color: var(--text); } .bb-int-done .bb-int-k { font-size: 6.5px; }
-.bb-int-chg { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--neon-cyan); font-family: 'Press Start 2P', monospace; font-size: 6.5px; cursor: pointer; }
+.bb-int-b button { padding: 13px 8px; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bb-int-yes { border: 0; background: var(--bbp-acc); color: var(--bbp-on); } .bb-int-no { border: 1px solid var(--bbp-line2); background: none; color: var(--bbp-text); }
+.bb-int-b button.on { box-shadow: 0 0 0 2px var(--bbp-text); } .bb-int-b button:disabled { opacity: .6; }
+.bb-int-err { margin: 8px 0 0; font-size: 12.5px; color: var(--neon-pink); text-align: center; }
+.bb-int.done { padding: 12px 14px; }
+.bb-int-done { display: flex; align-items: center; gap: 10px; } .bb-int-done b { flex: 1; font-size: 14px; font-weight: 600; color: var(--bbp-text); } .bb-int-done .bb-int-k { font-size: 10.5px; }
+.bb-int-chg { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--bbp-line2); background: none; color: var(--bbp-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.bbx-play { display: block; width: 100%; margin-top: 12px; padding: 13px; border: 0; border-radius: 10px; background: var(--bbp-acc); color: var(--bbp-on); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 
 /* ==== RETRO: Bowl Blitz game sheet (#bbx) ==== */
-.bbx-play { display: block; width: 100%; margin-top: 10px; padding: 13px; border: 0; border-radius: 10px; background: var(--neon-cyan); color: var(--bg); font-family: 'Press Start 2P', monospace; font-size: 9px; letter-spacing: .06em; cursor: pointer; }
 .bbx { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; background: var(--bg); padding-top: env(safe-area-inset-top); }
 .bbx-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; }
 .bbx-h { font-family: 'Press Start 2P', monospace; font-size: 12px; color: var(--arcade-gold); }
