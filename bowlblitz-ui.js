@@ -128,7 +128,9 @@
 #bbx .bbf-t.on { border-color: var(--arcade-gold); background: rgba(255, 210, 63, .1); } #bbx .bbf-t.out { opacity: .35; } #bbx .bbf-t.tbd i { position: static; color: var(--text-dim); }
 #bbx .bbf-t.on.f-hit { border-color: var(--neon-green); background: rgba(46, 207, 122, .12); } #bbx .bbf-t.on.f-miss { border-color: var(--loss, #ff5d5d); opacity: .6; }
 #bbx .bbf-ch { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 10px; border: 1px solid var(--arcade-gold); box-shadow: 0 0 14px rgba(255, 210, 63, .25); } #bbx .bbf-ch .bbt-lg { width: 44px; height: 44px; } #bbx .bbf-ch small { font-size: 14px; }
-#bbx .bbf-note { text-align: center; }`;
+#bbx .bbf-note { text-align: center; }
+/* FIRST UP on the left, the matchup flush right under YOUR CARD (it floated off centre). */
+#bbx .picks-countdown .cd-game { display: flex; justify-content: space-between; align-items: center; } #bbx .picks-countdown .cd-match { flex: 0 0 auto !important; width: auto !important; max-width: 75%; margin: 0 0 0 auto !important; justify-content: flex-end !important; text-align: right; } #bbx .picks-countdown .cd-match > span { flex: 0 1 auto !important; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
