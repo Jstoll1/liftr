@@ -162,7 +162,9 @@
 #bbx .bbk-t { height: 42px; } #bbx .bbk-t .bbt-lg { width: 28px; height: 28px; }
 #bbx .bbk-t.out { opacity: .62; }
 #bbx .bbk-t i, #bbx .bbf-t i, #bbx .bbk-sp i { color: var(--text-dim) !important; } #bbx .bbk-t.on i, #bbx .bbf-t.on i { color: var(--arcade-gold) !important; }
-#bbx .bbk-go { padding-bottom: calc(130px + env(safe-area-inset-bottom)); } #bbx .bbk-go small { font-size: 12.5px; }`;
+#bbx .bbk-go { padding-bottom: calc(130px + env(safe-area-inset-bottom)); } #bbx .bbk-go small { font-size: 12.5px; }
+#bbx .bbx-bugs { margin: 0 0 12px; } #bbx .bbx-stk { margin-top: 4px; }
+#bbx .bbx-st li { padding: 6px 0; gap: 8px; } #bbx .bbx-st b { font-size: 14px; } #bbx .bbx-st span { font-size: 15px; } #bbx .bbx-st em small { display: inline; margin-left: 4px; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -425,29 +427,37 @@
     const s = S.st;
     if (!s) return `<p class="bbx-none">Loading…</p>`;
     const pay = s.payouts || {};
-    return `<ol class="bbx-st">${s.rows.map((r, i) => `<li class="${r.manager === me() ? "me" : ""}"><i>${i + 1}</i><b>${esc(r.manager)}${pay[r.manager] ? ` <u>$${pay[r.manager]}</u>` : ""}</b><span>${r.overall}<small>${r.ticket ? `incl. ticket ${r.ticket}` : ""}</small></span>${(() => { const w = s.whatif?.players?.[r.manager], N = s.whatif?.scenarios; if (w) return `<em class="${w.canFirst ? "" : w.canTop3 ? "t3" : "out"}">${w.canFirst ? `CAN WIN · ${Math.round((w.first / N) * 100)}%` : w.canTop3 ? "TOP 3 ONLY" : "OUT"}<small>${N} outcomes left</small></em>`; return `<em class="${r.alive?.first ? "" : r.alive?.top3 ? "t3" : "out"}">${r.alive?.first ? "ALIVE" : r.alive?.top3 ? "TOP 3" : "OUT"}<small>max +${r.maxRemaining}</small></em>`; })()}</li>`).join("")}</ol>
+    return `<ol class="bbx-st">${s.rows.map((r, i) => `<li class="${r.manager === me() ? "me" : ""}"><i>${i + 1}</i><b>${esc(r.manager)}${pay[r.manager] ? ` <u>$${pay[r.manager]}</u>` : ""}</b><span>${r.overall}<small>${r.ticket ? `incl. ticket ${r.ticket}` : ""}</small></span>${!S.games.some((g) => g.status === "FINAL") ? "" : (() => { const w = S.games.some((g) => g.status === "FINAL") ? s.whatif?.players?.[r.manager] : null, N = s.whatif?.scenarios; if (w) return `<em class="${w.canFirst ? "" : w.canTop3 ? "t3" : "out"}">${w.canFirst ? `CAN WIN · ${Math.round((w.first / N) * 100)}%` : w.canTop3 ? "TOP 3 ONLY" : "OUT"}<small>${N} outcomes left</small></em>`; return `<em class="${r.alive?.first ? "" : r.alive?.top3 ? "t3" : "out"}">${r.alive?.first ? "ALIVE" : r.alive?.top3 ? "TOP 3" : "OUT"}<small>max +${r.maxRemaining}</small></em>`; })()}</li>`).join("")}</ol>
       <p class="bbx-none">Prizes: $1,200 / $500 / $300. Ties: closest title game total, then most playoff picks right.</p>`;
   }
 
   // Scores: every Bowl Blitz game with teams, live first, then finals
   // (newest first), then what is coming up.
   function gamesBoard() {
-    const lg = (id) => id && typeof logoUrl === "function" ? `<img class="bbx-sl" src="${logoUrl(id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="bbx-sl"></span>`;
-    const gs = S.games.filter((g) => g.home && g.away);
-    const live = gs.filter((g) => g.status === "LIVE"), fin = gs.filter((g) => g.status === "FINAL").sort((a, b) => Date.parse(b.kickoff) - Date.parse(a.kickoff)), up = gs.filter((g) => g.status === "SCHEDULED").sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
-    const row = (g) => { const done = g.status === "FINAL", sc = g.status !== "SCHEDULED", hw = done && g.homeScore > g.awayScore, aw = done && g.awayScore > g.homeScore;
-      return `<div class="bbx-sr${g.status === "LIVE" ? " live" : ""}"><span class="bbx-sn">${esc(g.name)} <em class="bbx-x${mult(g)}">×${mult(g)}</em></span>
-        <span class="bbx-st2${aw ? " w" : ""}">${lg(g.awayId)}<b>${esc(shortOf(g.away))}</b><i>${sc ? esc(g.awayScore ?? "") : ""}</i></span>
-        <span class="bbx-st2${hw ? " w" : ""}">${lg(g.homeId)}<b>${esc(shortOf(g.home))}</b><i>${sc ? esc(g.homeScore ?? "") : ""}</i></span>
-        <small>${g.status === "LIVE" ? "LIVE" : done ? "FINAL" : fmt(g.kickoff)}${!done && g.favorite && Number.isFinite(g.frozenSpread ?? g.spread) ? ` · ${esc(shortOf(g.favorite))} −${esc(g.frozenSpread ?? g.spread)}` : ""}</small></div>`; };
-    const sec = (t, list) => list.length ? `<div class="bbx-k">${t}</div>${list.map(row).join("")}` : "";
-    return `${sec("LIVE", live)}${sec("FINAL", fin)}${sec("UP NEXT", up.slice(0, 12))}` || `<p class="bbx-none">No games with teams yet.</p>`;
+    // The season's scorebugs, 2-up: kickoff or LIVE/FINAL, TV, both teams
+    // with logo, line on the favourite, score, and your pick's points.
+    const gs = S.games.filter((g) => g.home && g.away).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+    if (!gs.length) return `<p class="bbx-none">No games with teams yet.</p>`;
+    const lg = (id) => id && typeof logoUrl === "function" ? `<img class="bug-logo" src="${logoUrl(id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />` : "";
+    const nm = (t) => (typeof bugName === "function" ? bugName(shortOf(t)) : esc(shortOf(t)));
+    const bug = (g) => {
+      const live = g.status === "LIVE", fin = g.status === "FINAL", m = mult(g), ln = Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread;
+      const k = new Date(g.kickoff), day = k.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" }), tm = k.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(/\s?(AM|PM)/, '<small class="ampm">$1</small>');
+      const status = fin ? "FINAL" : live ? "LIVE" : `${tm} <span class="bug-day">${day}</span>`;
+      const tv = !fin && g.network ? `<span class="bug-tv">${esc(typeof shortNetwork === "function" ? shortNetwork(g.network) : g.network)}</span>` : "";
+      const p = effectivePickUi(g), worth = p ? (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * m + (p.lock ? 3 * m : 0) : 0;
+      const pill = p ? `<span class="stake pending ${p.mode === "ATS" ? "t2" : p.team === g.favorite ? "t1" : "t3"}">${worth}<span class="stake-u">PT</span></span>` : "";
+      const row = (t, id, sc, oth) => { const lead = (live || fin) && Number(sc) > Number(oth); return `<div class="bug-row${lead ? " leading" : ""}${p && p.team === t ? " mine" : ""}"><span class="bug-mark">${lg(id)}</span><span class="bug-team"><span class="tm-nm">${nm(t)}</span></span>${g.favorite === t && Number.isFinite(ln) ? `<span class="bug-fav">-${ln}</span>` : `<span class="bug-fav dog"></span>`}<span class="bug-score">${live || fin ? esc(sc ?? "–") : "–"}</span></div>`; };
+      return `<div class="scorebug${live ? " is-live" : ""}${fin ? " is-final" : ""}${!live && !fin ? " upcoming pregame" : ""}"><div class="bug-head"><span class="bug-gnum">×${m}</span><span class="bug-status">${status}</span>${tv}${pill}</div>${row(g.away, g.awayId, g.awayScore, g.homeScore)}${row(g.home, g.homeId, g.homeScore, g.awayScore)}</div>`;
+    };
+    return `<div class="live-scores-list bbx-bugs"><div class="bug-grid${gs.some((g) => g.status === "LIVE") ? " has-live" : ""}">${gs.map(bug).join("")}</div></div>`;
   }
+  const effectivePickUi = (g) => { const p = S.draft[g.id]; return p && p.team ? p : null; };
 
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
     requestAnimationFrame(() => { drawLines(); drawQfLines(); });
-    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `<div class="bbx-k">BOWL BLITZ STANDINGS</div>${standingsTab()}${gamesBoard()}`;
+    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `${gamesBoard()}<div class="bbx-k bbx-stk">BOWL BLITZ STANDINGS</div>${standingsTab()}`;
     const back = S.tab === "ticket" ? `<div class="bbk-top"><button type="button" class="bbk-back" data-bbtab="picks">‹ Picks</button><b>🏆 CFP BRACKET</b><span></span></div>` : "";
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
