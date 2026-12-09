@@ -11394,13 +11394,12 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 button.fx-3wb { width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; } .fx-3wb u { display: block; margin-top: 3px; text-decoration: none; font-size: 11px; font-weight: 700; color: var(--arcade-gold); }
 
 /* ==== RETRO: Bowl Blitz interest card (top of Picks) ==== */
-/* The playoffs wear the Pro look on both sites: Inter, graphite, gold. */
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 400 700; font-display: swap; src: url(themes/fonts/inter-latin.woff2) format("woff2"); }
-.bb-int { --bbp-s1: #111418; --bbp-s2: #171b21; --bbp-line: #232830; --bbp-line2: #2e343e; --bbp-text: #eef0f3; --bbp-dim: #9aa2ae; --bbp-acc: #d4ae68; --bbp-on: #15110a;
-  margin: 0 0 14px; padding: 18px 16px 16px; border-radius: 14px; border: 1px solid var(--bbp-line2); background: var(--bbp-s1); color: var(--bbp-text); font-family: "Inter", -apple-system, system-ui, sans-serif; }
+/* Retro arcade, like the rest of the app (Bowl Blitz included). */
+.bb-int { --bbp-s1: var(--card-bg); --bbp-s2: var(--bg2); --bbp-line: var(--card-border); --bbp-line2: var(--card-border-feature); --bbp-text: var(--text); --bbp-dim: var(--text-dim); --bbp-acc: var(--arcade-gold); --bbp-on: var(--bg);
+  margin: 0 0 14px; padding: 18px 16px 16px; border-radius: 14px; border: 1px solid var(--bbp-line2); background: var(--bbp-s1); color: var(--bbp-text); }
 .bb-int.hidden { display: none; }
-.bb-int-k, .bb-int-k2 { display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--bbp-acc); }
-.bb-int-h { margin: 6px 0 4px; font-family: inherit; font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: var(--bbp-text); }
+.bb-int-k, .bb-int-k2 { display: block; font-family: 'Press Start 2P', monospace; font-size: 7.5px; letter-spacing: .1em; color: var(--bbp-acc); }
+.bb-int-h { margin: 8px 0 6px; font-family: 'Press Start 2P', monospace; font-size: 16px; font-weight: 400; color: var(--bbp-text); }
 .bb-int-sub { margin: 0; font-size: 14px; line-height: 1.45; color: var(--bbp-dim); }
 .bb-int-k2 { margin: 18px 0 8px; color: var(--bbp-dim); }
 .bb-int-w { list-style: none; margin: 0; padding: 0; counter-reset: w; display: grid; gap: 8px; }
