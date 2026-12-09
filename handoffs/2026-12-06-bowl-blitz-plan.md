@@ -64,3 +64,9 @@ The postseason overrides two regular-season rules:
 
 - Final bowl lists: 4 for W1 and 12 for W2, once pairings post.
 - Reminder channel. `notify()` does nothing until one is picked.
+
+## Change (Dec 9): slates and window prizes
+
+- W1 takes bowls through Dec 26 (was Christmas Eve); W2 the rest. Aim: about 9 W1 bowls and 5 W2, so each slate can score 39 before locks.
+- Payouts: $1,000 / $400 / $200 overall, plus $200 to the top W1 score and $200 to the top W2 score once that window's games are all final (a tie on points splits it). Total still $2,000.
+- Bracket scoring unchanged (10 points).

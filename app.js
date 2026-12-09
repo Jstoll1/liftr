@@ -97,7 +97,7 @@ const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localS
 if (BLITZ_MODE && !/[?&](admin|view)(=|&|$)/.test(location.search) && location.hash !== "#admin") {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=155056651258"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=678110644936"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -158,7 +158,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=155056651258"] : []), "ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=452875216653", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=678110644936"] : []), "ask-ui.js?v=532768251581", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=452875216653", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -10540,7 +10540,7 @@ function bbInterestHtml(open) {
       <li><b>Weekly picks</b><span>Every game, same as the season: 1, 2 or 3 points and a lock. Playoff games count double, the title triple.</span></li>
       <li><b>Bracket</b><span>Fill out the playoff bracket before Dec 18. +3 for each finalist you call, +4 for the champion.</span></li>
     </ol>
-    <div class="bb-int-m"><span><b>$200</b>buy-in</span><span><b>$2,000</b>pot</span><span><b>$1,200 · $500 · $300</b>top 3 paid</span></div>
+    <div class="bb-int-m"><span><b>$200</b>buy-in</span><span><b>$2,000</b>pot</span><span><b>$1,000 · $400 · $200</b>top 3, + $200 per slate</span></div>
     <p class="bb-int-n">Four pick windows, at most one a week.</p>
     <label class="bb-int-fb">Feedback (optional)<textarea rows="2" maxlength="600" placeholder="Rules, buy-in, games, anything" data-bbnote="1">${escapeCd(bbNote)}</textarea></label>
     <div class="bb-int-b"><button type="button" class="bb-int-yes${v === "in" ? " on" : ""}" data-bb="in">I'm interested</button><button type="button" class="bb-int-no${v === "out" ? " on" : ""}" data-bb="out">No thanks</button></div>

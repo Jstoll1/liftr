@@ -292,9 +292,9 @@
   function bowlPicker() {
     const L = S.bowls;
     if (!L) return `<p class="bbx-none">Loading the bowls from ESPN…</p>`;
-    const on = new Set(S.bowlPick), w1 = [...on].filter((id) => { const b = L.find((x) => x.espnId === id); return b && Date.parse(b.kickoff) < Date.parse("2026-12-25T05:00:00Z"); }).length;
+    const on = new Set(S.bowlPick), w1 = [...on].filter((id) => { const b = L.find((x) => x.espnId === id); return b && Date.parse(b.kickoff) < Date.parse("2026-12-27T05:00:00Z"); }).length;
     const rows = L.map((b) => `<button type="button" class="bbx-bw${on.has(b.espnId) ? " on" : ""}" data-bbbowl="${esc(b.espnId)}"><span><b>${esc(b.name)}</b><small>${fmt(b.kickoff)}${b.network ? ` · ${esc(b.network)}` : ""}</small></span><span class="bbx-bw-mu">${b.away ? `<em>${tm(b.away, b.awayId)}</em><em>at ${tm(b.home, b.homeId)}</em>` : "TBD"}${b.favorite && b.spread ? `<small>${esc(b.favorite)} −${esc(b.spread)}</small>` : ""}</span><i>${on.has(b.espnId) ? "✓" : "+"}</i></button>`).join("");
-    return `<div class="bbx-bwh"><b>${on.size} bowls in</b><small>${w1} before Christmas (W1) · ${on.size - w1} after (W2)</small></div>${rows || `<p class="bbx-none">ESPN has no bowls listed yet.</p>`}
+    return `<div class="bbx-bwh"><b>${on.size} bowls in</b><small>${w1} through Dec 26 (W1) · ${on.size - w1} after (W2)</small></div>${rows || `<p class="bbx-none">ESPN has no bowls listed yet.</p>`}
       <div class="bbx-bwb"><button type="button" class="bbx-tm" data-bbbowlsx="1">Cancel</button><button type="button" class="bbx-save" data-bbbowlsave="1">SAVE BOWLS</button></div>`;
   }
 
@@ -428,7 +428,7 @@
     if (!s) return `<p class="bbx-none">Loading…</p>`;
     const pay = s.payouts || {};
     return `<ol class="bbx-st">${s.rows.map((r, i) => `<li class="${r.manager === me() ? "me" : ""}"><i>${i + 1}</i><b>${esc(r.manager)}${pay[r.manager] ? ` <u>$${pay[r.manager]}</u>` : ""}</b><span>${r.overall}<small>${r.ticket ? `incl. ticket ${r.ticket}` : ""}</small></span>${!S.games.some((g) => g.status === "FINAL") ? "" : (() => { const w = S.games.some((g) => g.status === "FINAL") ? s.whatif?.players?.[r.manager] : null, N = s.whatif?.scenarios; if (w) return `<em class="${w.canFirst ? "" : w.canTop3 ? "t3" : "out"}">${w.canFirst ? `CAN WIN · ${Math.round((w.first / N) * 100)}%` : w.canTop3 ? "TOP 3 ONLY" : "OUT"}<small>${N} outcomes left</small></em>`; return `<em class="${r.alive?.first ? "" : r.alive?.top3 ? "t3" : "out"}">${r.alive?.first ? "ALIVE" : r.alive?.top3 ? "TOP 3" : "OUT"}<small>max +${r.maxRemaining}</small></em>`; })()}</li>`).join("")}</ol>
-      <p class="bbx-none">Prizes: $1,200 / $500 / $300. Ties: closest title game total, then most playoff picks right.</p>`;
+      <p class="bbx-none">Prizes: $1,000 / $400 / $200 overall, plus $200 for the best W1 and $200 for the best W2. Overall ties: closest title game total, then most playoff picks right.</p>`;
   }
 
   // Scores: every Bowl Blitz game with teams, live first, then finals

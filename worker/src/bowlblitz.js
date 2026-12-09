@@ -23,7 +23,8 @@ export const DEFAULT_CONFIG = {
     { id: "W4", name: "Title", opensAt: ET("2027-01-16T09:00:00-05:00") },
   ],
   titleTicket: { locksAt: ET("2026-12-18T20:00:00-05:00"), finalistPts: 3, championPts: 4, halves: { A: [], B: [] }, seeds: [] },
-  payouts: { overall: [1200, 500, 300] },
+  // Top 3 overall, plus the best score in each of the first two windows.
+  payouts: { overall: [1000, 400, 200], windows: { W1: 200, W2: 200 } },
   entryFee: 200,
   lock: { hit: 3, miss: -3 },
   tiebreakerGameId: "NC",
@@ -186,7 +187,7 @@ export function standings(entries, games, cfg, now) {
   const third = rows[2]?.overall ?? -1e9, top = rows[0]?.overall ?? 0;
   for (const r of rows) r.alive = { first: r.overall + r.maxRemaining >= top, top3: r.overall + r.maxRemaining >= third };
   // Money shows once something has been decided.
-  return { computedAt: now, rows, payouts: games.some((g) => g.status === "FINAL") ? payoutsFor(rows, cfg) : {} };
+  return { computedAt: now, rows, payouts: games.some((g) => g.status === "FINAL") ? payoutsFor(rows, cfg, games) : {} };
 }
 
 // What-if: once 6 or fewer games are left (with teams), every outcome of
@@ -223,7 +224,7 @@ export function whatIf(entries, games, cfg, now) {
 
 // Who is in the money: places split evenly on a full tie (same points,
 // same tiebreak, same CFP picks), whole dollars, remainder to the first.
-export function payoutsFor(rows, cfg) {
+export function payoutsFor(rows, cfg, games = null) {
   const pay = cfg.payouts.overall, out = {};
   const same = (a, b) => a.overall === b.overall && a.tbDiff === b.tbDiff && a.correctCfp === b.correctCfp;
   for (let i = 0; i < rows.length && i < pay.length;) {
@@ -232,10 +233,19 @@ export function payoutsFor(rows, cfg) {
     for (let k = i; k <= j; k++) out[rows[k].manager] = each + (k === i ? pot - each * n : 0);
     i = j + 1;
   }
+  // Window prizes: the top score in that window once all its games are
+  // decided; a tie on points splits it.
+  for (const [w, prize] of Object.entries(cfg.payouts.windows || {})) {
+    const wg = (games || []).filter((g) => g.windowId === w && g.home && g.away);
+    if (!wg.length || wg.some((g) => g.status !== "FINAL" && g.status !== "VOID")) continue;
+    const top = Math.max(...rows.map((r) => r.windows?.[w] || 0)), win = rows.filter((r) => (r.windows?.[w] || 0) === top);
+    const each = Math.floor(prize / win.length);
+    win.forEach((r, i) => { out[r.manager] = (out[r.manager] || 0) + each + (i === 0 ? prize - each * win.length : 0); });
+  }
   return out;
 }
 
-export const payoutTotal = (cfg) => cfg.payouts.overall.reduce((s, x) => s + x, 0);
+export const payoutTotal = (cfg) => cfg.payouts.overall.reduce((s, x) => s + x, 0) + Object.values(cfg.payouts.windows || {}).reduce((s, x) => s + x, 0);
 
 // Another member's picks for a game only once it has kicked off.
 export function picksForGame(entries, g, now) {
@@ -281,9 +291,9 @@ export function parseEspnPost(j) {
 
 const WIN_BY_ROUND = { R1: "W1", QF: "W2", SF: "W3", NC: "W4" };
 const SLOTS = { R1: ["R1a", "R1b", "R1c", "R1d"], QF: ["QFa", "QFb", "QFc", "QFd"], SF: ["SFa", "SFb"], NC: ["NC"] };
-// A bowl's window by kickoff: before Christmas Day W1, then W2 (the rest
+// A bowl's window by kickoff: through Dec 26 W1, then W2 (the rest
 // of the bowls all finish before the semis).
-const bowlWindow = (k) => (Date.parse(k) < Date.parse("2026-12-25T05:00:00Z") ? "W1" : "W2");
+const bowlWindow = (k) => (Date.parse(k) < Date.parse("2026-12-27T05:00:00Z") ? "W1" : "W2");
 
 // Merges ESPN into the games: CFP slots by round then kickoff, chosen bowls,
 // lines frozen 24h before each window's first kickoff (never changed after).
@@ -348,6 +358,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   if (!KV) return json({ error: "Sync not configured" }, 500, cors);
   const noStore = { ...cors, "Cache-Control": "no-store" };
   const cfg = { ...DEFAULT_CONFIG, ...((await KV.get(K.config, "json")) || {}) };
+  cfg.payouts = DEFAULT_CONFIG.payouts; // the split is set in code
   if (payoutTotal(cfg) !== cfg.entryFee * 10) return json({ error: "Payouts do not add up to the pot" }, 500, cors);
   let games = (await KV.get(K.games, "json")) || DEFAULT_GAMES;
   // ESPN: refreshed at most every 5 minutes, on any read (no commissioner step).

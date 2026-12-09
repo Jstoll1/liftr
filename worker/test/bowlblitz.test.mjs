@@ -81,7 +81,7 @@ test("Standings: overall includes the ticket, windows don't; tiebreak by title t
 test("Payouts sum to 2000 and a full tie splits whole dollars", () => {
   assert.equal(payoutTotal(DEFAULT_CONFIG), 2000);
   const rows = [{ manager: "A", overall: 10, tbDiff: 1, correctCfp: 2 }, { manager: "B", overall: 10, tbDiff: 1, correctCfp: 2 }, { manager: "C", overall: 5, tbDiff: 1, correctCfp: 2 }];
-  assert.deepEqual(payoutsFor(rows, DEFAULT_CONFIG), { A: 850, B: 850, C: 300 });
+  assert.deepEqual(payoutsFor(rows, DEFAULT_CONFIG), { A: 700, B: 700, C: 200 });
 });
 test("Others' picks hidden before kickoff", () => {
   const g = g2("a", "W1", "2026-12-19T17:00:00Z");
@@ -171,4 +171,12 @@ test("What-if: three games left, every outcome scored; alive flags match a hand 
   assert.equal(w.scenarios, 27);
   assert.equal(w.players.Jake.canFirst, true); assert.equal(w.players.Curt.canFirst, true);
   assert.equal(whatIf(entries, [...games, g("d"), g("e"), g("f"), g("h")], cfg, 0), null); // 7 left: too many
+});
+
+test("Window prizes: $200 to the top W1 score once W1 is all final; ties split", () => {
+  const g = (id, w, st) => ({ id, windowId: w, home: "H", away: "A", status: st });
+  const rows = [{ manager: "A", overall: 9, windows: { W1: 6 } }, { manager: "B", overall: 8, windows: { W1: 6 } }, { manager: "C", overall: 1, windows: { W1: 1 } }];
+  const done = payoutsFor(rows, DEFAULT_CONFIG, [g("x", "W1", "FINAL"), g("y", "W2", "SCHEDULED")]);
+  assert.equal(done.A, 1000 + 100); assert.equal(done.B, 400 + 100); assert.equal(done.C, 200);
+  assert.equal(payoutsFor(rows, DEFAULT_CONFIG, [g("x", "W1", "LIVE")]).A, 1000);
 });
