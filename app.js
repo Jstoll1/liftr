@@ -90,7 +90,7 @@ const PREVIEW = /(^|\.)brochiefs-preview\.pages\.dev$/.test(location.hostname);
 // send them to Fantasy and the bottom nav is hidden. Admin and Live views
 // are untouched. Set MEMBER_LOCK to false to open the app again.
 // Bowl Blitz site: Picks and Scores become the Bowl Blitz picks and
-// standings (Fantasy and Trivia stay), in the Retro arcade look. Jake now; everyone
+// standings (Fantasy and Trivia stay), in the site's own look (Pro on main, Retro on preview). Jake now; everyone
 // once BB_LAUNCH is true (which also lifts MEMBER_LOCK for them).
 const BB_LAUNCH = false;
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
