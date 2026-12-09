@@ -313,8 +313,12 @@
       if (e.target === m || e.target.closest("[data-fxx]")) { insOpen = null; return m.remove(); }
       if (e.target.closest("[data-fxaskt]")) {
         insOpen = null; m.remove();
+        // Straight into the Ask Chief chat with the question asked (the old
+        // archive box sits below the page, so the answer was off screen).
+        const ask = `How is ${o}'s fantasy season going, and what are their playoff chances?`;
+        if (window.__weekAskSend) { window.__weekAskSend(ask); try { window.noteUse?.("fantasy-ask-team", o); } catch {} return; }
         const f = document.getElementById("archive-ask"), q = document.getElementById("archive-q");
-        if (f && q) { q.value = `How is ${o}'s fantasy season going, and what are their playoff chances?`; q.dispatchEvent(new Event("input", { bubbles: true })); f.scrollIntoView({ behavior: "smooth", block: "center" }); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true })); }
+        if (f && q) { q.value = ask; q.dispatchEvent(new Event("input", { bubbles: true })); f.scrollIntoView({ behavior: "smooth", block: "center" }); f.requestSubmit ? f.requestSubmit() : f.dispatchEvent(new Event("submit", { cancelable: true })); }
         try { window.noteUse?.("fantasy-ask-team", o); } catch {}
         return;
       }

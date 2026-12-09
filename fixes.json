@@ -511,6 +511,13 @@
       "at": 1796689362000,
       "commit": "e3c18b05",
       "note": "With no saved copy, a failed ESPN read now falls back to the Worker's /nfl-scoreboard (edge cached 30s); logged only if both fail"
+    },
+    {
+      "k": "rage",
+      "match": ".fx-askt",
+      "at": 1796816437000,
+      "commit": "6fada644",
+      "note": "Ask the Chief about <team> now opens the Chief chat with the question asked; it used to fill the archive box below the Fantasy page, so nothing seemed to happen"
     }
   ]
 }
