@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseEspnPost, buildGames, bracketFrom, halvesOf, scorePick, checkPicks, checkTicket, scoreTicket, ticketOf, standings, payoutsFor, payoutTotal, picksForGame, effectivePick, DEFAULT_CONFIG, DEFAULT_GAMES } from "../src/bowlblitz.js";
+import { whatIf, parseEspnPost, buildGames, bracketFrom, halvesOf, scorePick, checkPicks, checkTicket, scoreTicket, ticketOf, standings, payoutsFor, payoutTotal, picksForGame, effectivePick, DEFAULT_CONFIG, DEFAULT_GAMES } from "../src/bowlblitz.js";
 
 // Favourite FAV (home) by 7.5; scores set per test.
 const game = (round, fav, dog, line = 7.5, extra = {}) => ({ id: "G", windowId: "W1", round, name: "Test", kickoff: "2026-12-19T17:00:00Z", home: "FAV", away: "DOG", favorite: "FAV", spread: line, frozenSpread: line, status: "FINAL", homeScore: fav, awayScore: dog, ...extra });
@@ -161,4 +161,14 @@ test("A half-built bracket autosaves its path; it scores like a missed ticket un
   assert.deepEqual(r.ticket.path, { g1: "T8" });
   assert.equal(ticketOf({ ticket: r.ticket }, cfg).auto, true);
   assert.match(checkTicket({}, cfg, Date.parse("2026-12-10T00:00:00Z")).error, /finalist/);
+});
+
+test("What-if: three games left, every outcome scored; alive flags match a hand count", () => {
+  const g = (id, fav = "H") => ({ id, windowId: "W2", round: "BOWL", name: id, kickoff: "2026-12-28T17:00:00Z", home: "H", away: "A", favorite: fav, spread: 3.5, frozenSpread: 3.5, status: "SCHEDULED" });
+  const games = [g("a"), g("b"), g("c")];
+  const entries = { Jake: { picks: { a: { team: "A", mode: "SU" }, b: { team: "A", mode: "SU" }, c: { team: "A", mode: "SU" } } }, Curt: { picks: { a: { team: "H", mode: "SU" }, b: { team: "H", mode: "SU" }, c: { team: "H", mode: "SU" } } } };
+  const w = whatIf(entries, games, cfg, Date.parse("2026-12-27T00:00:00Z"));
+  assert.equal(w.scenarios, 27);
+  assert.equal(w.players.Jake.canFirst, true); assert.equal(w.players.Curt.canFirst, true);
+  assert.equal(whatIf(entries, [...games, g("d"), g("e"), g("f"), g("h")], cfg, 0), null); // 7 left: too many
 });
