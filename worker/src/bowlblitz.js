@@ -222,6 +222,33 @@ export function whatIf(entries, games, cfg, now) {
   return { scenarios: total, games: left.map((g) => g.id), players: Object.fromEntries(Object.entries(tally).map(([m, t]) => [m, { first: t.first, top3: t.top3, canFirst: t.first > 0, canTop3: t.top3 > 0 }])) };
 }
 
+// What If (interactive): the member chooses a result for any game that has
+// kicked off and is not final (its picks are public); games not yet started
+// keep everyone's picks hidden, so they are left out. Outcomes: "cover"
+// (favourite covers), "win" (favourite wins, no cover), "dog" (underdog wins).
+export function whatIfPick(entries, games, cfg, now, outcomes) {
+  const open = games.filter((g) => g.home && g.away && g.status !== "FINAL" && g.status !== "VOID" && now >= Date.parse(g.kickoff));
+  const set = new Map();
+  for (const g of open) {
+    const o = outcomes?.[g.id]; if (!["cover", "win", "dog"].includes(o)) continue;
+    const ln = Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 0, fh = g.favorite === g.home;
+    const fav = o === "cover" ? 30 + Math.floor(ln) + 1 : o === "win" ? 31 : 30, dog = o === "dog" ? 31 : 30;
+    set.set(g.id, { ...g, status: "FINAL", homeScore: fh ? fav : dog, awayScore: fh ? dog : fav });
+  }
+  const gs = games.map((g) => set.get(g.id) || g);
+  return { open: open.map((g) => ({ id: g.id, name: g.name, away: g.away, home: g.home, awayId: g.awayId, homeId: g.homeId, favorite: g.favorite, spread: Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread })), rows: standings(entries, gs, cfg, now).rows.map((r) => ({ manager: r.manager, overall: r.overall })) };
+}
+
+// A member's card for others to see: picks on games that have kicked off,
+// the bracket once it locks.
+export function playerCard(entry, games, cfg, now) {
+  const picks = games.filter((g) => g.home && g.away && now >= Date.parse(g.kickoff)).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)).map((g) => {
+    const p = effectivePick(entry?.picks, g, now); return { id: g.id, name: g.name, away: g.away, home: g.home, awayId: g.awayId, homeId: g.homeId, favorite: g.favorite, spread: Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread, mult: multOf(g), status: g.status, pick: p, pts: g.status === "FINAL" || g.status === "VOID" ? scorePick(p, g, cfg.lock) : null };
+  });
+  const tk = now >= Date.parse(cfg.titleTicket.locksAt) ? ticketOf(entry, cfg) : null;
+  return { picks, ticket: tk ? { finalistA: tk.finalistA, finalistB: tk.finalistB, champion: tk.champion, auto: !!tk.auto } : null };
+}
+
 // Who is in the money: places split evenly on a full tie (same points,
 // same tiebreak, same CFP picks), whole dollars, remainder to the first.
 export function payoutsFor(rows, cfg, games = null) {
@@ -398,6 +425,12 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     if (path === "/config") return json({ config: cfg, now }, 200, noStore);
     if (path === "/games") { const w = url.searchParams.get("window"); return json({ games: w ? games.filter((g) => g.windowId === w) : games, espn: await KV.get(`${BB}:espn-info`, "json"), now }, 200, noStore); }
     if (path === "/picks/me") { const m = url.searchParams.get("manager"); if (!managers.includes(m)) return json({ error: "Who?" }, 400, cors); return json({ entry: (await KV.get(K.picks(m), "json")) || {}, now }, 200, noStore); }
+    if (path === "/player") {
+      const who = url.searchParams.get("who");
+      if (!managers.includes(who)) return json({ error: "Who?" }, 400, cors);
+      if (url.searchParams.get("manager") === "Andrew" && who !== "Andrew") return json({ error: "Hidden" }, 403, cors);
+      return json(playerCard(await KV.get(K.picks(who), "json"), games, cfg, now), 200, noStore);
+    }
     if (path.startsWith("/picks/game/")) {
       const g = games.find((x) => x.id === decodeURIComponent(path.slice(12)));
       if (!g) return json({ error: "Unknown game" }, 404, cors);
@@ -422,6 +455,10 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     cfg.bowls = ids; await KV.put(K.config, JSON.stringify(cfg));
     await sync(true);
     return json({ ok: true, chosen: ids, games }, 200, noStore);
+  }
+  if (path === "/whatif") {
+    if (body?.manager === "Andrew") return json({ error: "Hidden" }, 403, cors);
+    return json(whatIfPick(await loadAll(), games, cfg, now, body?.outcomes || {}), 200, noStore);
   }
   if (path === "/picks" || path === "/ticket") {
     const m = await who(body); if (!m) return json({ error: "Sign in first." }, 401, cors);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { whatIf, parseEspnPost, buildGames, bracketFrom, halvesOf, scorePick, checkPicks, checkTicket, scoreTicket, ticketOf, standings, payoutsFor, payoutTotal, picksForGame, effectivePick, DEFAULT_CONFIG, DEFAULT_GAMES } from "../src/bowlblitz.js";
+import { whatIfPick, playerCard, whatIf, parseEspnPost, buildGames, bracketFrom, halvesOf, scorePick, checkPicks, checkTicket, scoreTicket, ticketOf, standings, payoutsFor, payoutTotal, picksForGame, effectivePick, DEFAULT_CONFIG, DEFAULT_GAMES } from "../src/bowlblitz.js";
 
 // Favourite FAV (home) by 7.5; scores set per test.
 const game = (round, fav, dog, line = 7.5, extra = {}) => ({ id: "G", windowId: "W1", round, name: "Test", kickoff: "2026-12-19T17:00:00Z", home: "FAV", away: "DOG", favorite: "FAV", spread: line, frozenSpread: line, status: "FINAL", homeScore: fav, awayScore: dog, ...extra });
@@ -179,4 +179,16 @@ test("Window prizes: $200 to the top W1 score once W1 is all final; ties split",
   const done = payoutsFor(rows, DEFAULT_CONFIG, [g("x", "W1", "FINAL"), g("y", "W2", "SCHEDULED")]);
   assert.equal(done.A, 1000 + 100); assert.equal(done.B, 400 + 100); assert.equal(done.C, 200);
   assert.equal(payoutsFor(rows, DEFAULT_CONFIG, [g("x", "W1", "LIVE")]).A, 1000);
+});
+
+test("What If (interactive) only touches games that have kicked off; player card hides games not started", () => {
+  const g = (id, k) => ({ id, windowId: "W1", round: "BOWL", name: id, kickoff: k, home: "H", away: "A", favorite: "H", spread: 3.5, frozenSpread: 3.5, status: "SCHEDULED" });
+  const games = [g("live", "2026-12-19T17:00:00Z"), g("later", "2026-12-26T17:00:00Z")];
+  const entries = { Jake: { picks: { live: { team: "A", mode: "SU" }, later: { team: "A", mode: "SU" } } }, Curt: { picks: { live: { team: "H", mode: "ATS" } } } };
+  const now = Date.parse("2026-12-19T18:00:00Z");
+  const w = whatIfPick(entries, games, cfg, now, { live: "dog", later: "dog" });
+  assert.deepEqual(w.open.map((x) => x.id), ["live"]);
+  assert.equal(w.rows.find((r) => r.manager === "Jake").overall, 3); // the later game is not scored
+  const c = playerCard(entries.Jake, games, cfg, now);
+  assert.deepEqual(c.picks.map((x) => x.id), ["live"]); assert.equal(c.ticket.auto, true); assert.equal(playerCard(entries.Jake, games, cfg, Date.parse("2026-12-10T00:00:00Z")).ticket, null);
 });

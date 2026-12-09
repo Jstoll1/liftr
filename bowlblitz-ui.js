@@ -164,7 +164,21 @@
 #bbx .bbk-t i, #bbx .bbf-t i, #bbx .bbk-sp i { color: var(--text-dim) !important; } #bbx .bbk-t.on i, #bbx .bbf-t.on i { color: var(--arcade-gold) !important; }
 #bbx .bbk-go { padding-bottom: calc(130px + env(safe-area-inset-bottom)); } #bbx .bbk-go small { font-size: 12.5px; }
 #bbx .bbx-bugs { margin: 0 0 12px; } #bbx .bbx-stk { margin-top: 4px; }
-#bbx .bbx-st li { padding: 6px 0; gap: 8px; } #bbx .bbx-st b { font-size: 14px; } #bbx .bbx-st span { font-size: 15px; } #bbx .bbx-st em small { display: inline; margin-left: 4px; }`;
+#bbx .bbx-st li { padding: 6px 0; gap: 8px; } #bbx .bbx-st b { font-size: 14px; } #bbx .bbx-st span { font-size: 15px; } #bbx .bbx-st em small { display: inline; margin-left: 4px; }
+#bbx .bbx-stk { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 6px; } #bbx .bbx-stk .bbx-k { margin: 0; }
+#bbx .bbx-wi { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--neon-cyan); background: none; color: var(--neon-cyan); font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .06em; cursor: pointer; }
+#bbx .scorebug[data-bbgame], #bbx [data-bbwho] { cursor: pointer; }
+.bbx-sh { position: fixed; inset: 0; z-index: 600; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .55); }
+.bbx-shc { width: min(560px, 100%); max-height: 85vh; display: flex; flex-direction: column; border-radius: 16px 16px 0 0; background: var(--bg2, #0b0d10); border: 1px solid var(--card-border); padding-bottom: env(safe-area-inset-bottom); }
+.bbx-shh { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 8px; } .bbx-shh b { font-size: 16px; color: var(--text); } .bbx-shh button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--card-border); background: none; color: var(--text); cursor: pointer; }
+.bbx-shb { overflow-y: auto; padding: 0 16px 20px; color: var(--text); } .bbx-shb .bbx-none { font-size: 12.5px; color: var(--text-dim); }
+.bbx-shg { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 0; } .bbx-shg b { font-size: 15px; } .bbx-shg span { color: var(--text-dim); font-weight: 700; }
+.bbx-shr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, .06); } .bbx-shr b { font-size: 13.5px; } .bbx-shr b small { color: var(--text-dim); font-weight: 600; } .bbx-shr span { grid-column: 1; font-size: 12.5px; color: var(--text-dim); }
+.bbx-shr em { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-style: normal; font-weight: 700; color: var(--text-dim); } .bbx-shr em.w { color: var(--neon-green); } .bbx-shr em.l { color: var(--loss, #ff5d5d); }
+.bbx-wig { padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, .06); } .bbx-wig b { font-size: 13.5px; } .bbx-wig div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.bbx-wig button { padding: 8px 4px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--text); font: inherit; font-size: 11.5px; cursor: pointer; } .bbx-wig button.on { border-color: var(--neon-cyan); background: rgba(var(--neon-cyan-rgb, 143, 184, 255), .14); }
+.bbx-shb .bbx-st li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255, 255, 255, .06); } .bbx-shb .bbx-st i { font-style: normal; color: var(--text-dim); } .bbx-shb .bbx-st li.me b { color: var(--neon-green); } .bbx-shb .bbx-st { list-style: none; margin: 0; padding: 0; }
+body:has(.bbx-sh) #ask-fab { display: none !important; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -427,7 +441,7 @@
     const s = S.st;
     if (!s) return `<p class="bbx-none">Loading…</p>`;
     const pay = s.payouts || {};
-    return `<ol class="bbx-st">${s.rows.map((r, i) => `<li class="${r.manager === me() ? "me" : ""}"><i>${i + 1}</i><b>${esc(r.manager)}${pay[r.manager] ? ` <u>$${pay[r.manager]}</u>` : ""}</b><span>${r.overall}<small>${r.ticket ? `incl. ticket ${r.ticket}` : ""}</small></span>${!S.games.some((g) => g.status === "FINAL") ? "" : (() => { const w = S.games.some((g) => g.status === "FINAL") ? s.whatif?.players?.[r.manager] : null, N = s.whatif?.scenarios; if (w) return `<em class="${w.canFirst ? "" : w.canTop3 ? "t3" : "out"}">${w.canFirst ? `CAN WIN · ${Math.round((w.first / N) * 100)}%` : w.canTop3 ? "TOP 3 ONLY" : "OUT"}<small>${N} outcomes left</small></em>`; return `<em class="${r.alive?.first ? "" : r.alive?.top3 ? "t3" : "out"}">${r.alive?.first ? "ALIVE" : r.alive?.top3 ? "TOP 3" : "OUT"}<small>max +${r.maxRemaining}</small></em>`; })()}</li>`).join("")}</ol>
+    return `<ol class="bbx-st">${s.rows.map((r, i) => `<li class="${r.manager === me() ? "me" : ""}" data-bbwho="${esc(r.manager)}" role="button" tabindex="0"><i>${i + 1}</i><b>${esc(r.manager)}${pay[r.manager] ? ` <u>$${pay[r.manager]}</u>` : ""}</b><span>${r.overall}<small>${r.ticket ? `incl. ticket ${r.ticket}` : ""}</small></span>${!S.games.some((g) => g.status === "FINAL") ? "" : (() => { const w = S.games.some((g) => g.status === "FINAL") ? s.whatif?.players?.[r.manager] : null, N = s.whatif?.scenarios; if (w) return `<em class="${w.canFirst ? "" : w.canTop3 ? "t3" : "out"}">${w.canFirst ? `CAN WIN · ${Math.round((w.first / N) * 100)}%` : w.canTop3 ? "TOP 3 ONLY" : "OUT"}<small>${N} outcomes left</small></em>`; return `<em class="${r.alive?.first ? "" : r.alive?.top3 ? "t3" : "out"}">${r.alive?.first ? "ALIVE" : r.alive?.top3 ? "TOP 3" : "OUT"}<small>max +${r.maxRemaining}</small></em>`; })()}</li>`).join("")}</ol>
       <p class="bbx-none">Prizes: $1,000 / $400 / $200 overall, plus $200 for the best W1 and $200 for the best W2. Overall ties: closest title game total, then most playoff picks right.</p>`;
   }
 
@@ -448,7 +462,7 @@
       const p = effectivePickUi(g), worth = p ? (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * m + (p.lock ? 3 * m : 0) : 0;
       const pill = p ? `<span class="stake pending ${p.mode === "ATS" ? "t2" : p.team === g.favorite ? "t1" : "t3"}">${worth}<span class="stake-u">PT</span></span>` : "";
       const row = (t, id, sc, oth) => { const lead = (live || fin) && Number(sc) > Number(oth); return `<div class="bug-row${lead ? " leading" : ""}${p && p.team === t ? " mine" : ""}"><span class="bug-mark">${lg(id)}</span><span class="bug-team"><span class="tm-nm">${nm(t)}</span></span>${g.favorite === t && Number.isFinite(ln) ? `<span class="bug-fav">-${ln}</span>` : `<span class="bug-fav dog"></span>`}<span class="bug-score">${live || fin ? esc(sc ?? "–") : "–"}</span></div>`; };
-      return `<div class="scorebug${live ? " is-live" : ""}${fin ? " is-final" : ""}${!live && !fin ? " upcoming pregame" : ""}"><div class="bug-head"><span class="bug-gnum">×${m}</span><span class="bug-status">${status}</span>${tv}${pill}</div>${row(g.away, g.awayId, g.awayScore, g.homeScore)}${row(g.home, g.homeId, g.homeScore, g.awayScore)}</div>`;
+      return `<div class="scorebug${live ? " is-live" : ""}${fin ? " is-final" : ""}${!live && !fin ? " upcoming pregame" : ""}" data-bbgame="${esc(g.id)}" role="button" tabindex="0"><div class="bug-head"><span class="bug-gnum">×${m}</span><span class="bug-status">${status}</span>${tv}${pill}</div>${row(g.away, g.awayId, g.awayScore, g.homeScore)}${row(g.home, g.homeId, g.homeScore, g.awayScore)}</div>`;
     };
     return `<div class="live-scores-list bbx-bugs"><div class="bug-grid${gs.some((g) => g.status === "LIVE") ? " has-live" : ""}">${gs.map(bug).join("")}</div></div>`;
   }
@@ -457,7 +471,7 @@
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
     requestAnimationFrame(() => { drawLines(); drawQfLines(); });
-    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `${gamesBoard()}<div class="bbx-k bbx-stk">BOWL BLITZ STANDINGS</div>${standingsTab()}`;
+    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `${gamesBoard()}<div class="bbx-stk"><span class="bbx-k">BOWL BLITZ STANDINGS</span><button type="button" class="bbx-wi" data-bbwhatif="1">WHAT IF</button></div>${standingsTab()}`;
     const back = S.tab === "ticket" ? `<div class="bbk-top"><button type="button" class="bbk-back" data-bbtab="picks">‹ Picks</button><b>🏆 CFP BRACKET</b><span></span></div>` : "";
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
@@ -502,6 +516,48 @@
     tkTimer = setTimeout(run, 600);
   }
 
+  // A bottom sheet over the page (game picks, a player's card, What If).
+  function sheet(title, html) {
+    let m = document.getElementById("bbx-sh");
+    if (!m) { m = document.createElement("div"); m.id = "bbx-sh"; m.className = "bbx-sh"; m.addEventListener("click", (e) => { if (e.target === m || e.target.closest("[data-bbshx]")) m.remove(); }); document.body.appendChild(m); }
+    m.innerHTML = `<div class="bbx-shc" role="dialog" aria-label="${esc(title)}"><div class="bbx-shh"><b>${esc(title)}</b><button type="button" data-bbshx="1" aria-label="Close">✕</button></div><div class="bbx-shb">${html}</div></div>`;
+    return m;
+  }
+  const lgS = (id, sz = 22) => id && typeof logoUrl === "function" ? `<img src="${logoUrl(id)}" alt="" style="width:${sz}px;height:${sz}px;object-fit:contain">` : "";
+  const pickTxt = (g, p) => !p ? "—" : `${esc(shortOf(p.team))} ${p.mode === "ATS" ? `${p.team === g.favorite ? "−" : "+"}${esc(g.spread ?? "")}` : "to win"}${p.lock ? " 🔒" : ""}${p.auto ? " · AUTO" : ""}`;
+  async function openGame(id) {
+    const g = S.games.find((x) => x.id === id); if (!g) return;
+    sheet(g.name, `<p class="bbx-none">Loading…</p>`);
+    const j = await fetch(`${W}/bb/picks/game/${encodeURIComponent(id)}?manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).catch(() => null);
+    const head = `<div class="bbx-shg">${lgS(g.awayId, 28)}<b>${esc(shortOf(g.away))}</b><span>${g.status === "SCHEDULED" ? "at" : `${esc(g.awayScore ?? "")} – ${esc(g.homeScore ?? "")}`}</span><b>${esc(shortOf(g.home))}</b>${lgS(g.homeId, 28)}</div><p class="bbx-none">${fmt(g.kickoff)} · ×${mult(g)}${g.favorite ? ` · ${esc(shortOf(g.favorite))} −${esc(g.frozenSpread ?? g.spread ?? "")}` : ""}</p>`;
+    if (!j?.picks) return sheet(g.name, `${head}<p class="bbx-none">Everyone's picks show at kickoff.</p>`);
+    const groups = {}; for (const [m, p] of Object.entries(j.picks)) { const k = p ? pickTxt(g, p).replace(" · AUTO", "") : "No pick"; (groups[k] ||= []).push(`${esc(m)}${p?.auto ? "*" : ""}`); }
+    sheet(g.name, `${head}${Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([k, ns]) => `<div class="bbx-shr"><b>${k}</b><span>${ns.join(", ")}</span></div>`).join("")}<p class="bbx-none">* AUTO: no pick, so the favourite to win.</p>`);
+  }
+  async function openPlayer(who) {
+    sheet(who, `<p class="bbx-none">Loading…</p>`);
+    const j = await fetch(`${W}/bb/player?who=${encodeURIComponent(who)}&manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).catch(() => null);
+    if (!j || j.error) return sheet(who, `<p class="bbx-none">${esc(j?.error || "Couldn't load.")}</p>`);
+    const rows = j.picks.map((x) => `<div class="bbx-shr"><b>${esc(x.name)} <small>×${x.mult}</small></b><span>${pickTxt(x, x.pick)}</span><em class="${x.pts > 0 ? "w" : x.pts !== null ? "l" : ""}">${x.pts === null ? "live" : x.pts > 0 ? `+${x.pts}` : x.pts}</em></div>`).join("");
+    const tk = j.ticket ? `<div class="bbx-shr"><b>🏆 Bracket</b><span>${esc(j.ticket.finalistA)} vs ${esc(j.ticket.finalistB)} · champ ${esc(j.ticket.champion)}${j.ticket.auto ? " (AUTO)" : ""}</span></div>` : `<p class="bbx-none">Bracket shows once it locks (first CFP kickoff).</p>`;
+    sheet(who, `${tk}${rows || `<p class="bbx-none">Picks show as each game kicks off.</p>`}`);
+  }
+  // What If: pick a result for each game under way; standings follow.
+  let wiPick = {};
+  async function openWhatIf() {
+    const run = async () => {
+      const j = await fetch(`${W}/bb/whatif`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manager: me(), outcomes: wiPick }) }).then((r) => r.json()).catch(() => null);
+      if (!j || j.error) return sheet("What If", `<p class="bbx-none">${esc(j?.error || "Couldn't load.")}</p>`);
+      if (!j.open.length) return sheet("What If", `<p class="bbx-none">What If works on games that have kicked off (their picks are public). None are on right now.</p>`);
+      const btn = (g, o, lab) => `<button type="button" class="${wiPick[g.id] === o ? "on" : ""}" data-wig="${esc(g.id)}" data-wio="${o}">${lab}</button>`;
+      const games = j.open.map((g) => { const fav = shortOf(g.favorite), dog = shortOf(g.favorite === g.home ? g.away : g.home); return `<div class="bbx-wig"><b>${esc(g.name)}</b><div>${btn(g, "cover", `${esc(fav)} covers`)}${btn(g, "win", `${esc(fav)} wins, no cover`)}${btn(g, "dog", `${esc(dog)} wins`)}</div></div>`; }).join("");
+      const rows = j.rows.map((r, i) => `<li class="${r.manager === me() ? "me" : ""}"><i>${i + 1}</i><b>${esc(r.manager)}</b><span>${r.overall}</span></li>`).join("");
+      sheet("What If", `<p class="bbx-none">Tap a result for each game under way. Games not started yet stay as they are (their picks are hidden).</p>${games}<div class="bbx-k">STANDINGS IF SO</div><ol class="bbx-st">${rows}</ol>`);
+    };
+    sheet("What If", `<p class="bbx-none">Loading…</p>`); await run();
+    document.getElementById("bbx-sh")?.addEventListener("click", (e) => { const b = e.target.closest("[data-wig]"); if (!b) return; wiPick[b.dataset.wig] = wiPick[b.dataset.wig] === b.dataset.wio ? undefined : b.dataset.wio; run(); });
+  }
+
   // Tap = saved, as all season: each change goes to the Worker at once.
   async function save(changes, extra = {}) {
     const m = me(), tok = typeof loadAuth === "function" && loadAuth()?.manager === m ? loadAuth().token : undefined;
@@ -518,6 +574,9 @@
   document.addEventListener("click", async (e) => {
     const t = e.target;
     if (t.closest("[data-bbplay]")) return open();
+    const gt = t.closest("#bbx [data-bbgame]"); if (gt) return openGame(gt.dataset.bbgame);
+    const wr = t.closest("#bbx [data-bbwho]"); if (wr) return openPlayer(wr.dataset.bbwho);
+    if (t.closest("#bbx [data-bbwhatif]")) return openWhatIf();
     if (!t.closest("#bbx")) return;
     if (t.closest("[data-bbx]")) return close();
     const tab = t.closest("[data-bbtab]");
