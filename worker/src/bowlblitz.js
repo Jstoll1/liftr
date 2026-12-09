@@ -126,15 +126,17 @@ export function checkTicket(t, cfg, now) {
   const tt = cfg.titleTicket;
   if (now >= Date.parse(tt.locksAt)) return { error: "The Title Ticket is locked" };
   const { finalistA, finalistB, champion } = t || {};
-  if (!finalistA || !finalistB) return { error: "Pick a finalist from each half" };
-  const { A, B } = halvesOf(tt);
-  if (A.length && B.length && !(A.includes(finalistA) && B.includes(finalistB))) return { error: "One finalist from each half of the bracket" };
-  if (![finalistA, finalistB].includes(champion)) return { error: "The champion must be one of your finalists" };
   // The full bracket path the member picked (shown back to them); only the
   // finalists and champion score.
   const path = {};
   for (const [k, v] of Object.entries(t?.path || {})) if (/^(g[1-4]|q[1-4]|s[12]|f)$/.test(k) && typeof v === "string") path[k] = v.slice(0, 60);
-  return { ticket: { finalistA, finalistB, champion, ...(Object.keys(path).length ? { path } : {}), at: now } };
+  // A bracket still being filled in saves as it goes (autosave); until both
+  // finalists are in it scores like a missed ticket.
+  if (!finalistA || !finalistB) return Object.keys(path).length ? { ticket: { path, at: now, } } : { error: "Pick a finalist from each half" };
+  const { A, B } = halvesOf(tt);
+  if (A.length && B.length && !(A.includes(finalistA) && B.includes(finalistB))) return { error: "One finalist from each half of the bracket" };
+  if (![finalistA, finalistB].includes(champion)) return { error: "The champion must be one of your finalists" };
+  return { ticket: { finalistA, finalistB, champion, ...(Object.keys(path).length ? { path } : {}), ...(t?.confirmed ? { confirmed: true } : {}), at: now } };
 }
 
 export function ticketOf(entry, cfg) {
