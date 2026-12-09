@@ -23,7 +23,13 @@
 #bbx .bbx-sl { width: 24px; height: 24px; object-fit: contain; flex: none; }
 #bbx .bbx-sr > small { font-size: 11.5px; color: var(--text-dim); }
 #bbx .bbx-cd, #bbx .bbx-ps, #bbx .bbx-bar { margin-bottom: 12px; } #bbx .bbx-ps { display: flex; width: 100%; } #bbx .bbx-ps .ps-right { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-dim); }
-#bbx .bbx-bar .lb-v img { width: 26px; height: 26px; object-fit: contain; }
+#bbx .bbx-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+#bbx .bbx-seg button { padding: 11px 8px; border-radius: 10px; border: 1px solid var(--card-border); background: none; color: var(--text-dim); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+#bbx .bbx-seg button.on { background: var(--s2, rgba(255, 255, 255, .06)); color: var(--text); }
+#bbx .bbx-seg i { font-style: normal; margin-left: 4px; font-weight: 700; } #bbx .bbx-seg i.ok { color: var(--neon-green); } #bbx .bbx-seg i.miss { color: var(--arcade-gold); }
+#bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+#bbx .bbx-bl img { width: 30px; height: 30px; object-fit: contain; } #bbx .bbx-bl span { flex: 1; } #bbx .bbx-bl b { color: var(--text); font-weight: 600; } #bbx .bbx-bl em { font-style: normal; white-space: nowrap; color: var(--text-dim); }
+#bbx .bbx-bl.due { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--arcade-gold); } #bbx .bbx-bl.due b, #bbx .bbx-bl.due em { color: var(--arcade-gold); }
 #bbx .bbx-back { margin-bottom: 12px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 #bbx .tiebreaker-card { margin-top: 4px; }
 #bbx .bbx-add { display: block; width: 100%; margin-bottom: 12px; padding: 11px; border-radius: 10px; border: 1px dashed var(--card-border); background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -159,10 +165,19 @@
     return `<button type="button" class="picks-standing bbx-ps" data-bbtab="standings"><span class="ps-rank">${mine && mine.overall ? ordinal(i + 1) : "—"}</span><span class="ps-score">${mine ? mine.overall : 0} PTS</span><span class="ps-right">STANDINGS ▸</span></button>`;
   }
   const ordinal = (n) => n + (["th", "st", "nd", "rd"][((n % 100) - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+  // Weekly Picks | Bracket: one switch (bracket ✓ once saved, ! while it is
+  // due), and on Picks one line saying where your bracket stands.
+  function bracketSwitch() {
+    const tt = S.cfg?.titleTicket || {}, saved = S.entry?.ticket?.champion, shut = Date.now() >= Date.parse(tt.locksAt || 0);
+    const mark = saved ? `<i class="ok">✓</i>` : shut ? "" : `<i class="miss">!</i>`;
+    return `<div class="bbx-seg"><button type="button" class="${S.tab !== "ticket" ? "on" : ""}" data-bbtab="picks">Weekly Picks</button><button type="button" class="${S.tab === "ticket" ? "on" : ""}" data-bbtab="ticket">🏆 Bracket ${mark}</button></div>`;
+  }
   function bracketBar() {
-    const t = S.ticket || {}, tt = S.cfg?.titleTicket || {}, done = !!t.champion, br = tt.bracket || [], ch = br.find((x) => x.team === t.champion);
+    const tt = S.cfg?.titleTicket || {}, saved = S.entry?.ticket?.champion, br = tt.bracket || [], ch = br.find((x) => x.team === saved), shut = Date.now() >= Date.parse(tt.locksAt || 0);
     const lg = (id) => id && typeof logoUrl === "function" ? `<img src="${logoUrl(id)}" alt="">` : "";
-    return `<button type="button" class="lotw-bar${done ? " on" : ""} bbx-bar" data-bbtab="ticket"><span class="lb-k">🏆 YOUR BRACKET</span><span class="lb-t">${Date.now() >= Date.parse(tt.locksAt) ? "locked" : `due ${fmt(tt.locksAt).replace(/,? (at )?\d+:\d+\s?[AP]M ET$/, "")}`}</span><span class="lb-v">${done ? `${lg(ch?.id)}<b>${esc(t.champion)}</b><small>your champ ▸</small>` : `<b>Fill out the bracket</b><small>+3 per finalist, +4 champ ▸</small>`}</span></button>`;
+    const line = saved ? `<button type="button" class="bbx-bl" data-bbtab="ticket">${lg(ch?.id)}<span>Champion: <b>${esc(saved)}</b></span><em>View bracket ›</em></button>`
+      : shut ? "" : `<button type="button" class="bbx-bl due" data-bbtab="ticket"><span><b>Bracket due ${esc(fmt(tt.locksAt).replace(/,? (at )?\d+:\d+\s?[AP]M ET$/, ""))}</b></span><em>Fill it out ›</em></button>`;
+    return bracketSwitch() + line;
   }
   function picksTab() {
     if (S.bowlsOpen) return bowlPicker();
@@ -270,7 +285,7 @@
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
     const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `<div class="bbx-k">BOWL BLITZ STANDINGS</div>${standingsTab()}${gamesBoard()}`;
-    const back = S.tab === "ticket" ? `<button type="button" class="bbx-back" data-bbtab="picks">‹ Picks</button>` : "";
+    const back = S.tab === "ticket" ? bracketSwitch() : "";
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
   }
