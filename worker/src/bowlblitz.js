@@ -189,6 +189,38 @@ export function standings(entries, games, cfg, now) {
   return { computedAt: now, rows, payouts: games.some((g) => g.status === "FINAL") ? payoutsFor(rows, cfg) : {} };
 }
 
+// What-if: once 6 or fewer games are left (with teams), every outcome of
+// each (favourite covers, favourite wins without covering, underdog wins;
+// 3^6 = 729 at most) is scored, title ticket included. Says, per player,
+// whether 1st and top 3 are still possible and in how many outcomes.
+export function whatIf(entries, games, cfg, now) {
+  const left = games.filter((g) => g.home && g.away && g.status !== "FINAL" && g.status !== "VOID");
+  if (!left.length || left.length > 6) return null;
+  const opts = (g) => {
+    const ln = Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 0, fh = g.favorite === g.home;
+    const set = (fav, dog) => ({ ...g, status: "FINAL", homeScore: fh ? fav : dog, awayScore: fh ? dog : fav });
+    const o = [set(30 + Math.floor(ln) + 1, 30), set(31, 30), set(30, 31)];
+    return ln > 1 ? o : [o[0], o[2]];
+  };
+  const choices = left.map(opts), tally = {};
+  for (const m of Object.keys(entries)) tally[m] = { first: 0, top3: 0 };
+  let total = 0;
+  const walk = (i, acc) => {
+    if (i === left.length) {
+      const byId = new Map(acc.map((g) => [g.id, g]));
+      const gs = games.map((g) => byId.get(g.id) || g);
+      const rows = standings(entries, gs, cfg, now).rows;
+      total++;
+      const top = rows[0]?.overall, third = rows[2]?.overall ?? -1e9;
+      for (const r of rows) { if (r.overall === top) tally[r.manager].first++; if (r.overall >= third) tally[r.manager].top3++; }
+      return;
+    }
+    for (const g of choices[i]) walk(i + 1, [...acc, g]);
+  };
+  walk(0, []);
+  return { scenarios: total, games: left.map((g) => g.id), players: Object.fromEntries(Object.entries(tally).map(([m, t]) => [m, { first: t.first, top3: t.top3, canFirst: t.first > 0, canTop3: t.top3 > 0 }])) };
+}
+
 // Who is in the money: places split evenly on a full tie (same points,
 // same tiebreak, same CFP picks), whole dollars, remainder to the first.
 export function payoutsFor(rows, cfg) {
@@ -364,7 +396,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       if (url.searchParams.get("manager") === "Andrew") return json({ error: "Hidden" }, 403, cors);
       return json({ picks: p }, 200, noStore);
     }
-    if (path === "/standings") return json(standings(await loadAll(), games, cfg, now), 200, noStore);
+    if (path === "/standings") { const all = await loadAll(); return json({ ...standings(all, games, cfg, now), whatif: whatIf(all, games, cfg, now) }, 200, noStore); }
     // Every bowl on ESPN (not CFP), for choosing which count.
     if (path === "/bowls") { const espn = await sync(false); return json({ bowls: espn.filter((e) => !e.round).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)), chosen: cfg.bowls || [] }, 200, noStore); }
     return json({ error: "Not found" }, 404, cors);

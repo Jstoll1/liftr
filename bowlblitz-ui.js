@@ -106,7 +106,9 @@
 #bbx .bbr-fs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; align-self: stretch; } #bbx .bbr-fs > span { font-size: 12px; font-weight: 700; color: var(--text-dim); }
 #bbx .bbr-f { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 6px; border-radius: 12px; border: 1px solid var(--card-border); background: var(--card-bg); } #bbx .bbr-f.on { border-color: var(--arcade-gold); } #bbx .bbr-f b { font-size: 15px; } #bbx .bbr-f small { font-size: 11.5px; color: var(--text-dim); }
 #bbx .bbr-st { display: grid; grid-template-columns: 1fr 1fr; align-self: stretch; margin: 16px 0; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border); } #bbx .bbr-st span { display: flex; flex-direction: column; padding: 10px; font-size: 12px; color: var(--text-dim); } #bbx .bbr-st span + span { border-left: 1px solid var(--card-border); } #bbx .bbr-st b { font-size: 22px; color: var(--text); }
-#bbx .bbr .bbx-save { align-self: stretch; background: var(--arcade-gold); color: var(--on-acc, #15110a); } #bbx .bbr-edit { margin-top: 8px; padding: 8px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 13px; cursor: pointer; }`;
+#bbx .bbr .bbx-save { align-self: stretch; background: var(--arcade-gold); color: var(--on-acc, #15110a); } #bbx .bbr-edit { margin-top: 8px; padding: 8px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 13px; cursor: pointer; }
+#bbx .bbk-t.on.f-hit { border-color: var(--neon-green); background: rgba(var(--neon-green-rgb, 46, 207, 122), .12); } #bbx .bbk-t.on.f-hit::after { content: "✓"; color: var(--neon-green); }
+#bbx .bbk-t.on.f-miss { border-color: var(--loss, #ff5d5d); background: rgba(255, 93, 93, .08); } #bbx .bbk-t.on.f-miss b { text-decoration: line-through; opacity: .7; } #bbx .bbk-t.on.f-miss::after { content: "✗"; color: var(--loss, #ff5d5d); }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -192,7 +194,7 @@
     const tt = S.cfg?.titleTicket || {}, tk = S.entry?.ticket || {}, shut = Date.now() >= Date.parse(tt.locksAt || 0);
     const n = Object.values(tk.path || {}).filter(Boolean).length, done = !!tk.champion;
     const open = S.games.filter((g) => g.windowId === S.win && g.home && g.away), picked = open.filter((g) => S.draft[g.id]).length;
-    const bk = done ? `<em class="ok">✓ ${tk.confirmed ? "Confirmed" : "Complete"}</em>` : shut ? `<em>Locked</em>` : `<em class="due">${n}/11 · due ${esc(fmt(tt.locksAt).replace(/^\w+, /, "").replace(/,? (at )?\d+:\d+\s?[AP]M ET$/, ""))}</em>`;
+    const bk = done ? `<em class="ok">✓ ${tk.confirmed ? "Confirmed" : "Complete"}</em>` : shut ? `<em>${Object.entries(tk.path || {}).filter(([k, t]) => t && bkFate(k, t) === "hit").length}/11 right</em>` : `<em class="due">${n}/11 · due ${esc(fmt(tt.locksAt).replace(/^\w+, /, "").replace(/,? (at )?\d+:\d+\s?[AP]M ET$/, ""))}</em>`;
     return `<div class="bbx-seg"><button type="button" class="${S.tab !== "ticket" ? "on" : ""}" data-bbtab="picks"><b>Weekly Picks</b><em>${picked}/${open.length} selected</em></button><button type="button" class="bk${S.tab === "ticket" ? " on" : ""}" data-bbtab="ticket"><b>🏆 CFP Bracket</b>${bk}</button></div>`;
   }
   function bracketBar() { return bracketSwitch(); }
@@ -240,11 +242,20 @@
       <div class="bbx-bwb"><button type="button" class="bbx-tm" data-bbbowlsx="1">Cancel</button><button type="button" class="bbx-save" data-bbbowlsave="1">SAVE BOWLS</button></div>`;
   }
 
+  // Live bracket: each pick's fate from the CFP finals (won its game in
+  // that round = hit, out of the playoff = miss, else still alive).
+  const RND = { g: "R1", q: "QF", s: "SF", f: "NC" };
+  function bkFate(k, team) {
+    const fin = S.games.filter((g) => g.round !== "BOWL" && g.status === "FINAL" && g.home && g.away);
+    const won = fin.some((g) => g.round === RND[k[0]] && (g.homeScore > g.awayScore ? g.home : g.away) === team);
+    if (won) return "hit";
+    return fin.some((g) => (g.home === team || g.away === team) && (g.homeScore > g.awayScore ? g.away : g.home) === team) ? "miss" : "alive";
+  }
   function ticketTab() {
     const tt = S.cfg?.titleTicket || {}, br = tt.bracket || [], shut = Date.now() >= Date.parse(tt.locksAt);
     if (br.length < 12) return `<p class="bbx-none">The bracket fills in from ESPN once the 12-team field is set. Pick it through to a champion before ${fmt(tt.locksAt)}.</p><p class="bbx-none">ESPN so far: ${S.games.filter((g) => g.round !== "BOWL" && g.home).length} of 11 playoff games have teams.</p>`;
     const P = bkPath();
-    const chip = (k, x) => x ? `<button type="button" class="bbk-t${P[k] === x.team ? " on" : P[k] ? " out" : ""}" data-bbk="${k}" data-t="${esc(x.team)}"${shut ? " disabled" : ""}><i>${x.seed}</i>${logo(x.id)}<b>${esc(x.team)}</b></button>` : `<span class="bbk-t tbd"><b>—</b></span>`;
+    const chip = (k, x) => x ? `<button type="button" class="bbk-t${P[k] === x.team ? ` on${shut ? ` f-${bkFate(k, x.team)}` : ""}` : P[k] ? " out" : ""}" data-bbk="${k}" data-t="${esc(x.team)}"${shut ? " disabled" : ""}><i>${x.seed}</i>${logo(x.id)}<b>${esc(x.team)}</b></button>` : `<span class="bbk-t tbd"><b>—</b></span>`;
     // Where this game's winner goes: the next round's other side (a bye
     // team, your pick from the game beside it, or that game still open).
     const RN = { q: "QUARTERS", s: "SEMIS", f: "FINAL" };
@@ -275,6 +286,9 @@
     const pts = tt.finalistPts * 2 + tt.championPts;
     if (S.bkReveal && champ) return revealHtml(P, br, tt, n, pts, shut);
     const next = S.bkStage < 3 ? `Continue to ${NM[S.bkStage + 1].toLowerCase()} →` : "See your champion →";
+    const fates = Object.entries(P).filter(([, t]) => t).map(([k, t]) => bkFate(k, t)), hits = fates.filter((f) => f === "hit").length, alive = fates.filter((f) => f === "alive").length;
+    if (shut) return `<div class="bbk-hd"><div class="bbk-ttl"><b>Live bracket</b><span>${hits}/11 right</span></div><div class="bbk-bar"><i style="width:${(hits / 11 * 100).toFixed(1)}%"></i></div><div class="bbk-meta"><span>${alive} pick${alive === 1 ? "" : "s"} still alive</span><span>${champ ? `Champ: ${esc(champ.team)} · ${bkFate("f", champ.team) === "miss" ? "out" : bkFate("f", champ.team) === "hit" ? "won it!" : "alive"}` : "No bracket"}</span></div></div>
+      <div class="bbk-rs">${chips}</div><div class="bbk-win"><div class="bbk" style="transform:translateX(-${view * 25}%)">${R.map(col).join("")}</div></div>`;
     return `<div class="bbk-hd"><div class="bbk-ttl"><b>Road to the title</b><span>${n}/11</span></div><div class="bbk-bar"><i style="width:${(n / 11 * 100).toFixed(1)}%"></i></div>
       <div class="bbk-meta"><span>Locks ${esc(fmt(tt.locksAt).replace(/^\w+, /, "").replace(" at ", " · "))}</span><span>${pts} points available</span></div></div>
       <div class="bbk-rs">${chips}</div>
@@ -299,7 +313,7 @@
     const s = S.st;
     if (!s) return `<p class="bbx-none">Loading…</p>`;
     const pay = s.payouts || {};
-    return `<ol class="bbx-st">${s.rows.map((r, i) => `<li class="${r.manager === me() ? "me" : ""}"><i>${i + 1}</i><b>${esc(r.manager)}${pay[r.manager] ? ` <u>$${pay[r.manager]}</u>` : ""}</b><span>${r.overall}<small>${r.ticket ? `incl. ticket ${r.ticket}` : ""}</small></span><em class="${r.alive?.first ? "" : r.alive?.top3 ? "t3" : "out"}">${r.alive?.first ? "ALIVE" : r.alive?.top3 ? "TOP 3" : "OUT"}<small>max +${r.maxRemaining}</small></em></li>`).join("")}</ol>
+    return `<ol class="bbx-st">${s.rows.map((r, i) => `<li class="${r.manager === me() ? "me" : ""}"><i>${i + 1}</i><b>${esc(r.manager)}${pay[r.manager] ? ` <u>$${pay[r.manager]}</u>` : ""}</b><span>${r.overall}<small>${r.ticket ? `incl. ticket ${r.ticket}` : ""}</small></span>${(() => { const w = s.whatif?.players?.[r.manager], N = s.whatif?.scenarios; if (w) return `<em class="${w.canFirst ? "" : w.canTop3 ? "t3" : "out"}">${w.canFirst ? `CAN WIN · ${Math.round((w.first / N) * 100)}%` : w.canTop3 ? "TOP 3 ONLY" : "OUT"}<small>${N} outcomes left</small></em>`; return `<em class="${r.alive?.first ? "" : r.alive?.top3 ? "t3" : "out"}">${r.alive?.first ? "ALIVE" : r.alive?.top3 ? "TOP 3" : "OUT"}<small>max +${r.maxRemaining}</small></em>`; })()}</li>`).join("")}</ol>
       <p class="bbx-none">Prizes: $1,200 / $500 / $300. Ties: closest title game total, then most playoff picks right.</p>`;
   }
 

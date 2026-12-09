@@ -991,18 +991,36 @@
       "id": "bowl-blitz-1",
       "screen": "picks",
       "turns": [
-        "What is Bowl Blitz?"
+        "How does the Bowl Blitz bracket score?"
       ],
       "checks": {
         "must": [
-          "(?i)postseason|bowl",
-          "(?i)\\$?200"
+          "(?i)finalist",
+          "(?i)\\+?3",
+          "(?i)\\+?4|champion"
         ],
         "mustNot": [
           "(?i)don't know|not sure what"
         ]
       },
-      "note": "Dec 8: Bowl Blitz interest card on Picks"
+      "note": "Dec 9: Bowl Blitz live; bracket scoring"
+    },
+    {
+      "source": "feature",
+      "id": "bowl-blitz-2",
+      "screen": "picks",
+      "turns": [
+        "What does x2 mean on a Bowl Blitz game?"
+      ],
+      "checks": {
+        "must": [
+          "(?i)double|x ?2|twice|multipl"
+        ],
+        "mustNot": [
+          "(?i)don't know"
+        ]
+      },
+      "note": "Dec 9: round multipliers"
     }
   ]
 }
