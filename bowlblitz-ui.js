@@ -155,7 +155,14 @@
 #bbx .bbo-edit { margin: 0; background: none !important; border: 1px solid var(--arcade-gold) !important; color: var(--arcade-gold) !important; font-weight: 700; } #bbx .bbo-note { text-align: center; margin-top: 8px; padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
 #bbx .bbf-t { justify-content: flex-start; gap: 4px; height: 34px; padding: 0 5px; } #bbx .bbf-t .bbt-lg { width: 22px; height: 22px; flex: none; }
 #bbx .bbf-t i { position: static; font-size: 10px; } #bbx .bbf-t b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; }
-#bbx .bbf-t.out b { font-weight: 600; } #bbx .bbf { gap: 12px; }`;
+#bbx .bbf-t.out b { font-weight: 600; } #bbx .bbf { gap: 12px; }
+#bbx .bbk-qg::after, #bbx .bbk-sf::before { display: none; }
+#bbx .bbk-qf { position: relative; } #bbx .bbk-ql { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 2; } #bbx .bbk-ql path { fill: none; stroke: var(--arcade-gold); stroke-width: 1.5; opacity: .8; }
+#bbx .bbk-proj { position: relative; margin-top: 16px; } #bbx .bbk-proj::before { content: ""; position: absolute; left: 50%; top: -16px; height: 16px; border-left: 1px solid var(--arcade-gold); opacity: .7; }
+#bbx .bbk-t { height: 42px; } #bbx .bbk-t .bbt-lg { width: 28px; height: 28px; }
+#bbx .bbk-t.out { opacity: .62; }
+#bbx .bbk-t i, #bbx .bbf-t i, #bbx .bbk-sp i { color: var(--text-dim) !important; } #bbx .bbk-t.on i, #bbx .bbf-t.on i { color: var(--arcade-gold) !important; }
+#bbx .bbk-go { padding-bottom: calc(130px + env(safe-area-inset-bottom)); } #bbx .bbk-go small { font-size: 12.5px; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -340,14 +347,14 @@
     const qfCol = () => [["q1", "q2", "s1", "SEMIFINAL 1"], ["q3", "q4", "s2", "SEMIFINAL 2"]].map(([a, b, sk, lab]) => {
       const side = (k) => { const x = br.find((y) => y.team === P[k]); return x ? `<span class="bbk-sp">${logo(x.id)}<b>${esc(x.team)}</b></span>` : `<span class="bbk-sp tbd"><b>Winner</b></span>`; };
       const g2 = (k) => { const [x, y] = slotTeams(k, br, P); return `<div class="bbk-g solo"><div class="bbk-pair">${chip(k, x)}${chip(k, y)}</div></div>`; };
-      return `<div class="bbk-qf"><div class="bbk-qg">${g2(a)}${g2(b)}</div><div class="bbk-sf"><em>${lab}</em>${side(a)}<small>VS</small>${side(b)}</div></div>`; }).join("");
+      return `<div class="bbk-qf"><div class="bbk-qg">${g2(a)}${g2(b)}</div><div class="bbk-sf" data-sf="${sk}"><em>${lab}</em>${side(a)}<small>VS</small>${side(b)}</div></div>`; }).join("");
     const col = ([title, ks], i) => `<div class="bbk-c${i === S.bkStage ? " cur" : ""}"><div class="bbk-gs">${i === 1 ? qfCol() : i === 2 ? semisCol() : i === 3 ? finalCol() : ks.map(game).join("")}</div></div>`;
     const n = Object.values(P).filter(Boolean).length, cur = R[S.bkStage], curDone = cur[1].every((k) => P[k]);
     const NM = ["1st Round", "Quarters", "Semis", "Final"], SEC = ["First round", "Quarterfinals", "Semifinals", "National championship"];
     const chips = R.map(([, ks], i) => { const c = ks.filter((k) => P[k]).length; return `<button type="button" class="bbk-r${i === S.bkStage ? " on" : ""}${c === ks.length ? " done" : ""}" data-bbstage="${i}"><span>${NM[i]}</span><b>${c}/${ks.length}</b></button>`; }).join("");
     const pts = tt.finalistPts * 2 + tt.championPts;
     if (champ && !S.bkEditing) return overviewHtml(P, br, tt, n, shut);
-    const next = S.bkStage < 3 ? (S.bkStage === 2 ? "Pick your champion →" : S.bkStage === 1 ? "Continue to semifinals →" : "Continue to quarterfinals →") : "See your bracket →";
+    const next = n === 11 || S.bkStage === 3 ? "Review your bracket →" : S.bkStage === 2 ? "Pick your champion →" : S.bkStage === 1 ? "Continue to semifinals →" : "Continue to quarterfinals →";
     const fates = Object.entries(P).filter(([, t]) => t).map(([k, t]) => bkFate(k, t)), hits = fates.filter((f) => f === "hit").length, alive = fates.filter((f) => f === "alive").length;
     if (shut) return `<div class="bbk-hd"><div class="bbk-ttl"><b>Live bracket</b><span>${hits}/11 right</span></div><div class="bbk-bar"><i style="width:${(hits / 11 * 100).toFixed(1)}%"></i></div><div class="bbk-meta"><span>${alive} pick${alive === 1 ? "" : "s"} still alive</span><span>${champ ? `Champ: ${esc(champ.team)} · ${bkFate("f", champ.team) === "miss" ? "out" : bkFate("f", champ.team) === "hit" ? "won it!" : "alive"}` : "No bracket"}</span></div></div>
       <div class="bbk-rs">${chips}</div><div class="bbk-win"><div class="bbk" style="transform:translateX(-${view * 25}%)">${R.map(col).join("")}</div></div>`;
@@ -356,7 +363,7 @@
       <div class="bbk-rs">${chips}</div>
       <div class="bbk-sec">${S.bkStage >= 2 ? `<span><b>${S.bkStage === 2 ? "Predict your finalists" : "Pick your champion"}</b><small class="bbk-subl">${S.bkStage === 2 ? `${tt.finalistPts} points for each correct finalist` : `+${tt.championPts} if your champion wins it`}</small></span>` : `<b>${SEC[S.bkStage]}</b>`}${curDone ? `<em>✓ Complete</em>` : `<small>${cur[1].filter((k) => P[k]).length}/${cur[1].length} picked</small>`}</div>
       <div class="bbk-win"><div class="bbk" style="transform:translateX(-${view * 25}%)">${R.map(col).join("")}</div></div>
-      <div class="bbk-go"><button type="button" class="bbx-save bbk-next" data-bbnext="1"${curDone && !shut ? "" : " disabled"}>${next}</button><small>${S.bkSaving ? "Saving…" : S.bkSaved ? "Selections automatically saved" : "Picks save as you go"} · Locks ${esc(fmt(tt.locksAt).replace(/^\w+, /, "").replace(" at ", " · "))}</small></div>`;
+      <div class="bbk-go"><button type="button" class="bbx-save bbk-next" data-bbnext="1"${(curDone || n === 11) && !shut ? "" : " disabled"}>${next}</button><small>${S.bkSaving ? "Saving…" : S.bkSaved ? "✓ All changes saved" : "Picks save as you go"}</small></div>`;
   }
   // The whole bracket on one screen, logos only: first round to champion,
   // your picks in gold (green/red once games are final).
@@ -379,6 +386,15 @@
       d += `M${x1} ${y1}H${xm}V${y2}H${x2}`;
     }
     svg.setAttribute("viewBox", `0 0 ${o.width} ${o.height}`); svg.innerHTML = `<path d="${d}" />`;
+  }
+  // Quarterfinals: a gold line from each picked winner to its semifinal card.
+  function drawQfLines() {
+    document.querySelectorAll("#bbx .bbk-c.cur .bbk-qf").forEach((qf) => {
+      let svg = qf.querySelector(".bbk-ql"); if (!svg) { svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "bbk-ql"); qf.prepend(svg); }
+      const o = qf.getBoundingClientRect(), sf = qf.querySelector(".bbk-sf").getBoundingClientRect(); let d = "";
+      qf.querySelectorAll(".bbk-t.on").forEach((c) => { const r = c.getBoundingClientRect(), x1 = r.right - o.left, y1 = r.top + r.height / 2 - o.top, x2 = sf.left - o.left, y2 = sf.top + sf.height / 2 - o.top, xm = x1 + (x2 - x1) / 2; d += `M${x1} ${y1}H${xm}V${y2}H${x2}`; });
+      svg.setAttribute("viewBox", `0 0 ${o.width} ${o.height}`); svg.innerHTML = `<path d="${d}" />`;
+    });
   }
   // The finished bracket's home: champion, the connected tree, the final.
   function overviewHtml(P, br, tt, n, shut) {
@@ -430,7 +446,7 @@
 
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
-    requestAnimationFrame(drawLines);
+    requestAnimationFrame(() => { drawLines(); drawQfLines(); });
     const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `<div class="bbx-k">BOWL BLITZ STANDINGS</div>${standingsTab()}${gamesBoard()}`;
     const back = S.tab === "ticket" ? `<div class="bbk-top"><button type="button" class="bbk-back" data-bbtab="picks">‹ Picks</button><b>🏆 CFP BRACKET</b><span></span></div>` : "";
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
@@ -511,14 +527,15 @@
       S.bowlsOpen = false; await load(); return paint();
     }
     if (t.closest("[data-bbtbsave]")) { if (S.tb != null) return save({}, { tiebreaker: S.tb }); return; }
-    if (t.closest("[data-bbnext]")) { if (S.bkStage < 3) { S.bkStage++; paint(); document.querySelector("#bbx .bbk-rs")?.scrollIntoView({ block: "start", behavior: "smooth" }); } else { S.bkEditing = false; paint(); scrollTo({ top: 0, behavior: "smooth" }); } return; }
+    if (t.closest("[data-bbnext]")) { const nn = Object.values(bkPath()).filter(Boolean).length; if (S.bkStage < 3 && nn < 11) { S.bkStage++; paint(); scrollTo({ top: 0, behavior: "smooth" }); } else { S.bkEditing = false; paint(); scrollTo({ top: 0, behavior: "smooth" }); } return; }
     if (t.closest("[data-bbfull]")) { S.bkFull = !S.bkFull; S.bkReveal = false; return paint(); }
     if (t.closest("[data-bbedit]")) { S.bkEditing = true; S.bkStage = 0; paint(); return scrollTo({ top: 0 }); }
     const go = t.closest("[data-bbgo]"); if (go) { if (Date.now() >= Date.parse(S.cfg?.titleTicket?.locksAt || 0)) return; S.bkEditing = true; S.bkStage = Number(go.dataset.bbgo); paint(); return scrollTo({ top: 0 }); }
     if (t.closest("[data-bbconfirm]")) { await saveTicket(true); if (!S.msg) { S.bkReveal = false; S.tab = "picks"; S.msg = "✓ Bracket confirmed"; } return paint(); }
-    const stg = t.closest("[data-bbstage]"); if (stg) { S.bkStage = Number(stg.dataset.bbstage); paint(); return document.querySelector("#bbx .bbk-rs")?.scrollIntoView({ block: "start", behavior: "smooth" }); }
+    const stg = t.closest("[data-bbstage]"); if (stg) { S.bkStage = Number(stg.dataset.bbstage); paint(); return scrollTo({ top: 0, behavior: "smooth" }); }
     const bk = t.closest("[data-bbk]");
     if (bk) {
+      S.bkEditing = true;
       const P = bkPath(), k = bk.dataset.bbk, team = bk.dataset.t;
       // A new winner here clears anything later that came from the old one.
       const old = P[k]; P[k] = old === team ? undefined : team; if (!P[k]) delete P[k];
