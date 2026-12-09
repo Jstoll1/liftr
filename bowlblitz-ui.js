@@ -130,7 +130,17 @@
 #bbx .bbf-ch { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 10px; border: 1px solid var(--arcade-gold); box-shadow: 0 0 14px rgba(255, 210, 63, .25); } #bbx .bbf-ch .bbt-lg { width: 44px; height: 44px; } #bbx .bbf-ch small { font-size: 14px; }
 #bbx .bbf-note { text-align: center; }
 /* FIRST UP on the left, the matchup flush right under YOUR CARD (it floated off centre). */
-#bbx .picks-countdown .cd-game { display: flex; justify-content: space-between; align-items: center; } #bbx .picks-countdown .cd-match { flex: 0 0 auto !important; width: auto !important; max-width: 75%; margin: 0 0 0 auto !important; justify-content: flex-end !important; text-align: right; } #bbx .picks-countdown .cd-match > span { flex: 0 1 auto !important; }`;
+#bbx .picks-countdown .cd-game { display: flex; justify-content: space-between; align-items: center; } #bbx .picks-countdown .cd-match { flex: 0 0 auto !important; width: auto !important; max-width: 75%; margin: 0 0 0 auto !important; justify-content: flex-end !important; text-align: right; } #bbx .picks-countdown .cd-match > span { flex: 0 1 auto !important; }
+#bbx .bbk-rs { scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
+#bbx .bbk-gs { gap: 8px !important; } #bbx .bbk-g { padding: 5px; }
+#bbx .bbk-go .bbx-save { padding: 15px; font-size: 16px !important; font-weight: 800 !important; letter-spacing: .01em; font-family: inherit; }
+#bbx .bbk-qf { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 12px; align-items: center; margin-bottom: 6px; }
+#bbx .bbk-qg { position: relative; display: flex; flex-direction: column; gap: 8px; }
+#bbx .bbk-qg::after { content: ""; position: absolute; right: -8px; top: 25%; bottom: 25%; width: 8px; border: 1px solid var(--arcade-gold); border-left: 0; border-radius: 0 6px 6px 0; opacity: .6; }
+#bbx .bbk-sf { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 12px; border: 1px dashed var(--arcade-gold); text-align: center; }
+#bbx .bbk-sf::before { content: ""; position: absolute; left: -5px; top: 50%; width: 5px; border-top: 1px solid var(--arcade-gold); opacity: .6; }
+#bbx .bbk-sf em { font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--arcade-gold); } #bbx .bbk-sf small { font-size: 10px; color: var(--text-dim); }
+#bbx .bbk-sp { display: flex; flex-direction: column; align-items: center; gap: 2px; } #bbx .bbk-sp .bbt-lg { width: 30px; height: 30px; } #bbx .bbk-sp b { font-size: 12.5px; font-weight: 700; } #bbx .bbk-sp.tbd b { color: var(--text-dim); font-weight: 600; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -311,14 +321,19 @@
       <div class="bbk-proj"><div class="bbx-k">YOUR PROJECTED CHAMPIONSHIP</div><div class="bbk-fps">${finSide(P.s1)}<span>VS</span>${finSide(P.s2)}</div><small>${[P.s1, P.s2].filter(Boolean).length * tt.finalistPts} potential finalist points</small></div>`;
     const finalCol = () => { const [a, b] = slotTeams("f", br, P); const tile = (x) => x ? `<button type="button" class="bbk-h2h${P.f === x.team ? " on" : ""}" data-bbk="f" data-t="${esc(x.team)}"${shut ? " disabled" : ""}>${logo(x.id)}<b>${esc(x.team)}</b><small>${seedTxt(x)}</small><em>${P.f === x.team ? "🏆 YOUR CHAMP" : "Tap to pick"}</em></button>` : `<div class="bbk-h2h tbd"><b>?</b></div>`;
       return `<div class="bbk-lab">NATIONAL CHAMPIONSHIP</div><div class="bbk-h2hs">${tile(a)}<span>VS</span>${tile(b)}</div>`; };
-    const col = ([title, ks], i) => `<div class="bbk-c${i === S.bkStage ? " cur" : ""}"><div class="bbk-gs">${i === 2 ? semisCol() : i === 3 ? finalCol() : ks.map(game).join("")}</div></div>`;
+    // Quarterfinals: two games joined by a line into the semifinal they feed.
+    const qfCol = () => [["q1", "q2", "s1", "SEMIFINAL 1"], ["q3", "q4", "s2", "SEMIFINAL 2"]].map(([a, b, sk, lab]) => {
+      const side = (k) => { const x = br.find((y) => y.team === P[k]); return x ? `<span class="bbk-sp">${logo(x.id)}<b>${esc(x.team)}</b></span>` : `<span class="bbk-sp tbd"><b>Winner</b></span>`; };
+      const g2 = (k) => { const [x, y] = slotTeams(k, br, P); return `<div class="bbk-g solo"><div class="bbk-pair">${chip(k, x)}${chip(k, y)}</div></div>`; };
+      return `<div class="bbk-qf"><div class="bbk-qg">${g2(a)}${g2(b)}</div><div class="bbk-sf"><em>${lab}</em>${side(a)}<small>VS</small>${side(b)}</div></div>`; }).join("");
+    const col = ([title, ks], i) => `<div class="bbk-c${i === S.bkStage ? " cur" : ""}"><div class="bbk-gs">${i === 1 ? qfCol() : i === 2 ? semisCol() : i === 3 ? finalCol() : ks.map(game).join("")}</div></div>`;
     if (S.bkFull) return `${fullBracket(P, br, shut)}<p class="bbx-none bbf-note">Tap Rounds to pick or change a game.</p>`;
     const n = Object.values(P).filter(Boolean).length, cur = R[S.bkStage], curDone = cur[1].every((k) => P[k]);
     const NM = ["1st Round", "Quarters", "Semis", "Final"], SEC = ["First round", "Quarterfinals", "Semifinals", "National championship"];
     const chips = R.map(([, ks], i) => { const c = ks.filter((k) => P[k]).length; return `<button type="button" class="bbk-r${i === S.bkStage ? " on" : ""}${c === ks.length ? " done" : ""}" data-bbstage="${i}"><span>${NM[i]}</span><b>${c}/${ks.length}</b></button>`; }).join("");
     const pts = tt.finalistPts * 2 + tt.championPts;
     if (S.bkReveal && champ) return revealHtml(P, br, tt, n, pts, shut);
-    const next = S.bkStage < 3 ? (S.bkStage === 2 ? "Pick your champion →" : `Continue to ${NM[S.bkStage + 1].toLowerCase()} →`) : "See your champion →";
+    const next = S.bkStage < 3 ? (S.bkStage === 2 ? "Pick your champion →" : S.bkStage === 1 ? "Continue to semifinals →" : "Continue to quarterfinals →") : "See your champion →";
     const fates = Object.entries(P).filter(([, t]) => t).map(([k, t]) => bkFate(k, t)), hits = fates.filter((f) => f === "hit").length, alive = fates.filter((f) => f === "alive").length;
     if (shut) return `<div class="bbk-hd"><div class="bbk-ttl"><b>Live bracket</b><span>${hits}/11 right</span></div><div class="bbk-bar"><i style="width:${(hits / 11 * 100).toFixed(1)}%"></i></div><div class="bbk-meta"><span>${alive} pick${alive === 1 ? "" : "s"} still alive</span><span>${champ ? `Champ: ${esc(champ.team)} · ${bkFate("f", champ.team) === "miss" ? "out" : bkFate("f", champ.team) === "hit" ? "won it!" : "alive"}` : "No bracket"}</span></div></div>
       <div class="bbk-rs">${chips}</div><div class="bbk-win"><div class="bbk" style="transform:translateX(-${view * 25}%)">${R.map(col).join("")}</div></div>`;
