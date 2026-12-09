@@ -117,7 +117,18 @@
 #bbx .bbk-h2h { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 8px; border-radius: 14px; border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text); font: inherit; cursor: pointer; }
 #bbx .bbk-h2h .bbt-lg { width: 64px; height: 64px; } #bbx .bbk-h2h b { font-size: 17px; } #bbx .bbk-h2h small { font-size: 12px; color: var(--text-dim); } #bbx .bbk-h2h em { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--text-dim); }
 #bbx .bbk-h2h.on { border-color: var(--arcade-gold); background: rgba(255, 210, 63, .08); box-shadow: 0 0 16px rgba(255, 210, 63, .25); } #bbx .bbk-h2h.on em { color: var(--arcade-gold); }
-#bbx .bbk { align-items: flex-start; } #bbx .bbk-c:not(.cur) { height: 0; overflow: hidden; }`;
+#bbx .bbk { align-items: flex-start; } #bbx .bbk-c:not(.cur) { height: 0; overflow: hidden; }
+#bbx .bbk-full { justify-self: end; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+#bbx .bbf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 6px 0 10px; }
+#bbx .bbf-c { display: flex; flex-direction: column; } #bbx .bbf-c em { font-style: normal; text-align: center; font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--text-dim); margin-bottom: 6px; }
+#bbx .bbf-gs { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; min-height: 420px; }
+#bbx .bbf-g { display: flex; flex-direction: column; gap: 3px; padding: 4px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card-bg); }
+#bbx .bbf-t { position: relative; display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 8px; border: 1px solid transparent; }
+#bbx .bbf-t .bbt-lg { width: 30px; height: 30px; } #bbx .bbf-t i { position: absolute; left: 4px; top: 2px; font-style: normal; font-size: 9.5px; font-weight: 700; color: var(--neon-cyan); }
+#bbx .bbf-t.on { border-color: var(--arcade-gold); background: rgba(255, 210, 63, .1); } #bbx .bbf-t.out { opacity: .35; } #bbx .bbf-t.tbd i { position: static; color: var(--text-dim); }
+#bbx .bbf-t.on.f-hit { border-color: var(--neon-green); background: rgba(46, 207, 122, .12); } #bbx .bbf-t.on.f-miss { border-color: var(--loss, #ff5d5d); opacity: .6; }
+#bbx .bbf-ch { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 10px; border: 1px solid var(--arcade-gold); box-shadow: 0 0 14px rgba(255, 210, 63, .25); } #bbx .bbf-ch .bbt-lg { width: 44px; height: 44px; } #bbx .bbf-ch small { font-size: 14px; }
+#bbx .bbf-note { text-align: center; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -299,6 +310,7 @@
     const finalCol = () => { const [a, b] = slotTeams("f", br, P); const tile = (x) => x ? `<button type="button" class="bbk-h2h${P.f === x.team ? " on" : ""}" data-bbk="f" data-t="${esc(x.team)}"${shut ? " disabled" : ""}>${logo(x.id)}<b>${esc(x.team)}</b><small>${seedTxt(x)}</small><em>${P.f === x.team ? "🏆 YOUR CHAMP" : "Tap to pick"}</em></button>` : `<div class="bbk-h2h tbd"><b>?</b></div>`;
       return `<div class="bbk-lab">NATIONAL CHAMPIONSHIP</div><div class="bbk-h2hs">${tile(a)}<span>VS</span>${tile(b)}</div>`; };
     const col = ([title, ks], i) => `<div class="bbk-c${i === S.bkStage ? " cur" : ""}"><div class="bbk-gs">${i === 2 ? semisCol() : i === 3 ? finalCol() : ks.map(game).join("")}</div></div>`;
+    if (S.bkFull) return `${fullBracket(P, br, shut)}<p class="bbx-none bbf-note">Tap Rounds to pick or change a game.</p>`;
     const n = Object.values(P).filter(Boolean).length, cur = R[S.bkStage], curDone = cur[1].every((k) => P[k]);
     const NM = ["1st Round", "Quarters", "Semis", "Final"], SEC = ["First round", "Quarterfinals", "Semifinals", "National championship"];
     const chips = R.map(([, ks], i) => { const c = ks.filter((k) => P[k]).length; return `<button type="button" class="bbk-r${i === S.bkStage ? " on" : ""}${c === ks.length ? " done" : ""}" data-bbstage="${i}"><span>${NM[i]}</span><b>${c}/${ks.length}</b></button>`; }).join("");
@@ -315,6 +327,16 @@
       <div class="bbk-win"><div class="bbk" style="transform:translateX(-${view * 25}%)">${R.map(col).join("")}</div></div>
       <div class="bbk-go"><button type="button" class="bbx-save bbk-next" data-bbnext="1"${curDone && !shut ? "" : " disabled"}>${next}</button><small>${S.bkSaving ? "Saving…" : S.bkSaved ? "Selections automatically saved" : "Picks save as you go"} · Locks ${esc(fmt(tt.locksAt).replace(/^\w+, /, "").replace(" at ", " · "))}</small></div>`;
   }
+  // The whole bracket on one screen, logos only: first round to champion,
+  // your picks in gold (green/red once games are final).
+  function fullBracket(P, br, shut) {
+    const R = [["1ST RD", ["g1", "g2", "g3", "g4"]], ["QTRS", ["q1", "q2", "q3", "q4"]], ["SEMIS", ["s1", "s2"]], ["FINAL", ["f"]]];
+    const ch = (k, x) => x ? `<span class="bbf-t${P[k] === x.team ? ` on${shut ? ` f-${bkFate(k, x.team)}` : ""}` : P[k] ? " out" : ""}" title="${esc(x.team)}">${logo(x.id)}<i>${x.seed}</i></span>` : `<span class="bbf-t tbd"><i>—</i></span>`;
+    const g = (k) => { const [a, b] = slotTeams(k, br, P); return `<div class="bbf-g">${ch(k, a)}${ch(k, b)}</div>`; };
+    const c = br.find((x) => x.team === P.f);
+    return `<div class="bbf">${R.map(([t, ks], i) => `<div class="bbf-c"><em>${t}</em><div class="bbf-gs">${ks.map(g).join("")}${i === 3 ? `<div class="bbf-ch">${c ? `${logo(c.id)}` : ""}<small>🏆</small></div>` : ""}</div></div>`).join("")}</div>`;
+  }
+
   // The reveal: your champion, the final you called, and CONFIRM.
   function revealHtml(P, br, tt, n, pts, shut) {
     const f = (t) => br.find((x) => x.team === t) || { team: t };
@@ -354,7 +376,7 @@
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
     const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `<div class="bbx-k">BOWL BLITZ STANDINGS</div>${standingsTab()}${gamesBoard()}`;
-    const back = S.tab === "ticket" ? `<div class="bbk-top"><button type="button" class="bbk-back" data-bbtab="picks">‹ Picks</button><b>🏆 CFP BRACKET</b><span></span></div>` : "";
+    const back = S.tab === "ticket" ? `<div class="bbk-top"><button type="button" class="bbk-back" data-bbtab="picks">‹ Picks</button><b>🏆 CFP BRACKET</b><button type="button" class="bbk-full" data-bbfull="1">${S.bkFull ? "Rounds" : "Full bracket"}</button></div>` : "";
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
   }
@@ -434,6 +456,7 @@
     }
     if (t.closest("[data-bbtbsave]")) { if (S.tb != null) return save({}, { tiebreaker: S.tb }); return; }
     if (t.closest("[data-bbnext]")) { if (S.bkStage < 3) { S.bkStage++; paint(); document.querySelector("#bbx .bbk-rs")?.scrollIntoView({ block: "start", behavior: "smooth" }); } else { S.bkReveal = true; paint(); document.getElementById("bbx")?.scrollIntoView({ block: "start" }); } return; }
+    if (t.closest("[data-bbfull]")) { S.bkFull = !S.bkFull; S.bkReveal = false; return paint(); }
     if (t.closest("[data-bbedit]")) { S.bkReveal = false; S.bkStage = 0; return paint(); }
     if (t.closest("[data-bbconfirm]")) { await saveTicket(true); if (!S.msg) { S.bkReveal = false; S.tab = "picks"; S.msg = "✓ Bracket confirmed"; } return paint(); }
     const stg = t.closest("[data-bbstage]"); if (stg) { S.bkStage = Number(stg.dataset.bbstage); paint(); return document.querySelector("#bbx .bbk-rs")?.scrollIntoView({ block: "start", behavior: "smooth" }); }
