@@ -393,7 +393,7 @@
   }
   function close() { document.getElementById("bbx")?.remove(); if (proAdded) { document.documentElement.classList.remove("pro"); proAdded = false; } }
   async function open() {
-    document.getElementById("bbx")?.remove(); proOn();
+    document.getElementById("bbx")?.remove();
     const el = document.createElement("div");
     el.id = "bbx"; el.className = "bbx"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Bowl Blitz");
     el.innerHTML = `<div class="bbx-top"><span class="bbx-h">🏈 BOWL BLITZ</span><button type="button" class="bbx-x" data-bbx="1" aria-label="Close">✕</button></div>
