@@ -155,3 +155,10 @@ test("Bracket without ESPN seeds: byes from the quarterfinals by ranking, first-
   const br = bracketFrom(parseEspnPost(j));
   assert.deepEqual(br.map((x) => x.team), ["Indiana", "Ohio State", "Georgia", "Texas Tech", "Oregon", "Ole Miss", "Texas A&M", "Oklahoma", "Alabama", "Miami", "Tulane", "JMU"]);
 });
+
+test("A half-built bracket autosaves its path; it scores like a missed ticket until both finalists are in", () => {
+  const r = checkTicket({ path: { g1: "T8" } }, cfg, Date.parse("2026-12-10T00:00:00Z"));
+  assert.deepEqual(r.ticket.path, { g1: "T8" });
+  assert.equal(ticketOf({ ticket: r.ticket }, cfg).auto, true);
+  assert.match(checkTicket({}, cfg, Date.parse("2026-12-10T00:00:00Z")).error, /finalist/);
+});
