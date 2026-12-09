@@ -140,7 +140,11 @@
 #bbx .bbk-sf { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 12px; border: 1px dashed var(--arcade-gold); text-align: center; }
 #bbx .bbk-sf::before { content: ""; position: absolute; left: -5px; top: 50%; width: 5px; border-top: 1px solid var(--arcade-gold); opacity: .6; }
 #bbx .bbk-sf em { font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--arcade-gold); } #bbx .bbk-sf small { font-size: 10px; color: var(--text-dim); }
-#bbx .bbk-sp { display: flex; flex-direction: column; align-items: center; gap: 2px; } #bbx .bbk-sp .bbt-lg { width: 30px; height: 30px; } #bbx .bbk-sp b { font-size: 12.5px; font-weight: 700; } #bbx .bbk-sp.tbd b { color: var(--text-dim); font-weight: 600; }`;
+#bbx .bbk-sp { display: flex; flex-direction: column; align-items: center; gap: 2px; } #bbx .bbk-sp .bbt-lg { width: 30px; height: 30px; } #bbx .bbk-sp b { font-size: 12.5px; font-weight: 700; } #bbx .bbk-sp.tbd b { color: var(--text-dim); font-weight: 600; }
+/* Tighter: both switch tabs and window chips on one short row each. */
+#bbx .bbx-seg { gap: 6px; margin-bottom: 8px; } #bbx .bbx-seg button { flex-direction: row; justify-content: center; flex-wrap: nowrap; white-space: nowrap; align-items: baseline; gap: 2px 8px; padding: 8px 6px; }
+#bbx .bbx-seg b { font-size: 14px; } #bbx .bbx-seg em { font-size: 13px; font-weight: 700; }
+#bbx .bbx-ws { gap: 6px; margin-bottom: 10px; } #bbx .bbx-w { flex-direction: row; justify-content: center; gap: 5px; padding: 7px 2px; } #bbx .bbx-w b { font-size: 8px; } #bbx .bbx-w small { font-size: 11px; white-space: nowrap; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -226,8 +230,8 @@
     const tt = S.cfg?.titleTicket || {}, tk = S.entry?.ticket || {}, shut = Date.now() >= Date.parse(tt.locksAt || 0);
     const n = Object.values(tk.path || {}).filter(Boolean).length, done = !!tk.champion;
     const open = S.games.filter((g) => g.windowId === S.win && g.home && g.away), picked = open.filter((g) => S.draft[g.id]).length;
-    const bk = done ? `<em class="ok">✓ ${tk.confirmed ? "Confirmed" : "Complete"}</em>` : shut ? `<em>${Object.entries(tk.path || {}).filter(([k, t]) => t && bkFate(k, t) === "hit").length}/11 right</em>` : `<em class="due">${n}/11 · due ${esc(fmt(tt.locksAt).replace(/^\w+, /, "").replace(/,? (at )?\d+:\d+\s?[AP]M ET$/, ""))}</em>`;
-    return `<div class="bbx-seg"><button type="button" class="${S.tab !== "ticket" ? "on" : ""}" data-bbtab="picks"><b>Weekly Picks</b><em>${picked}/${open.length} selected</em></button><button type="button" class="bk${S.tab === "ticket" ? " on" : ""}" data-bbtab="ticket"><b>🏆 CFP Bracket</b>${bk}</button></div>`;
+    const bk = done ? `<em class="ok">✓</em>` : shut ? `<em>${Object.entries(tk.path || {}).filter(([k, t]) => t && bkFate(k, t) === "hit").length}/11 right</em>` : `<em class="due">${n}/11</em>`;
+    return `<div class="bbx-seg"><button type="button" class="${S.tab !== "ticket" ? "on" : ""}" data-bbtab="picks"><b>Weekly Picks</b><em>${picked}/${open.length}</em></button><button type="button" class="bk${S.tab === "ticket" ? " on" : ""}" data-bbtab="ticket"><b>🏆 Bracket</b>${bk}</button></div>`;
   }
   function bracketBar() { return bracketSwitch(); }
   function picksTab() {
