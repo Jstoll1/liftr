@@ -1,6 +1,6 @@
-/* Brochiefs Pro: the preview theme. Loaded only on the preview site (see the
-   theme loader in index.html) and scoped to html.pro, so the live app never
-   sees a rule of it. Two layers: first the neon arcade is neutralised (one
+/* Brochiefs Pro: the main site's theme (brochiefs.com). The preview site runs
+   Retro arcade (see the theme loader in index.html); everything here is
+   scoped to html.pro, so Retro never sees a rule of it. Two layers: first the neon arcade is neutralised (one
    type family, no glows, hairlines instead of neon frames), then the core
    components are rebuilt on a small set of tokens. The weekly graphics and
    the wordmark keep their retro personality. */
