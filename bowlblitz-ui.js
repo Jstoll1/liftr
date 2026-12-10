@@ -208,7 +208,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
 #bbx .bbf-t.plain b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; color: var(--text); }
 #bbx .bbf-t.plain.on { border-color: var(--arcade-gold); background: rgba(255, 210, 63, .1) !important; box-shadow: none; } #bbx .bbf .bbf-t.plain.on i { color: var(--arcade-gold) !important; }
 #bbx .bbf-t.plain.out { opacity: .62; filter: none; }
-#bbx .bbf-t.empty { height: 34px; border-radius: 8px; }`;
+#bbx .bbf-t.empty { height: 34px; border-radius: 8px; }
+#bbx .bbk-top b { font-size: 13.5px; white-space: nowrap; } #bbx .bbo-bar { margin: 2px 0 8px; } #bbx .bbf-c em { margin-bottom: 4px; } #bbx .bbf-gs { min-height: 400px; } #bbx .bbo-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -433,7 +434,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     };
     const game = (k) => `<div class="bbf-g" data-g="${k}">${SIDES[k].map((v) => tile(k, v)).join("")}</div>`;
     const c = br.find((x) => x.team === P.f);
-    return `<div class="bbf"><svg class="bbf-lines" aria-hidden="true"></svg>${ORDER.map(([t, ks], i) => `<div class="bbf-c${i === 3 ? " fin" : ""}"><em>${t}</em><div class="bbf-gs">${ks.map(game).join("")}${i === 3 ? `<div class="bbf-tro${c ? " on" : ""}">${c ? `<span class="bbf-lg">${logo(c.id)}</span>` : ""}<b>🏆</b></div>` : ""}</div></div>`).join("")}</div>`;
+    return `<div class="bbf"><svg class="bbf-lines" aria-hidden="true"></svg>${ORDER.map(([t, ks], i) => `<div class="bbf-c${i === 3 ? " fin" : ""}"><em>${t}</em><div class="bbf-gs">${ks.map(game).join("")}</div></div>`).join("")}</div>`;
   }
   // Every game joined to the box it feeds: gold where you have picked the
   // winner, faint where it is still open.
@@ -463,11 +464,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const c = br.find((x) => x.team === P.f), a = br.find((x) => x.team === P.s1), b = br.find((x) => x.team === P.s2);
     const pts = tt.finalistPts * 2 + tt.championPts, fate = shut && c ? bkFate("f", c.team) : null;
     const yr = `${new Date(tt.locksAt).getFullYear()}-${String(new Date(tt.locksAt).getFullYear() + 1).slice(2)}`;
-    return `<div class="bbo-hd"><small>${yr} COLLEGE FOOTBALL PLAYOFF</small><b>BRACKET</b></div>
-      <div class="bbo-bar"><span>${n}/11 picked</span><i><u style="width:${(n / 11 * 100).toFixed(1)}%"></u></i><span>${pts} pts available</span></div>
+    return `      <div class="bbo-bar"><span>${n}/11 picked</span><i><u style="width:${(n / 11 * 100).toFixed(1)}%"></u></i><span>${pts} pts available</span></div>
       ${fullBracket(P, br, shut)}
-      ${c ? `<div class="bbo-ch"><span class="bbo-k">YOUR CHAMPION</span><span class="bbo-cl">${logo(c.id)}<b>${esc(c.team)}</b></span><small>${fate === "hit" ? "🏆 Called it" : fate === "miss" ? "Out of the playoff" : `Final: ${esc(a?.team || "?")} vs ${esc(b?.team || "?")}`}</small></div>` : ""}
-      <p class="bbx-none bbo-note">${shut ? "Locked." : `${S.bkSaving ? "Saving…" : "✓ All changes saved"} · tap a team to move it on · <button type="button" class="bbo-steps" data-bbsteps="1">Pick round by round ›</button>`}</p>`;
+      ${c ? `<div class="bbo-ch"><span class="bbo-k">🏆 YOUR CHAMPION</span><span class="bbo-cl">${logo(c.id)}<b>${esc(c.team)}</b></span><small>${fate === "hit" ? "🏆 Called it" : fate === "miss" ? "Out of the playoff" : `Final: ${esc(a?.team || "?")} vs ${esc(b?.team || "?")}`}</small></div>` : ""}
+      <p class="bbx-none bbo-note">${shut ? "Locked." : `${S.bkSaving ? "Saving…" : "✓ Saved"} · <button type="button" class="bbo-steps" data-bbsteps="1">Pick round by round ›</button>`}</p>`;
   }
 
   // The reveal: your champion, the final you called, and CONFIRM.
@@ -518,7 +518,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const el = document.getElementById("bbx"); if (!el) return;
     requestAnimationFrame(() => { drawLines(); drawQfLines(); });
     const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `${gamesBoard()}<div class="bbx-stk"><span class="bbx-k">BOWL BLITZ STANDINGS</span><button type="button" class="bbx-wi" data-bbwhatif="1">WHAT IF</button></div>${standingsTab()}`;
-    const back = S.tab === "ticket" ? `<div class="bbk-top"><button type="button" class="bbk-back" data-bbtab="picks">‹ Picks</button><b>🏆 CFP BRACKET</b>${S.bkSteps ? `<button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button>` : "<span></span>"}</div>` : "";
+    const back = S.tab === "ticket" ? `<div class="bbk-top"><button type="button" class="bbk-back" data-bbtab="picks">‹ Picks</button><b>🏆 ${S.bkSteps ? "CFP BRACKET" : `${new Date(S.cfg?.titleTicket?.locksAt || Date.now()).getFullYear()}-${String(new Date(S.cfg?.titleTicket?.locksAt || Date.now()).getFullYear() + 1).slice(2)} CFP BRACKET`}</b>${S.bkSteps ? `<button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button>` : "<span></span>"}</div>` : "";
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
   }
