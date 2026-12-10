@@ -141,7 +141,7 @@
 #bbx .bbx-seg button.on { background: rgba(var(--neon-cyan-rgb), .14); box-shadow: inset 0 0 0 1px rgba(var(--neon-cyan-rgb), .45); }
 #bbx .bbx-seg b { font-size: 13.5px; font-weight: 600; color: inherit; } #bbx .bbx-seg button.on b { color: var(--text); }
 #bbx .bbx-seg em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--text-dim); } #bbx .bbx-seg em.ok { color: var(--neon-green); } #bbx .bbx-seg em.due { color: var(--arcade-gold); }
-#bbx .bbx-ws { gap: 6px; margin-bottom: 10px; } #bbx .bbx-w.hd { cursor: default; color: var(--text); } #bbx .bbf-hd { gap: 12px; margin: 0 0 6px; } #bbx .bbx-w { flex-direction: row; justify-content: center; gap: 5px; padding: 7px 2px; } #bbx .bbx-w b { font-size: 8px; } #bbx .bbx-w small { font-size: 11px; white-space: nowrap; }
+#bbx .bbx-ws { gap: 6px; margin-bottom: 10px; } #bbx .bbx-w.hd { cursor: default; } #bbx .bbx-w { color: var(--text-dim); opacity: .75; } #bbx .bbx-w.on { opacity: 1; color: var(--text); border-color: var(--neon-cyan); } #bbx .bbx-w.on b { color: var(--neon-cyan); } #bbx .bbx-w.done { opacity: 1; } #bbx .bbx-w.done b { color: var(--neon-green); } #bbx .bbx-w.done small::after { content: " ✓"; color: var(--neon-green); font-weight: 700; } #bbx .bbx-w:disabled { opacity: .4; } #bbx .bbf-hd { gap: 12px; margin: 0 0 6px; } #bbx .bbx-w { flex-direction: row; justify-content: center; gap: 5px; padding: 7px 2px; } #bbx .bbx-w b { font-size: 8px; } #bbx .bbx-w small { font-size: 11px; white-space: nowrap; }
 #bbx .bbk-top { margin: -6px 0 6px; }
 #bbx .bbf { position: relative; gap: 10px; } #bbx .bbf-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; } #bbx .bbf-lines path { fill: none; stroke: var(--arcade-gold); stroke-width: 1.5; opacity: .75; }
 #bbx .bbf-gs { min-height: 360px; } #bbx .bbf-g { font: inherit; color: inherit; cursor: pointer; position: relative; z-index: 1; }
@@ -306,7 +306,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   function picksTab() {
     if (S.bowlsOpen) return bowlPicker();
     const wins = S.cfg?.windows || [], now = Date.now();
-    const chips = wins.map((w) => `<button type="button" class="bbx-w${w.id === S.win ? " on" : ""}" data-bbwin="${esc(w.id)}"${now < Date.parse(w.opensAt) ? " disabled" : ""}><b>${esc(w.id)}</b><small>${esc(w.name)}</small></button>`).join("");
+    const chips = wins.map((w) => `<button type="button" class="bbx-w${w.id === S.win ? " on" : ""}${(() => { const wg = S.games.filter((g) => g.windowId === w.id && g.status !== "VOID"); return wg.length && wg.every((g) => g.status === "FINAL") ? " done" : ""; })()}" data-bbwin="${esc(w.id)}"${now < Date.parse(w.opensAt) ? " disabled" : ""}><b>${esc(w.id)}</b><small>${esc(w.name)}</small></button>`).join("");
     const gs = S.games.filter((g) => g.windowId === S.win).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
     const nc = S.games.find((g) => g.id === S.cfg?.tiebreakerGameId);
     const lg = (id) => id && typeof logoUrl === "function" ? `<img class="tb-logo" src="${logoUrl(id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />` : "";
@@ -438,7 +438,11 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     };
     const game = (k) => `<div class="bbf-g" data-g="${k}">${SIDES[k].map((v) => tile(k, v)).join("")}</div>`;
     const c = br.find((x) => x.team === P.f);
-    const hd = [["R1", "1st Round"], ["QF", "Quarters"], ["SF", "Semis"], ["NC", "Title"]].map(([a, b]) => `<span class="bbx-w hd"><b>${a}</b><small>${b}</small></span>`).join("");
+    // Round chips share the window chips' states: done (picked, or once locked
+    // every game final), on (the round in play), dim (still to come).
+    const rd = ORDER.map(([, ks]) => shut ? S.games.filter((g) => g.round === RND[ks[0][0]] && g.status === "FINAL").length >= ks.length : ks.every((k) => P[k]));
+    const cur = rd.indexOf(false);
+    const hd = [["R1", "1st Round"], ["QF", "Quarters"], ["SF", "Semis"], ["NC", "Title"]].map(([a, b], i) => `<span class="bbx-w hd${rd[i] ? " done" : i === cur ? " on" : ""}"><b>${a}</b><small>${b}</small></span>`).join("");
     return `<div class="bbx-ws bbf-hd">${hd}</div><div class="bbf"><svg class="bbf-lines" aria-hidden="true"></svg>${ORDER.map(([t, ks], i) => `<div class="bbf-c${i === 3 ? " fin" : ""}"><div class="bbf-gs">${ks.map(game).join("")}</div></div>`).join("")}</div>`;
   }
   // Every game joined to the box it feeds: gold where you have picked the
