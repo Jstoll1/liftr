@@ -8208,7 +8208,7 @@ function parseSummaryClient(data, game) {
   };
   const leaders = (teamId) => {
     const block = (data.leaders || []).find((l) => Number(l?.team?.id) === Number(teamId));
-    return (block?.leaders || []).slice(0, 3).map((cat) => { const top = cat?.leaders?.[0]; return top ? { cat: cat.displayName || cat.name || "", name: top.athlete?.displayName || "", line: top.displayValue || "" } : null; }).filter((x) => x && x.name);
+    return (block?.leaders || []).slice(0, 3).map((cat) => { const top = cat?.leaders?.[0]; return top ? { cat: cat.displayName || cat.name || "", name: top.athlete?.displayName || "", line: top.displayValue || "", shot: top.athlete?.headshot?.href || (top.athlete?.id ? `https://a.espncdn.com/i/headshots/college-football/players/full/${top.athlete.id}.png` : null) } : null; }).filter((x) => x && x.name);
   };
   const pc = Array.isArray(data.pickcenter) ? data.pickcenter[0] : null;
   const pcSpread = Number(pc?.spread);
@@ -8565,6 +8565,7 @@ async function openInsights(gameId) {
   const modal = document.getElementById("insights-modal");
   const game = GAMES.find((g) => g.id === gameId) || sideGuestGame(gameId);
   if (!modal || !game) return;
+  const bbGame = /^bb/.test(String(gameId));
   // An NFL game (a fantasy player's) draws NFL logos everywhere in the sheet.
   const logoUrl = game.league === "nfl" ? (id) => `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500-dark/${NFL_ABBR[id] || id}.png&w=${LOGO_PX}&h=${LOGO_PX}` : window.logoUrl;
   { const l = insLive(gameId); const kind = l?.found && l.state === "in" && !l.completed ? "gamecast" : l?.found && l.completed ? "game-final" : "game-info"; noteUse(kind, gameId); if (kind === "gamecast") { sessionUse.add(`gamecast-g${gameId}`); gcStart(gameId); } }
@@ -9438,7 +9439,7 @@ async function openInsights(gameId) {
     if (glance.venue?.name) modal.querySelector("#insights-sub").textContent = [movedKickoff(game) ? `${movedKickoff(game).label} ET` : game.kickoffLabel, game.tv, `${glance.venue.name}${glance.venue.indoor ? " (indoors)" : ""}`].filter(Boolean).join(" · ");
     // Leaders: two columns in the same away/home order, logo only.
     const catShort = (c) => /pass/i.test(c) ? "PASS" : /rush/i.test(c) ? "RUSH" : /receiv/i.test(c) ? "REC" : /tackle/i.test(c) ? "TKL" : /sack/i.test(c) ? "SACK" : String(c).toUpperCase().slice(0, 5);
-    const lead = (list, teamId) => `<div class="ins-lead"><b>${lg(teamId)}</b>${(list || []).map((l) => `<span><em class="ins-cat">${esc(catShort(l.cat))}</em>${esc(l.name)}<i>${esc(l.line)}</i></span>`).join("")}</div>`;
+    const lead = (list, teamId) => `<div class="ins-lead"><b>${lg(teamId)}</b>${(list || []).map((l) => `<span class="${l.shot ? "has-shot" : ""}">${l.shot ? `<img class="ins-shot" src="${esc(l.shot)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<em class="ins-cat">${esc(catShort(l.cat))}</em>${esc(l.name)}<i>${esc(l.line)}</i></span>`).join("")}</div>`;
     if (glance.leaders?.away?.length || glance.leaders?.home?.length) html += `<div class="ins-sub-h">LEADERS</div><div class="ins-leads">${lead(glance.leaders.away, game.awayId)}${lead(glance.leaders.home, game.homeId)}</div>`;
   }
   // Last five: opponent logos, result and score; a small @ for road games.
@@ -9448,7 +9449,7 @@ async function openInsights(gameId) {
     const chip = (e, side, i) => `<span class="ins-fchip ${e.result === "W" ? "w" : e.result === "L" ? "l" : ""}"${e.id ? ` data-fside="${side}" data-fi="${i}" role="button"` : ""} title="${esc(`${e.result || ""} ${e.at === "@" ? "at" : "vs"} ${e.oppName || e.opp || ""} ${e.score || ""}`)}">${e.at === "@" ? `<u>@</u>` : ""}${e.oppId || e.oppLogo ? `<img src="${e.oppId ? logoUrl(e.oppId) : esc(e.oppLogo)}" alt="${esc(e.opp || "")}" loading="lazy">` : `<i>${esc(e.opp || "")}</i>`}<b>${esc(e.result || "·")}</b><i>${esc(e.score || "")}</i></span>`;
     const row = (teamId, list, side) => `<div class="ins-form"><span class="ins-form-t">${lg(teamId)}</span><span class="ins-form-r">${list.map((e, i) => chip(e, side, i)).join("") || `<span class="ins-det">No games yet.</span>`}</span></div>`;
     const rec = (list) => { const w = list.filter((e) => /^w/i.test(e.result || "")).length, l = list.filter((e) => /^l/i.test(e.result || "")).length; return `${w}-${l}`; };
-    html += `${foldOpen("l5")}LAST FIVE${foldSum(`${esc(abbrOf("away"))} ${rec(form.away)} · ${esc(abbrOf("home"))} ${rec(form.home)}`)}</summary>${row(game.awayId, form.away, "away")}${row(game.homeId, form.home, "home")}</details>`;
+    html += `${bbGame ? foldOpen("l5").replace("<details ", "<details open ") : foldOpen("l5")}LAST FIVE${foldSum(`${esc(abbrOf("away"))} ${rec(form.away)} · ${esc(abbrOf("home"))} ${rec(form.home)}`)}</summary>${row(game.awayId, form.away, "away")}${row(game.homeId, form.home, "home")}</details>`;
   }
   // Series history.
   if (direct?.series?.length) {
@@ -9631,6 +9632,8 @@ async function openInsights(gameId) {
       if (el.classList.contains("ins-foot")) { tail.push(el); continue; }
       if (cur === null) head.push(el); else secs[cur].push(el);
     }
+    // A Bowl Blitz game: no expert picks; last five takes their place, open.
+    if (bbGame) delete secs["EXPERT PICKS"];
     const sim = head.find((el) => el.id === "ins-sim");
     // Simulate rides in the header, opposite the close button.
     if (sim) modal.querySelector(".h2h-top")?.prepend(sim);
