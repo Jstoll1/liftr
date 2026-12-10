@@ -557,8 +557,13 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // The bracket wears the same switch as Picks (Bracket lit), so it is
     // plainly one of the two views; round by round keeps its Full bracket way back.
     const back = S.tab === "ticket" ? `${countdownHtml(S.games.filter((g) => g.windowId === S.win))}${placeHtml()}${bracketSwitch()}${S.bkSteps ? `<div class="bbk-top"><span></span><b>🏆 ROUND BY ROUND</b><button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button></div>` : ""}` : "";
+    // A repaint keeps your place: the page holds its scroll (and its height
+    // while the logos reload) so a pick change never jumps you.
+    const sc = document.getElementById("app-scroll") || document.scrollingElement, y = sc ? sc.scrollTop : 0, bd = el.querySelector(".bbx-body");
+    if (bd && y) bd.style.minHeight = `${bd.offsetHeight}px`;
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
+    if (sc && y) { sc.scrollTop = y; requestAnimationFrame(() => { sc.scrollTop = y; }); setTimeout(() => { if (bd) bd.style.minHeight = ""; }, 600); }
   }
 
   // The playoffs wear the Pro look: on a Retro build, switch it on while
