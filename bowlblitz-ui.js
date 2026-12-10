@@ -251,19 +251,32 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // The season's own pick card (matchupCardsHtml): logos, ranks, records,
   // the line and WIN buttons; points shown at the round's multiplier.
   const shortOf = (t) => (t || "").replace(/ State$/, " St").replace(/^North /, "N ").replace(/^South /, "S ");
+  // The season's game sheet (info, gamecast, box score) for a Bowl Blitz
+  // game: registered as a guest game the sheet already knows how to draw.
+  function openInfo(id) {
+    const g = S.games.find((x) => x.id === id); if (!g?.espnId || typeof openInsights !== "function") return;
+    const gid = `bb${g.espnId}`, st = g.status === "FINAL" ? "post" : g.status === "LIVE" ? "in" : "pre";
+    try {
+      pastGuests[gid] = { id: gid, eventId: String(g.espnId), away: g.away, home: g.home, awayShort: shortOf(g.awayShort || g.away), homeShort: shortOf(g.homeShort || g.home), awayId: g.awayId, homeId: g.homeId, favorite: g.favorite, spread: Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread ?? 0, kickoff: g.kickoff, kickoffLabel: fmt(g.kickoff), tv: g.network || "" };
+      sideLive[gid] = { found: true, state: st, completed: st === "post", eventId: String(g.espnId), awayScore: g.awayScore ?? null, homeScore: g.homeScore ?? null, detail: g.status === "FINAL" ? "Final" : "" };
+      openInsights(gid);
+    } catch {}
+  }
   function gameCard(g) {
     const m = mult(g), p = S.draft[g.id], done = started(g) || g.status === "VOID";
-    const kick = (() => { const d = new Date(g.kickoff), o = { timeZone: "America/New_York" }; const wd = d.toLocaleString("en-US", { ...o, weekday: "short" }), md = d.toLocaleString("en-US", { ...o, month: "numeric", day: "numeric" }), t = d.toLocaleString("en-US", { ...o, hour: "numeric", minute: "2-digit" }).replace(":00", ""); return `${wd} ${md} · ${t}`; })();
+    const kick = (() => { const d = new Date(g.kickoff), o = { timeZone: "America/New_York" }; const wd = d.toLocaleString("en-US", { ...o, weekday: "short" }), md = d.toLocaleString("en-US", { ...o, month: "numeric", day: "numeric" }), t = d.toLocaleString("en-US", { ...o, hour: "numeric", minute: "2-digit" }).replace(":00", ""); return `${wd} ${md} ${t}`; })();
     // One header line: round, kickoff and a TV pill (clipped, never wrapped);
     // the SAVED stamp sits under AT in the card's middle so it adds no height.
     const tv = g.network ? `<span class="bbm-tv">${esc(typeof shortNetwork === "function" ? shortNetwork(g.network) : g.network)}</span>` : "";
-    const meta = (right) => `<div class="game-meta bbm"><span class="game-meta-left"><span class="bbm-t">${esc(String(g.name || "").replace(/ Game$/, "").replace(/^CFP /, ""))} &middot; ${esc(kick)}</span>${tv}</span><span class="game-meta-right"><em class="bbx-x${m}">×${m}</em>${right}</span></div>`;
+    const meta = (right) => `<div class="game-meta bbm"><span class="game-meta-left"><span class="bbm-t">${esc(String(g.name || "").replace(/ Game$/, "").replace(/^CFP /, ""))} &middot; ${esc(kick)}</span>${tv}</span><span class="game-meta-right"><em class="bbx-x${m}">×${m}</em>${right}${g.espnId && g.home && g.away && typeof openInsights === "function" ? `<button type="button" class="insights-btn ic" data-bbinfo="${esc(g.id)}" aria-label="Info for ${esc(g.away)} at ${esc(g.home)}">i</button>` : ""}</span></div>`;
     if (!g.home || !g.away) return `<div class="game-card bbx-tbd" data-bbid="${esc(g.id)}">${meta("")}<p class="bbx-none">Teams TBD</p></div>`;
     const ln = Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread;
     const sg = { id: g.id, away: g.away, home: g.home, awayShort: shortOf(g.awayShort || g.away), homeShort: shortOf(g.homeShort || g.home), awayId: g.awayId, homeId: g.homeId, favorite: g.favorite, spread: ln ?? "?" };
     let body = typeof matchupCardsHtml === "function" ? matchupCardsHtml(sg, p ? { team: p.team, mode: p.mode } : null) : "";
     // Points at the multiplier, and the buttons dead once it has kicked off.
     if (m > 1) body = body.replace(/<span class="pk-pts">(\d+)<i>PT<\/i><\/span>/g, (x, n) => `<span class="pk-pts">${Number(n) * m}<i>PT</i></span>`).replace(/, (\d) points"/g, (x, n) => `, ${Number(n) * m} points"`).replace(/, 2 points"/g, `, ${2 * m} points"`);
+    // Ranks the season card reads from its own live feed: ESPN's, from the game.
+    [[g.away, g.awayRank], [g.home, g.homeRank]].forEach(([t, r]) => { if (!(r > 0 && r <= 25)) return; const a = body.indexOf(`data-tm="${t}"`), e = a < 0 ? -1 : body.indexOf("</span>", body.indexOf('class="tm-lg"', a)); if (e > 0 && !body.slice(a, e).includes("tm-rk")) body = `${body.slice(0, e)}<b class="tm-rk">#${r}</b>${body.slice(e)}`; });
     if (p?.at && !done) body = body.replace('<div class="hz-at">AT</div>', `<div class="hz-at">AT</div><div class="bbm-saved">SAVED<br>${esc(savedLabel(p.at)).replace(" ", "<br>")}</div>`);
     if (done) body = body.replace(/<button class="pick-mini-btn/g, '<button disabled class="pick-mini-btn');
     const lockUsed = Object.entries(S.draft).some(([id, x]) => x?.lock && id !== g.id && S.games.find((y) => y.id === id)?.windowId === g.windowId);
@@ -646,6 +659,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const o = t.closest("#bbx .game-card[data-bbid] .pick-mini-btn") || t.closest("[data-bbg]");
     if (o && o.matches(".pick-mini-btn")) { if (o.disabled) return; o.dataset.bbg = o.closest("[data-bbid]").dataset.bbid; o.dataset.t = o.dataset.team; o.dataset.m = o.dataset.mode; }
     if (o) { const id = o.dataset.bbg, cur = S.draft[id]; const same = cur && cur.team === o.dataset.t && cur.mode === o.dataset.m; S.draft[id] = same ? null : { team: o.dataset.t, mode: o.dataset.m, ...(cur?.lock && o.dataset.m === "ATS" ? { lock: true } : {}) }; if (!S.draft[id]) delete S.draft[id]; S.msg = ""; paint(); return save({ [id]: S.draft[id] || null }); }
+    const inf = t.closest("[data-bbinfo]"); if (inf) { e.stopPropagation(); return openInfo(inf.dataset.bbinfo); }
     const lk = t.closest("[data-bblock]"); if (lk) { const id = lk.dataset.bblock, p = S.draft[id]; if (!p) return; p.lock = !p.lock; paint(); return save({ [id]: p }); }
     if (t.closest("[data-bbbowls]")) { S.bowlsOpen = true; S.bowls = null; S.bowlPick = [...(S.cfg?.bowls || [])]; paint(); const j = await fetch(`${W}/bb/bowls?t=${Date.now()}`).then((r) => r.json()).catch(() => null); S.bowls = j?.bowls || []; S.bowlPick = (j?.chosen || S.bowlPick).map(String); return paint(); }
     if (t.closest("[data-bbbowlsx]")) { S.bowlsOpen = false; return paint(); }
