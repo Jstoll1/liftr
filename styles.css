@@ -1993,7 +1993,7 @@ html.known #scoreboard-screen.hidden { display: flex !important; }
 .pick-mini-btn.selected .pk-pts { font-weight: 700; }
 .pick-mini-btn:disabled { opacity: .4; cursor: default; }
 
-.pick-mini-btn:hover:not(:disabled) { border-color: rgba(5, 217, 232, .6); }
+@media (hover: hover) { .pick-mini-btn:hover:not(:disabled):not(.selected) { border-color: rgba(var(--neon-cyan-rgb), .6); } }
 
 /* The spelled-out unit costs about fourteen pixels a chip, which a narrow
    phone cannot pay out of the team name. Tighten the chips there instead
