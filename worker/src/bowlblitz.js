@@ -306,7 +306,7 @@ export function parseEspnPost(j) {
     const hasTeams = (x) => Number(x.team?.id) > 0 && !!team(x) && !/TBD/i.test(team(x));
     out.push({
       espnId: String(ev.id), name: head.replace(/^College Football Playoff\s*/i, "CFP ").replace(/ Presented By.*$/i, "").trim() || ev.name, round: roundOf(head), kickoff: new Date(ev.date).toISOString(),
-      home: hasTeams(H) ? team(H) : "", away: hasTeams(A) ? team(A) : "", homeId: H.team?.id || null, awayId: A.team?.id || null, homeAbbr: H.team?.abbreviation || "", awayAbbr: A.team?.abbreviation || "",
+      home: hasTeams(H) ? team(H) : "", away: hasTeams(A) ? team(A) : "", homeId: H.team?.id || null, awayId: A.team?.id || null, homeAbbr: H.team?.abbreviation || "", awayAbbr: A.team?.abbreviation || "", homeColor: H.team?.color || "", awayColor: A.team?.color || "",
       homeSeed: seed(H), awaySeed: seed(A), homeRank: rank(H), awayRank: rank(A), favorite: fav, spread,
       status: st.completed ? "FINAL" : st.state === "in" ? "LIVE" : /cancel|postpon/i.test(st.name || "") ? "VOID" : "SCHEDULED",
       homeScore: st.state === "pre" ? null : Number(H.score), awayScore: st.state === "pre" ? null : Number(A.score),
@@ -357,8 +357,8 @@ export function buildGames(espn, prev, cfg, now) {
 export function bracketFrom(espn) {
   const seen = new Map();
   for (const e of espn.filter((x) => x.round === "R1" || x.round === "QF")) {
-    for (const [t, id, ab, sd] of [[e.home, e.homeId, e.homeAbbr, e.homeSeed], [e.away, e.awayId, e.awayAbbr, e.awaySeed]]) {
-      if (t && sd && sd <= 12 && !seen.has(sd)) seen.set(sd, { seed: sd, team: t, id, abbr: ab });
+    for (const [t, id, ab, sd, co] of [[e.home, e.homeId, e.homeAbbr, e.homeSeed, e.homeColor], [e.away, e.awayId, e.awayAbbr, e.awaySeed, e.awayColor]]) {
+      if (t && sd && sd <= 12 && !seen.has(sd)) seen.set(sd, { seed: sd, team: t, id, abbr: ab, color: co || "" });
     }
   }
   if (seen.size >= 12) return [...seen.values()].sort((a, b) => a.seed - b.seed);
@@ -369,11 +369,11 @@ export function bracketFrom(espn) {
   const r1 = espn.filter((x) => x.round === "R1" && x.home && x.away);
   const r1Teams = new Set(r1.flatMap((g) => [g.home, g.away]));
   const byes = [];
-  for (const g of espn.filter((x) => x.round === "QF")) for (const [t, id, ab, rk] of [[g.home, g.homeId, g.homeAbbr, g.homeRank], [g.away, g.awayId, g.awayAbbr, g.awayRank]]) if (t && !r1Teams.has(t) && !byes.some((b) => b.team === t)) byes.push({ team: t, id, abbr: ab, rank: rk ?? 99 });
+  for (const g of espn.filter((x) => x.round === "QF")) for (const [t, id, ab, rk, co] of [[g.home, g.homeId, g.homeAbbr, g.homeRank, g.homeColor], [g.away, g.awayId, g.awayAbbr, g.awayRank, g.awayColor]]) if (t && !r1Teams.has(t) && !byes.some((b) => b.team === t)) byes.push({ team: t, id, abbr: ab, rank: rk ?? 99, color: co || "" });
   if (byes.length !== 4 || r1.length !== 4) return [];
-  const out = byes.sort((a, b) => a.rank - b.rank).map((b, i) => ({ seed: i + 1, team: b.team, id: b.id, abbr: b.abbr }));
+  const out = byes.sort((a, b) => a.rank - b.rank).map((b, i) => ({ seed: i + 1, team: b.team, id: b.id, abbr: b.abbr, color: b.color }));
   r1.sort((a, b) => (a.homeRank ?? 99) - (b.homeRank ?? 99)).forEach((g, i) => {
-    out.push({ seed: 5 + i, team: g.home, id: g.homeId, abbr: g.homeAbbr }, { seed: 12 - i, team: g.away, id: g.awayId, abbr: g.awayAbbr });
+    out.push({ seed: 5 + i, team: g.home, id: g.homeId, abbr: g.homeAbbr, color: g.homeColor || "" }, { seed: 12 - i, team: g.away, id: g.awayId, abbr: g.awayAbbr, color: g.awayColor || "" });
   });
   return out.sort((a, b) => a.seed - b.seed);
 }
