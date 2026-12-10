@@ -3282,9 +3282,6 @@ body.sheet-open #admin-overlay { overflow: hidden; }
 .ins-lead { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: var(--text-dim); min-width: 0; }
 .ins-lead b { font-family: 'Press Start 2P', monospace; font-size: 6.5px; color: var(--text); margin-bottom: 2px; }
 .ins-lead span { display: flex; flex-direction: column; line-height: 1.25; margin-bottom: 3px; }
-.ins-lead span.has-shot { display: grid; grid-template-columns: 36px minmax(0, 1fr); column-gap: 8px; align-items: center; }
-.ins-lead span.has-shot > :not(.ins-shot) { grid-column: 2; }
-.ins-shot { grid-column: 1; grid-row: 1 / span 3; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; object-position: top; background: rgba(255, 255, 255, .06); }
 .ins-lead i { font-style: normal; color: var(--text); font-size: 10.5px; }
 .ins-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ins-col { min-width: 0; }
