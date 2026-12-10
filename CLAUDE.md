@@ -30,7 +30,7 @@ landscape) before pushing.
 The "SAVED <day> <time>" line on each pick card stays: it is the user's
 audit trail that a pick reached the league. Never hide or shorten it to
 save space. One exception, at Jake's request: the leaderboard player sheet
-(tap a row) shows picks without the saved time.
+(tap a row) shows picks without the saved time. Bowl Blitz cards also skip it (Jake, Dec 10): a pick only stays gold once the Worker confirms it, and the Worker keeps the save time.
 
 ## Tick off fixes from a pasted friction log
 When Jake pastes lines from the Live "Admin friction" log and a fix ships,
