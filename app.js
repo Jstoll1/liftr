@@ -8208,7 +8208,7 @@ function parseSummaryClient(data, game) {
   };
   const leaders = (teamId) => {
     const block = (data.leaders || []).find((l) => Number(l?.team?.id) === Number(teamId));
-    return (block?.leaders || []).slice(0, 3).map((cat) => { const top = cat?.leaders?.[0]; return top ? { cat: cat.displayName || cat.name || "", name: top.athlete?.displayName || "", line: top.displayValue || "", shot: top.athlete?.headshot?.href || (top.athlete?.id ? `https://a.espncdn.com/i/headshots/college-football/players/full/${top.athlete.id}.png` : null) } : null; }).filter((x) => x && x.name);
+    return (block?.leaders || []).slice(0, 3).map((cat) => { const top = cat?.leaders?.[0]; return top ? { cat: cat.displayName || cat.name || "", name: top.athlete?.displayName || "", line: top.displayValue || "" } : null; }).filter((x) => x && x.name);
   };
   const pc = Array.isArray(data.pickcenter) ? data.pickcenter[0] : null;
   const pcSpread = Number(pc?.spread);
@@ -9439,7 +9439,7 @@ async function openInsights(gameId) {
     if (glance.venue?.name) modal.querySelector("#insights-sub").textContent = [movedKickoff(game) ? `${movedKickoff(game).label} ET` : game.kickoffLabel, game.tv, `${glance.venue.name}${glance.venue.indoor ? " (indoors)" : ""}`].filter(Boolean).join(" · ");
     // Leaders: two columns in the same away/home order, logo only.
     const catShort = (c) => /pass/i.test(c) ? "PASS" : /rush/i.test(c) ? "RUSH" : /receiv/i.test(c) ? "REC" : /tackle/i.test(c) ? "TKL" : /sack/i.test(c) ? "SACK" : String(c).toUpperCase().slice(0, 5);
-    const lead = (list, teamId) => `<div class="ins-lead"><b>${lg(teamId)}</b>${(list || []).map((l) => `<span class="${l.shot ? "has-shot" : ""}">${l.shot ? `<img class="ins-shot" src="${esc(l.shot)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<em class="ins-cat">${esc(catShort(l.cat))}</em>${esc(l.name)}<i>${esc(l.line)}</i></span>`).join("")}</div>`;
+    const lead = (list, teamId) => `<div class="ins-lead"><b>${lg(teamId)}</b>${(list || []).map((l) => `<span><em class="ins-cat">${esc(catShort(l.cat))}</em>${esc(l.name)}<i>${esc(l.line)}</i></span>`).join("")}</div>`;
     if (glance.leaders?.away?.length || glance.leaders?.home?.length) html += `<div class="ins-sub-h">LEADERS</div><div class="ins-leads">${lead(glance.leaders.away, game.awayId)}${lead(glance.leaders.home, game.homeId)}</div>`;
   }
   // Last five: opponent logos, result and score; a small @ for road games.
@@ -9624,11 +9624,13 @@ async function openInsights(gameId) {
   // after last five and just before news. Each section is its heading plus
   // everything up to the next heading.
   (() => {
-    const ORDER = ["LINE", "EXPERT PICKS", "PREVIEW", "LAST FIVE", "INSIGHTS", "INJURIES", "NEWS", "MORE"];
+    const ORDER = bbGame ? ["LINE", "LAST FIVE", "INSIGHTS", "PREVIEW", "INJURIES", "NEWS", "MORE"] : ["LINE", "EXPERT PICKS", "PREVIEW", "LAST FIVE", "INSIGHTS", "INJURIES", "NEWS", "MORE"];
     const head = [], secs = {}, tail = [];
     let cur = null;
     for (const el of [...body.children]) {
-      if (el.classList.contains("ins-h")) { cur = el.textContent.trim(); (secs[cur] ||= []).push(el); continue; }
+      // A Bowl Blitz sheet also sorts the folded sections and the LINE header.
+      if (bbGame && el.matches?.("details.ins-fold")) { cur = { l5: "LAST FIVE", xp: "EXPERT PICKS" }[el.dataset.fold] || el.dataset.fold; (secs[cur] ||= []).push(el); continue; }
+      if (el.classList.contains("ins-h")) { cur = el.textContent.trim(); if (bbGame && /^LINE\b/.test(cur)) cur = "LINE"; (secs[cur] ||= []).push(el); continue; }
       if (el.classList.contains("ins-foot")) { tail.push(el); continue; }
       if (cur === null) head.push(el); else secs[cur].push(el);
     }
