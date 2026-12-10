@@ -210,7 +210,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
 #bbx .bbf-t.plain.out { opacity: .62; filter: none; }
 #bbx .bbf-t.empty { height: 34px; border-radius: 8px; }
 #bbx .bbk-top b { font-size: 13.5px; white-space: nowrap; } #bbx .bbo-bar { margin: 2px 0 8px; } #bbx .bbf-c em { margin-bottom: 4px; } #bbx .bbf-gs { min-height: 400px; } #bbx .bbo-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#bbx .bbo-ch { margin: 2px 0 8px; padding: 8px 12px; gap: 2px 8px; align-items: center; box-shadow: none; border-radius: 10px; } #bbx .bbo-ch .bbo-k { font-size: 10px; letter-spacing: .1em; } #bbx .bbo-cl { gap: 6px; } #bbx .bbo-cl b { font-size: 15px; } #bbx .bbo-cl .bbt-lg { width: 22px; height: 22px; } #bbx .bbo-ch small { font-size: 11.5px; line-height: 1.3; }`;
+#bbx .bbo-ch { margin: 2px 0 8px; padding: 8px 12px; gap: 2px 8px; align-items: center; box-shadow: none; border-radius: 10px; } #bbx .bbo-ch .bbo-k { font-size: 10px; letter-spacing: .1em; } #bbx .bbo-cl { gap: 6px; } #bbx .bbo-cl b { font-size: 15px; } #bbx .bbo-cl .bbt-lg { width: 22px; height: 22px; } #bbx .bbo-ch small { font-size: 11.5px; line-height: 1.3; }
+/* The screen already leaves room for the nav: no extra pad under the bracket. */
+#bbx .bbo-note { padding-bottom: 0 !important; margin-bottom: 0; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
