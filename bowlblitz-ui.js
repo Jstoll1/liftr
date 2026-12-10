@@ -212,7 +212,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
 #bbx .bbk-top b { font-size: 13.5px; white-space: nowrap; } #bbx .bbo-bar { margin: 2px 0 8px; } #bbx .bbf-c em { margin-bottom: 4px; } #bbx .bbf-gs { min-height: 400px; } #bbx .bbo-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #bbx .bbo-ch { margin: 2px 0 8px; padding: 8px 12px; gap: 2px 8px; align-items: center; box-shadow: none; border-radius: 10px; } #bbx .bbo-ch .bbo-k { font-size: 10px; letter-spacing: .1em; } #bbx .bbo-cl { gap: 6px; } #bbx .bbo-cl b { font-size: 15px; } #bbx .bbo-cl .bbt-lg { width: 22px; height: 22px; } #bbx .bbo-ch small { font-size: 11.5px; line-height: 1.3; }
 /* The screen already leaves room for the nav: no extra pad under the bracket. */
-#bbx .bbo-note { padding-bottom: 0 !important; margin-bottom: 0; }`;
+#bbx .bbo-note { padding-bottom: 0 !important; margin-bottom: 0; }
+#bbx .bbo-ch.bbo-ch2 { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; padding: 10px 14px; text-align: left; }
+#bbx .bbo-ch2 .bbo-big { display: flex; align-items: center; justify-content: center; } #bbx .bbo-ch2 .bbo-big .bbt-lg { width: 56px; height: 56px; }
+#bbx .bbo-ch2 .bbo-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; } #bbx .bbo-ch2 .bbo-nm { font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--text); } #bbx .bbo-ch2 small { width: auto; font-size: 12px; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -469,7 +472,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const yr = `${new Date(tt.locksAt).getFullYear()}-${String(new Date(tt.locksAt).getFullYear() + 1).slice(2)}`;
     return `      <div class="bbo-bar"><span>${n}/11 picked</span><i><u style="width:${(n / 11 * 100).toFixed(1)}%"></u></i><span>${pts} pts available</span></div>
       ${fullBracket(P, br, shut)}
-      ${c ? `<div class="bbo-ch"><span class="bbo-k">🏆 YOUR CHAMPION</span><span class="bbo-cl">${logo(c.id)}<b>${esc(c.team)}</b></span><small>${fate === "hit" ? "🏆 Called it" : fate === "miss" ? "Out of the playoff" : `Final: ${esc(a?.team || "?")} vs ${esc(b?.team || "?")}`}</small></div>` : ""}
+      ${c ? `<div class="bbo-ch bbo-ch2"><span class="bbo-big">${logo(c.id)}</span><span class="bbo-txt"><span class="bbo-k">🏆 YOUR CHAMPION</span><b class="bbo-nm">${esc(c.team)}</b><small>${fate === "hit" ? "🏆 Called it" : fate === "miss" ? "Out of the playoff" : `Final: ${esc(a?.team || "?")} vs ${esc(b?.team || "?")}`}</small></span></div>` : ""}
       <p class="bbx-none bbo-note">${shut ? "Locked." : `${S.bkSaving ? "Saving…" : "✓ Saved"} · <button type="button" class="bbo-steps" data-bbsteps="1">Pick round by round ›</button>`}</p>`;
   }
 
