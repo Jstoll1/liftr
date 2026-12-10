@@ -215,7 +215,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
 #bbx .bbo-note { padding-bottom: 0 !important; margin-bottom: 0; }
 #bbx .bbo-ch.bbo-ch2 { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; padding: 10px 14px; text-align: left; }
 #bbx .bbo-ch2 .bbo-big { display: flex; align-items: center; justify-content: center; } #bbx .bbo-ch2 .bbo-big .bbt-lg { width: 56px; height: 56px; }
-#bbx .bbo-ch2 .bbo-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; } #bbx .bbo-ch2 .bbo-nm { font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--text); } #bbx .bbo-ch2 small { width: auto; font-size: 12px; }`;
+#bbx .bbo-ch2 .bbo-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; } #bbx .bbo-ch2 .bbo-nm { font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--text); } #bbx .bbo-ch2 small { width: auto; font-size: 12px; }
+#bbx .bbx-seg { margin-top: 0; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -524,7 +525,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const el = document.getElementById("bbx"); if (!el) return;
     requestAnimationFrame(() => { drawLines(); drawQfLines(); });
     const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `${gamesBoard()}<div class="bbx-stk"><span class="bbx-k">BOWL BLITZ STANDINGS</span><button type="button" class="bbx-wi" data-bbwhatif="1">WHAT IF</button></div>${standingsTab()}`;
-    const back = S.tab === "ticket" ? `<div class="bbk-top"><button type="button" class="bbk-back" data-bbtab="picks">‹ Picks</button><b>🏆 ${S.bkSteps ? "CFP BRACKET" : `${new Date(S.cfg?.titleTicket?.locksAt || Date.now()).getFullYear()}-${String(new Date(S.cfg?.titleTicket?.locksAt || Date.now()).getFullYear() + 1).slice(2)} CFP BRACKET`}</b>${S.bkSteps ? `<button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button>` : "<span></span>"}</div>` : "";
+    // The bracket wears the same switch as Picks (Bracket lit), so it is
+    // plainly one of the two views; round by round keeps its Full bracket way back.
+    const back = S.tab === "ticket" ? `${bracketSwitch()}${S.bkSteps ? `<div class="bbk-top"><span></span><b>🏆 ROUND BY ROUND</b><button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button></div>` : ""}` : "";
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
   }
