@@ -140,7 +140,7 @@ html.pro .pick-mini-btn {
   background: var(--s2) !important; border: 1px solid var(--line2) !important; border-radius: var(--r-sm) !important;
   color: var(--text) !important; transition: background-color .12s ease, border-color .12s ease, transform .08s ease;
 }
-html.pro .pick-mini-btn:hover:not(:disabled) { background: var(--s3) !important; border-color: #3a414c !important; }
+@media (hover: hover) { html.pro .pick-mini-btn:hover:not(:disabled):not(.selected) { background: var(--s3) !important; border-color: #3a414c !important; } }
 html.pro .pick-mini-btn:active:not(:disabled) { transform: scale(.97); }
 html.pro .pick-mini-btn .pk-line { font-size: 15px !important; font-weight: 600 !important; color: var(--text) !important; letter-spacing: -.01em !important; }
 html.pro .pick-mini-btn .pk-line { white-space: nowrap !important; display: inline-flex !important; align-items: baseline; }
