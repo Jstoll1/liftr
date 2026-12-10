@@ -198,7 +198,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
 #bbx .bbf-lines path { fill: none; stroke: var(--arcade-gold); stroke-width: 1.5; opacity: .9; } #bbx .bbf-lines path.off { opacity: .35; }
 #bbx .bbo-ch { flex-direction: row; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; padding: 10px 12px; text-align: left; } #bbx .bbo-cl { display: flex; align-items: center; gap: 8px; } #bbx .bbo-cl b { font-size: 18px; font-weight: 800; } #bbx .bbo-cl .bbt-lg { width: 30px; height: 30px; } #bbx .bbo-ch small { width: 100%; font-size: 12px; color: var(--text-dim); }
 #bbx .bbo-steps { padding: 0; border: 0; background: none; color: var(--arcade-gold); font: inherit; font-weight: 700; cursor: pointer; }
-#bbx .bbf-t.on { background: var(--tc) !important; } #bbx .bbf .bbf-t.on i { background: var(--arcade-gold) !important; color: #111 !important; } #bbx .bbf .bbf-t:not(.on) i { color: #111 !important; }`;
+#bbx .bbf-t.on { background: var(--tc) !important; } #bbx .bbf .bbf-t.on i { background: var(--arcade-gold) !important; color: #111 !important; } #bbx .bbf .bbf-t:not(.on) i { color: #111 !important; }
+/* Quick taps pick; iPhone never double-tap zooms here. */
+#bbx, #bbx button, .bbx-sh, .bbx-sh button { touch-action: manipulation; } #bbx .bbf-t { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
