@@ -141,7 +141,7 @@
 #bbx .bbx-seg button.on { background: rgba(var(--neon-cyan-rgb), .14); box-shadow: inset 0 0 0 1px rgba(var(--neon-cyan-rgb), .45); }
 #bbx .bbx-seg b { font-size: 13.5px; font-weight: 600; color: inherit; } #bbx .bbx-seg button.on b { color: var(--text); }
 #bbx .bbx-seg em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--text-dim); } #bbx .bbx-seg em.ok { color: var(--neon-green); } #bbx .bbx-seg em.due { color: var(--arcade-gold); }
-#bbx .bbx-ws { gap: 6px; margin-bottom: 10px; } #bbx .bbx-w.hd { cursor: default; } #bbx { --bb-blue: #6fa8ff; --bb-gold-hi: #fff1b8; --bb-gold-lo: #b8892a; } #bbx .game-meta .game-meta-left .bbm-t.cfp { font-weight: 700; background: linear-gradient(180deg, var(--bb-gold-hi) 0%, var(--arcade-gold) 45%, var(--bb-gold-lo) 100%); -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; } #bbx .game-meta .game-meta-left .bbm-t.bowl { font-weight: 700; color: var(--bb-blue) !important; } #bbx .bbf { margin-top: 14px; } #bbx .bbf-when { position: absolute; left: 0; right: 0; top: -13px; text-align: center; font-size: 9px; font-weight: 600; color: var(--text-dim); white-space: nowrap; pointer-events: none; } #bbx .bbf-g { position: relative; } #bbx .game-meta.bbm { flex-wrap: nowrap; align-items: center; gap: 8px; } #bbx .bbm .game-meta-left { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; flex: 1 1 auto; line-height: 1.2; } #bbx .bbm-k { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); white-space: nowrap; } #bbx .bbm-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } #bbx .bbm-tv { flex: none; font-size: 9.5px; line-height: 1.3; font-weight: 700; letter-spacing: .04em; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--card-border); color: var(--text-dim); } #bbx .bbm .game-meta-right { flex: none; } #bbx .bbm-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; } #bbx .bbm-saved { font-size: 9px; font-weight: 600; letter-spacing: .03em; color: rgba(var(--neon-green-rgb), .7); white-space: nowrap; } #bbx .bbx-cd .cd-label { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; } #bbx .bbx-cd .cd-label .cd-match { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; text-transform: none; letter-spacing: 0; color: var(--text); font-weight: 600; } #bbx .bbx-cd .cd-label .cd-match i { font-style: normal; color: var(--text-dim); font-weight: 400; } #bbx .bbx-cd .cd-label .cd-match img.cd-logo { width: 16px; height: 16px; flex: none; object-fit: contain; } #bbx .bbx-w { color: var(--text-dim); opacity: .75; } #bbx .bbx-w.on { opacity: 1; color: var(--text); border-color: var(--neon-cyan); } #bbx .bbx-w.on b { color: var(--neon-cyan); } #bbx .bbx-w.done { opacity: 1; } #bbx .bbx-w.done b { color: var(--neon-green); } #bbx .bbx-w.done small::after { content: " ✓"; color: var(--neon-green); font-weight: 700; } #bbx .bbx-w:disabled { opacity: .4; } #bbx .bbf-hd { gap: 12px; margin: 0 0 6px; } #bbx .bbx-w { flex-direction: row; justify-content: center; gap: 5px; padding: 7px 2px; } #bbx .bbx-w b { font-size: 8px; } #bbx .bbx-w small { font-size: 11px; white-space: nowrap; }
+#bbx .bbx-ws { gap: 6px; margin-bottom: 10px; } #bbx .bbx-w.hd { cursor: default; } #bbx .bbf-zw { position: relative; overflow: hidden; touch-action: pan-y; padding-top: 16px; margin-top: -2px; } #bbx .bbf-zw .bbf { transform-origin: 0 0; transition: transform .3s ease; } #bbx .bbf-out { display: none; position: absolute; z-index: 3; top: 4px; right: 4px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; } #bbx .bbf-zw.zoomed .bbf-out { display: block; } #bbx .bbf-i { position: absolute; z-index: 2; top: -15px; right: 0; width: 16px; height: 16px; padding: 0; border-radius: 50%; border: 1px solid var(--card-border); background: var(--card-bg); color: var(--text-dim); font: italic 700 9px/14px Georgia, serif; cursor: pointer; } #bbx { --bb-blue: #6fa8ff; --bb-gold-hi: #fff1b8; --bb-gold-lo: #b8892a; } #bbx .game-meta .game-meta-left .bbm-t.cfp { font-weight: 700; background: linear-gradient(180deg, var(--bb-gold-hi) 0%, var(--arcade-gold) 45%, var(--bb-gold-lo) 100%); -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent; } #bbx .game-meta .game-meta-left .bbm-t.bowl { font-weight: 700; color: var(--bb-blue) !important; } #bbx .bbf { margin-top: 0; } #bbx .bbf-when { position: absolute; left: 0; right: 17px; top: -13px; text-align: left; overflow: hidden; text-overflow: ellipsis; font-size: 9px; font-weight: 600; color: var(--text-dim); white-space: nowrap; pointer-events: none; } #bbx .bbf-g { position: relative; } #bbx .game-meta.bbm { flex-wrap: nowrap; align-items: center; gap: 8px; } #bbx .bbm .game-meta-left { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; flex: 1 1 auto; line-height: 1.2; } #bbx .bbm-k { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); white-space: nowrap; } #bbx .bbm-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; } #bbx .bbm-tv { flex: none; font-size: 9.5px; line-height: 1.3; font-weight: 700; letter-spacing: .04em; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--card-border); color: var(--text-dim); } #bbx .bbm .game-meta-right { flex: none; } #bbx .bbm-r { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; } #bbx .bbm-saved { font-size: 9px; font-weight: 600; letter-spacing: .03em; color: rgba(var(--neon-green-rgb), .7); white-space: nowrap; } #bbx .bbx-cd .cd-label { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; } #bbx .bbx-cd .cd-label .cd-match { display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; text-transform: none; letter-spacing: 0; color: var(--text); font-weight: 600; } #bbx .bbx-cd .cd-label .cd-match i { font-style: normal; color: var(--text-dim); font-weight: 400; } #bbx .bbx-cd .cd-label .cd-match img.cd-logo { width: 16px; height: 16px; flex: none; object-fit: contain; } #bbx .bbx-w { color: var(--text-dim); opacity: .75; } #bbx .bbx-w.on { opacity: 1; color: var(--text); border-color: var(--neon-cyan); } #bbx .bbx-w.on b { color: var(--neon-cyan); } #bbx .bbx-w.done { opacity: 1; } #bbx .bbx-w.done b { color: var(--neon-green); } #bbx .bbx-w.done small::after { content: " ✓"; color: var(--neon-green); font-weight: 700; } #bbx .bbx-w:disabled { opacity: .4; } #bbx .bbf-hd { gap: 12px; margin: 0 0 6px; } #bbx .bbx-w { flex-direction: row; justify-content: center; gap: 5px; padding: 7px 2px; } #bbx .bbx-w b { font-size: 8px; } #bbx .bbx-w small { font-size: 11px; white-space: nowrap; }
 #bbx .bbk-top { margin: -6px 0 6px; }
 #bbx .bbf { position: relative; gap: 10px; } #bbx .bbf-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; } #bbx .bbf-lines path { fill: none; stroke: var(--arcade-gold); stroke-width: 1.5; opacity: .75; }
 #bbx .bbf-gs { min-height: 360px; } #bbx .bbf-g { font: inherit; color: inherit; cursor: pointer; position: relative; z-index: 1; }
@@ -462,15 +462,16 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const teams = SIDES[k].map((v) => P[v]).filter(Boolean);
       return gs.find((g) => teams.some((t) => t === g.home || t === g.away));
     };
-    const when = (k) => { const g = gameOf(k); if (!g?.kickoff || g.status === "FINAL") return ""; const d = new Date(g.kickoff), o = { timeZone: "America/New_York" }; return `<small class="bbf-when">${d.toLocaleString("en-US", { ...o, weekday: "short" })} ${d.toLocaleString("en-US", { ...o, month: "numeric", day: "numeric" })} ${d.toLocaleString("en-US", { ...o, hour: "numeric", minute: "2-digit" }).replace(":00", "")}</small>`; };
-    const game = (k) => `<div class="bbf-g" data-g="${k}">${when(k)}${SIDES[k].map((v) => tile(k, v)).join("")}</div>`;
+    const when = (k) => { const g = gameOf(k); if (!g?.kickoff || g.status === "FINAL") return ""; const d = new Date(g.kickoff), o = { timeZone: "America/New_York" }; return `<small class="bbf-when">${d.toLocaleString("en-US", { ...o, month: "numeric", day: "numeric" })} ${d.toLocaleString("en-US", { ...o, hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" PM", "p").replace(" AM", "a")}</small>`; };
+    const info = (k) => { const g = gameOf(k); return g?.espnId && g.home && g.away && typeof openInsights === "function" ? `<button type="button" class="bbf-i" data-bbinfo="${esc(g.id)}" aria-label="Game info">i</button>` : ""; };
+    const game = (k) => `<div class="bbf-g" data-g="${k}">${when(k)}${info(k)}${SIDES[k].map((v) => tile(k, v)).join("")}</div>`;
     const c = br.find((x) => x.team === P.f);
     // Round chips share the window chips' states: done (picked, or once locked
     // every game final), on (the round in play), dim (still to come).
     const rd = ORDER.map(([, ks]) => shut ? S.games.filter((g) => g.round === RND[ks[0][0]] && g.status === "FINAL").length >= ks.length : ks.every((k) => P[k]));
     const cur = rd.indexOf(false);
     const hd = [["R1", "1st Round"], ["QF", "Quarters"], ["SF", "Semis"], ["NC", "Title"]].map(([a, b], i) => `<span class="bbx-w hd${rd[i] ? " done" : i === cur ? " on" : ""}"><b>${a}</b><small>${b}</small></span>`).join("");
-    return `<div class="bbx-ws bbf-hd">${hd}</div><div class="bbf"><svg class="bbf-lines" aria-hidden="true"></svg>${ORDER.map(([t, ks], i) => `<div class="bbf-c${i === 3 ? " fin" : ""}"><div class="bbf-gs">${ks.map(game).join("")}</div></div>`).join("")}</div>`;
+    return `<div class="bbx-ws bbf-hd">${hd}</div><div class="bbf-zw"><button type="button" class="bbf-out" data-bbzoom="0">✕ Full bracket</button><div class="bbf"><svg class="bbf-lines" aria-hidden="true"></svg>${ORDER.map(([t, ks], i) => `<div class="bbf-c${i === 3 ? " fin" : ""}"><div class="bbf-gs">${ks.map(game).join("")}</div></div>`).join("")}</div></div>`;
   }
   // Every game joined to the box it feeds: gold where you have picked the
   // winner, faint where it is still open.
@@ -486,6 +487,34 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     }
     svg.setAttribute("viewBox", `0 0 ${o.width} ${o.height}`); svg.innerHTML = `<path class="off" d="${off}" /><path d="${on}" />`;
   }
+  // Pinch the bracket to zoom onto one matchup (it snaps to the game under
+  // your fingers); pinch in or "Full bracket" to see it all again.
+  function applyZoom() {
+    const w = document.querySelector("#bbx .bbf-zw"), box = w?.querySelector(".bbf"); if (!box) return;
+    const g = S.bkZoom && box.querySelector(`.bbf-g[data-g="${S.bkZoom}"]`);
+    w.classList.toggle("zoomed", !!g);
+    if (!g) { box.style.transform = ""; return; }
+    const W = box.offsetWidth, H = box.offsetHeight, s = 2.2;
+    let cx = g.offsetWidth / 2, cy = g.offsetHeight / 2; for (let n = g; n && n !== box; n = n.offsetParent) { cx += n.offsetLeft; cy += n.offsetTop; }
+    const tx = Math.min(0, Math.max(W - W * s, W / 2 - cx * s)), ty = Math.min(0, Math.max(H - H * s, H / 2 - cy * s));
+    box.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+  }
+  let pinch = null;
+  document.addEventListener("touchstart", (e) => {
+    const w = e.target.closest?.("#bbx .bbf-zw"); if (!w || e.touches.length !== 2) return;
+    const [a, b] = e.touches; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
+  }, { passive: true });
+  document.addEventListener("touchmove", (e) => { if (pinch && e.touches.length === 2) e.preventDefault(); }, { passive: false });
+  document.addEventListener("touchend", (e) => {
+    if (!pinch) return; const t = e.changedTouches[0], o = e.touches[0]; const p0 = pinch; pinch = null;
+    if (!t || !o) return;
+    const r = Math.hypot(t.clientX - o.clientX, t.clientY - o.clientY) / p0.d;
+    if (r > 1.25 && !S.bkZoom) {
+      let best = null, bd = 1e9;
+      document.querySelectorAll("#bbx .bbf-g").forEach((g) => { const q = g.getBoundingClientRect(), d = Math.hypot(q.left + q.width / 2 - p0.x, q.top + q.height / 2 - p0.y); if (d < bd) { bd = d; best = g; } });
+      if (best) { S.bkZoom = best.dataset.g; applyZoom(); }
+    } else if (r < 0.8 && S.bkZoom) { S.bkZoom = null; applyZoom(); }
+  }, { passive: true });
   // Quarterfinals: a gold line from each picked winner to its semifinal card.
   function drawQfLines() {
     document.querySelectorAll("#bbx .bbk-c.cur .bbk-qf").forEach((qf) => {
@@ -552,7 +581,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
 
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
-    requestAnimationFrame(() => { drawLines(); drawQfLines(); });
+    requestAnimationFrame(() => { const b = document.querySelector("#bbx .bbf"); if (b) b.style.transform = ""; drawLines(); drawQfLines(); applyZoom(); });
     const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `${gamesBoard()}<div class="bbx-stk"><span class="bbx-k">BOWL BLITZ STANDINGS</span><button type="button" class="bbx-wi" data-bbwhatif="1">WHAT IF</button></div>${standingsTab()}`;
     // The bracket wears the same switch as Picks (Bracket lit), so it is
     // plainly one of the two views; round by round keeps its Full bracket way back.
@@ -675,6 +704,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const o = t.closest("#bbx .game-card[data-bbid] .pick-mini-btn") || t.closest("[data-bbg]");
     if (o && o.matches(".pick-mini-btn")) { if (o.disabled) return; o.dataset.bbg = o.closest("[data-bbid]").dataset.bbid; o.dataset.t = o.dataset.team; o.dataset.m = o.dataset.mode; }
     if (o) { const id = o.dataset.bbg, cur = S.draft[id]; const same = cur && cur.team === o.dataset.t && cur.mode === o.dataset.m; S.draft[id] = same ? null : { team: o.dataset.t, mode: o.dataset.m, ...(cur?.lock && o.dataset.m === "ATS" ? { lock: true } : {}) }; if (!S.draft[id]) delete S.draft[id]; S.msg = ""; paint(); return save({ [id]: S.draft[id] || null }); }
+    if (t.closest("#bbx [data-bbzoom]")) { S.bkZoom = null; return applyZoom(); }
     const inf = t.closest("[data-bbinfo]"); if (inf) { e.stopPropagation(); return openInfo(inf.dataset.bbinfo); }
     const lk = t.closest("[data-bblock]"); if (lk) { const id = lk.dataset.bblock, p = S.draft[id]; if (!p) return; p.lock = !p.lock; paint(); return save({ [id]: p }); }
     if (t.closest("[data-bbbowls]")) { S.bowlsOpen = true; S.bowls = null; S.bowlPick = [...(S.cfg?.bowls || [])]; paint(); const j = await fetch(`${W}/bb/bowls?t=${Date.now()}`).then((r) => r.json()).catch(() => null); S.bowls = j?.bowls || []; S.bowlPick = (j?.chosen || S.bowlPick).map(String); return paint(); }
