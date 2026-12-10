@@ -200,7 +200,15 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
 #bbx .bbo-steps { padding: 0; border: 0; background: none; color: var(--arcade-gold); font: inherit; font-weight: 700; cursor: pointer; }
 #bbx .bbf-t.on { background: var(--tc) !important; } #bbx .bbf .bbf-t.on i { background: var(--arcade-gold) !important; color: #111 !important; } #bbx .bbf .bbf-t:not(.on) i { color: #111 !important; }
 /* Quick taps pick; iPhone never double-tap zooms here. */
-#bbx, #bbx button, .bbx-sh, .bbx-sh button { touch-action: manipulation; } #bbx .bbf-t { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }`;
+#bbx, #bbx button, .bbx-sh, .bbx-sh button { touch-action: manipulation; } #bbx .bbf-t { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+/* Tiles back to the plain look: logo, seed, short name on the card; gold for picks. */
+#bbx .bbf-t.plain { display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 5px; background: var(--card-bg) !important; border: 1px solid var(--card-border); border-radius: 8px; box-shadow: none; }
+#bbx .bbf-t.plain .bbt-lg { width: 22px; height: 22px; flex: none; filter: none; }
+#bbx .bbf .bbf-t.plain i { position: static; background: none !important; color: var(--text-dim) !important; font-size: 10px; font-weight: 700; }
+#bbx .bbf-t.plain b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 700; color: var(--text); }
+#bbx .bbf-t.plain.on { border-color: var(--arcade-gold); background: rgba(255, 210, 63, .1) !important; box-shadow: none; } #bbx .bbf .bbf-t.plain.on i { color: var(--arcade-gold) !important; }
+#bbx .bbf-t.plain.out { opacity: .62; filter: none; }
+#bbx .bbf-t.empty { height: 34px; border-radius: 8px; }`;
   document.head.appendChild(st);
   const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -421,7 +429,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       if (!x) return `<span class="bbf-t empty"${feed}></span>`;
       const on = P[k] === x.team, cls = `bbf-t${on ? ` on${shut ? ` f-${bkFate(k, x.team)}` : ""}` : P[k] ? " out" : ""}`;
       const col = /^[0-9a-f]{6}$/i.test(x.color || "") ? `#${x.color}` : "var(--card-bg)";
-      return `<button type="button" class="${cls}"${feed} data-bbk="${k}" data-t="${esc(x.team)}" style="--tc:${col}"${shut ? " disabled" : ""} title="${esc(x.team)}"><i>${x.seed}</i><span class="bbf-lg">${logo(x.id)}</span></button>`;
+      return `<button type="button" class="${cls} plain"${feed} data-bbk="${k}" data-t="${esc(x.team)}"${shut ? " disabled" : ""} title="${esc(x.team)}">${logo(x.id)}<i>${x.seed}</i><b>${esc(abbr(x))}</b></button>`;
     };
     const game = (k) => `<div class="bbf-g" data-g="${k}">${SIDES[k].map((v) => tile(k, v)).join("")}</div>`;
     const c = br.find((x) => x.team === P.f);
