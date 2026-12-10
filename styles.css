@@ -11469,4 +11469,5 @@ html.mlock #bottom-nav { display: none !important; }
 html.mlock #history-screen .bb-int { margin: 12px 12px 14px; }
 /* Bowl Blitz site (app.js BLITZ_MODE): Picks and Scores show only the game. */
 html.blitz #picks-screen > .wrap > :not(#bbx), html.blitz #scoreboard-screen > .wrap > :not(#bbx) { display: none !important; }
-html.blitz #scoreboard-screen, html.blitz #scoreboard-screen > .wrap { display: block !important; justify-content: flex-start !important; margin-top: 0 !important; }
+html.blitz #scoreboard-screen, html.blitz #scoreboard-screen > .wrap, html.blitz #picks-screen, html.blitz #picks-screen > .wrap { display: block !important; justify-content: flex-start !important; margin-top: 0 !important; }
+html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin-left: auto; margin-right: auto; }
