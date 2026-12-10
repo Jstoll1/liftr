@@ -23,10 +23,6 @@
 #bbx .bbx-sl { width: 24px; height: 24px; object-fit: contain; flex: none; }
 #bbx .bbx-sr > small { font-size: 11.5px; color: var(--text-dim); }
 #bbx .bbx-cd, #bbx .bbx-ps, #bbx .bbx-bar { margin-bottom: 12px; } #bbx .bbx-ps { display: flex; width: 100%; } #bbx .bbx-ps .ps-right { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-dim); }
-#bbx .bbx-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
-#bbx .bbx-seg button { padding: 11px 8px; border-radius: 10px; border: 1px solid var(--card-border); background: none; color: var(--text-dim); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
-#bbx .bbx-seg button.on { background: var(--s2, rgba(255, 255, 255, .06)); color: var(--text); }
-#bbx .bbx-seg i { font-style: normal; margin-left: 4px; font-weight: 700; } #bbx .bbx-seg i.ok { color: var(--neon-green); } #bbx .bbx-seg i.miss { color: var(--arcade-gold); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 #bbx .bbx-bl img { width: 30px; height: 30px; object-fit: contain; } #bbx .bbx-bl span { flex: 1; } #bbx .bbx-bl b { color: var(--text); font-weight: 600; } #bbx .bbx-bl em { font-style: normal; white-space: nowrap; color: var(--text-dim); }
 #bbx .bbx-bl.due { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--arcade-gold); } #bbx .bbx-bl.due b, #bbx .bbx-bl.due em { color: var(--arcade-gold); }
@@ -87,8 +83,6 @@
 #bbx .bbt-f.on { border-color: var(--arcade-gold); box-shadow: 0 0 14px rgba(255, 210, 63, .3); } #bbx .bbt-f.on em { color: var(--arcade-gold); }
 #bbx .bbt-f.empty { justify-content: center; min-height: 74px; font-size: 11.5px; color: var(--text-dim); text-align: center; cursor: default; }
 /* Bracket: gold is the bracket's colour (weekly picks stay blue). */
-#bbx .bbx-seg button { display: flex; flex-direction: column; align-items: center; gap: 3px; } #bbx .bbx-seg b { font-size: 14.5px; font-weight: 600; color: var(--text); } #bbx .bbx-seg em { font-style: normal; font-size: 12px; color: var(--text-dim); }
-#bbx .bbx-seg em.ok { color: var(--neon-green); } #bbx .bbx-seg em.due { color: var(--arcade-gold); } #bbx .bbx-seg button.bk.on { border-color: var(--arcade-gold); }
 #bbx .bbk-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 10px; } #bbx .bbk-top b { font-size: 15px; letter-spacing: .06em; color: var(--arcade-gold); }
 #bbx .bbk-back { justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; cursor: pointer; }
 #bbx .bbk-ttl { display: flex; justify-content: space-between; align-items: baseline; } #bbx .bbk-ttl b { font-size: 22px; } #bbx .bbk-ttl span { font-size: 18px; font-weight: 700; color: var(--arcade-gold); }
@@ -142,8 +136,11 @@
 #bbx .bbk-sf em { font-style: normal; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--arcade-gold); } #bbx .bbk-sf small { font-size: 10px; color: var(--text-dim); }
 #bbx .bbk-sp { display: flex; flex-direction: column; align-items: center; gap: 2px; } #bbx .bbk-sp .bbt-lg { width: 30px; height: 30px; } #bbx .bbk-sp b { font-size: 12.5px; font-weight: 700; } #bbx .bbk-sp.tbd b { color: var(--text-dim); font-weight: 600; }
 /* Tighter: both switch tabs and window chips on one short row each. */
-#bbx .bbx-seg { gap: 6px; margin-bottom: 8px; } #bbx .bbx-seg button { flex-direction: row; justify-content: center; flex-wrap: nowrap; white-space: nowrap; align-items: baseline; gap: 2px 8px; padding: 8px 6px; }
-#bbx .bbx-seg b { font-size: 14px; } #bbx .bbx-seg em { font-size: 13px; font-weight: 700; }
+#bbx .bbx-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 3px; margin-bottom: 8px; border: 1px solid var(--card-border); border-radius: 10px; background: rgba(0, 0, 0, .18); }
+#bbx .bbx-seg button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 6px; border: 0; border-radius: 8px; background: none; color: var(--text-dim); font: inherit; cursor: pointer; white-space: nowrap; touch-action: manipulation; transition: background .15s, color .15s; }
+#bbx .bbx-seg button.on { background: rgba(var(--neon-cyan-rgb), .14); box-shadow: inset 0 0 0 1px rgba(var(--neon-cyan-rgb), .45); }
+#bbx .bbx-seg b { font-size: 13.5px; font-weight: 600; color: inherit; } #bbx .bbx-seg button.on b { color: var(--text); }
+#bbx .bbx-seg em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--text-dim); } #bbx .bbx-seg em.ok { color: var(--neon-green); } #bbx .bbx-seg em.due { color: var(--arcade-gold); }
 #bbx .bbx-ws { gap: 6px; margin-bottom: 10px; } #bbx .bbx-w { flex-direction: row; justify-content: center; gap: 5px; padding: 7px 2px; } #bbx .bbx-w b { font-size: 8px; } #bbx .bbx-w small { font-size: 11px; white-space: nowrap; }
 #bbx .bbk-top { margin: -6px 0 6px; }
 #bbx .bbf { position: relative; gap: 10px; } #bbx .bbf-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; } #bbx .bbf-lines path { fill: none; stroke: var(--arcade-gold); stroke-width: 1.5; opacity: .75; }
