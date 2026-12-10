@@ -471,7 +471,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const c = br.find((x) => x.team === P.f), a = br.find((x) => x.team === P.s1), b = br.find((x) => x.team === P.s2);
     const pts = tt.finalistPts * 2 + tt.championPts, fate = shut && c ? bkFate("f", c.team) : null;
     const yr = `${new Date(tt.locksAt).getFullYear()}-${String(new Date(tt.locksAt).getFullYear() + 1).slice(2)}`;
-    return `      <div class="bbo-bar"><span>${n}/11 picked</span><i><u style="width:${(n / 11 * 100).toFixed(1)}%"></u></i><span>${pts} pts available</span></div>
+    return `      ${n === 11 && !shut ? "" : `<div class="bbo-bar"><span>${n}/11 picked</span><i><u style="width:${(n / 11 * 100).toFixed(1)}%"></u></i><span>${pts} pts available</span></div>`}
       ${fullBracket(P, br, shut)}
       ${c ? `<div class="bbo-ch bbo-ch2"><span class="bbo-big">${logo(c.id)}</span><span class="bbo-txt"><span class="bbo-k">🏆 YOUR CHAMPION</span><b class="bbo-nm">${esc(c.team)}</b><small>${fate === "hit" ? "🏆 Called it" : fate === "miss" ? "Out of the playoff" : `Final: ${esc(a?.team || "?")} vs ${esc(b?.team || "?")}`}</small></span></div>` : ""}
       <p class="bbx-none bbo-note">${shut ? "Locked." : `${S.bkSaving ? "Saving…" : "✓ Saved"} · <button type="button" class="bbo-steps" data-bbsteps="1">Pick round by round ›</button>`}</p>`;
@@ -527,7 +527,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `${gamesBoard()}<div class="bbx-stk"><span class="bbx-k">BOWL BLITZ STANDINGS</span><button type="button" class="bbx-wi" data-bbwhatif="1">WHAT IF</button></div>${standingsTab()}`;
     // The bracket wears the same switch as Picks (Bracket lit), so it is
     // plainly one of the two views; round by round keeps its Full bracket way back.
-    const back = S.tab === "ticket" ? `${bracketSwitch()}${S.bkSteps ? `<div class="bbk-top"><span></span><b>🏆 ROUND BY ROUND</b><button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button></div>` : ""}` : "";
+    const back = S.tab === "ticket" ? `${countdownHtml(S.games.filter((g) => g.windowId === S.win))}${placeHtml()}${bracketSwitch()}${S.bkSteps ? `<div class="bbk-top"><span></span><b>🏆 ROUND BY ROUND</b><button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button></div>` : ""}` : "";
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
   }
