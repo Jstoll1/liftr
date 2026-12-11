@@ -95,11 +95,11 @@ test("Others' picks hidden before kickoff", () => {
   assert.equal(picksForGame({ Jake: { picks: { a: FAV_ML } } }, g, before), null);
   assert.ok(picksForGame({ Jake: { picks: { a: FAV_ML } } }, g, Date.parse("2026-12-19T18:00:00Z")).Jake);
 });
-test("Max score with perfect picks and every lock = 156 (16 bowls, 11 CFP, ticket)", () => {
+test("Max score with perfect picks and every lock = 146 (16 bowls, 11 CFP, locks in W1/W2 only, ticket)", () => {
   const bowls = [...Array(4)].map((_, i) => ({ ...g2(`w1b${i}`, "W1", "2026-12-19T17:00:00Z"), round: "BOWL" })).concat([...Array(12)].map((_, i) => ({ ...g2(`w2b${i}`, "W2", "2026-12-28T17:00:00Z"), round: "BOWL" })));
   const games = [...bowls, ...DEFAULT_GAMES.map((g) => (g.round === "NC" ? g : { ...g, home: "H", away: "A", favorite: "H" }))];
   const s = standings({ Jake: {} }, games, cfg, before);
-  assert.equal(s.rows[0].maxRemaining, 156);
+  assert.equal(s.rows[0].maxRemaining, 146);
 });
 test("Bracket halves: 1/4/5/8/9/12 vs 2/3/6/7/10/11", () => {
   const bracket = Array.from({ length: 12 }, (_, i) => ({ seed: i + 1, team: `T${i + 1}` }));
@@ -204,4 +204,10 @@ test("Default bowl slate: picks Jake's 14 bowls by name, never a CFP game", asyn
   const { defaultBowls } = await import("../src/bowlblitz.js");
   const ev = [{ espnId: "1", name: "Las Vegas Bowl" }, { espnId: "2", name: "CFP National Championship", round: "NC" }, { espnId: "3", name: "Duke's Mayo Bowl" }, { espnId: "4", name: "Myrtle Beach Bowl" }];
   assert.deepEqual(defaultBowls(ev), ["1", "3"]);
+});
+
+test("Locks only in W1 and W2", () => {
+  const g = { id: "SF1", windowId: "W3", round: "SF", name: "SF", kickoff: "2027-01-15T00:30:00Z", home: "H", away: "A", favorite: "H", spread: 3, status: "SCHEDULED" };
+  assert.match(checkPicks({ SF1: { team: "H", mode: "ATS", lock: true } }, {}, [g], cfg, Date.parse("2027-01-03T00:00:00Z")).error, /W1 and W2/);
+  assert.ok(checkPicks({ SF1: { team: "H", mode: "ATS" } }, {}, [g], cfg, Date.parse("2027-01-03T00:00:00Z")).picks);
 });
