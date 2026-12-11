@@ -6064,12 +6064,10 @@ function renderPayouts() {
   if (BLITZ_MODE) blitzPot(panel);
 }
 // Bowl Blitz: one Pot with a Regular Season | Bowl Blitz switch. Bowl Blitz
-// shows its prize card; Regular Season the season bar and the table, with
-// each manager's weekly wins as one trophy and a count.
+// shows its prize card; Regular Season the season bar and the table.
 let potSeg = "bb";
 function blitzPot(panel) {
   const jack = panel.querySelector(".pot-jackpot"); if (jack) jack.remove();
-  panel.querySelectorAll(".pot-won").forEach((w) => { const n = w.querySelectorAll("button, img, .tw").length || (w.textContent.match(/🏆/g) || []).length; w.innerHTML = n ? `<span class="pot-trn">🏆<b>${n}</b></span>` : "–"; });
   const season = [...panel.children];
   const seg = document.createElement("div"); seg.className = "pot-seg";
   seg.innerHTML = `<button type="button" data-potseg="season" class="${potSeg === "season" ? "on" : ""}">Regular Season</button><button type="button" data-potseg="bb" class="${potSeg === "bb" ? "on" : ""}">Bowl Blitz</button>`;
