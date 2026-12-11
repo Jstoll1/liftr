@@ -10544,11 +10544,11 @@ function bbInterestHtml(open) {
     <p class="bb-int-sub">All 11 playoff games plus 14 bowls.</p>
     <div class="bb-int-k2">TWO WAYS TO SCORE</div>
     <ol class="bb-int-w">
-      <li><b>Weekly picks</b><span>Every game, same as the season: 1, 2 or 3 points and a lock. Playoff games count double, the title triple.</span></li>
-      <li><b>Bracket</b><span>Fill out the playoff bracket before Dec 18. +5 for each finalist you call, +10 for the champion, +15 bonus if you nail both finalists and the champion.</span></li>
+      <li><b>Weekly picks</b><span>Every game, same as the season: 1, 2 or 3 points, with one lock in W1 and one in W2. Quarterfinals and semifinals count double, the title game triple.</span></li>
+      <li><b>Bracket</b><span>Fill out the playoff bracket before the first kickoff (Dec 18). +5 for each finalist you call, +10 for the champion, and a +15 PERFECT BRACKET bonus for both finalists and the champion: 35 in all. No bracket scores 0.</span></li>
     </ol>
     <div class="bb-int-m"><span><b>$200</b>buy-in</span><span><b>$2,000</b>pot</span><span><b>$1,000 · $400 · $200</b>top 3, + $200 per slate</span></div>
-    <p class="bb-int-n">Four pick windows, at most one a week.</p>
+    <p class="bb-int-n">Four pick windows. Lines freeze when a window opens, and each window locks at its first kickoff.</p>
     <label class="bb-int-fb">Feedback (optional)<textarea rows="2" maxlength="600" placeholder="Rules, buy-in, games, anything" data-bbnote="1">${escapeCd(bbNote)}</textarea></label>
     <div class="bb-int-b"><button type="button" class="bb-int-yes${v === "in" ? " on" : ""}" data-bb="in">I'm interested</button><button type="button" class="bb-int-no${v === "out" ? " on" : ""}" data-bb="out">No thanks</button></div>
     <p class="bb-int-err" hidden>Couldn't save that. Try again.</p>`;
