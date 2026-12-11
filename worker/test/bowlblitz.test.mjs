@@ -217,3 +217,15 @@ test("Locks only in W1 and W2", () => {
   assert.match(checkPicks({ SF1: { team: "H", mode: "ATS", lock: true } }, {}, [g], cfg, Date.parse("2027-01-03T00:00:00Z")).error, /W1 and W2/);
   assert.ok(checkPicks({ SF1: { team: "H", mode: "ATS" } }, {}, [g], cfg, Date.parse("2027-01-03T00:00:00Z")).picks);
 });
+
+test("Lines freeze as soon as the window is open; later ESPN moves don't change them", async () => {
+  const { buildGames } = await import("../src/bowlblitz.js");
+  const ev = (spread) => [{ espnId: "9", name: "Las Vegas Bowl", kickoff: "2027-01-01T00:30:00Z", home: "USC", away: "MISS", favorite: "USC", spread, status: "SCHEDULED" }];
+  const c = { ...cfg, bowls: ["9"] };
+  const shut = buildGames(ev(3), [], c, Date.parse("2026-12-15T00:00:00Z")); // W2 not open
+  assert.equal(shut.find((g) => g.id === "B9").frozenSpread, undefined);
+  const a = buildGames(ev(3), [], c, Date.parse("2026-12-21T00:00:00Z"));
+  assert.equal(a.find((g) => g.id === "B9").frozenSpread, 3);
+  const b = buildGames(ev(6.5), a, c, Date.parse("2026-12-22T00:00:00Z"));
+  assert.equal(b.find((g) => g.id === "B9").frozenSpread, 3);
+});

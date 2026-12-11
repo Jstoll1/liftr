@@ -76,3 +76,4 @@ Finalist +5 each, champion +10, perfect bracket bonus +15 when both finalists an
 - Dec 11: a missed or unfinished bracket scores zero (no seeds 1 and 2 default).
 - Dec 11: locks only in W1 and W2 (none in the semis or title windows). Max score 140 with 14 bowls.
 - Dec 11: each pick window locks as a whole at its first kickoff; the bracket locks at the first Bowl Blitz kickoff.
+- Dec 11: lines freeze as soon as a window is open and the game has teams and a line (W1 froze on the next ESPN refresh).
