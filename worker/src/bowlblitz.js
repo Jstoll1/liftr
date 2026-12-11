@@ -141,14 +141,14 @@ export function checkTicket(t, cfg, now) {
 }
 
 export function ticketOf(entry, cfg) {
-  if (entry?.ticket?.finalistA) return entry.ticket;
-  const s = cfg.titleTicket.seeds || [];
-  return s.length >= 2 ? { finalistA: s[0], finalistB: s[1], champion: s[0], auto: true } : null;
+  // No bracket by the lock (or no finalists picked) scores zero.
+  return entry?.ticket?.finalistA && entry.ticket.finalistB && entry.ticket.champion ? entry.ticket : null;
 }
 
 export function scoreTicket(t, games, cfg) {
   const nc = games.find((g) => g.round === "NC");
   const tt = cfg.titleTicket, perfect = tt.perfectPts || 0;
+  if (!t) return { pts: 0, left: 0 };
   if (!t || !nc || !nc.home || !nc.away) return { pts: 0, left: tt.finalistPts * 2 + tt.championPts + perfect };
   const inGame = [nc.home, nc.away];
   let pts = 0;
@@ -182,7 +182,9 @@ export function standings(entries, games, cfg, now) {
     }
     // An unused lock adds most on the window's biggest multiplier (ATS 2 + hit vs DOG_ML 3).
     for (const [wid, m] of Object.entries(lockM)) left += Math.max(0, 2 + lock.hit - 3) * m;
-    const t = scoreTicket(ticketOf(e, cfg), games, cfg);
+    const tk = ticketOf(e, cfg), tt0 = cfg.titleTicket;
+    // No bracket yet: before the lock it can still be filled (full points in play).
+    const t = !tk && now < Date.parse(tt0.locksAt) ? { pts: 0, left: tt0.finalistPts * 2 + tt0.championPts + (tt0.perfectPts || 0) } : scoreTicket(tk, games, cfg);
     const tb = e?.tiebreaker;
     return { manager: m, overall: picksPts + t.pts, picks: picksPts, ticket: t.pts, windows: w, correctCfp, maxRemaining: left + t.left, tbGuess: Number.isFinite(tb) ? tb : null, tbDiff: total != null && Number.isFinite(tb) ? Math.abs(tb - total) : null, paid: !!e?.paid };
   });

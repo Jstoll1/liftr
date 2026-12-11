@@ -67,7 +67,10 @@ test("Title Ticket checks: same half rejected, champion must be a finalist, late
   assert.match(checkTicket({ finalistA: "UGA", finalistB: "TEX", champion: "ORE" }, cfg, t0).error, /champion/);
   assert.match(checkTicket({ finalistA: "UGA", finalistB: "TEX", champion: "UGA" }, cfg, Date.parse("2026-12-19T02:00:00Z")).error, /locked/);
 });
-test("Missed Title Ticket defaults to seeds 1 and 2, 1 as champion", () => assert.deepEqual(ticketOf({}, cfg), { finalistA: "UGA", finalistB: "TEX", champion: "UGA", auto: true }));
+test("A missed bracket scores zero (no default)", () => {
+  assert.equal(ticketOf({}, cfg), null);
+  assert.deepEqual(scoreTicket(null, [ncGame("UGA", "TEX", 30, 20)], cfg), { pts: 0, left: 0 });
+});
 
 test("Standings: overall includes the ticket, windows don't; tiebreak by title total then CFP picks", () => {
   const nc = ncGame("UGA", "TEX", 30, 20);
@@ -160,10 +163,10 @@ test("Bracket without ESPN seeds: byes from the quarterfinals by ranking, first-
   assert.deepEqual(br.map((x) => x.team), ["Indiana", "Ohio State", "Georgia", "Texas Tech", "Oregon", "Ole Miss", "Texas A&M", "Oklahoma", "Alabama", "Miami", "Tulane", "JMU"]);
 });
 
-test("A half-built bracket autosaves its path; it scores like a missed ticket until both finalists are in", () => {
+test("A half-built bracket autosaves its path; it scores zero until both finalists and a champion are in", () => {
   const r = checkTicket({ path: { g1: "T8" } }, cfg, Date.parse("2026-12-10T00:00:00Z"));
   assert.deepEqual(r.ticket.path, { g1: "T8" });
-  assert.equal(ticketOf({ ticket: r.ticket }, cfg).auto, true);
+  assert.equal(ticketOf({ ticket: r.ticket }, cfg), null);
   assert.match(checkTicket({}, cfg, Date.parse("2026-12-10T00:00:00Z")).error, /finalist/);
 });
 
@@ -194,7 +197,7 @@ test("What If (interactive) only touches games that have kicked off; player card
   assert.deepEqual(w.open.map((x) => x.id), ["live"]);
   assert.equal(w.rows.find((r) => r.manager === "Jake").overall, 3); // the later game is not scored
   const c = playerCard(entries.Jake, games, cfg, now);
-  assert.deepEqual(c.picks.map((x) => x.id), ["live"]); assert.equal(c.ticket.auto, true); assert.equal(playerCard(entries.Jake, games, cfg, Date.parse("2026-12-10T00:00:00Z")).ticket, null);
+  assert.deepEqual(c.picks.map((x) => x.id), ["live"]); assert.equal(c.ticket, null); // no bracket: nothing to show, scores zero assert.equal(playerCard(entries.Jake, games, cfg, Date.parse("2026-12-10T00:00:00Z")).ticket, null);
 });
 
 test("Default bowl slate: picks Jake's 14 bowls by name, never a CFP game", async () => {
