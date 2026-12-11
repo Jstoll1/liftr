@@ -555,7 +555,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (r > 1.25 && !S.bkZoom) {
       let best = null, bd = 1e9;
       document.querySelectorAll("#bbx .bbf-g").forEach((g) => { const q = g.getBoundingClientRect(), d = Math.hypot(q.left + q.width / 2 - p0.x, q.top + q.height / 2 - p0.y); if (d < bd) { bd = d; best = g; } });
-      if (best) { S.bkZoom = best.dataset.g; applyZoom(); }
+      if (best) { S.bkZoom = best.dataset.g; applyZoom(); tk("bb-zoom", S.bkZoom); }
     } else if (r < 0.8 && S.bkZoom) { S.bkZoom = null; applyZoom(); }
   }, { passive: true });
   // Quarterfinals: a gold line from each picked winner to its semifinal card.
@@ -749,7 +749,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       if (!confirmed) delete tk.confirmed;
       S.bkSaving = true; S.msg = "";
       try { const r = await fetch(`${W}/bb/ticket`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manager: m, token: tok, ticket: tk }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Couldn't save"); S.entry = { ...S.entry, ticket: j.entry?.ticket || tk }; S.bkSaved = true; }
-      catch (err) { S.msg = String(err.message || "Couldn't save"); S.bkSaved = false; }
+      catch (err) { S.msg = String(err.message || "Couldn't save"); S.bkSaved = false; if (typeof track === "function") track("bb-save-error", { event: true, d: `bracket: ${S.msg}`.slice(0, 60) }); }
       S.bkSaving = false; paint();
     };
     if (confirmed) return run();
@@ -805,6 +805,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   }
 
   // Tap = saved, as all season: each change goes to the Worker at once.
+  // Usage for Live (Jake's admin tool): every Bowl Blitz tap and save, "bb-*".
+  const tk = (k, d) => { try { if (typeof track === "function") track(k, { event: true, d: d == null ? undefined : String(d).slice(0, 60) }); } catch {} };
   async function save(changes, extra = {}) {
     const m = me(), tok = typeof loadAuth === "function" && loadAuth()?.manager === m ? loadAuth().token : undefined;
     try {
@@ -814,29 +816,30 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       if (j.entry?.picks) { S.entry = j.entry; S.draft = { ...j.entry.picks }; }
       else for (const [id, p] of Object.entries(changes)) { if (p) S.draft[id] = { ...p, at: Date.now() }; }
       S.msg = "";
-    } catch (err) { S.msg = String(err.message || "Couldn't save"); S.draft = { ...(S.entry.picks || {}) }; }
+      if (extra.tiebreaker != null) tk("bb-tiebreaker"); else for (const [id, p] of Object.entries(changes)) tk(p?.lock ? "bb-lock" : p ? "bb-pick" : "bb-pick-clear", `${S.games.find((g) => g.id === id)?.name || id}${p ? ` · ${p.team} ${p.mode}` : ""}`);
+    } catch (err) { S.msg = String(err.message || "Couldn't save"); S.draft = { ...(S.entry.picks || {}) }; tk("bb-save-error", S.msg); }
     paint();
   }
   document.addEventListener("toggle", (e) => { if (e.target?.classList?.contains("bbx-ap")) S.apOpen = e.target.open; }, true);
   document.addEventListener("click", async (e) => {
     const t = e.target;
-    const fo = t.closest("#bbx [data-bbfold]"); if (fo) { const k = fo.dataset.bbfold; if (k === "lb") S.lbOpen = S.lbOpen === false; else if (k === "ap") S.apOpen = !S.apOpen; else if (k === "pot") S.potOpen = !S.potOpen; return paint(); }
+    const fo = t.closest("#bbx [data-bbfold]"); if (fo) { const k = fo.dataset.bbfold; tk(`bb-fold-${k}`); if (k === "lb") S.lbOpen = S.lbOpen === false; else if (k === "ap") S.apOpen = !S.apOpen; else if (k === "pot") S.potOpen = !S.potOpen; return paint(); }
     if (t.closest("[data-bbplay]")) return open();
-    const gt = t.closest("#bbx [data-bbgame]"); if (gt) return openGame(gt.dataset.bbgame);
-    const wr = t.closest("#bbx [data-bbwho]"); if (wr) return openPlayer(wr.dataset.bbwho);
-    if (t.closest("#bbx [data-bbwhatif]")) return openWhatIf();
+    const gt = t.closest("#bbx [data-bbgame]"); if (gt) { tk("bb-game", gt.dataset.bbgame); return openGame(gt.dataset.bbgame); }
+    const wr = t.closest("#bbx [data-bbwho]"); if (wr) { tk(wr.classList.contains("bbx-vsb") ? "bb-vs" : "bb-player", wr.dataset.bbwho); return openPlayer(wr.dataset.bbwho); }
+    if (t.closest("#bbx [data-bbwhatif]")) { tk("bb-whatif"); return openWhatIf(); }
     if (!t.closest("#bbx")) return;
     if (t.closest("[data-bbx]")) return close();
     const tab = t.closest("[data-bbtab]");
     if (tab && S.inline && tab.dataset.bbtab === "standings") { if (S.where === "scores") { document.querySelector("#bbx .bbx-st li.me")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; } try { showScoreboard(); } catch {} return; }
-    if (tab) { S.tab = tab.dataset.bbtab; S.msg = ""; if (S.tab === "standings") { paint(); S.st = await fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null); } return paint(); }
-    const sw = t.closest("#bbx [data-bbswin]"); if (sw) { S.scoreWin = sw.dataset.bbswin; return paint(); }
-    const w = t.closest("[data-bbwin]"); if (w) { S.win = w.dataset.bbwin; return paint(); }
+    if (tab) { tk(`bb-tab-${tab.dataset.bbtab}`); S.tab = tab.dataset.bbtab; S.msg = ""; if (S.tab === "standings") { paint(); S.st = await fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null); } return paint(); }
+    const sw = t.closest("#bbx [data-bbswin]"); if (sw) { S.scoreWin = sw.dataset.bbswin; tk("bb-score-window", S.scoreWin); return paint(); }
+    const w = t.closest("[data-bbwin]"); if (w) { S.win = w.dataset.bbwin; tk(w.dataset.soon ? "bb-preview" : "bb-window", S.win); return paint(); }
     const o = t.closest("#bbx .game-card[data-bbid] .pick-mini-btn") || t.closest("[data-bbg]");
     if (o && o.matches(".pick-mini-btn")) { if (o.disabled) return; o.dataset.bbg = o.closest("[data-bbid]").dataset.bbid; o.dataset.t = o.dataset.team; o.dataset.m = o.dataset.mode; }
     if (o) { const id = o.dataset.bbg, cur = S.draft[id]; const same = cur && cur.team === o.dataset.t && cur.mode === o.dataset.m; S.draft[id] = same ? null : { team: o.dataset.t, mode: o.dataset.m, ...(cur?.lock && o.dataset.m === "ATS" ? { lock: true } : {}) }; if (!S.draft[id]) delete S.draft[id]; S.msg = ""; paint(); return save({ [id]: S.draft[id] || null }); }
-    if (t.closest("#bbx [data-bbzoom]")) { S.bkZoom = null; return applyZoom(); }
-    const inf = t.closest("[data-bbinfo]"); if (inf) { e.stopPropagation(); return openInfo(inf.dataset.bbinfo); }
+    if (t.closest("#bbx [data-bbzoom]")) { tk("bb-zoom-out"); S.bkZoom = null; return applyZoom(); }
+    const inf = t.closest("[data-bbinfo]"); if (inf) { e.stopPropagation(); tk(inf.closest(".bbf") ? "bb-bracket-info" : "bb-info", inf.dataset.bbinfo); return openInfo(inf.dataset.bbinfo); }
     const lk = t.closest("[data-bblock]"); if (lk) { const id = lk.dataset.bblock, p = S.draft[id]; if (!p) return; p.lock = !p.lock; paint(); return save({ [id]: p }); }
     if (t.closest("[data-bbbowls]")) { S.bowlsOpen = true; S.bowls = null; S.bowlPick = [...(S.cfg?.bowls || [])]; paint(); const j = await fetch(`${W}/bb/bowls?t=${Date.now()}`).then((r) => r.json()).catch(() => null); S.bowls = j?.bowls || []; S.bowlPick = (j?.chosen || S.bowlPick).map(String); return paint(); }
     if (t.closest("[data-bbbowlsx]")) { S.bowlsOpen = false; return paint(); }
@@ -849,15 +852,15 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (t.closest("[data-bbtbsave]")) { if (S.tb != null) return save({}, { tiebreaker: S.tb }); return; }
     if (t.closest("[data-bbnext]")) { const nn = Object.values(bkPath()).filter(Boolean).length; if (S.bkStage < 3 && nn < 11) { S.bkStage++; paint(); scrollTo({ top: 0, behavior: "smooth" }); } else { S.bkSteps = false; paint(); scrollTo({ top: 0, behavior: "smooth" }); } return; }
     if (t.closest("[data-bbfull]")) { S.bkFull = !S.bkFull; S.bkReveal = false; return paint(); }
-    const sp = t.closest("[data-bbsteps]"); if (sp) { S.bkSteps = sp.dataset.bbsteps === "1"; if (S.bkSteps) S.bkStage = Math.max(0, [["g1", "g2", "g3", "g4"], ["q1", "q2", "q3", "q4"], ["s1", "s2"], ["f"]].findIndex((ks) => ks.some((k) => !bkPath()[k]))); paint(); return scrollTo({ top: 0 }); }
+    const sp = t.closest("[data-bbsteps]"); if (sp) { tk(sp.dataset.bbsteps === "1" ? "bb-round-by-round" : "bb-full-bracket"); S.bkSteps = sp.dataset.bbsteps === "1"; if (S.bkSteps) S.bkStage = Math.max(0, [["g1", "g2", "g3", "g4"], ["q1", "q2", "q3", "q4"], ["s1", "s2"], ["f"]].findIndex((ks) => ks.some((k) => !bkPath()[k]))); paint(); return scrollTo({ top: 0 }); }
     if (t.closest("[data-bbedit]")) { S.bkEditing = true; S.bkStage = 0; paint(); return scrollTo({ top: 0 }); }
     const go = t.closest("[data-bbgo]"); if (go) { if (Date.now() >= Date.parse(S.cfg?.titleTicket?.locksAt || 0)) return; S.bkEditing = true; S.bkStage = Number(go.dataset.bbgo); paint(); return scrollTo({ top: 0 }); }
-    if (t.closest("[data-bbconfirm]")) { await saveTicket(true); if (!S.msg) { S.bkReveal = false; S.tab = "picks"; S.msg = "✓ Bracket confirmed"; } return paint(); }
+    if (t.closest("[data-bbconfirm]")) { tk("bb-bracket-confirm"); await saveTicket(true); if (!S.msg) { S.bkReveal = false; S.tab = "picks"; S.msg = "✓ Bracket confirmed"; } return paint(); }
     const stg = t.closest("[data-bbstage]"); if (stg) { S.bkStage = Number(stg.dataset.bbstage); paint(); return scrollTo({ top: 0, behavior: "smooth" }); }
     const bk = t.closest("[data-bbk]");
     if (bk) {
       S.bkEditing = true;
-      const P = bkPath(), k = bk.dataset.bbk, team = bk.dataset.t;
+      const P = bkPath(), k = bk.dataset.bbk, team = bk.dataset.t; tk("bb-bracket-pick", `${k} ${team}`);
       // A new winner here clears anything later that came from the old one.
       const old = P[k]; P[k] = old === team ? undefined : team; if (!P[k]) delete P[k];
       for (let n = NEXT[k]; n; n = NEXT[n]) if (P[n] && P[n] === old) delete P[n]; else break;
@@ -903,7 +906,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (!el) { el = document.createElement("div"); el.id = "bbx"; el.className = "bbx bbx-inline"; el.innerHTML = `<div class="bbx-body"><p class="bbx-none">Loading…</p></div>`; }
     const host = document.querySelector(where === "scores" ? "#scoreboard-screen .wrap" : "#picks-screen .wrap"); if (!host) return;
     if (el.parentElement !== host) host.prepend(el);
-    S.inline = true; S.where = where;
+    S.inline = true; S.where = where; tk(where === "scores" ? "bb-scores" : "bb-picks");
     S.tab = where === "scores" ? "standings" : S.tab === "ticket" ? "ticket" : "picks";
     paint();
     if (!S.cfg || Date.now() - (S.loadedAt || 0) > 60000) { await load(); S.loadedAt = Date.now(); paint(); }
