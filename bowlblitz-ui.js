@@ -292,6 +292,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // Points at the multiplier, and the buttons dead once it has kicked off.
     if (m > 1) body = body.replace(/<span class="pk-pts">(\d+)<i>PT<\/i><\/span>/g, (x, n) => `<span class="pk-pts">${Number(n) * m}<i>PT</i></span>`).replace(/, (\d) points"/g, (x, n) => `, ${Number(n) * m} points"`).replace(/, 2 points"/g, `, ${2 * m} points"`);
     // Ranks the season card reads from its own live feed: ESPN's, from the game.
+    // Records under the names (the season card's slot, fed from ESPN's game).
+    [[g.away, g.awayRecord], [g.home, g.homeRecord]].forEach(([t, r]) => { if (!r) return; const a = body.indexOf(`data-tm="${t}"`), e = a < 0 ? -1 : body.indexOf('<span class="hz-rec">', a); if (e > 0) { const z = body.indexOf("</span>", e) + 7; body = `${body.slice(0, e)}<span class="hz-rec">${esc(r)}</span>${body.slice(z)}`; } });
     [[g.away, g.awayRank], [g.home, g.homeRank]].forEach(([t, r]) => { if (!(r > 0 && r <= 25)) return; const a = body.indexOf(`data-tm="${t}"`), e = a < 0 ? -1 : body.indexOf("</span>", body.indexOf('class="tm-lg"', a)); if (e > 0 && !body.slice(a, e).includes("tm-rk")) body = `${body.slice(0, e)}<b class="tm-rk">#${r}</b>${body.slice(e)}`; });
     if (done) body = body.replace(/<button class="pick-mini-btn/g, '<button disabled class="pick-mini-btn');
     const lockUsed = Object.entries(S.draft).some(([id, x]) => x?.lock && id !== g.id && S.games.find((y) => y.id === id)?.windowId === g.windowId);

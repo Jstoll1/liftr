@@ -315,11 +315,13 @@ export function parseEspnPost(j) {
     const favAbbr = m ? m[1].trim() : null, spread = m ? Number(m[2]) : Number.isFinite(Math.abs(o.spread)) && o.spread ? Math.abs(o.spread) : null;
     const fav = favAbbr ? (H.team?.abbreviation === favAbbr ? team(H) : A.team?.abbreviation === favAbbr ? team(A) : "") : o.homeTeamOdds?.favorite ? team(H) : o.awayTeamOdds?.favorite ? team(A) : "";
     const st = c.status?.type || ev.status?.type || {};
+    // Season record ("11-2"): the overall line ESPN lists first.
+    const rec = (x) => { const r = (x.records || []).find((y) => /overall|total/i.test(y.type || y.name || "")) || (x.records || [])[0]; return /^\d+-\d+$/.test(r?.summary || "") ? r.summary : null; };
     const hasTeams = (x) => Number(x.team?.id) > 0 && !!team(x) && !/TBD/i.test(team(x));
     out.push({
       espnId: String(ev.id), name: head.replace(/^College Football Playoff\s*/i, "CFP ").replace(/ Presented By.*$/i, "").trim() || ev.name, round: roundOf(head), kickoff: new Date(ev.date).toISOString(),
       home: hasTeams(H) ? team(H) : "", away: hasTeams(A) ? team(A) : "", homeId: H.team?.id || null, awayId: A.team?.id || null, homeAbbr: H.team?.abbreviation || "", awayAbbr: A.team?.abbreviation || "", homeColor: H.team?.color || "", awayColor: A.team?.color || "",
-      homeSeed: seed(H), awaySeed: seed(A), homeRank: rank(H), awayRank: rank(A), favorite: fav, spread,
+      homeSeed: seed(H), awaySeed: seed(A), homeRank: rank(H), awayRank: rank(A), homeRecord: rec(H), awayRecord: rec(A), favorite: fav, spread,
       status: st.completed ? "FINAL" : st.state === "in" ? "LIVE" : /cancel|postpon/i.test(st.name || "") ? "VOID" : "SCHEDULED",
       homeScore: st.state === "pre" ? null : Number(H.score), awayScore: st.state === "pre" ? null : Number(A.score),
       network: c.broadcasts?.[0]?.names?.[0] || c.geoBroadcasts?.[0]?.media?.shortName || "",
