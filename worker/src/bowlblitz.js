@@ -22,7 +22,7 @@ export const DEFAULT_CONFIG = {
     { id: "W3", name: "Semis", opensAt: ET("2027-01-02T09:00:00-05:00") },
     { id: "W4", name: "Title", opensAt: ET("2027-01-16T09:00:00-05:00") },
   ],
-  titleTicket: { locksAt: ET("2026-12-18T20:00:00-05:00"), finalistPts: 3, championPts: 4, halves: { A: [], B: [] }, seeds: [] },
+  titleTicket: { locksAt: ET("2026-12-18T20:00:00-05:00"), finalistPts: 5, championPts: 10, perfectPts: 15, halves: { A: [], B: [] }, seeds: [] },
   // Top 3 overall, plus the best score in each of the first two windows.
   payouts: { overall: [1000, 400, 200], windows: { W1: 200, W2: 200 } },
   entryFee: 200,
@@ -148,14 +148,17 @@ export function ticketOf(entry, cfg) {
 
 export function scoreTicket(t, games, cfg) {
   const nc = games.find((g) => g.round === "NC");
-  if (!t || !nc || !nc.home || !nc.away) return { pts: 0, left: 10 };
-  const tt = cfg.titleTicket, inGame = [nc.home, nc.away];
+  const tt = cfg.titleTicket, perfect = tt.perfectPts || 0;
+  if (!t || !nc || !nc.home || !nc.away) return { pts: 0, left: tt.finalistPts * 2 + tt.championPts + perfect };
+  const inGame = [nc.home, nc.away];
   let pts = 0;
   for (const f of [t.finalistA, t.finalistB]) if (inGame.includes(f)) pts += tt.finalistPts;
+  const both = inGame.includes(t.finalistA) && inGame.includes(t.finalistB);
   const done = nc.status === "FINAL";
   const winner = done ? (nc.homeScore > nc.awayScore ? nc.home : nc.away) : null;
-  if (done && t.champion === winner) pts += tt.championPts;
-  const left = done ? 0 : inGame.includes(t.champion) ? tt.championPts : 0;
+  // Champion +10; both finalists and the champion right: the perfect bracket bonus.
+  if (done && t.champion === winner) pts += tt.championPts + (both ? perfect : 0);
+  const left = done ? 0 : inGame.includes(t.champion) ? tt.championPts + (both ? perfect : 0) : 0;
   return { pts, left };
 }
 
@@ -386,6 +389,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   const noStore = { ...cors, "Cache-Control": "no-store" };
   const cfg = { ...DEFAULT_CONFIG, ...((await KV.get(K.config, "json")) || {}) };
   cfg.payouts = DEFAULT_CONFIG.payouts; // the split is set in code
+  cfg.titleTicket = { ...cfg.titleTicket, finalistPts: DEFAULT_CONFIG.titleTicket.finalistPts, championPts: DEFAULT_CONFIG.titleTicket.championPts, perfectPts: DEFAULT_CONFIG.titleTicket.perfectPts }; // bracket points too
   if (payoutTotal(cfg) !== cfg.entryFee * 10) return json({ error: "Payouts do not add up to the pot" }, 500, cors);
   let games = (await KV.get(K.games, "json")) || DEFAULT_GAMES;
   // ESPN: refreshed at most every 5 minutes, on any read (no commissioner step).
