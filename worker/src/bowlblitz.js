@@ -327,6 +327,10 @@ const bowlWindow = (k) => (Date.parse(k) < Date.parse("2026-12-27T05:00:00Z") ? 
 
 // Merges ESPN into the games: CFP slots by round then kickoff, chosen bowls,
 // lines frozen 24h before each window's first kickoff (never changed after).
+// Jake's bowl slate (Dec 11), by bowl name: used once, when no bowls have
+// been chosen yet; after that the picker's list rules.
+export const DEFAULT_BOWLS = [/Independence/i, /Gasparilla/i, /Cactus/i, /Mayo/i, /Fenway/i, /Pinstripe/i, /Poinsettia/i, /New Orleans/i, /Armed Forces/i, /Las Vegas/i, /Alamo/i, /Citrus/i, /Holiday/i, /Music City/i];
+export const defaultBowls = (espn) => espn.filter((e) => !e.round && DEFAULT_BOWLS.some((re) => re.test(e.name || ""))).map((e) => e.espnId);
 export function buildGames(espn, prev, cfg, now) {
   const byPrev = new Map((prev || []).map((g) => [g.id, g]));
   const keep = (id, fresh) => {
@@ -408,6 +412,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       await KV.put(`${BB}:espn-info`, JSON.stringify({ at: now, ok: got.map((j) => !!j), events: espn.length, cfp: espn.filter((e) => e.round).length, cfpTeams: espn.filter((e) => e.round && e.home && e.away).length, heads: [...new Set(espn.filter((e) => /playoff|cfp/i.test(e.name)).map((e) => e.name))].slice(0, 12) }));
       if (!espn.length) throw new Error("ESPN empty");
       await KV.put(`${BB}:espn`, JSON.stringify(espn)); await KV.put(`${BB}:espn-at`, JSON.stringify({ at: now }));
+      if (!(cfg.bowls || []).length && !cfg.bowlsSet) { const d = defaultBowls(espn); if (d.length) { cfg.bowls = d; cfg.bowlsSet = true; await KV.put(K.config, JSON.stringify(cfg)); } }
       games = buildGames(espn, games, cfg, now); await KV.put(K.games, JSON.stringify(games));
       const br = bracketFrom(espn);
       if (br.length >= 12 && JSON.stringify(br) !== JSON.stringify(cfg.titleTicket.bracket || [])) { cfg.titleTicket = { ...cfg.titleTicket, bracket: br, seeds: br.slice(0, 2).map((x) => x.team) }; await KV.put(K.config, JSON.stringify(cfg)); }
@@ -456,7 +461,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   if (path === "/bowls") {
     const m = await who(body); if (!m || !(cfg.testers || []).includes(m)) return json({ error: "Not allowed" }, 403, cors);
     const ids = [...new Set((body.ids || []).map(String))].slice(0, 40);
-    cfg.bowls = ids; await KV.put(K.config, JSON.stringify(cfg));
+    cfg.bowls = ids; cfg.bowlsSet = true; await KV.put(K.config, JSON.stringify(cfg));
     await sync(true);
     return json({ ok: true, chosen: ids, games }, 200, noStore);
   }

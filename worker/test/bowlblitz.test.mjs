@@ -196,3 +196,9 @@ test("What If (interactive) only touches games that have kicked off; player card
   const c = playerCard(entries.Jake, games, cfg, now);
   assert.deepEqual(c.picks.map((x) => x.id), ["live"]); assert.equal(c.ticket.auto, true); assert.equal(playerCard(entries.Jake, games, cfg, Date.parse("2026-12-10T00:00:00Z")).ticket, null);
 });
+
+test("Default bowl slate: picks Jake's 14 bowls by name, never a CFP game", async () => {
+  const { defaultBowls } = await import("../src/bowlblitz.js");
+  const ev = [{ espnId: "1", name: "Las Vegas Bowl" }, { espnId: "2", name: "CFP National Championship", round: "NC" }, { espnId: "3", name: "Duke's Mayo Bowl" }, { espnId: "4", name: "Myrtle Beach Bowl" }];
+  assert.deepEqual(defaultBowls(ev), ["1", "3"]);
+});
