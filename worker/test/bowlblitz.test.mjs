@@ -36,11 +36,17 @@ test("Second lock in a window is rejected; lock on SU rejected", () => {
   assert.match(checkPicks({ a: { team: "H", mode: "SU", lock: true } }, {}, slate, cfg, before).error, /ATS/);
   assert.ok(checkPicks({ a: { team: "H", mode: "ATS", lock: true } }, {}, slate, cfg, before).picks);
 });
-test("After kickoff a pick is rejected (server time); before, a change succeeds", () => {
+test("A window locks at its first kickoff: even its later games can't change; other windows stay open", () => {
   const after = Date.parse("2026-12-19T17:00:01Z");
-  assert.match(checkPicks({ a: { team: "A", mode: "SU" } }, {}, slate, cfg, after).error, /kicked off/);
-  const r = checkPicks({ b: { team: "A", mode: "SU" } }, { b: { team: "H", mode: "ATS" } }, slate, cfg, after);
+  assert.match(checkPicks({ a: { team: "A", mode: "SU" } }, {}, slate, cfg, after).error, /locked/);
+  assert.match(checkPicks({ b: { team: "A", mode: "SU" } }, { b: { team: "H", mode: "ATS" } }, slate, cfg, after).error, /locked/);
+  const r = checkPicks({ b: { team: "A", mode: "SU" } }, { b: { team: "H", mode: "ATS" } }, slate, cfg, Date.parse("2026-12-19T16:59:00Z"));
   assert.equal(r.picks.b.team, "A");
+});
+test("The bracket locks at the first game of all", async () => {
+  const { firstKickoff } = await import("../src/bowlblitz.js");
+  assert.equal(firstKickoff(slate, "x"), "2026-12-19T17:00:00.000Z");
+  assert.equal(firstKickoff([], "x"), "x");
 });
 test("Window not open yet: rejected", () => assert.match(checkPicks({ c: { team: "H", mode: "SU" } }, {}, slate, cfg, before).error, /not open/));
 test("Unpicked game is AUTO FAV_ML at kickoff, at the game's multiplier", () => {
