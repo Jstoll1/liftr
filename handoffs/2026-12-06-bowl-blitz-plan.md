@@ -70,3 +70,6 @@ The postseason overrides two regular-season rules:
 - W1 takes bowls through Dec 26 (was Christmas Eve); W2 the rest. Aim: about 9 W1 bowls and 5 W2, so each slate can score 39 before locks.
 - Payouts: $1,000 / $400 / $200 overall, plus $200 to the top W1 score and $200 to the top W2 score once that window's games are all final (a tie on points splits it). Total still $2,000.
 - Bracket scoring unchanged (10 points).
+
+## Dec 11: bracket scoring raised (Jake)
+Finalist +5 each, champion +10, perfect bracket bonus +15 when both finalists and the champion are right (35 max). Outcomes: 0 / 5 / 10 (both finalists, wrong champ) / 15 (champ, wrong opponent) / 35. Points live in code (DEFAULT_CONFIG.titleTicket, forced over the stored config like payouts). Max score is now 156 (was 131). Pick'em ~74%, bracket ~26% of max before locks.

@@ -52,10 +52,14 @@ test("Unpicked game is AUTO FAV_ML at kickoff, at the game's multiplier", () => 
 });
 
 const ncGame = (home, away, hs, as, status = "FINAL") => ({ id: "NC", windowId: "W4", round: "NC", name: "NC", kickoff: "2027-01-26T00:30:00Z", home, away, favorite: home, spread: 3.5, frozenSpread: 3.5, status, homeScore: hs, awayScore: as });
-test("Title Ticket: 10 for both finalists and the champ; 3 for one finalist and wrong champ", () => {
+test("Bracket: 5 per finalist, 10 for the champ, +15 perfect bracket (35)", () => {
   const nc = [ncGame("UGA", "TEX", 30, 20)];
-  assert.equal(scoreTicket({ finalistA: "UGA", finalistB: "TEX", champion: "UGA" }, nc, cfg).pts, 10);
-  assert.equal(scoreTicket({ finalistA: "OSU", finalistB: "TEX", champion: "OSU" }, nc, cfg).pts, 3);
+  assert.equal(scoreTicket({ finalistA: "UGA", finalistB: "TEX", champion: "UGA" }, nc, cfg).pts, 35);
+  assert.equal(scoreTicket({ finalistA: "UGA", finalistB: "TEX", champion: "TEX" }, nc, cfg).pts, 10);
+  assert.equal(scoreTicket({ finalistA: "UGA", finalistB: "OSU", champion: "UGA" }, nc, cfg).pts, 15);
+  assert.equal(scoreTicket({ finalistA: "OSU", finalistB: "TEX", champion: "OSU" }, nc, cfg).pts, 5);
+  assert.equal(scoreTicket({ finalistA: "OSU", finalistB: "ORE", champion: "OSU" }, nc, cfg).pts, 0);
+  assert.equal(scoreTicket({ finalistA: "UGA", finalistB: "TEX", champion: "UGA" }, [ncGame("UGA", "TEX", null, null, "SCHEDULED")], cfg).left, 25);
 });
 test("Title Ticket checks: same half rejected, champion must be a finalist, late rejected", () => {
   const t0 = Date.parse("2026-12-10T00:00:00Z");
@@ -75,8 +79,8 @@ test("Standings: overall includes the ticket, windows don't; tiebreak by title t
   const s = standings(entries, [g, nc], cfg, Date.parse("2027-02-01T00:00:00Z"));
   assert.equal(s.rows[0].manager, "Jake"); // 51 is 1 off 50
   assert.equal(s.rows[0].windows.W1, 1);
-  assert.equal(s.rows[0].ticket, 10);
-  assert.equal(s.rows[0].overall, 1 + 10 + 3); // the NC auto pick on the favourite UGA won by 10 at x3
+  assert.equal(s.rows[0].ticket, 35);
+  assert.equal(s.rows[0].overall, 1 + 35 + 3); // the NC auto pick on the favourite UGA won by 10 at x3
 });
 test("Payouts sum to 2000 and a full tie splits whole dollars", () => {
   assert.equal(payoutTotal(DEFAULT_CONFIG), 2000);
@@ -88,11 +92,11 @@ test("Others' picks hidden before kickoff", () => {
   assert.equal(picksForGame({ Jake: { picks: { a: FAV_ML } } }, g, before), null);
   assert.ok(picksForGame({ Jake: { picks: { a: FAV_ML } } }, g, Date.parse("2026-12-19T18:00:00Z")).Jake);
 });
-test("Max score with perfect picks and every lock = 131 (16 bowls, 11 CFP, ticket)", () => {
+test("Max score with perfect picks and every lock = 156 (16 bowls, 11 CFP, ticket)", () => {
   const bowls = [...Array(4)].map((_, i) => ({ ...g2(`w1b${i}`, "W1", "2026-12-19T17:00:00Z"), round: "BOWL" })).concat([...Array(12)].map((_, i) => ({ ...g2(`w2b${i}`, "W2", "2026-12-28T17:00:00Z"), round: "BOWL" })));
   const games = [...bowls, ...DEFAULT_GAMES.map((g) => (g.round === "NC" ? g : { ...g, home: "H", away: "A", favorite: "H" }))];
   const s = standings({ Jake: {} }, games, cfg, before);
-  assert.equal(s.rows[0].maxRemaining, 131);
+  assert.equal(s.rows[0].maxRemaining, 156);
 });
 test("Bracket halves: 1/4/5/8/9/12 vs 2/3/6/7/10/11", () => {
   const bracket = Array.from({ length: 12 }, (_, i) => ({ seed: i + 1, team: `T${i + 1}` }));

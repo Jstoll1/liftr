@@ -418,7 +418,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const n = Object.values(P).filter(Boolean).length, cur = R[S.bkStage], curDone = cur[1].every((k) => P[k]);
     const NM = ["1st Round", "Quarters", "Semis", "Final"], SEC = ["First round", "Quarterfinals", "Semifinals", "National championship"];
     const chips = R.map(([, ks], i) => { const c = ks.filter((k) => P[k]).length; return `<button type="button" class="bbk-r${i === S.bkStage ? " on" : ""}${c === ks.length ? " done" : ""}" data-bbstage="${i}"><span>${NM[i]}</span><b>${c}/${ks.length}</b></button>`; }).join("");
-    const pts = tt.finalistPts * 2 + tt.championPts;
+    const pts = tt.finalistPts * 2 + tt.championPts + (tt.perfectPts || 0);
     if (!S.bkSteps) return overviewHtml(P, br, tt, n, shut);
     const next = n === 11 || S.bkStage === 3 ? "Review your bracket →" : S.bkStage === 2 ? "Pick your champion →" : S.bkStage === 1 ? "Continue to semifinals →" : "Continue to quarterfinals →";
     const fates = Object.entries(P).filter(([, t]) => t).map(([k, t]) => bkFate(k, t)), hits = fates.filter((f) => f === "hit").length, alive = fates.filter((f) => f === "alive").length;
@@ -527,7 +527,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // The finished bracket's home: champion, the connected tree, the final.
   function overviewHtml(P, br, tt, n, shut) {
     const c = br.find((x) => x.team === P.f), a = br.find((x) => x.team === P.s1), b = br.find((x) => x.team === P.s2);
-    const pts = tt.finalistPts * 2 + tt.championPts, fate = shut && c ? bkFate("f", c.team) : null;
+    const pts = tt.finalistPts * 2 + tt.championPts + (tt.perfectPts || 0), fate = shut && c ? bkFate("f", c.team) : null;
     const yr = `${new Date(tt.locksAt).getFullYear()}-${String(new Date(tt.locksAt).getFullYear() + 1).slice(2)}`;
     return `      ${n === 11 && !shut ? "" : `<div class="bbo-bar"><span>${n}/11 picked</span><i><u style="width:${(n / 11 * 100).toFixed(1)}%"></u></i><span>${pts} pts available</span></div>`}
       ${fullBracket(P, br, shut)}
@@ -540,7 +540,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const f = (t) => br.find((x) => x.team === t) || { team: t };
     const c = f(P.f), a = f(P.s1), b = f(P.s2), big = (x, sz) => x.id && typeof logoUrl === "function" ? `<img src="${logoUrl(x.id)}" alt="" style="width:${sz}px;height:${sz}px;object-fit:contain">` : "";
     const yr = `${new Date(tt.locksAt).getFullYear()}–${String(new Date(tt.locksAt).getFullYear() + 1).slice(2)}`;
-    const side = (x) => `<div class="bbr-f${x.team === c.team ? " on" : ""}">${big(x, 40)}<b>${esc(x.team)}</b><small>${tt.finalistPts}${x.team === c.team ? `+${tt.championPts}` : ""} potential pts</small></div>`;
+    const side = (x) => `<div class="bbr-f${x.team === c.team ? " on" : ""}">${big(x, 40)}<b>${esc(x.team)}</b><small>${tt.finalistPts}${x.team === c.team ? `+${tt.championPts}` : ""} pts${x.team === c.team && tt.perfectPts ? ` · +${tt.perfectPts} if both are right` : ""}</small></div>`;
     return `<div class="bbr"><div class="bbr-k">YOUR NATIONAL CHAMPION</div>${big(c, 96)}<div class="bbr-n">${esc(c.team)}</div><small>${yr} championship prediction</small>
       <div class="bbx-k">YOUR PREDICTED NATIONAL CHAMPIONSHIP</div><div class="bbr-fs">${side(a)}<span>VS</span>${side(b)}</div>
       <div class="bbr-st"><span><b>${n}/11</b>picks completed</span><span><b>${pts}</b>potential points</span></div>
