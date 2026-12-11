@@ -691,7 +691,7 @@
     const divTables = tab === "standings" && dvs.length > 1 ? dvs.map((d) => { const rs = orderRec(stand().filter((r) => data.divisionOf?.[r.owner] === d.id)), lead = rs[0]; return `<div class="fx-sth t-standings fx-dvh"><span>${esc(String(d.name || "").toUpperCase())}</span><span>W-L</span><span>GB</span><span>PF</span><span>STRK</span></div><div class="fx-sts t-standings dv">${rs.map((r, i) => { const gb = ((lead.wins - r.wins) + (r.losses - lead.losses)) / 2, sk = st.streak?.[r.owner] || "–"; return row(r.owner, { rank: i + 1, sub: data.teams?.[r.owner]?.name, cols: [{ v: `${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}` }, { v: gb ? String(gb) : "–", cls: "pf fx-gbc" }, { v: pts(r.pointsFor), cls: "pf" }, { v: `<span>${esc(sk)}</span><i class="fx-fire"${/^W([4-9]|\d\d)/.test(sk) ? ' aria-label="hot streak">🔥' : ">"}</i>`, cls: `fx-skc ${/^W/.test(sk) ? "up" : /^L/.test(sk) ? "dn" : ""}` }] }, 99); }).join("")}</div>`; }).join("") : "";
     const why = { standings: divW.size ? `${divW.size} division winners + ${line - divW.size} wild cards · Cyan = playoff position` : `Top ${line} make the playoffs.`, power: "Who's playing best right now: points, record against the whole league each week, and the last three weeks.", odds: `Chances from 4,000 simulated finishes of the season. Top ${line} make the playoffs.`, luck: "Real record against the record your points deserve. Plus means more wins than the scoring earned.", both: "Fantasy place next to pick'em place this season, best combined first." }[tab];
     return `<div class="fx-sechd"><span>LEAGUE TABLE</span></div><div class="fx-tabs" role="tablist">${[["standings", "STANDINGS"], ["power", "POWER"], ["odds", "ODDS"], ["luck", "LUCK"]].map(([k, l]) => `<button type="button" role="tab" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}" data-fxtab="${k}">${l}</button>`).join("")}</div>
-      <p class="fx-why-top"><b>${{ standings: "STANDINGS", power: "POWER", odds: "ODDS", luck: "LUCK", both: "BOTH LEAGUES" }[tab]}</b> ${esc(why)}</p>${(() => { const side = tab === "standings" ? picture(line) + bubble(line) : "", body = `${divTables || `<div class="fx-sth t-${tab}"><span></span>${set.head.map((h) => `<span>${h}</span>`).join("")}</div>
+      <p class="fx-why-top"><b>${{ standings: "STANDINGS", power: "POWER", odds: "ODDS", luck: "LUCK", both: "BOTH LEAGUES" }[tab]}</b> ${esc(why)}</p>${(() => { const side = tab === "standings" && !inPO() ? picture(line) + bubble(line) : "", body = `${divTables || `<div class="fx-sth t-${tab}"><span></span>${set.head.map((h) => `<span>${h}</span>`).join("")}</div>
       <div class="fx-sts t-${tab}">${set.rows.join("")}</div>`}<p class="fx-note">Tap an owner for their team.</p>`; return wideMu() && side ? `<div class="fx-tw"><div class="fx-tw-a">${body}</div><div class="fx-tw-b">${side}</div></div>` : side + body; })()}`;
   };
 
@@ -852,7 +852,39 @@
     m.addEventListener("click", (e) => { const b = e.target.closest("[data-fxsim]"); if (b && !b.disabled) { simPick[b.dataset.fxsim] = b.dataset.o; try { window.noteUse?.("fantasy-sim-pick"); } catch {} paint(); } if (e.target.closest("[data-fxsimrs]")) { simPick = {}; paint(); } });
     paint(); try { window.noteUse?.("fantasy-sim-open"); } catch {}
   };
+  // Playoffs: once the live week is past the regular season, the road and
+  // the races give way to the real bracket. Seeds from the final standings
+  // (division winners first), each round's result or live score, and where
+  // the asker stands.
+  const regWk = () => data.regularSeasonWeeks || 13;
+  const inPO = () => Number(data.live?.week || 0) > regWk() || (data.weeksPlayed || 0) >= regWk();
+  const playoffCard = () => {
+    const line = data.stats?.playoffTeams || data.playoffTeams || 6, sd = seeds(line).map((r) => r.owner); if (sd.length < 6) return "";
+    const reg = regWk(), wk = data.weekly || [], lv = data.live?.week, o = me();
+    const ptsOf = (owner, week) => { const x = wk.find((r) => r.week === week && r.owner === owner); if (x) return { p: x.points, fin: true }; if (lv === week) { const mm = (data.live?.matchups || []).find((m) => m.away?.owner === owner || m.home?.owner === owner); const t = mm && (mm.away?.owner === owner ? mm.away : mm.home); if (t) return { p: Number(t.points) || 0, fin: false, live: true }; } return null; };
+    const game = (a, b, week) => { if (!a || !b) return { a, b, week }; const pa = ptsOf(a, week), pb = ptsOf(b, week); const fin = pa?.fin && pb?.fin; return { a, b, week, pa: pa?.p, pb: pb?.p, live: !fin && (pa?.live || pb?.live), w: fin ? (pa.p >= pb.p ? a : b) : null }; };
+    const seedOf = (x) => sd.indexOf(x) + 1;
+    const r1a = game(sd[3], sd[4], reg + 1), r1b = game(sd[2], sd[5], reg + 1);
+    const sfa = game(sd[0], r1a.w, reg + 2), sfb = game(sd[1], r1b.w, reg + 2);
+    const fin = game(sfa.w, sfb.w, reg + 3);
+    const side = (x, p, g) => x ? `<span class="fx-br-t${x === o ? " me" : ""}${g.w && g.w !== x ? " out" : ""}${g.w === x ? " won" : ""}"><i>${seedOf(x)}</i><b>${esc(x)}</b><small>${p != null ? pts(p) : ""}</small></span>` : `<span class="fx-br-t tbd"><i></i><b>TBD</b></span>`;
+    const box = (g, cls) => `<div class="fx-br-m ${cls}${g.live ? " live" : ""}">${side(g.a, g.pa, g)}${side(g.b, g.pb, g)}${g.live ? `<em class="fx-br-lv">LIVE</em>` : ""}</div>`;
+    const champ = fin.w;
+    // Where the asker stands.
+    const all = [r1a, r1b, sfa, sfb, fin], lost = all.find((g) => g.w && (g.a === o || g.b === o) && g.w !== o), inSd = sd.includes(o);
+    const next = all.find((g) => !g.w && (g.a === o || g.b === o));
+    const rnd = (g) => (g === fin ? "the final" : g === sfa || g === sfb ? "the semis" : "round 1");
+    const status = !o ? "" : champ === o ? `🏆 <b>Champion.</b>` : !inSd ? `Missed the playoffs (${ord(orderRec(stand()).findIndex((r) => r.owner === o) + 1)} by record).` : lost ? `Out in ${rnd(lost)}.` : next ? `<b>#${seedOf(o)} seed</b> · ${next.live ? "playing now in" : "next up:"} ${rnd(next)}${next.a && next.b ? ` vs ${esc(next.a === o ? next.b : next.a)}` : ""}${[1, 2].includes(seedOf(o)) && next === (seedOf(o) === 1 ? sfa : sfb) && !r1a.w ? " · first-round bye" : ""}` : `<b>#${seedOf(o)} seed</b> · waiting on round 1 (bye)`;
+    return `<div class="fx-road fx-po in"><div class="fx-road-h"><span>🏆 PLAYOFFS</span><em><i></i>${champ ? `CHAMPION: ${esc(champ)}` : `WEEK ${esc(lv || reg + 1)}`}</em></div>
+      <p class="fx-po-me">${status}</p>
+      <div class="fx-br"><div class="fx-br-g">
+      <div class="fx-br-h">ROUND 1 · WK ${reg + 1}</div><div class="fx-br-h">SEMIS · WK ${reg + 2}</div><div class="fx-br-h">FINAL · WK ${reg + 3}</div>
+      ${box(r1a, "r1 a")}${box(sfa, "sf a")}<div class="fx-br-f">${champ ? `🏆<b>${esc(champ)}</b>` : box(fin, "fi")}</div>
+      ${box(r1b, "r1 b")}${box(sfb, "sf b")}
+      </div></div></div>`;
+  };
   const myPicture = () => {
+    if (inPO()) return playoffCard();
     const o = me(); if (!o || !(data.standings || []).some((r) => r.owner === o)) return "";
     const line = data.stats?.playoffTeams || data.playoffTeams || 6, hd = holdCalc();
     // Seed (division leaders first, the playoff order) is not the same as
@@ -892,9 +924,9 @@
     const all = []; for (const m of data.live?.matchups || []) for (const t of [m.away, m.home]) for (const p of t?.starters || []) all.push({ ...p, owner: t.owner, mu: m.id });
     const hot = all.sort((a, b) => (b.pts || 0) - (a.pts || 0))[0];
     if (hot && hot.pts > 0) tiles.push({ tone: "cy", k: "PLAYER OF THE WEEK", v: `${hot.id ? `<img class="fx-hs" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${esc(hot.id)}.png&w=200&h=146" alt="" loading="lazy" onerror="this.remove()">` : ""}${esc(hot.name)}<u class="fx-own${hot.owner === me() ? " me" : ""}">${esc(String(hot.owner).toUpperCase())}</u> <em>${pts(hot.pts)}</em>`, s: `${esc([hot.pos || hot.slot, hot.line].filter(Boolean).join(" · "))}`, a: `data-fxpulse="top"` });
-    const hd = holdCalc();
+    const hd = inPO() ? null : holdCalc();
     if (hd) { const { ins, outs, after, before, seedTxt } = hd; if (ins.length) tiles.push({ tone: "pu", a: `data-fxpulse="hold"`, html: `<span class="fx-bc-k">PLAYOFF SHAKEUP · IF IT HOLDS</span><div class="fx-shk"><span class="in">${avOf(ins[0])}<b>↗ ${esc(ins[0])}</b><small>Enters playoffs · ${String(seedTxt(ins[0])).replace(/ \(.*\)$/, "")}</small></span>${outs.length ? `<i>⇆</i><span class="out"><b>${esc(outs[0])} ↘</b>${avOf(outs[0])}<small>Falls out</small></span>` : ""}</div>` }); else { const mv = after.map((o, i) => ({ o, d: before.indexOf(o) - i })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0]; if (mv && mv.d) tiles.push({ tone: "pu", k: "IF SCORES HOLD", v: `${esc(mv.o)} <em>${mv.d > 0 ? "▲" : "▼"}${Math.abs(mv.d)}</em>`, s: `${mv.d > 0 ? "Up" : "Down"} to ${seedTxt(mv.o)}`, a: `data-fxpulse="hold"` }); } }
-    const lo = [...(data.standings || [])].sort((x, y) => (x.wins + (x.ties || 0) / 2) - (y.wins + (y.ties || 0) / 2) || (x.pointsFor || 0) - (y.pointsFor || 0)).slice(0, 3);
+    const lo = inPO() ? [] : [...(data.standings || [])].sort((x, y) => (x.wins + (x.ties || 0) / 2) - (y.wins + (y.ties || 0) / 2) || (x.pointsFor || 0) - (y.pointsFor || 0)).slice(0, 3);
     if (lo.length === 3) tiles.push({ tone: "dn", k: "RACE TO LAST", v: `${esc(lo[0].owner)} <em>${lo[0].wins}-${lo[0].losses}</em>`, s: `${esc(lo[1].owner)} ${lo[1].wins}-${lo[1].losses} · ${esc(lo[2].owner)} ${lo[2].wins}-${lo[2].losses}`, a: `data-fxpulse="last"` });
     // Featured: whoever is chasing history, with his weekly scores as bars.
     const pace = {}; for (const r of data.history?.record || []) { const t = String(r.text || ""); if (!/^on pace for/.test(t) || /fewest/.test(t)) continue; const mp = t.match(/on pace for ([\d.]+) points/), mw = t.match(/on pace for (\d+) wins/); const x = pace[r.owner] = pace[r.owner] || {}; if (mp) { x.pf = Number(mp[1]); x.pfRec = /past the record/.test(t); } if (mw) { x.w = Number(mw[1]); x.wRec = /past the record/.test(t); } }

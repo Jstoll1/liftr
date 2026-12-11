@@ -49,7 +49,8 @@ export function buildCurrentSeason(league, ownerMap, year, now = Date.now()) {
     const h = ownerOf[m.home.teamId], a = ownerOf[m.away.teamId];
     const hp = m.home.totalPoints ?? 0, ap = m.away.totalPoints ?? 0, wk = m.matchupPeriodId;
     weeksPlayed = Math.max(weeksPlayed, wk);
-    for (const [o, me, them] of [[h, hp, ap], [a, ap, hp]]) {
+    // The record is the regular season's; playoff games never change it.
+    if (wk <= reg) for (const [o, me, them] of [[h, hp, ap], [a, ap, hp]]) {
       const x = rec[o]; x.pointsFor = r2(x.pointsFor + me); x.pointsAgainst = r2(x.pointsAgainst + them);
       x[me > them ? "wins" : me < them ? "losses" : "ties"] += 1;
     }
