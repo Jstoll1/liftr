@@ -98,7 +98,7 @@ const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localS
 if (BLITZ_MODE && !/[?&](admin|view)(=|&|$)/.test(location.search) && location.hash !== "#admin") {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=034331261825"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=413183859403"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -159,7 +159,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=034331261825"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=987824148062", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=413183859403"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=987824148062", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -10563,7 +10563,7 @@ function bbInterestHtml(open) {
     <div class="bb-int-k2">TWO WAYS TO SCORE</div>
     <ol class="bb-int-w">
       <li><b>Weekly picks</b><span>Every game, same as the season: 1, 2 or 3 points, with one lock in W1 and one in W2. Quarterfinals and semifinals count double, the title game triple.</span></li>
-      <li><b>Bracket</b><span>Fill out the playoff bracket before the first kickoff (Dec 18). +5 for each finalist you call, +10 for the champion, and a +15 PERFECT BRACKET bonus for both finalists and the champion: 35 in all. No bracket scores 0.</span></li>
+      <li><b>Bracket</b><span>Fill out the playoff bracket before the first kickoff (Dec 18). +5 for each finalist you call, +10 for the champion, and a +20 PERFECT BRACKET bonus for all 11 bracket games right: 40 in all. No bracket scores 0.</span></li>
     </ol>
     <div class="bb-int-m"><span><b>$200</b>buy-in</span><span><b>$2,000</b>pot</span><span><b>$1,000 · $400 · $200</b>top 3, + $200 per slate</span></div>
     <p class="bb-int-n">Four pick windows. Lines freeze when a window opens, and each window locks at its first kickoff.</p>
