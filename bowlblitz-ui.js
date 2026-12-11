@@ -236,7 +236,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // The season Pot's jackpot line shows the Bowl Blitz pot: $2,000 less
     // the prizes already decided (a window's $200 once its games are final).
     try { const pay = S.cfg?.payouts || { overall: [], windows: {} }, total = (pay.overall || []).reduce((a, b) => a + b, 0) + Object.values(pay.windows || {}).reduce((a, b) => a + b, 0); const paid = Object.entries(pay.windows || {}).reduce((a, [w, v]) => { const g = S.games.filter((x) => x.windowId === w && x.home && x.away); return a + (g.length && g.every((x) => x.status === "FINAL" || x.status === "VOID") ? v : 0); }, 0) + (S.games.find((g) => g.round === "NC")?.status === "FINAL" ? (pay.overall || []).reduce((a, b) => a + b, 0) : 0); window.BB_POT = { total: total || 2000, left: (total || 2000) - paid }; if (typeof renderPayouts === "function") renderPayouts(); } catch {}
-    S.draft = { ...(S.entry.picks || {}) }; S.ticket = S.entry.ticket ? { ...S.entry.ticket } : {}; S.tb = S.entry.tiebreaker ?? null; S.bk = null; S.bkStage = null; S.bkEditing = false;
+    S.draft = { ...(S.entry.picks || {}) }; S.ticket = S.entry.ticket ? { ...S.entry.ticket } : {}; S.tb = S.entry.tiebreaker ?? null; S.tbs = { ...(S.entry.tbs || {}), ...(S.entry.tiebreaker != null && S.entry.tbs?.W4 == null ? { W4: S.entry.tiebreaker } : {}) }; S.bk = null; S.bkStage = null; S.bkEditing = false;
     const now = Date.now(), wins = S.cfg?.windows || [];
     S.win = S.win || ([...wins].reverse().find((w) => now >= Date.parse(w.opensAt)) || wins[0])?.id;
   }
@@ -298,6 +298,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const sc = Number.isFinite(Number(g.awayScore)) ? `${esc(shortOf(g.away))} ${g.awayScore} · ${esc(shortOf(g.home))} ${g.homeScore}` : "Kicked off";
     return `<div class="bbx-res ${fin ? "fin" : "live"}"><span class="bbx-rs">${fin ? "FINAL" : "● LIVE"}</span><span class="bbx-rsc">${sc}</span><span class="bbx-rp ${cls}">${word}</span></div>`;
   }
+  const tbGame = (w) => { if (w === "W4") return S.games.find((g) => g.round === "NC") || null; const ln = (g) => Math.abs(Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 99); return S.games.filter((g) => g.windowId === w && g.round && g.round !== "BOWL" && g.home && g.away && g.status !== "VOID").sort((a, b) => ln(a) - ln(b) || Date.parse(b.kickoff) - Date.parse(a.kickoff))[0] || null; };
   function gameCard(g) {
     const m = mult(g), p = S.draft[g.id], done = winLocked(g.windowId) || g.status === "VOID" || Date.now() < Date.parse((S.cfg?.windows || []).find((w) => w.id === g.windowId)?.opensAt || 0);
     const kick = (() => { const d = new Date(g.kickoff), o = { timeZone: "America/New_York" }; const wd = d.toLocaleString("en-US", { ...o, weekday: "short" }), md = d.toLocaleString("en-US", { ...o, month: "numeric", day: "numeric" }), t = d.toLocaleString("en-US", { ...o, hour: "numeric", minute: "2-digit" }).replace(":00", ""); return `${wd} ${md} ${t}`; })();
@@ -365,7 +366,11 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const gs = S.games.filter((g) => g.windowId === S.win).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
     const nc = S.games.find((g) => g.id === S.cfg?.tiebreakerGameId);
     const lg = (id) => id && typeof logoUrl === "function" ? `<img class="tb-logo" src="${logoUrl(id)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />` : "";
-    const tb = S.win === "W4" && nc ? `<div class="tiebreaker-card${S.tb == null ? " tb-missing" : ""}"><span class="tiebreaker-label">TIEBREAKER &middot; TITLE GAME &middot; TOTAL COMBINED POINTS</span><div class="tiebreaker-row"><span class="tb-game">${nc.away ? `${lg(nc.awayId)}<span class="tb-tm">${esc(shortT(nc.away))}</span><span class="tb-at">@</span>${lg(nc.homeId)}<span class="tb-tm">${esc(shortT(nc.home))}</span>` : `<span class="tb-tm">Title game</span>`}</span><input type="number" class="tiebreaker-input" inputmode="numeric" min="0" max="200" placeholder="?" value="${S.tb ?? ""}" data-bbtb="1"${started(nc) ? " disabled" : ""}><button type="button" class="tiebreaker-save" data-bbtbsave="1"${started(nc) ? " disabled" : ""}>SAVE</button></div><span class="tiebreaker-status">${S.tb != null ? `✓ Saved: ${S.tb}` : "Breaks ties for the whole pot: closest guess wins."}</span></div>` : "";
+    // Every week's tiebreaker: its playoff game with the closest line (the
+    // title game in W4), total combined points; locks with the week.
+    const tg = tbGame(S.win), tv = S.tbs?.[S.win], tLock = winLocked(S.win) || now < Date.parse(wins.find((w) => w.id === S.win)?.opensAt || 0);
+    const tbWhy = { W1: "Breaks a tie for the week 1 $200: closest guess wins.", W2: "Breaks a tie for the week 2 $200: closest guess wins.", W3: "Breaks an overall tie after the title game total.", W4: "Breaks ties for the whole pot: closest guess wins." }[S.win] || "Closest guess wins a tie.";
+    const tb = `<div class="tiebreaker-card${tv == null && tg ? " tb-missing" : ""}"><span class="tiebreaker-label">TIEBREAKER &middot; ${esc(S.win)} &middot; TOTAL COMBINED POINTS</span><div class="tiebreaker-row"><span class="tb-game">${tg && tg.away ? `${lg(tg.awayId)}<span class="tb-tm">${esc(shortT(tg.away))}</span><span class="tb-at">@</span>${lg(tg.homeId)}<span class="tb-tm">${esc(shortT(tg.home))}</span>` : `<span class="tb-tm">${S.win === "W4" ? "Title game" : "Set once the teams are known"}</span>`}</span><input type="number" class="tiebreaker-input" inputmode="numeric" min="0" max="200" placeholder="?" value="${tv ?? ""}" data-bbtb="1"${!tg || tLock ? " disabled" : ""}><button type="button" class="tiebreaker-save" data-bbtbsave="1"${!tg || tLock ? " disabled" : ""}>SAVE</button></div><span class="tiebreaker-status">${tv != null ? `✓ Saved: ${tv}` : tbWhy}</span></div>`;
     // The bowl picker and ESPN status are set and hidden; ?bowls brings them back for Jake.
     const adminOn = me() === "Jake" && /[?&]bowls\b/.test(location.search);
     const add = adminOn ? `<button type="button" class="bbx-add" data-bbbowls="1">＋ Choose bowls (${(S.cfg?.bowls || []).length} in)</button>` : "";
@@ -675,7 +680,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       ${sec("🔒", "Locks", `<p>One lock in week 1 and one in week 2, on an against the spread pick. Hit: <b>+3</b>. Miss: <b>−3</b>. Both times the multiplier.</p>`)}
       ${sec("🏆", "Bracket", tbl([["Each finalist you call", `+${fp}`], ["Champion", `+${cp}`], ["Perfect bracket bonus", `+${pp}`, "all 11 bracket games right"], ["Perfect bracket total", `${fp * 2 + cp + pp}`], ["No bracket", "0"]]))}
       ${sec("⏰", "Deadlines", `<p>The bracket locks at the first kickoff (${esc(fmt(tt.locksAt || "2026-12-19T01:00:00Z").replace(/:00/, ""))}). Each week locks when its first game kicks off. Lines freeze when a week opens.</p>`)}
-      ${sec("🤝", "Ties", `<p>Closest guess of the title game's total points, then most playoff picks right.</p>`)}
+      ${sec("🤝", "Tiebreakers", `<p>Every week has one: guess the total points of that week's tightest playoff game (the title game in week 4). It sits at the bottom of the picks. A tie for a week's $200 goes to the closest guess that week. An overall tie goes to the title game guess, then the semis guess, then most playoff picks right.</p>`)}
       ${sec("👀", "Privacy", `<p>Nobody sees your picks until that game kicks off.</p>`)}
     </div>`;
   }
@@ -833,7 +838,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const r = await fetch(`${W}/bb/picks`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manager: m, token: tok, picks: changes, ...extra }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "Couldn't save");
-      if (j.entry?.picks) { S.entry = j.entry; S.draft = { ...j.entry.picks }; }
+      if (j.entry) { S.entry = j.entry; S.tbs = { ...(j.entry.tbs || {}) }; S.tbDraft = null; } if (j.entry?.picks) { S.draft = { ...j.entry.picks }; }
       else for (const [id, p] of Object.entries(changes)) { if (p) S.draft[id] = { ...p, at: Date.now() }; }
       S.msg = "";
       if (extra.tiebreaker != null) tk("bb-tiebreaker"); else for (const [id, p] of Object.entries(changes)) tk(p?.lock ? "bb-lock" : p ? "bb-pick" : "bb-pick-clear", `${S.games.find((g) => g.id === id)?.name || id}${p ? ` · ${p.team} ${p.mode}` : ""}`);
@@ -869,7 +874,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       try { const r = await fetch(`${W}/bb/bowls`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manager: m, token: tok, ids: S.bowlPick }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Couldn't save"); S.msg = `✓ ${S.bowlPick.length} bowls saved`; } catch (err) { S.msg = String(err.message); }
       S.bowlsOpen = false; await load(); return paint();
     }
-    if (t.closest("[data-bbtbsave]")) { if (S.tb != null) return save({}, { tiebreaker: S.tb }); return; }
+    if (t.closest("[data-bbtbsave]")) { const v = S.tbDraft ?? S.tbs?.[S.win]; if (v != null) return save({}, { tiebreaker: v, tbWindow: S.win }); return; }
     if (t.closest("[data-bbnext]")) { const nn = Object.values(bkPath()).filter(Boolean).length; if (S.bkStage < 3 && nn < 11) { S.bkStage++; paint(); scrollTo({ top: 0, behavior: "smooth" }); } else { S.bkSteps = false; paint(); scrollTo({ top: 0, behavior: "smooth" }); } return; }
     if (t.closest("[data-bbfull]")) { S.bkFull = !S.bkFull; S.bkReveal = false; return paint(); }
     const sp = t.closest("[data-bbsteps]"); if (sp) { tk(sp.dataset.bbsteps === "1" ? "bb-round-by-round" : "bb-full-bracket"); S.bkSteps = sp.dataset.bbsteps === "1"; if (S.bkSteps) S.bkStage = Math.max(0, [["g1", "g2", "g3", "g4"], ["q1", "q2", "q3", "q4"], ["s1", "s2"], ["f"]].findIndex((ks) => ks.some((k) => !bkPath()[k]))); paint(); return scrollTo({ top: 0 }); }
@@ -911,8 +916,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       return paint();
     }
   });
-  document.addEventListener("input", (e) => { if (e.target.matches?.("[data-bbtb]")) { const v = parseInt(e.target.value, 10); S.tb = Number.isFinite(v) ? v : null; } });
-  document.addEventListener("change", (e) => { if (e.target.matches?.("[data-bbtb]") && S.tb != null) save({}, { tiebreaker: S.tb }); });
+  document.addEventListener("input", (e) => { if (e.target.matches?.("[data-bbtb]")) { const v = parseInt(e.target.value, 10); S.tbDraft = Number.isFinite(v) ? v : null; } });
+  document.addEventListener("change", (e) => { if (e.target.matches?.("[data-bbtb]") && S.tbDraft != null) save({}, { tiebreaker: S.tbDraft, tbWindow: S.win }); });
 
   // On Picks (this build only): the card at the top opens the game.
   // Only Jake while it is being built; everyone else keeps the interest card.
