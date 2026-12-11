@@ -29,3 +29,9 @@ test("week ask worker: asks the model once and returns the checked reading", asy
   assert.deepEqual(j.conditions, [{ game: "2", team: "Michigan Wolverines", mode: "SU" }]);
   assert.equal(sent.temperature, 0);
 });
+
+test("Bowl Blitz questions route to the pick'em, never 'Fantasy or the pick'em?'", async () => {
+  const { leagueRoute } = await import("../src/weekask.js");
+  assert.equal(leagueRoute("how does bowl blitz work").route, "pickem");
+  assert.equal(leagueRoute("what's the perfect bracket bonus").route, "pickem");
+});

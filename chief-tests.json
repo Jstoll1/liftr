@@ -1039,6 +1039,26 @@
         ]
       },
       "note": "Dec 11: Bowl Blitz tool (standings, chances, prizes, card counts)"
+    },
+    {
+      "source": "feature",
+      "id": "bowl-blitz-4",
+      "screen": "scoreboard",
+      "turns": [
+        "how does bowl blitz work"
+      ],
+      "checks": {
+        "must": [
+          "(?i)\\$2,?000",
+          "(?i)bracket",
+          "(?i)lock",
+          "[🏈💵📅✅🔒🏆⏰]"
+        ],
+        "mustNot": [
+          "(?i)fantasy or the pick'?em"
+        ]
+      },
+      "note": "Dec 11: 'how does bowl blitz work' asked Fantasy or pick'em, then answered in one flat paragraph"
     }
   ]
 }
