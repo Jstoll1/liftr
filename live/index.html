@@ -1660,6 +1660,13 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   addEventListener("scroll", () => { cancelAnimationFrame(paintTabs.r); paintTabs.r = requestAnimationFrame(() => paintTabs()); }, { passive: true });
   const COPY_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>`;
   const SAYS = {
+    "bb-picks": "Opened Bowl Blitz picks", "bb-scores": "Opened Bowl Blitz scores", "bb-tab-picks": "Switched to Bowl Blitz weekly picks", "bb-tab-ticket": "Opened their Bowl Blitz bracket", "bb-tab-standings": "Tapped their Bowl Blitz standing",
+    "bb-window": "Switched Bowl Blitz pick window", "bb-preview": "Previewed a Bowl Blitz window not open yet", "bb-score-window": "Switched Bowl Blitz scoreboard round",
+    "bb-pick": "Made a Bowl Blitz pick", "bb-lock": "Set a Bowl Blitz lock", "bb-pick-clear": "Cleared a Bowl Blitz pick", "bb-tiebreaker": "Saved the Bowl Blitz tiebreaker", "bb-save-error": "Bowl Blitz save failed",
+    "bb-bracket-pick": "Picked a bracket winner", "bb-bracket-confirm": "Confirmed their bracket", "bb-round-by-round": "Opened bracket round by round", "bb-full-bracket": "Went back to the full bracket",
+    "bb-zoom": "Pinched to zoom the bracket", "bb-zoom-out": "Zoomed back out of the bracket", "bb-bracket-info": "Opened game info from the bracket", "bb-info": "Opened Bowl Blitz game info",
+    "bb-game": "Opened who picked what on a Bowl Blitz game", "bb-player": "Opened a Bowl Blitz player sheet", "bb-vs": "Compared picks with someone (Bowl Blitz VS)", "bb-whatif": "Opened Bowl Blitz What If",
+    "bb-fold-lb": "Folded or opened the Bowl Blitz leaderboard", "bb-fold-ap": "Opened Bowl Blitz all picks", "bb-fold-pot": "Opened the Bowl Blitz pot",
     "game-info": "Opened game info", gamecast: "Watched a game live (Gamecast)", "game-final": "Opened a finished game",
     "scorebug-open": "Opened a live score", "ranking-expand": "Opened a player card", "chief-msg-seen": "Saw a message from the Chief", "chief-msg": "Answered the Chief",
     "path-share": "Shared a Path to Win", "path-intro": "Saw the Path to Win intro",
@@ -1762,6 +1769,8 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     if (e.k === "history-ask") return "ask";
     if (e.k === "history") return "fantasy";
     if (e.k === "trivia" || e.k === "scoreboard") return e.k;
+    if (/^bb-(picks|tab|window|preview|pick|lock|tiebreaker|bracket|round|full|zoom)/.test(e.k)) return "picks";
+    if (/^bb-/.test(e.k)) return "scoreboard";
     if (e.k === "picks" || /^pick-/.test(e.k)) return "picks";
     if (/^(pot-open|all-picks-open|wp-player|wp-explain|sim|grid-card|path-intro|path-share)$/.test(e.k)) return "scoreboard";
     return null;
