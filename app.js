@@ -98,7 +98,7 @@ const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localS
 if (BLITZ_MODE && !/[?&](admin|view)(=|&|$)/.test(location.search) && location.hash !== "#admin") {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=561167916374"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=163447348730"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -159,7 +159,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=561167916374"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=452875216653", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=163447348730"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=452875216653", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -6040,7 +6040,7 @@ function renderPayouts() {
   }).join("");
   panel.innerHTML = `
     <!-- One line all season: the jackpot, what is left in play. -->
-    ${BLITZ_MODE ? (() => { const b = window.BB_POT || { total: 2000, left: 2000 }; return `<div class="pot-jackpot mini"><span class="pj-label">BOWL BLITZ</span><span class="pj-amount">${money(b.total)}</span><span class="pj-sub">$200 a week, first 2 weeks of pick'em<br>${money(b.left)} still in play</span></div>${window.bbPotTable ? window.bbPotTable() : ""}`; })() : `<div class="pot-jackpot mini"><span class="pj-label">JACKPOT</span><span class="pj-amount">${money(Math.max(0, left + (POT.seasonTotal || 0)))}</span><span class="pj-sub">still in play<br>${money(POT.weekly)} a week${POT.season.length ? "" : " · 1st only"}</span></div>`}
+    <div class="pot-jackpot mini"><span class="pj-label">JACKPOT</span><span class="pj-amount">${money(Math.max(0, left + (POT.seasonTotal || 0)))}</span><span class="pj-sub">still in play<br>${money(POT.weekly)} a week${POT.season.length ? "" : " · 1st only"}</span></div>
     <div class="pot-season">
       <div class="ps-head"><span>SEASON</span><b>${sealed} / ${POT.weeks}</b></div>
       <div class="ps-bar" style="grid-template-columns: repeat(${POT.weeks + exh.length}, 1fr)">${seasonSegs}</div>
@@ -6061,6 +6061,22 @@ function renderPayouts() {
       </div>`).join("")}
     </div>
     ${sealed ? "" : `<div class="pot-empty">No weeks settled yet. Earnings appear once a week's last game is final.</div>`}`;
+  if (BLITZ_MODE) blitzPot(panel);
+}
+// Bowl Blitz: one Pot with a Regular Season | Bowl Blitz switch. Bowl Blitz
+// shows its prize card; Regular Season the season bar and the table, with
+// each manager's weekly wins as one trophy and a count.
+let potSeg = "bb";
+function blitzPot(panel) {
+  const jack = panel.querySelector(".pot-jackpot"); if (jack) jack.remove();
+  panel.querySelectorAll(".pot-won").forEach((w) => { const n = w.querySelectorAll("button, img, .tw").length || (w.textContent.match(/🏆/g) || []).length; w.innerHTML = n ? `<span class="pot-trn">🏆<b>${n}</b></span>` : "–"; });
+  const season = [...panel.children];
+  const seg = document.createElement("div"); seg.className = "pot-seg";
+  seg.innerHTML = `<button type="button" data-potseg="season" class="${potSeg === "season" ? "on" : ""}">Regular Season</button><button type="button" data-potseg="bb" class="${potSeg === "bb" ? "on" : ""}">Bowl Blitz</button>`;
+  const bb = document.createElement("div"); bb.className = "pot-bb"; bb.innerHTML = window.bbPrizeHtml ? window.bbPrizeHtml() : "";
+  panel.prepend(seg); seg.after(bb);
+  bb.hidden = potSeg !== "bb"; season.forEach((el) => { el.hidden = potSeg !== "season"; });
+  seg.addEventListener("click", (e) => { const b = e.target.closest("[data-potseg]"); if (!b) return; potSeg = b.dataset.potseg; track("pot-seg", { event: true, d: potSeg }); renderPayouts(); });
 }
 
 // --- Season head to head ------------------------------------------------
