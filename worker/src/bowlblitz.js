@@ -140,7 +140,7 @@ export function checkTicket(t, cfg, now) {
   for (const [k, v] of Object.entries(t?.path || {})) if (/^(g[1-4]|q[1-4]|s[12]|f)$/.test(k) && typeof v === "string") path[k] = v.slice(0, 60);
   // A bracket still being filled in saves as it goes (autosave); until both
   // finalists are in it scores like a missed ticket.
-  if (!finalistA || !finalistB) return Object.keys(path).length ? { ticket: { path, at: now, } } : { error: "Pick a finalist from each half" };
+  if (!finalistA || !finalistB) return { ticket: { path, at: now } }; // a partial (or empty) bracket just saves
   const { A, B } = halvesOf(tt);
   if (A.length && B.length && !(A.includes(finalistA) && B.includes(finalistB))) return { error: "One finalist from each half of the bracket" };
   if (![finalistA, finalistB].includes(champion)) return { error: "The champion must be one of your finalists" };
@@ -545,7 +545,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     if (path === "/admin/status") {
       if (!deps.liveOk || !(await deps.liveOk(url))) return json({ error: "Not authorized" }, 403, cors);
       const all = await loadAll();
-      return json({ fill: fillCounts(all, games, cfg), paid: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, !!e?.paid])), lastSave: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, e?.at || null])), events: ((await KV.get(`${BB}:events`, "json")) || []).slice(-60), espn: await KV.get(`${BB}:espn-info`, "json"), open: !!cfg.open, games: games.length }, 200, noStore);
+      return json({ fill: fillCounts(all, games, cfg), paid: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, !!e?.paid])), lastSave: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, e?.at || null])), events: ((await KV.get(`${BB}:events`, "json")) || []).slice(-60), espn: await KV.get(`${BB}:espn-info`, "json"), open: !!cfg.open, games: games.length, questions: ((await KV.get(`${BB}:questions`, "json")) || []).slice(-30).reverse() }, 200, noStore);
     }
     if (path === "/config") return json({ config: cfg, now }, 200, noStore);
     if (path === "/games") { const w = url.searchParams.get("window"); return json({ games: w ? games.filter((g) => g.windowId === w) : games, espn: await KV.get(`${BB}:espn-info`, "json"), now }, 200, noStore); }
@@ -602,6 +602,13 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     cfg.bowls = ids; cfg.bowlsSet = true; await KV.put(K.config, JSON.stringify(cfg));
     await sync(true);
     return json({ ok: true, chosen: ids, games }, 200, noStore);
+  }
+  // A question from the How it works page, for Jake on Live.
+  if (path === "/question") {
+    const m = await who(body); if (!m) return json({ error: "Sign in first." }, 401, cors);
+    const text = String(body?.text || "").trim().slice(0, 600); if (!text) return json({ error: "Type a question" }, 400, cors);
+    const l = (await KV.get(`${BB}:questions`, "json")) || []; l.push({ at: now, m, text }); await KV.put(`${BB}:questions`, JSON.stringify(l.slice(-200)));
+    return json({ ok: true }, 200, noStore);
   }
   if (path === "/whatif") {
     if (body?.manager === "Andrew") return json({ error: "Hidden" }, 403, cors);

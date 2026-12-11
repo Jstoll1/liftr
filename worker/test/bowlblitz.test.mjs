@@ -179,7 +179,7 @@ test("A half-built bracket autosaves its path; it scores zero until both finalis
   const r = checkTicket({ path: { g1: "T8" } }, cfg, Date.parse("2026-12-10T00:00:00Z"));
   assert.deepEqual(r.ticket.path, { g1: "T8" });
   assert.equal(ticketOf({ ticket: r.ticket }, cfg), null);
-  assert.match(checkTicket({}, cfg, Date.parse("2026-12-10T00:00:00Z")).error, /finalist/);
+  assert.deepEqual(checkTicket({}, cfg, Date.parse("2026-12-10T00:00:00Z")).ticket.path, {}); // empty saves, no error
 });
 
 test("What-if: three games left, every outcome scored; alive flags match a hand count", () => {

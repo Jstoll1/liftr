@@ -1660,7 +1660,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   addEventListener("scroll", () => { cancelAnimationFrame(paintTabs.r); paintTabs.r = requestAnimationFrame(() => paintTabs()); }, { passive: true });
   const COPY_ICON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/></svg>`;
   const SAYS = {
-    "bb-picks": "Opened Bowl Blitz picks", "bb-scores": "Opened Bowl Blitz scores", "bb-tab-picks": "Switched to Bowl Blitz weekly picks", "bb-tab-ticket": "Opened their Bowl Blitz bracket", "bb-tab-rules": "Read Bowl Blitz How it works", "bb-tab-standings": "Tapped their Bowl Blitz standing",
+    "bb-picks": "Opened Bowl Blitz picks", "bb-scores": "Opened Bowl Blitz scores", "bb-tab-picks": "Switched to Bowl Blitz weekly picks", "bb-tab-ticket": "Opened their Bowl Blitz bracket", "bb-tab-rules": "Read Bowl Blitz How it works", "bb-question": "Asked a Bowl Blitz question", "bb-tab-standings": "Tapped their Bowl Blitz standing",
     "bb-window": "Switched Bowl Blitz pick window", "bb-preview": "Previewed a Bowl Blitz window not open yet", "bb-score-window": "Switched Bowl Blitz scoreboard round",
     "bb-pick": "Made a Bowl Blitz pick", "bb-lock": "Set a Bowl Blitz lock", "bb-pick-clear": "Cleared a Bowl Blitz pick", "bb-tiebreaker": "Saved the Bowl Blitz tiebreaker", "bb-save-error": "Bowl Blitz save failed",
     "bb-bracket-pick": "Picked a bracket winner", "bb-bracket-confirm": "Confirmed their bracket", "bb-round-by-round": "Opened bracket round by round", "bb-full-bracket": "Went back to the full bracket",
@@ -2749,6 +2749,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const espn = bs.espn ? `ESPN synced ${ago(bs.espn.at)} ago · ${bs.espn.events} games` : "ESPN not synced";
       return `<section class="card tpl bbs"><div class="tpl-h"><b>Bowl Blitz cards</b><span>${bs.open ? "OPEN" : "Jake only"} · ${bs.games} games</span></div>
         <table class="bbs-t"><tr><th></th>${W.map((w) => `<th>${w}</th>`).join("")}<th>Bracket</th><th>Paid</th><th>Saved</th></tr>${rows}</table>
+        ${(bs.questions || []).length ? `<div class="tpl-w"><b>Questions</b>${bs.questions.slice(0, 8).map((q) => `<div><b>${esc(name(q.m))}</b> · ${ago(q.at)} ago: ${esc(q.text)}</div>`).join("")}</div>` : ""}
         <div class="tpl-w">${espn}${errs.length ? `<div style="margin-top:6px"><b>Save errors</b>${errs.map((e) => `<div>${esc(name(e.m))} · ${ago(e.at)} ago · ${esc(e.detail)}</div>`).join("")}</div>` : " · no save errors"}</div></section>`;
     })();
     const strips = `<div class="vote-wrap">${bbsCard}${bbCard}${themeCard}${auditStrip()}</div>`;
