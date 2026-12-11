@@ -622,8 +622,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const won = S.st?.payouts || {};
     const list = rows.filter((r) => money[r.manager] || won[r.manager]);
     const line = (r) => { const x = money[r.manager] || {}, tot = (x.o || 0) + Object.keys(pay.windows || {}).reduce((s, w) => s + (x[w] || 0), 0); return `<tr><td class="nm">${esc(r.manager)}</td><td>${x.o ? `$${x.o.toLocaleString("en-US")}` : "·"}</td>${Object.keys(pay.windows || {}).map((w) => `<td class="${decided(w) ? "lk" : ""}">${x[w] ? `$${x[w]}` : "·"}</td>`).join("")}<td class="tot">$${tot.toLocaleString("en-US")}</td></tr>`; };
-    if (!S.potOpen) return head("pot", "💵 THE POT", false);
-    return `${head("pot", "💵 THE POT", true)}<div class="bbx-pot"><div class="bbx-poth"><span class="bbx-k">$2,000</span><small>${any ? "if it ended now" : "once games go final"}</small></div>
+    if (!S.potOpen) return head("pot", "💵 BOWL BLITZ POT", false);
+    return `${head("pot", "💵 BOWL BLITZ POT", true)}<div class="bbx-pot"><div class="bbx-poth"><span class="bbx-k">$2,000</span><small>${any ? "if it ended now" : "once games go final"}</small></div>
       <table><tr><th></th><th>OVERALL</th>${Object.keys(pay.windows || {}).map((w) => `<th>${w} TOP${decided(w) ? " ✓" : ""}</th>`).join("")}<th>TOTAL</th></tr>${list.length ? list.map(line).join("") : `<tr><td class="nm" colspan="5">$1,000 / $400 / $200 overall · $200 top W1 · $200 top W2</td></tr>`}</table></div>`;
   }
   // The season's leaderboard, Bowl Blitz numbers. Before the first kickoff
@@ -636,14 +636,14 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const open = S.lbOpen !== false, mine = me();
     const pre = !S.games.some((g) => g.home && g.away && started(g));
     const wi = `<button type="button" class="h2h-btn wi-btn" data-bbwhatif="1" title="Pick how the games under way end and see who wins">IF</button>`;
-    if (!open) return head("lb", "🏆 LEADERBOARD", false, pre ? "" : wi);
+    if (!open) return head("lb", "🏈 BOWL BLITZ LEADERBOARD", false, pre ? "" : wi);
     if (false && pre && s.fill) {
       const w = (S.cfg?.windows || []).find((x) => !winLocked(x.id) && Date.now() >= Date.parse(x.opensAt) && S.games.some((g) => g.windowId === x.id && g.home && g.away)) || (S.cfg?.windows || [])[0];
       const rows = Object.entries(s.fill).map(([n, f]) => { const c = f.windows?.[w.id] || { picked: 0, of: 0 }; const done = c.of && c.picked >= c.of && f.bracketDone; return { n, made: c.picked, total: c.of, lock: c.lock, bk: f.bracketDone, done }; })
         .sort((a, b) => b.done - a.done || b.made - a.made || b.bk - a.bk || sh(a.n).localeCompare(sh(b.n)));
       const allIn = rows.filter((r) => r.done).length;
       const card = (r) => { const stat = r.done ? `<span class="pbd-st ok">ALL IN</span>` : r.made === 0 && !r.bk ? `<span class="pbd-st no">NONE</span>` : `<span class="pbd-st">${r.made < r.total ? `${r.total - r.made} LEFT` : "NO BRACKET"}</span>`; const av = typeof avatarOverrides !== "undefined" && avatarOverrides[r.n] || sh(r.n)[0]; return `<div class="pbd-c${r.n === mine ? " me" : ""}${r.done ? " done" : ""}"><span class="pbd-av" style="--accent:${typeof accentFor === "function" ? accentFor(r.n) : "var(--neon-cyan)"}">${esc(av)}</span><div class="pbd-m"><div class="pbd-top"><b>${esc(sh(r.n))}</b>${stat}</div><div class="pbd-pips" aria-label="${r.made} of ${r.total} picks">${Array.from({ length: r.total }, (_, i) => `<i class="${i < r.made ? "on" : ""}"></i>`).join("")}</div><div class="pbd-meta"><span>${r.made}/${r.total} picks</span><span class="${r.lock && r.bk ? "ok" : ""}">🔒 ${r.lock ? "✓" : "—"} · 🏆 ${r.bk ? "✓" : "—"}</span></div></div></div>`; };
-      return `${head("lb", "🏆 LEADERBOARD", true)}<div class="rankings-list"><div class="pbd-sum"><b>${allIn}</b> of ${rows.length} all in · picks stay hidden until each kickoff</div><div class="pbd">${rows.map(card).join("")}</div></div>`;
+      return `${head("lb", "🏈 BOWL BLITZ LEADERBOARD", true)}<div class="rankings-list"><div class="pbd-sum"><b>${allIn}</b> of ${rows.length} all in · picks stay hidden until each kickoff</div><div class="pbd">${rows.map(card).join("")}</div></div>`;
     }
     const pay = s.payouts || {}, top = s.rows[0]?.overall || 0;
     const hd = `<div class="ranking-row rank-hd" aria-hidden="true"><div class="ranking-main"><span class="ranking-place">#</span><span class="ranking-name">PLAYER</span><i class="rank-live mid">LIVE</i><span class="rank-wp"><span class="rank-wp-bar"></span><b>WIN%</b></span><span class="ranking-score">PTS</span></div></div>`;
@@ -655,7 +655,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const wp = pct == null || pre ? `<span class="ranking-dots" aria-hidden="true"></span>` : `<span class="rank-wp${pct >= 50 ? " hot" : ""}${r.alive && !r.alive.top3 ? " out" : ""}" title="Chance to finish first"><span class="rank-wp-bar"><i style="width:${Math.max(pct, pct > 0 ? 2 : 0).toFixed(1)}%"></i></span><b>${r.alive && !r.alive.top3 ? "OUT" : pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`}</b></span>`;
       return `<div class="ranking-row${i === 0 && r.overall > 0 ? " rank-1" : ""}${top > 0 && r.overall === top ? " leads" : ""}${tier ? " tier-break" : ""}${r.manager === mine ? " is-me" : ""}"><div class="ranking-main" role="button" tabindex="0" data-bbwho="${esc(r.manager)}"><span class="ranking-place${r.overall > 0 && pl.n <= 3 ? ` medal m${pl.n}` : ""}">${pl.tied ? "T" : ""}${pl.n}</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span><span class="ranking-lock">${sub}</span></span><i class="rank-live mid${r.live > 0 ? " on" : r.live < 0 ? " neg" : r.live === 0 ? " zero" : ""}">${r.live ? `${r.live > 0 ? "+" : ""}${r.live}` : "–"}</i>${wp}<span class="ranking-score">${r.overall}</span></div></div>`;
     }).join("");
-    return `${head("lb", "🏆 LEADERBOARD", true, pre ? "" : wi)}<div class="rankings-list">${hd}${rows}</div><p class="bbx-none bbx-ties">Ties: closest title game total, then most playoff picks right.</p>`;
+    return `${head("lb", "🏈 BOWL BLITZ LEADERBOARD", true, pre ? "" : wi)}<div class="rankings-list">${hd}${rows}</div><p class="bbx-none bbx-ties">Ties: closest title game total, then most playoff picks right.</p>`;
   }
   function standingsTab() {
     const s = S.st;
@@ -696,7 +696,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
     requestAnimationFrame(() => { const b = document.querySelector("#bbx .bbf"); if (b) b.style.transform = ""; drawLines(); drawQfLines(); applyZoom(); });
-    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `${placeHtml()}${gamesBoard()}${leaderboardHtml()}${allPicksHtml()}${potHtml()}`;
+    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `${placeHtml()}${gamesBoard()}<div id="bbx-spot"></div>${leaderboardHtml()}${allPicksHtml()}${potHtml()}`;
     // The bracket wears the same switch as Picks (Bracket lit), so it is
     // plainly one of the two views; round by round keeps its Full bracket way back.
     const back = S.tab === "ticket" ? `${countdownHtml(S.games.filter((g) => g.windowId === S.win))}${placeHtml()}${bracketSwitch()}${S.bkSteps ? `<div class="bbk-top"><span></span><b>🏆 ROUND BY ROUND</b><button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button></div>` : ""}` : "";
@@ -704,8 +704,14 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // while the logos reload) so a pick change never jumps you.
     const sc = document.getElementById("app-scroll") || document.scrollingElement, y = sc ? sc.scrollTop : 0, bd = el.querySelector(".bbx-body");
     if (bd && y) bd.style.minHeight = `${bd.offsetHeight}px`;
+    // The season's Pot (win totals, trophies, money) rides on the Bowl Blitz
+    // Scores page: its own nodes, parked back in the season page between paints.
+    const potHd = document.getElementById("payouts-toggle")?.closest(".lb-head"), potP = document.getElementById("payouts-panel"), home = document.querySelector("#scoreboard-screen > .wrap");
+    if (home && potHd && el.contains(potHd)) { home.appendChild(potHd); if (potP) home.appendChild(potP); }
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
+    const spot = el.querySelector("#bbx-spot");
+    if (spot && potHd) { spot.append(potHd); if (potP) spot.append(potP); const t = document.getElementById("payouts-toggle"); if (!S.potShown) { S.potShown = true; if (t && !t.classList.contains("open")) t.click(); } }
     if (sc && y) { sc.scrollTop = y; requestAnimationFrame(() => { sc.scrollTop = y; }); setTimeout(() => { if (bd) bd.style.minHeight = ""; }, 600); }
   }
 
