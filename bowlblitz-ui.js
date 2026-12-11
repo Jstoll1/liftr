@@ -238,6 +238,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     S.win = S.win || ([...wins].reverse().find((w) => now >= Date.parse(w.opensAt)) || wins[0])?.id;
   }
   const started = (g) => Date.now() >= Date.parse(g.kickoff);
+  // A window locks as a whole at its first kickoff (the Worker enforces it).
+  const winLocked = (wid) => S.games.some((g) => g.windowId === wid && g.status !== "VOID" && started(g));
 
   // The banner: the next window's deadline, arcade style.
   function banner() {
@@ -263,7 +265,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     } catch {}
   }
   function gameCard(g) {
-    const m = mult(g), p = S.draft[g.id], done = started(g) || g.status === "VOID";
+    const m = mult(g), p = S.draft[g.id], done = winLocked(g.windowId) || g.status === "VOID";
     const kick = (() => { const d = new Date(g.kickoff), o = { timeZone: "America/New_York" }; const wd = d.toLocaleString("en-US", { ...o, weekday: "short" }), md = d.toLocaleString("en-US", { ...o, month: "numeric", day: "numeric" }), t = d.toLocaleString("en-US", { ...o, hour: "numeric", minute: "2-digit" }).replace(":00", ""); return `${wd} ${md} ${t}`; })();
     // One header line: round, kickoff and a TV pill (clipped, never wrapped);
     // the SAVED stamp sits under AT in the card's middle so it adds no height.

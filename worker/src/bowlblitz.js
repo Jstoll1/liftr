@@ -88,6 +88,10 @@ export function effectivePick(picks, g, now) {
 }
 
 // Validates a member's pick submission against the clock and the rules.
+// Each window locks as a whole when its first game kicks off; the bracket
+// when the first game of all does.
+export const windowLockAt = (games, wid) => Math.min(...games.filter((g) => g.windowId === wid && g.status !== "VOID" && g.kickoff).map((g) => Date.parse(g.kickoff)), Infinity);
+export const firstKickoff = (games, fallback) => { const t = Math.min(...games.filter((g) => g.status !== "VOID" && g.kickoff).map((g) => Date.parse(g.kickoff)), Infinity); return Number.isFinite(t) ? new Date(t).toISOString() : fallback; };
 export function checkPicks(next, prev, games, cfg, now) {
   const byId = new Map(games.map((g) => [g.id, g]));
   const win = new Map(cfg.windows.map((w) => [w.id, w]));
@@ -97,9 +101,9 @@ export function checkPicks(next, prev, games, cfg, now) {
     if (!g) return { error: `Unknown game ${id}` };
     const w = win.get(g.windowId);
     if (!w || now < Date.parse(w.opensAt)) return { error: `${g.name}: picks are not open yet` };
-    if (now >= Date.parse(g.kickoff)) {
+    if (now >= windowLockAt(games, g.windowId)) {
       const was = prev?.[id];
-      if (JSON.stringify(was || null) !== JSON.stringify(p || null)) return { error: `${g.name} has kicked off` };
+      if (JSON.stringify(was || null) !== JSON.stringify(p || null)) return { error: `${w.name} picks locked at its first kickoff` };
       continue;
     }
     if (g.status === "VOID") return { error: `${g.name} is off` };
@@ -428,6 +432,8 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     } catch { return (await KV.get(`${BB}:espn`, "json")) || []; }
   };
   if (request.method === "GET" && /^\/bb\/(config|games|standings)$/.test(url.pathname)) await sync(false);
+  // The bracket locks when the first Bowl Blitz game kicks off.
+  cfg.titleTicket = { ...cfg.titleTicket, locksAt: firstKickoff(games, cfg.titleTicket.locksAt) };
   const path = url.pathname.slice(3); // after /bb
   const loadAll = async () => Object.fromEntries(await Promise.all(managers.map(async (m) => [m, await KV.get(K.picks(m), "json")])));
   const who = async (body) => {
