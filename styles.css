@@ -10371,6 +10371,7 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-br-m.sf { border-color: rgba(var(--arcade-gold-rgb), .35); }
 .fx-br-m.path { border-color: var(--neon-cyan); box-shadow: 0 0 10px rgba(var(--neon-cyan-rgb), .3); } .fx-br-t.path b { color: var(--neon-cyan); } .fx-br-f.path { text-shadow: 0 0 12px rgba(var(--arcade-gold-rgb), .9); } /* your road to the title */
 .fx-br-m.r1::after { content: ""; position: absolute; right: -14px; top: 50%; width: 14px; border-top: 1px solid rgba(var(--neon-cyan-rgb), .45); }
+.fx-br-t.won b { color: var(--neon-green); } .fx-br-t.out { opacity: .45; } .fx-br-t.out b { text-decoration: line-through; } .fx-br-m.live { border-color: var(--neon-cyan); } .fx-br-lv { position: absolute; top: -7px; right: 6px; font-style: normal; font-size: 8px; font-weight: 700; letter-spacing: .08em; padding: 1px 5px; border-radius: 4px; color: var(--bg); background: var(--neon-cyan); } .fx-br-f b { display: block; font-size: 11px; color: var(--arcade-gold); } .fx-po-me { margin: 4px 0 10px; font-size: 13.5px; color: var(--text-dim); } .fx-po-me b { color: var(--text); }
 .fx-br-m.sf::after { content: ""; position: absolute; right: -14px; width: 7px; border-right: 1px solid rgba(var(--arcade-gold-rgb), .45); }
 .fx-br-m.sf.a::after { top: 50%; height: calc(50% + 3px); border-top: 1px solid rgba(var(--arcade-gold-rgb), .45); }
 .fx-br-m.sf.b::after { bottom: 50%; height: calc(50% + 3px); border-bottom: 1px solid rgba(var(--arcade-gold-rgb), .45); }
