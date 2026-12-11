@@ -1144,8 +1144,12 @@ function loadMe() {
 }
 
 function saveMe(name) {
+  const was = localStorage.getItem(ME_KEY);
   localStorage.setItem(ME_KEY, name);
   updateMePill();
+  // The member lock and the Bowl Blitz site are set at load from who this
+  // device is: signing in as someone they treat differently reloads once.
+  if (was !== name && (was === "Jake" || name === "Jake") && !BB_LAUNCH) setTimeout(() => location.reload(), 150);
 }
 
 // Header pill showing who this device is. Tap goes to the roster, where
