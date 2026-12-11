@@ -637,7 +637,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const pre = !S.games.some((g) => g.home && g.away && started(g));
     const wi = `<button type="button" class="h2h-btn wi-btn" data-bbwhatif="1" title="Pick how the games under way end and see who wins">IF</button>`;
     if (!open) return head("lb", "🏆 LEADERBOARD", false, pre ? "" : wi);
-    if (pre && s.fill) {
+    if (false && pre && s.fill) {
       const w = (S.cfg?.windows || []).find((x) => !winLocked(x.id) && Date.now() >= Date.parse(x.opensAt) && S.games.some((g) => g.windowId === x.id && g.home && g.away)) || (S.cfg?.windows || [])[0];
       const rows = Object.entries(s.fill).map(([n, f]) => { const c = f.windows?.[w.id] || { picked: 0, of: 0 }; const done = c.of && c.picked >= c.of && f.bracketDone; return { n, made: c.picked, total: c.of, lock: c.lock, bk: f.bracketDone, done }; })
         .sort((a, b) => b.done - a.done || b.made - a.made || b.bk - a.bk || sh(a.n).localeCompare(sh(b.n)));
@@ -650,11 +650,12 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const place = (i) => { let p = i; while (p > 0 && s.rows[p - 1].overall === s.rows[i].overall) p--; return { n: p + 1, tied: s.rows.some((r, j) => j !== i && r.overall === s.rows[i].overall) }; };
     const rows = s.rows.map((r, i) => {
       const pl = place(i), pct = r.chance, tier = i > 0 && r.overall !== s.rows[i - 1].overall;
-      const sub = [r.move > 0 ? `<b class="bbx-mv up">▲${r.move}</b>` : r.move < 0 ? `<b class="bbx-mv dn">▼${-r.move}</b>` : "", r.ticket ? `bracket ${r.ticket}` : "", pay[r.manager] ? `<u>$${pay[r.manager].toLocaleString("en-US")}</u>` : "", r.alive && !r.alive.first ? (r.alive.top3 ? "top 3 only" : "out") : ""].filter(Boolean).join(" · ");
-      const wp = pct == null ? `<span class="ranking-dots" aria-hidden="true"></span>` : `<span class="rank-wp${pct >= 50 ? " hot" : ""}${r.alive && !r.alive.top3 ? " out" : ""}" title="Chance to finish first"><span class="rank-wp-bar"><i style="width:${Math.max(pct, pct > 0 ? 2 : 0).toFixed(1)}%"></i></span><b>${r.alive && !r.alive.top3 ? "OUT" : pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`}</b></span>`;
+      const fw = pre && s.fill?.[r.manager], wNow = fw && (S.cfg?.windows || []).find((x) => !winLocked(x.id) && Date.now() >= Date.parse(x.opensAt) && fw.windows?.[x.id]?.of), cw = wNow && fw.windows[wNow.id];
+      const sub = [cw ? `${cw.picked}/${cw.of} picks${cw.lock ? " 🔒" : ""}` : "", fw ? `🏆 ${fw.bracketDone ? "✓" : `${fw.bracket}/11`}` : "", !pre && r.move > 0 ? `<b class="bbx-mv up">▲${r.move}</b>` : !pre && r.move < 0 ? `<b class="bbx-mv dn">▼${-r.move}</b>` : "", r.ticket ? `bracket ${r.ticket}` : "", pay[r.manager] ? `<u>$${pay[r.manager].toLocaleString("en-US")}</u>` : "", r.alive && !r.alive.first ? (r.alive.top3 ? "top 3 only" : "out") : ""].filter(Boolean).join(" · ");
+      const wp = pct == null || pre ? `<span class="ranking-dots" aria-hidden="true"></span>` : `<span class="rank-wp${pct >= 50 ? " hot" : ""}${r.alive && !r.alive.top3 ? " out" : ""}" title="Chance to finish first"><span class="rank-wp-bar"><i style="width:${Math.max(pct, pct > 0 ? 2 : 0).toFixed(1)}%"></i></span><b>${r.alive && !r.alive.top3 ? "OUT" : pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`}</b></span>`;
       return `<div class="ranking-row${i === 0 && r.overall > 0 ? " rank-1" : ""}${top > 0 && r.overall === top ? " leads" : ""}${tier ? " tier-break" : ""}${r.manager === mine ? " is-me" : ""}"><div class="ranking-main" role="button" tabindex="0" data-bbwho="${esc(r.manager)}"><span class="ranking-place${r.overall > 0 && pl.n <= 3 ? ` medal m${pl.n}` : ""}">${pl.tied ? "T" : ""}${pl.n}</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span><span class="ranking-lock">${sub}</span></span><i class="rank-live mid${r.live > 0 ? " on" : r.live < 0 ? " neg" : r.live === 0 ? " zero" : ""}">${r.live ? `${r.live > 0 ? "+" : ""}${r.live}` : "–"}</i>${wp}<span class="ranking-score">${r.overall}</span></div></div>`;
     }).join("");
-    return `${head("lb", "🏆 LEADERBOARD", true, wi)}<div class="rankings-list">${hd}${rows}</div><p class="bbx-none bbx-ties">Ties: closest title game total, then most playoff picks right.</p>`;
+    return `${head("lb", "🏆 LEADERBOARD", true, pre ? "" : wi)}<div class="rankings-list">${hd}${rows}</div><p class="bbx-none bbx-ties">Ties: closest title game total, then most playoff picks right.</p>`;
   }
   function standingsTab() {
     const s = S.st;
