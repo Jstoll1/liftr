@@ -360,12 +360,11 @@ export function buildGames(espn, prev, cfg, now) {
     const e = espn.find((x) => x.espnId === String(eid)); if (!e || e.round) continue;
     out.push(keep(`B${eid}`, { ...e, round: "BOWL", windowId: bowlWindow(e.kickoff) }));
   }
-  // Freeze each window's lines 24 hours before its first kickoff.
+  // Lines freeze once the window is open and the game has both teams and a
+  // line: the number you pick is the number you are scored on.
   for (const w of cfg.windows) {
-    const gs = out.filter((g) => g.windowId === w.id && g.home && g.away);
-    if (!gs.length) continue;
-    const first = Math.min(...gs.map((g) => Date.parse(g.kickoff)));
-    if (now >= first - 24 * 3600e3) for (const g of gs) if (!Number.isFinite(g.frozenSpread) && Number.isFinite(g.spread)) g.frozenSpread = g.spread;
+    if (now < Date.parse(w.opensAt)) continue;
+    for (const g of out) if (g.windowId === w.id && g.home && g.away && !Number.isFinite(g.frozenSpread) && Number.isFinite(g.spread)) g.frozenSpread = g.spread;
   }
   return out;
 }
