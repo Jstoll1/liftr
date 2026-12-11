@@ -93,6 +93,7 @@ const PREVIEW = /(^|\.)brochiefs-preview\.pages\.dev$/.test(location.hostname);
 // standings (Fantasy and Trivia stay), in the site's own look (Pro on main, Retro on preview). Jake now; everyone
 // once BB_LAUNCH is true (which also lifts MEMBER_LOCK for them).
 const BB_LAUNCH = false;
+const BB_FIRST_KICK = Date.parse("2026-12-19T01:00:00Z"); // Bowl Blitz first kickoff (Indiana at BYU)
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
 if (BLITZ_MODE && !/[?&](admin|view)(=|&|$)/.test(location.search) && location.hash !== "#admin") {
   const h = document.documentElement; h.classList.add("blitz");
@@ -1782,6 +1783,7 @@ function goToPlayerSelect() {
   const me = loadMe();
   if (me) {
     currentManager = me;
+    if (BLITZ_MODE) { loginScreen.classList.add("hidden"); if (Date.now() < BB_FIRST_KICK) showPicksScreen(); else showScoreboard(); return; }
     if (fantasyDay() && !picksStillOpen()) { loginScreen.classList.add("hidden"); showHistory(); return; }
     if (!picksStillOpen()) {
       loginScreen.classList.add("hidden");
@@ -11999,7 +12001,9 @@ function goToScoresNow() {
   // A game on right now (kicked off in the last four hours) opens Scores.
   const now = Date.now(), liveNow = GAMES.some((g) => { const k = new Date(g.kickoff).getTime(); return k <= now && now - k < 4 * 3600e3; });
   // Open picks beat the Fantasy days: a new slate opens on Picks.
-  if (fantasyDay() && !picksStillOpen()) showHistory(); else if (picksStillOpen() && !liveNow) showPicksScreen(); else showScoreboard();
+  // Bowl Blitz: Picks until its first game kicks off (Dec 18, 8 PM ET), then Scores.
+  if (BLITZ_MODE) { if (now < BB_FIRST_KICK) showPicksScreen(); else showScoreboard(); }
+  else if (fantasyDay() && !picksStillOpen()) showHistory(); else if (picksStillOpen() && !liveNow) showPicksScreen(); else showScoreboard();
   document.documentElement.classList.remove("known");
 }
 (async () => {
