@@ -625,8 +625,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const won = S.st?.payouts || {};
     const list = rows.filter((r) => money[r.manager] || won[r.manager]);
     const line = (r) => { const x = money[r.manager] || {}, tot = (x.o || 0) + Object.keys(pay.windows || {}).reduce((s, w) => s + (x[w] || 0), 0); return `<tr><td class="nm">${esc(r.manager)}</td><td>${x.o ? `$${x.o.toLocaleString("en-US")}` : "·"}</td>${Object.keys(pay.windows || {}).map((w) => `<td class="${decided(w) ? "lk" : ""}">${x[w] ? `$${x[w]}` : "·"}</td>`).join("")}<td class="tot">$${tot.toLocaleString("en-US")}</td></tr>`; };
-    if (!S.potOpen) return head("pot", "💵 BOWL BLITZ POT", false);
-    return `${head("pot", "💵 BOWL BLITZ POT", true)}<div class="bbx-pot"><div class="bbx-poth"><span class="bbx-k">$2,000</span><small>${any ? "if it ended now" : "once games go final"}</small></div>
+    return `<div class="bbx-pot"><div class="bbx-poth"><span class="bbx-k">BOWL BLITZ MONEY</span><small>${any ? "if it ended now" : "once games go final"}</small></div>
       <table><tr><th></th><th>OVERALL</th>${Object.keys(pay.windows || {}).map((w) => `<th>${w} TOP${decided(w) ? " ✓" : ""}</th>`).join("")}<th>TOTAL</th></tr>${list.length ? list.map(line).join("") : `<tr><td class="nm" colspan="5">$1,000 / $400 / $200 overall · $200 top W1 · $200 top W2</td></tr>`}</table></div>`;
   }
   // The season's leaderboard, Bowl Blitz numbers. Before the first kickoff
@@ -699,7 +698,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
     requestAnimationFrame(() => { const b = document.querySelector("#bbx .bbf"); if (b) b.style.transform = ""; drawLines(); drawQfLines(); applyZoom(); });
-    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `${placeHtml()}${gamesBoard()}<div id="bbx-spot"></div>${leaderboardHtml()}${allPicksHtml()}${potHtml()}`;
+    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : `${placeHtml()}${gamesBoard()}${leaderboardHtml()}${allPicksHtml()}<div id="bbx-spot"></div>`;
     // The bracket wears the same switch as Picks (Bracket lit), so it is
     // plainly one of the two views; round by round keeps its Full bracket way back.
     const back = S.tab === "ticket" ? `${countdownHtml(S.games.filter((g) => g.windowId === S.win))}${placeHtml()}${bracketSwitch()}${S.bkSteps ? `<div class="bbk-top"><span></span><b>🏆 ROUND BY ROUND</b><button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button></div>` : ""}` : "";
@@ -917,6 +916,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (!on || document.getElementById("bbx-sh")) return;
     S.polling = true; try { const keep = { draft: S.draft, tb: S.tb, bk: S.bk, bkStage: S.bkStage, bkEditing: S.bkEditing }; await load(); Object.assign(S, keep); S.loadedAt = Date.now(); paint(); } finally { S.polling = false; }
   }, 30000);
+  // The season Pot carries the Bowl Blitz money table under its jackpot line.
+  window.bbPotTable = () => { try { return potHtml(); } catch { return ""; } };
   window.bbMount = mount;
   window.openBowlBlitz = open;
   try { window.bbReady?.(); } catch {}
