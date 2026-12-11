@@ -233,6 +233,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     ]);
     S.cfg = c?.config || null; S.games = g?.games || []; S.espn = g?.espn || null; S.entry = e?.entry || {};
     [S.st, S.allp] = await Promise.all([fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null), m && m !== "Andrew" ? fetch(`${W}/bb/allpicks?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null]);
+    // The season Pot's jackpot line shows the Bowl Blitz pot: $2,000 less
+    // the prizes already decided (a window's $200 once its games are final).
+    try { const pay = S.cfg?.payouts || { overall: [], windows: {} }, total = (pay.overall || []).reduce((a, b) => a + b, 0) + Object.values(pay.windows || {}).reduce((a, b) => a + b, 0); const paid = Object.entries(pay.windows || {}).reduce((a, [w, v]) => { const g = S.games.filter((x) => x.windowId === w && x.home && x.away); return a + (g.length && g.every((x) => x.status === "FINAL" || x.status === "VOID") ? v : 0); }, 0) + (S.games.find((g) => g.round === "NC")?.status === "FINAL" ? (pay.overall || []).reduce((a, b) => a + b, 0) : 0); window.BB_POT = { total: total || 2000, left: (total || 2000) - paid }; if (typeof renderPayouts === "function") renderPayouts(); } catch {}
     S.draft = { ...(S.entry.picks || {}) }; S.ticket = S.entry.ticket ? { ...S.entry.ticket } : {}; S.tb = S.entry.tiebreaker ?? null; S.bk = null; S.bkStage = null; S.bkEditing = false;
     const now = Date.now(), wins = S.cfg?.windows || [];
     S.win = S.win || ([...wins].reverse().find((w) => now >= Date.parse(w.opensAt)) || wins[0])?.id;
