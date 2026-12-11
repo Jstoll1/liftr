@@ -1455,6 +1455,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 .ct-acts { display: flex; gap: 6px; margin-top: 8px; }
 .ct-rep { margin: 8px 0 0; max-height: 50vh; overflow: auto; white-space: pre-wrap; font-size: 11px; line-height: 1.4; color: rgba(255, 255, 255, .8); }
 .ct-bad { color: #ff6b9a; font-weight: 600; }
+.bbs-t { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; } .bbs-t th { font-size: 10px; letter-spacing: .06em; color: var(--text-dim, #8a93a6); font-weight: 600; text-align: center; padding: 2px 4px; } .bbs-t td { text-align: center; padding: 5px 4px; border-top: 1px solid rgba(255, 255, 255, .06); white-space: nowrap; } .bbs-t td:first-child { text-align: left; } .bbs-t td.ok { color: #3ddc84; } .bbs-t td.bad { color: #ff5c8a; }
 </style>
 </head>
 <body>
@@ -2728,7 +2729,20 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       <div class="tpl-bars">${Object.keys(BPL).map((k) => { const n = bp.counts?.[k] || 0, pct = bp.voted ? Math.round((100 * n) / bp.voted) : 0; const who = Object.entries(bp.votes || {}).filter(([, v]) => v === k).map(([m]) => esc(name(m))); return `<div class="tpl-r"><span class="tpl-l">${BPL[k]}</span><span class="tpl-b"><i style="width:${pct}%"></i></span><b>${n}</b><small>${who.join(", ") || "—"}</small></div>`; }).join("")}</div>
       ${Object.keys(bp.notes || {}).length ? `<div class="tpl-w">${Object.entries(bp.notes).map(([m, n]) => `<div><b>${esc(name(m))}:</b> ${esc(n)}</div>`).join("")}</div>` : ""}
       ${(bp.waitingOn || []).length ? `<div class="tpl-w">No answer yet: ${bp.waitingOn.map((m) => esc(name(m))).join(", ")}</div>` : `<div class="tpl-w">Everyone has answered.</div>`}</section>`;
-    const strips = `<div class="vote-wrap">${bbCard}${themeCard}${auditStrip()}</div>`;
+    // Bowl Blitz cards: picks made per window (counts), lock, bracket, paid,
+    // last save, and recent save errors; ESPN's last sync.
+    const bs = st.bbStatus;
+    const bbsCard = !bs?.fill ? "" : (() => {
+      const W = ["W1", "W2", "W3", "W4"].filter((w) => Object.values(bs.fill).some((f) => f.windows?.[w]?.of));
+      const ago = (t) => { if (!t) return "—"; const m = Math.round((now - t) / 60000); return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+      const rows = Object.entries(bs.fill).sort((a, b) => a[0].localeCompare(b[0])).map(([m, f]) => `<tr><td>${esc(name(m))}</td>${W.map((w) => { const c = f.windows[w]; return `<td class="${c.of && c.picked === c.of ? "ok" : c.picked ? "" : "bad"}">${c.picked}/${c.of}${c.lock ? " 🔒" : ""}</td>`; }).join("")}<td class="${f.bracketDone ? "ok" : "bad"}">${f.bracketDone ? "✓" : `${f.bracket}/11`}</td><td>${bs.paid?.[m] ? "💵" : "·"}</td><td>${ago(bs.lastSave?.[m])}</td></tr>`).join("");
+      const errs = (bs.events || []).filter((e) => /error/.test(e.kind)).slice(-6).reverse();
+      const espn = bs.espn ? `ESPN synced ${ago(bs.espn.at)} ago · ${bs.espn.events} games` : "ESPN not synced";
+      return `<section class="card tpl bbs"><div class="tpl-h"><b>Bowl Blitz cards</b><span>${bs.open ? "OPEN" : "Jake only"} · ${bs.games} games</span></div>
+        <table class="bbs-t"><tr><th></th>${W.map((w) => `<th>${w}</th>`).join("")}<th>Bracket</th><th>Paid</th><th>Saved</th></tr>${rows}</table>
+        <div class="tpl-w">${espn}${errs.length ? `<div style="margin-top:6px"><b>Save errors</b>${errs.map((e) => `<div>${esc(name(e.m))} · ${ago(e.at)} ago · ${esc(e.detail)}</div>`).join("")}</div>` : " · no save errors"}</div></section>`;
+    })();
+    const strips = `<div class="vote-wrap">${bbsCard}${bbCard}${themeCard}${auditStrip()}</div>`;
     // Notification bar: who came in and who asked BI since you last
     // cleared it (never you). Tap a part to go there; ✕ marks it seen.
     const ME = "Jake";
@@ -3181,6 +3195,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   async function loadOps() {
     try { const x = await fetch(`${WORKER}/poll?id=theme-v1&all=1&${auth()}&t=${Date.now()}`, { cache: "no-store" }); if (x.ok) st.themePoll = await x.json(); } catch {}
     try { const x = await fetch(`${WORKER}/poll?id=bowl-blitz-v1&all=1&${auth()}&t=${Date.now()}`, { cache: "no-store" }); if (x.ok) st.bbPoll = await x.json(); } catch {}
+    try { const x = await fetch(`${WORKER}/bb/admin/status?${auth()}&t=${Date.now()}`, { cache: "no-store" }); if (x.ok) st.bbStatus = await x.json(); } catch {}
     try { const x = await fetch(`${WORKER}/ops?${auth()}&t=${Date.now()}`, { cache: "no-store" }); if (x.ok) { const j = await x.json(); st.ops = Array.isArray(j.ops) ? j.ops : []; applyOpsFixes(); st.sig = ""; render(); } } catch {}
   }
   async function loadAdminFriction() {

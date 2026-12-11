@@ -229,3 +229,23 @@ test("Lines freeze as soon as the window is open; later ESPN moves don't change 
   const b = buildGames(ev(6.5), a, c, Date.parse("2026-12-22T00:00:00Z"));
   assert.equal(b.find((g) => g.id === "B9").frozenSpread, 3);
 });
+
+test("Win chances: sum to 100, the leader with a locked-in edge is favoured, a live game gives a swing", async () => {
+  const { simulate } = await import("../src/bowlblitz.js");
+  let x = 7; const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+  const g = (id, k, st = "SCHEDULED") => ({ id, windowId: "W1", round: "BOWL", name: id, kickoff: k, home: "H", away: "A", favorite: "H", spread: 3.5, frozenSpread: 3.5, status: st, homeScore: st === "FINAL" ? 40 : null, awayScore: st === "FINAL" ? 10 : null });
+  const games = [g("done", "2026-12-19T17:00:00Z", "FINAL"), g("live", "2026-12-20T17:00:00Z"), g("later", "2026-12-26T17:00:00Z")];
+  const entries = { Jake: { picks: { done: { team: "A", mode: "SU" }, live: { team: "A", mode: "SU" } } }, Curt: { picks: { done: { team: "H", mode: "ATS" }, live: { team: "H", mode: "SU" } } }, Logan: {} };
+  const s = simulate(entries, games, cfg, Date.parse("2026-12-20T18:00:00Z"), 400, rnd);
+  const sum = Object.values(s.win).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(sum - 100) < 0.5, `sum ${sum}`);
+  assert.ok(s.win.Curt > s.win.Jake);
+  assert.ok(s.swing.Jake && s.swing.Jake.id === "live" && s.swing.Jake.ifHit > s.swing.Jake.ifMiss);
+});
+test("Fill counts show how many games each card has, never which side", async () => {
+  const { fillCounts } = await import("../src/bowlblitz.js");
+  const games = [{ id: "a", windowId: "W1", home: "H", away: "A" }, { id: "b", windowId: "W1", home: "H", away: "A" }];
+  const f = fillCounts({ Jake: { picks: { a: { team: "H", mode: "ATS", lock: true } }, tiebreaker: 50 } }, games, cfg);
+  assert.deepEqual(f.Jake.windows.W1, { picked: 1, of: 2, lock: true });
+  assert.equal(JSON.stringify(f).includes('"H"'), false);
+});
