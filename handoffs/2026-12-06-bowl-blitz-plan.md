@@ -88,3 +88,4 @@ The postseason overrides two regular-season rules:
 - Lines freeze when a window opens; each window locks at its first kickoff.
 - Pot $2,000: $1,000 / $400 / $200 overall, $200 top W1, $200 top W2. Tiebreakers: one per window, total points of that window's closest-line playoff game (W4 = title game); a window prize tie goes to that window's guess; overall: title game guess, then W3 guess, then most CFP picks right.
 - Max score 145.
+- Dec 11: LAUNCHED. BB_LAUNCH true (app.js) and open: true (Worker, now forced from code). Interest card retired.
