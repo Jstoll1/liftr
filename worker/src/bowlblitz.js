@@ -182,10 +182,21 @@ export function scoreTicket(t, games, cfg) {
 // Standings: overall (picks + ticket), each window, CFP picks right, most
 // still possible and alive flags; ties broken by the title game total, then
 // CFP picks right, then shared.
+// Each window's tiebreaker game: its playoff game with the closest line
+// (the tightest game, the likeliest to be close), the later kickoff on a
+// tie; the title game for W4. Lines freeze when a window opens, so it holds.
+export function tbGameFor(games, w) {
+  if (w === "W4") return games.find((g) => g.round === "NC") || null;
+  const ln = (g) => Math.abs(Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 99);
+  return games.filter((g) => g.windowId === w && g.round && g.round !== "BOWL" && g.home && g.away && g.status !== "VOID").sort((a, b) => ln(a) - ln(b) || Date.parse(b.kickoff) - Date.parse(a.kickoff))[0] || null;
+}
+export const tbGuessOf = (e, w) => { const v = e?.tbs?.[w] ?? (w === "W4" ? e?.tiebreaker : undefined); return Number.isFinite(v) ? v : null; };
 export function standings(entries, games, cfg, now) {
   const lock = cfg.lock || DEFAULT_CONFIG.lock;
   const nc = games.find((g) => g.id === cfg.tiebreakerGameId);
   const total = nc && nc.status === "FINAL" ? nc.homeScore + nc.awayScore : null;
+  const tbG = Object.fromEntries(cfg.windows.map((x) => [x.id, tbGameFor(games, x.id)]));
+  const tbTot = (w) => { const g = tbG[w]; return g && g.status === "FINAL" ? g.homeScore + g.awayScore : null; };
   const rows = Object.entries(entries).map(([m, e]) => {
     const w = {}; let picksPts = 0, correctCfp = 0, left = 0;
     const lockFree = Object.fromEntries(cfg.windows.map((x) => [x.id, true])), lockM = {};
@@ -202,10 +213,10 @@ export function standings(entries, games, cfg, now) {
     const tk = ticketOf(e, cfg), tt0 = cfg.titleTicket;
     // No bracket yet: before the lock it can still be filled (full points in play).
     const t = !tk && now < Date.parse(tt0.locksAt) ? { pts: 0, left: tt0.finalistPts * 2 + tt0.championPts + (tt0.perfectPts || 0) } : scoreTicket(tk, games, cfg);
-    const tb = e?.tiebreaker;
-    return { manager: m, overall: picksPts + t.pts, picks: picksPts, ticket: t.pts, windows: w, correctCfp, maxRemaining: left + t.left, tbGuess: Number.isFinite(tb) ? tb : null, tbDiff: total != null && Number.isFinite(tb) ? Math.abs(tb - total) : null, paid: !!e?.paid };
+    const tb = tbGuessOf(e, "W4");
+    return { manager: m, overall: picksPts + t.pts, picks: picksPts, ticket: t.pts, windows: w, correctCfp, maxRemaining: left + t.left, tbGuess: Number.isFinite(tb) ? tb : null, tbW: Object.fromEntries(cfg.windows.map((x) => { const v = tbGuessOf(e, x.id), t2 = tbTot(x.id); return [x.id, v == null || t2 == null ? null : Math.abs(v - t2)]; })), tbDiff: total != null && Number.isFinite(tb) ? Math.abs(tb - total) : null, paid: !!e?.paid };
   });
-  rows.sort((a, b) => b.overall - a.overall || (a.tbDiff ?? 1e9) - (b.tbDiff ?? 1e9) || b.correctCfp - a.correctCfp || a.manager.localeCompare(b.manager));
+  rows.sort((a, b) => b.overall - a.overall || (a.tbDiff ?? 1e9) - (b.tbDiff ?? 1e9) || (a.tbW?.W3 ?? 1e9) - (b.tbW?.W3 ?? 1e9) || b.correctCfp - a.correctCfp || a.manager.localeCompare(b.manager));
   const third = rows[2]?.overall ?? -1e9, top = rows[0]?.overall ?? 0;
   for (const r of rows) r.alive = { first: r.overall + r.maxRemaining >= top, top3: r.overall + r.maxRemaining >= third };
   // Money shows once something has been decided.
@@ -345,7 +356,7 @@ export function playerCard(entry, games, cfg, now) {
 // same tiebreak, same CFP picks), whole dollars, remainder to the first.
 export function payoutsFor(rows, cfg, games = null) {
   const pay = cfg.payouts.overall, out = {};
-  const same = (a, b) => a.overall === b.overall && a.tbDiff === b.tbDiff && a.correctCfp === b.correctCfp;
+  const same = (a, b) => a.overall === b.overall && a.tbDiff === b.tbDiff && (a.tbW?.W3 ?? null) === (b.tbW?.W3 ?? null) && a.correctCfp === b.correctCfp;
   for (let i = 0; i < rows.length && i < pay.length;) {
     let j = i; while (j + 1 < rows.length && same(rows[j + 1], rows[i])) j++;
     const pot = pay.slice(i, j + 1).reduce((s, x) => s + x, 0), n = j - i + 1, each = Math.floor(pot / n);
@@ -357,7 +368,9 @@ export function payoutsFor(rows, cfg, games = null) {
   for (const [w, prize] of Object.entries(cfg.payouts.windows || {})) {
     const wg = (games || []).filter((g) => g.windowId === w && g.home && g.away);
     if (!wg.length || wg.some((g) => g.status !== "FINAL" && g.status !== "VOID")) continue;
-    const top = Math.max(...rows.map((r) => r.windows?.[w] || 0)), win = rows.filter((r) => (r.windows?.[w] || 0) === top);
+    const top = Math.max(...rows.map((r) => r.windows?.[w] || 0)), tied = rows.filter((r) => (r.windows?.[w] || 0) === top);
+    // A tie on points goes to that window's tiebreaker (closest guess), then splits.
+    const best = Math.min(...tied.map((r) => r.tbW?.[w] ?? 1e9)), win = tied.filter((r) => (r.tbW?.[w] ?? 1e9) === best);
     const each = Math.floor(prize / win.length);
     win.forEach((r, i) => { out[r.manager] = (out[r.manager] || 0) + each + (i === 0 ? prize - each * win.length : 0); });
   }
@@ -601,7 +614,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     if (path === "/picks") {
       const r = checkPicks(body.picks, entry.picks, games, cfg, now); if (r.error) { await note(m, "pick-error", r.error); return json({ error: r.error }, 400, cors); }
       entry.picks = r.picks;
-      if (body.tiebreaker != null) { const tb = Number(body.tiebreaker); const nc = games.find((g) => g.id === cfg.tiebreakerGameId); if (!Number.isInteger(tb) || tb < 0 || tb > 200) return json({ error: "Tiebreaker: a whole number of points" }, 400, cors); if (nc && now >= Date.parse(nc.kickoff)) return json({ error: "The tiebreaker game has kicked off" }, 400, cors); entry.tiebreaker = tb; }
+      if (body.tiebreaker != null) { const tb = Number(body.tiebreaker), w = body.tbWindow || "W4", tg = tbGameFor(games, w); if (!Number.isInteger(tb) || tb < 0 || tb > 200) return json({ error: "Tiebreaker: a whole number of points" }, 400, cors); if (!tg) return json({ error: "That week's tiebreaker game isn't set yet" }, 400, cors); if (now >= windowLockAt(games, w)) return json({ error: "That week has locked" }, 400, cors); entry.tbs = { ...(entry.tbs || {}), [w]: tb }; if (w === "W4") entry.tiebreaker = tb; }
     } else {
       const r = checkTicket(body.ticket, cfg, now); if (r.error) { await note(m, "bracket-error", r.error); return json({ error: r.error }, 400, cors); }
       entry.ticket = r.ticket;

@@ -86,5 +86,5 @@ The postseason overrides two regular-season rules:
 - Locks: one in W1 and one in W2 only, ATS: hit +3, miss -3, times the multiplier.
 - Bracket: +5 each finalist, +10 champion, +20 perfect bracket (all 11 right), 40 max; no bracket = 0; locks at the first Bowl Blitz kickoff.
 - Lines freeze when a window opens; each window locks at its first kickoff.
-- Pot $2,000: $1,000 / $400 / $200 overall, $200 top W1, $200 top W2. Ties: title game total, then most CFP picks right.
+- Pot $2,000: $1,000 / $400 / $200 overall, $200 top W1, $200 top W2. Tiebreakers: one per window, total points of that window's closest-line playoff game (W4 = title game); a window prize tie goes to that window's guess; overall: title game guess, then W3 guess, then most CFP picks right.
 - Max score 145.

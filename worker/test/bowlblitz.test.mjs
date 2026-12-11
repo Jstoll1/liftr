@@ -255,3 +255,15 @@ test("Fill counts show how many games each card has, never which side", async ()
   assert.deepEqual(f.Jake.windows.W1, { picked: 1, of: 2, lock: true });
   assert.equal(JSON.stringify(f).includes('"H"'), false);
 });
+
+test("Weekly tiebreaker: the window's playoff game with the closest line; it settles a window prize tie", async () => {
+  const { tbGameFor, payoutsFor } = await import("../src/bowlblitz.js");
+  const R = (id, sp, k) => ({ id, windowId: "W1", round: "R1", home: "H" + id, away: "A" + id, favorite: "H" + id, frozenSpread: sp, kickoff: k, status: "SCHEDULED" });
+  const gs = [R("a", 7, "2026-12-19T01:00:00Z"), R("b", 1.5, "2026-12-19T17:00:00Z"), R("c", 20.5, "2026-12-19T20:30:00Z"), { id: "B1", windowId: "W1", round: "BOWL", home: "X", away: "Y", frozenSpread: 0.5, kickoff: "2026-12-23T00:00:00Z" }];
+  assert.equal(tbGameFor(gs, "W1").id, "b"); // bowls never, closest playoff line
+  const done = gs.map((g) => ({ ...g, status: "FINAL", homeScore: 30, awayScore: 20 }));
+  const rows = [{ manager: "Curt", overall: 9, windows: { W1: 5 }, tbW: { W1: 9 } }, { manager: "Jake", overall: 5, windows: { W1: 5 }, tbW: { W1: 3 } }];
+  const p = payoutsFor(rows, cfg, done);
+  assert.equal(p.Curt, 1000); // 1st overall, lost the W1 tiebreaker
+  assert.equal(p.Jake, 400 + 200); // 2nd overall + the W1 prize on the tiebreaker
+});
