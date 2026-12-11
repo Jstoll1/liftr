@@ -392,7 +392,10 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   if (!KV) return json({ error: "Sync not configured" }, 500, cors);
   const noStore = { ...cors, "Cache-Control": "no-store" };
   const cfg = { ...DEFAULT_CONFIG, ...((await KV.get(K.config, "json")) || {}) };
-  cfg.payouts = DEFAULT_CONFIG.payouts; // the split is set in code
+  // The rules live in code: the stored config only keeps the bracket field,
+  // the chosen bowls and who can play.
+  for (const k of ["payouts", "windows", "lock", "entryFee", "tiebreakerGameId", "season"]) cfg[k] = DEFAULT_CONFIG[k];
+  cfg.titleTicket = { ...cfg.titleTicket, locksAt: DEFAULT_CONFIG.titleTicket.locksAt };
   cfg.titleTicket = { ...cfg.titleTicket, finalistPts: DEFAULT_CONFIG.titleTicket.finalistPts, championPts: DEFAULT_CONFIG.titleTicket.championPts, perfectPts: DEFAULT_CONFIG.titleTicket.perfectPts }; // bracket points too
   if (payoutTotal(cfg) !== cfg.entryFee * 10) return json({ error: "Payouts do not add up to the pot" }, 500, cors);
   let games = (await KV.get(K.games, "json")) || DEFAULT_GAMES;
