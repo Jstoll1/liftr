@@ -7,9 +7,9 @@ The full spec is the source of truth. It was pasted in chat on Dec 6 and is not 
 - **Lock:** use the regular-season rule, not the spec's. A locked ATS pick that wins scores the pick's 2 plus 3; a loss scores −3; a push scores 0. The round multiplier applies to the whole result:
   - ×1: +5 / −3
   - ×2: +10 / −6
-  - ×3: +15 / −9
+  - ×3: +15 / −9 (no longer used: no locks in W3/W4)
 
-  This applies to every acceptance test that involves a lock. The max score becomes 131, not 115: each window's lock gains 2 × its biggest multiplier (1 + 2 + 2 + 3 = 8, so +16).
+  This applies to every acceptance test that involves a lock. (Superseded: max is now 145, see the Dec 11 notes below.) The max score becomes 131, not 115: each window's lock gains 2 × its biggest multiplier (1 + 2 + 2 + 3 = 8, so +16).
 - **Monday Dec 7:** the W1 pick form and the Title Ticket go live. Standings, payouts and admin extras follow during the week.
 - **Lines:** taken from ESPN as in the regular season. They freeze automatically 24h before each window's first kickoff, and admin can edit them.
 - **Payouts (Dec 8):** top 3 only: $1,200 / $500 / $300. No segment prizes; W1, W2 and Finale standings stay as views, with no money on them. Their tiebreakers drop away; the title game total breaks overall ties.
@@ -72,10 +72,19 @@ The postseason overrides two regular-season rules:
 - Bracket scoring unchanged (10 points).
 
 ## Dec 11: bracket scoring raised (Jake)
-Finalist +5 each, champion +10, perfect bracket bonus +15 when both finalists and the champion are right (35 max). Outcomes: 0 / 5 / 10 (both finalists, wrong champ) / 15 (champ, wrong opponent) / 35. Points live in code (DEFAULT_CONFIG.titleTicket, forced over the stored config like payouts). Max score is now 156 (was 131). Pick'em ~74%, bracket ~26% of max before locks.
+(Superseded later on Dec 11: the bonus is +20 for a perfect 11-game bracket, 40 max.) Finalist +5 each, champion +10, perfect bracket bonus +15 when both finalists and the champion are right (35 max). Outcomes: 0 / 5 / 10 (both finalists, wrong champ) / 15 (champ, wrong opponent) / 35. Points live in code (DEFAULT_CONFIG.titleTicket, forced over the stored config like payouts). Max score is now 156 (was 131). Pick'em ~74%, bracket ~26% of max before locks.
 - Dec 11: a missed or unfinished bracket scores zero (no seeds 1 and 2 default).
 - Dec 11: locks only in W1 and W2 (none in the semis or title windows). Max score 140 with 14 bowls.
 - Dec 11: each pick window locks as a whole at its first kickoff; the bracket locks at the first Bowl Blitz kickoff.
 - Dec 11: lines freeze as soon as a window is open and the game has teams and a line (W1 froze on the next ESPN refresh).
 - Dec 11 (Jake): after each slate (window) ends, Bowl Blitz needs the season's Replay/Recap (champion, worst pick, coin flip, movement) and High Scores plus the Pot table (money won, incl. the W1/W2 $200 window prizes). Build before W1 finishes (its last game is Dec 26).
 - Dec 11 (Jake): bracket bonus changed to +20, paid only for a perfect 11-game bracket (every pick in the path right). Finalist +5 each, champion +10, max 40. Max score 145 with 14 bowls.
+
+## Current rules (Dec 11, confirmed by Jake; the one source of truth)
+- 25 games: 11 CFP + 14 bowls. W1 Kickoff (R1 + bowls to Dec 26), W2 New Year's (QF + bowls Dec 27 on), W3 Semis, W4 Title.
+- Picks: fav to win 1, ATS 2, dog to win 3; x1 bowls and R1, x2 QF and SF, x3 NC; no pick = 0 points (no AUTO pick; Jake, Dec 11).
+- Locks: one in W1 and one in W2 only, ATS: hit +3, miss -3, times the multiplier.
+- Bracket: +5 each finalist, +10 champion, +20 perfect bracket (all 11 right), 40 max; no bracket = 0; locks at the first Bowl Blitz kickoff.
+- Lines freeze when a window opens; each window locks at its first kickoff.
+- Pot $2,000: $1,000 / $400 / $200 overall, $200 top W1, $200 top W2. Ties: title game total, then most CFP picks right.
+- Max score 145.

@@ -49,11 +49,11 @@ test("The bracket locks at the first game of all", async () => {
   assert.equal(firstKickoff([], "x"), "x");
 });
 test("Window not open yet: rejected", () => assert.match(checkPicks({ c: { team: "H", mode: "SU" } }, {}, slate, cfg, before).error, /not open/));
-test("Unpicked game is AUTO FAV_ML at kickoff, at the game's multiplier", () => {
+test("No pick, no points: there is no AUTO pick", () => {
   const g = game("QF", 30, 20);
   const p = effectivePick({}, g, Date.parse("2026-12-20T00:00:00Z"));
-  assert.deepEqual(p, { team: "FAV", mode: "SU", lock: false, auto: true });
-  assert.equal(scorePick(p, g), 2);
+  assert.equal(p, null);
+  assert.equal(scorePick(p, g), 0);
   assert.equal(effectivePick({}, g, Date.parse("2026-12-01T00:00:00Z")), null);
 });
 
@@ -95,7 +95,7 @@ test("Standings: overall includes the ticket, windows don't; tiebreak by title t
   assert.equal(s.rows[0].manager, "Jake"); // 51 is 1 off 50
   assert.equal(s.rows[0].windows.W1, 1);
   assert.equal(s.rows[0].ticket, 20);
-  assert.equal(s.rows[0].overall, 1 + 20 + 3); // the NC auto pick on the favourite UGA won by 10 at x3
+  assert.equal(s.rows[0].overall, 1 + 20); // no NC pick: no points
 });
 test("Payouts sum to 2000 and a full tie splits whole dollars", () => {
   assert.equal(payoutTotal(DEFAULT_CONFIG), 2000);
