@@ -296,7 +296,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const word = !o ? "" : fin ? (o === "WIN" ? `✓ +${pts}` : o === "PUSH" ? "PUSH · 0" : pts < 0 ? `✗ ${pts}` : "✗ 0") : o === "WIN" ? (p.mode === "ATS" ? "COVERING" : "WINNING") : o === "PUSH" ? "EVEN" : (p.mode === "ATS" ? "NOT COVERING" : "LOSING");
     const cls = !o ? "" : o === "WIN" ? "w" : o === "LOSS" ? "l" : "";
     const sc = Number.isFinite(Number(g.awayScore)) ? `${esc(shortOf(g.away))} ${g.awayScore} · ${esc(shortOf(g.home))} ${g.homeScore}` : "Kicked off";
-    return `<div class="bbx-res ${fin ? "fin" : "live"}"><span class="bbx-rs">${fin ? "FINAL" : "● LIVE"}</span><span class="bbx-rsc">${sc}</span><span class="bbx-rp ${cls}">${p?.auto ? "AUTO · " : ""}${word}</span></div>`;
+    return `<div class="bbx-res ${fin ? "fin" : "live"}"><span class="bbx-rs">${fin ? "FINAL" : "● LIVE"}</span><span class="bbx-rsc">${sc}</span><span class="bbx-rp ${cls}">${word}</span></div>`;
   }
   function gameCard(g) {
     const m = mult(g), p = S.draft[g.id], done = winLocked(g.windowId) || g.status === "VOID" || Date.now() < Date.parse((S.cfg?.windows || []).find((w) => w.id === g.windowId)?.opensAt || 0);
@@ -319,8 +319,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const lockUsed = Object.entries(S.draft).some(([id, x]) => x?.lock && id !== g.id && S.games.find((y) => y.id === id)?.windowId === g.windowId);
     const lockOk = (S.cfg?.lockWindows || ["W1", "W2"]).includes(g.windowId);
     const lk = p?.mode === "ATS" && !done && lockOk ? (p.lock ? `<button type="button" class="lotw-btn hdr on" data-bblock="${esc(g.id)}" title="Your lock: tap to take it off">🔒 LOCKED</button>` : lockUsed ? "" : `<button type="button" class="lotw-btn hdr" data-bblock="${esc(g.id)}" title="Lock: +${5 * m} if it hits, −${3 * m} if it misses">🔒 LOCK IT</button>`) : p?.lock ? `<span class="lotw-btn hdr on done">🔒 LOCK</span>` : "";
-    const auto = done && !p && !started(g) ? `<p class="bbx-auto">AUTO · ${esc(g.favorite)} to win</p>` : "";
-    const res = started(g) && g.status !== "VOID" ? resultStrip(g, p || (g.favorite ? { team: g.favorite, mode: "SU", auto: true } : null)) : "";
+    const auto = done && !p && g.status !== "VOID" && winLocked(g.windowId) ? `<p class="bbx-auto">No pick · 0 pts</p>` : "";
+    const res = started(g) && g.status !== "VOID" ? resultStrip(g, p || null) : "";
     return `<div class="game-card${done ? " game-locked" : ""}${p ? " game-submitted" : ""}${p?.lock ? " lotw" : ""}" data-bbid="${esc(g.id)}">${meta(lk)}${body}${auto}${res}</div>`;
   }
   const savedLabel = (t) => new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }).toUpperCase();
@@ -609,7 +609,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (!gs.length) return headH("ap", "📋 ALL PICKS", false);
     const ab = (t) => esc(String(shortOf(t)).replace(/[^A-Za-z ]/g, "").split(" ").map((w) => w.slice(0, 4)).join(" ").slice(0, 5).toUpperCase());
     const order = (S.st?.rows || []).map((r) => r.manager).filter((m) => ap.picks[m]);
-    const cell = (g, p) => { if (!p) return `<td>—</td>`; const o = outcomeUi(p, g), fin = g.status === "FINAL"; return `<td class="${o === "WIN" ? (fin ? "w" : "lw") : o === "LOSS" ? (fin ? "l" : "ll") : ""}">${ab(p.team)}<small>${p.mode === "ATS" ? `${p.team === g.favorite ? "−" : "+"}${Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread ?? ""}` : "WIN"}${p.lock ? "🔒" : ""}${p.auto ? "·A" : ""}</small></td>`; };
+    const cell = (g, p) => { if (!p) return `<td>—</td>`; const o = outcomeUi(p, g), fin = g.status === "FINAL"; return `<td class="${o === "WIN" ? (fin ? "w" : "lw") : o === "LOSS" ? (fin ? "l" : "ll") : ""}">${ab(p.team)}<small>${p.mode === "ATS" ? `${p.team === g.favorite ? "−" : "+"}${Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread ?? ""}` : "WIN"}${p.lock ? "🔒" : ""}</small></td>`; };
     const th = gs.map((g) => `<th>${typeof logoUrl === "function" ? `<img src="${logoUrl(g.awayId)}" alt=""><img src="${logoUrl(g.homeId)}" alt="">` : ""}<small>${ab(g.away)}@${ab(g.home)}</small></th>`).join("");
     const rows = order.map((m) => `<tr class="${m === me() ? "me" : ""}"><td class="nm">${esc(m)}</td>${gs.map((g) => cell(g, ap.picks[m][g.id])).join("")}</tr>`).join("");
     return `${headH("ap", `📋 ALL PICKS · ${esc(sw)}`, !!S.apOpen)}${S.apOpen ? `<div class="bbx-ap"><div class="bbx-apw"><table><tr><th></th>${th}</tr>${rows}</table></div></div>` : ""}`;
@@ -670,7 +670,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     return `<div class="bbh">
       ${sec("🏈", "The game", `<p>Pick every playoff game plus 14 bowls (25 games), and fill out a playoff bracket. Most points wins.</p>`)}
       ${sec("💵", `${m(200)} buy in · ${m(total)} pot`, tbl([...ov.map((v, i) => [`${["🥇 1st", "🥈 2nd", "🥉 3rd", "4th"][i]} overall`, m(v)]), ...Object.entries(pay.windows || {}).map(([w, v]) => [`🎯 Top score, week ${w.slice(1)}`, m(v)])]))}
-      ${sec("✅", "Weekly picks", tbl([["Favorite to win", "1"], ["Against the spread", "2"], ["Underdog to win", "3"], ["No pick", "AUTO", "favorite to win"]]))}
+      ${sec("✅", "Weekly picks", tbl([["Favorite to win", "1"], ["Against the spread", "2"], ["Underdog to win", "3"], ["No pick", "0"]]))}
       ${sec("✖️", "Multipliers", tbl([["Bowls · first round", "×1"], ["Quarters · semis", "×2"], ["Title game", "×3"]]))}
       ${sec("🔒", "Locks", `<p>One lock in week 1 and one in week 2, on an against the spread pick. Hit: <b>+3</b>. Miss: <b>−3</b>. Both times the multiplier.</p>`)}
       ${sec("🏆", "Bracket", tbl([["Each finalist you call", `+${fp}`], ["Champion", `+${cp}`], ["Perfect bracket bonus", `+${pp}`, "all 11 bracket games right"], ["Perfect bracket total", `${fp * 2 + cp + pp}`], ["No bracket", "0"]]))}
@@ -784,7 +784,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     return m;
   }
   const lgS = (id, sz = 22) => id && typeof logoUrl === "function" ? `<img src="${logoUrl(id)}" alt="" style="width:${sz}px;height:${sz}px;object-fit:contain">` : "";
-  const pickTxt = (g, p) => !p ? "—" : `${esc(shortOf(p.team))} ${p.mode === "ATS" ? `${p.team === g.favorite ? "−" : "+"}${esc(g.spread ?? "")}` : "to win"}${p.lock ? " 🔒" : ""}${p.auto ? " · AUTO" : ""}`;
+  const pickTxt = (g, p) => !p ? "—" : `${esc(shortOf(p.team))} ${p.mode === "ATS" ? `${p.team === g.favorite ? "−" : "+"}${esc(g.spread ?? "")}` : "to win"}${p.lock ? " 🔒" : ""}`;
   async function openGame(id) {
     const g = S.games.find((x) => x.id === id); if (!g) return;
     sheet(g.name, `<p class="bbx-none">Loading…</p>`);
@@ -804,7 +804,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const head = row ? `<div class="bbx-pch"><span><b>${row.chance != null ? `${row.chance < 1 && row.chance > 0 ? "<1" : Math.round(row.chance)}%` : "—"}</b>CHANCE TO WIN</span><span><b>${row.overall}</b>POINTS</span><span><b>${row.top3Chance != null ? `${Math.round(row.top3Chance)}%` : "—"}</b>TOP 3</span></div>` : "";
     const swing = sg ? `<div class="bbx-swing"><span class="bbx-k">BIGGEST SWING</span><b>${esc(sg.name)}</b><span><em class="w">IF HIT ${sw.ifHit}%</em><em class="l">IF MISS ${sw.ifMiss}%</em></span></div>` : "";
     // VS ME: their pick and yours on every game that has kicked off.
-    const mine = who !== me() ? j.picks.map((x) => { const g = S.games.find((y) => y.id === x.id) || x, my = S.draft[x.id] || (g.favorite ? { team: g.favorite, mode: "SU", auto: true } : null), same = my && x.pick && my.team === x.pick.team && my.mode === x.pick.mode; return `<div class="bbx-vs${same ? " same" : ""}"><span>${pickTxt(x, x.pick)}</span><b>${esc(shortOf(x.away))} @ ${esc(shortOf(x.home))}</b><span>${pickTxt(x, my)}</span></div>`; }).join("") : "";
+    const mine = who !== me() ? j.picks.map((x) => { const g = S.games.find((y) => y.id === x.id) || x, my = S.draft[x.id] || null, same = my && x.pick && my.team === x.pick.team && my.mode === x.pick.mode; return `<div class="bbx-vs${same ? " same" : ""}"><span>${pickTxt(x, x.pick)}</span><b>${esc(shortOf(x.away))} @ ${esc(shortOf(x.home))}</b><span>${pickTxt(x, my)}</span></div>`; }).join("") : "";
     const vs = mine ? `<div class="bbx-k bbx-vsh"><span>${esc(who.toUpperCase())}</span><span>VS ME</span><span>YOU</span></div>${mine}` : "";
     sheet(who, `${head}${swing}${tk}${rows || `<p class="bbx-none">Picks show as each game kicks off.</p>`}${vs}`);
   }

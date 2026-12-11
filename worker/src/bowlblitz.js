@@ -78,12 +78,12 @@ export function scorePick(pick, g, lock = DEFAULT_CONFIG.lock) {
   return r === "WIN" ? base * m : 0;
 }
 
-// The pick that counts: the member's, or AUTO (SU favourite, no lock) once
+// The pick that counts: the member's own. No pick, no points (there is no AUTO).
+// (was: or AUTO (SU favourite, no lock) once
 // the game has kicked off with nothing picked.
 export function effectivePick(picks, g, now) {
   const p = picks?.[g.id];
   if (p && p.team) return p;
-  if (now >= Date.parse(g.kickoff) && g.favorite) return { team: g.favorite, mode: "SU", lock: false, auto: true };
   return null;
 }
 
@@ -215,7 +215,7 @@ export function standings(entries, games, cfg, now) {
 // Win chances: plays the open games out many times. A game with teams and
 // a line: the favourite's margin ~ Normal(line, 13.5); a playoff game still
 // waiting on teams: its teams come from the simulated bracket, coin flip.
-// Unpicked games count as AUTO (the favourite to win), as they will at
+// Unpicked games score nothing, as they will at
 // kickoff. Also, per member, the live game (kicked off, picks public) that
 // swings their chance most: their chance if their pick hits and if it misses.
 const BKW = { g1: [8, 9], g2: [5, 12], g3: [7, 10], g4: [6, 11], q1: [1, "g1"], q2: [4, "g2"], q3: [2, "g3"], q4: [3, "g4"], s1: ["q1", "q2"], s2: ["q3", "q4"], f: ["s1", "s2"] };
