@@ -1021,6 +1021,24 @@
         ]
       },
       "note": "Dec 9: round multipliers"
+    },
+    {
+      "source": "feature",
+      "id": "bowl-blitz-3",
+      "screen": "scoreboard",
+      "turns": [
+        "Who's leading Bowl Blitz and what's my chance to win it?"
+      ],
+      "checks": {
+        "must": [
+          "(?i)\\d+ ?%",
+          "(?i)lead|first|1st|top"
+        ],
+        "mustNot": [
+          "(?i)no bowl blitz tool|can't see|don't have (the )?(numbers|standings)"
+        ]
+      },
+      "note": "Dec 11: Bowl Blitz tool (standings, chances, prizes, card counts)"
     }
   ]
 }

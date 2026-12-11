@@ -1,0 +1,3 @@
+# Bowl Blitz: season parity (Dec 11)
+Built: live refresh (Worker syncs ESPN every 30s while a game is on; the page reloads every 30s), live/final strip on pick cards, WIN % and TOP 3 (Worker simulation, 300 runs, cached a minute), BIGGEST SWING and VS ME on the player sheet, ▲▼ movement since the last final, PICK GRID on Scores (counts only), Chief tool bowlBlitz (ask-ui.js) + glossary + chief test bowl-blitz-3, Live card "Bowl Blitz cards" (/bb/admin/status, device or key auth) with save errors logged at bb26:events.
+Still to do: replay/recap after each window and High Scores + Pot (before Dec 26), reminders (channel not chosen), save warnings (SAVING / THIS PHONE).

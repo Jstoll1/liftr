@@ -386,6 +386,14 @@ function askSheetBtn(x) {
     // the committee's first one) and this week's games with a ranked team in
     // them, every FBS game not just the slate, with records and conference
     // records. Straight from ESPN, so it covers games the pick'em skipped.
+    // Bowl Blitz standings, chances, prizes and card counts (no sides).
+    bowlBlitz: async () => {
+      try {
+        const j = await fetch(`${typeof WORKER_URL !== "undefined" ? WORKER_URL : ""}/bb/standings?t=${Date.now()}`).then((r) => r.json());
+        if (!j?.rows) return { error: "Bowl Blitz standings didn't load." };
+        return { rows: j.rows.map((r, i) => ({ place: i + 1, member: r.manager, points: r.overall, picks: r.picks, bracket: r.ticket, windows: r.windows, chanceToWin: r.chance, chanceTop3: r.top3Chance, moved: r.move || 0, maxStillPossible: r.maxRemaining, canStillWin: r.alive?.first, canTop3: r.alive?.top3 })), prizesNow: j.payouts || {}, cards: j.fill || {}, prizes: "$1,000 / $400 / $200 overall; $200 top W1 score; $200 top W2 score" };
+      } catch { return { error: "Bowl Blitz standings didn't load." }; }
+    },
     stakes: async () => {
       const API = window.ESPN_API || "https://site.api.espn.com/apis/site/v2/sports/football/college-football";
       try {

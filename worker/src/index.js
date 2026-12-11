@@ -93,7 +93,7 @@ const app = {
     }
     // Bowl Blitz (postseason pick'em): everything under /bb/, its own bb26: keys.
     if (url.pathname.startsWith("/bb/")) {
-      return handleBowlBlitz(request, env, corsHeaders, url, { json, tokenOwner, authMode, isAdmin, managers: PICKS_MANAGERS });
+      return handleBowlBlitz(request, env, corsHeaders, url, { json, tokenOwner, authMode, isAdmin, managers: PICKS_MANAGERS, liveOk: async (u) => isAdmin(env, u) || isSlateAdmin(env, u) || (await deviceTokenOk(env.ARCHIVE_LOG_KEY, u.searchParams.get("device"), Date.now())) });
     }
     if (url.pathname === "/poll") {
       return handlePoll(request, env, corsHeaders, url);

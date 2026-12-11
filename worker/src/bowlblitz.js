@@ -202,6 +202,76 @@ export function standings(entries, games, cfg, now) {
   return { computedAt: now, rows, payouts: games.some((g) => g.status === "FINAL") ? payoutsFor(rows, cfg, games) : {} };
 }
 
+// Win chances: plays the open games out many times. A game with teams and
+// a line: the favourite's margin ~ Normal(line, 13.5); a playoff game still
+// waiting on teams: its teams come from the simulated bracket, coin flip.
+// Unpicked games count as AUTO (the favourite to win), as they will at
+// kickoff. Also, per member, the live game (kicked off, picks public) that
+// swings their chance most: their chance if their pick hits and if it misses.
+const BKW = { g1: [8, 9], g2: [5, 12], g3: [7, 10], g4: [6, 11], q1: [1, "g1"], q2: [4, "g2"], q3: [2, "g3"], q4: [3, "g4"], s1: ["q1", "q2"], s2: ["q3", "q4"], f: ["s1", "s2"] };
+const RNDW = { g: "R1", q: "QF", s: "SF", f: "NC" };
+export function simulate(entries, games, cfg, now, n = 500, rnd = Math.random) {
+  const members = Object.keys(entries); if (!members.length) return null;
+  const br = cfg.titleTicket?.bracket || [], bySeed = new Map(br.map((x) => [x.seed, x.team]));
+  const norm = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const open = (g) => g.status !== "FINAL" && g.status !== "VOID";
+  const lineOf = (g) => Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 0;
+  const finalOf = (g, m) => { const fh = (g.favorite || g.home) === g.home, mm = Math.abs(m) < 0.5 ? (m < 0 ? -0.5 : 0.5) : m; const fav = 30 + Math.max(mm, 0), dog = 30 + Math.max(-mm, 0); return { ...g, favorite: g.favorite || g.home, status: "FINAL", homeScore: fh ? fav : dog, awayScore: fh ? dog : fav }; };
+  const live = games.filter((g) => g.home && g.away && open(g) && now >= Date.parse(g.kickoff));
+  const win = Object.fromEntries(members.map((m) => [m, 0])), top3 = { ...win };
+  const sw = Object.fromEntries(members.map((m) => [m, Object.fromEntries(live.map((g) => [g.id, { hit: 0, hitWin: 0, miss: 0, missWin: 0 }]))]));
+  const later = Date.parse("2099-01-01T00:00:00Z");
+  for (let i = 0; i < n; i++) {
+    const done = new Map();
+    for (const g of games) if (g.home && g.away && open(g)) done.set(g.id, finalOf(g, lineOf(g) + 13.5 * norm()));
+    // The bracket: fill playoff games still waiting on teams.
+    if (br.length >= 12) {
+      const wins = {}, used = new Set();
+      for (const k of ["g1", "g2", "g3", "g4", "q1", "q2", "q3", "q4", "s1", "s2", "f"]) {
+        const sides = BKW[k].map((v) => (typeof v === "number" ? bySeed.get(v) : wins[v]));
+        const rd = RNDW[k[0]], pool = games.filter((g) => g.round === rd && !used.has(g.id));
+        let g = pool.find((x) => x.home && x.away && sides.includes(x.home) && sides.includes(x.away)) || pool.find((x) => (x.home && sides.includes(x.home)) || (x.away && sides.includes(x.away))) || pool.find((x) => !x.home && !x.away);
+        if (g) used.add(g.id);
+        let res = g && (done.get(g.id) || (g.status === "FINAL" ? g : null));
+        if (g && !res) { const t = { ...g, home: g.home || sides[1], away: g.away || sides[0], favorite: g.favorite || sides[1], frozenSpread: Number.isFinite(lineOf(g)) && g.home && g.away ? lineOf(g) : 0 }; res = finalOf(t, 13.5 * norm()); done.set(g.id, res); }
+        wins[k] = res ? (res.homeScore > res.awayScore ? res.home : res.away) : sides[rnd() < 0.5 ? 0 : 1];
+      }
+    }
+    const gs = games.map((g) => done.get(g.id) || g);
+    const rows = standings(entries, gs, cfg, later).rows;
+    const top = rows[0].overall, third = rows[2]?.overall ?? -1e9, firsts = rows.filter((r) => r.overall === top);
+    for (const r of firsts) win[r.manager] += 1 / firsts.length;
+    for (const r of rows) if (r.overall >= third) top3[r.manager]++;
+    for (const g of live) {
+      const fg = done.get(g.id);
+      for (const m of members) {
+        const p = effectivePick(entries[m]?.picks, g, now); if (!p) continue;
+        const o = outcome(p, fg), t = sw[m][g.id], w1 = firsts.some((r) => r.manager === m);
+        if (o === "WIN") { t.hit++; if (w1) t.hitWin++; } else if (o === "LOSS") { t.miss++; if (w1) t.missWin++; }
+      }
+    }
+  }
+  const pct = (x) => Math.round((x / n) * 1000) / 10;
+  const swing = {};
+  for (const m of members) {
+    let best = null;
+    for (const g of live) { const t = sw[m][g.id]; if (!t.hit || !t.miss) continue; const a = t.hitWin / t.hit, b = t.missWin / t.miss; if (!best || Math.abs(a - b) > best.d) best = { d: Math.abs(a - b), id: g.id, ifHit: Math.round(a * 1000) / 10, ifMiss: Math.round(b * 1000) / 10 }; }
+    if (best) swing[m] = { id: best.id, ifHit: best.ifHit, ifMiss: best.ifMiss };
+  }
+  return { runs: n, win: Object.fromEntries(members.map((m) => [m, pct(win[m])])), top3: Object.fromEntries(members.map((m) => [m, pct(top3[m])])), swing };
+}
+
+// How full each member's card is (counts only, never which side): picks per
+// window out of games with teams, the bracket and the tiebreaker.
+export function fillCounts(entries, games, cfg) {
+  return Object.fromEntries(Object.entries(entries).map(([m, e]) => {
+    const w = {};
+    for (const x of cfg.windows) { const gs = games.filter((g) => g.windowId === x.id && g.home && g.away && g.status !== "VOID"); w[x.id] = { picked: gs.filter((g) => e?.picks?.[g.id]?.team).length, of: gs.length, lock: gs.some((g) => e?.picks?.[g.id]?.lock) }; }
+    const t = e?.ticket || {};
+    return [m, { windows: w, bracket: Object.values(t.path || {}).filter(Boolean).length, bracketDone: !!(t.finalistA && t.finalistB && t.champion), tiebreaker: Number.isFinite(e?.tiebreaker) }];
+  }));
+}
+
 // What-if: once 6 or fewer games are left (with teams), every outcome of
 // each (favourite covers, favourite wins without covering, underdog wins;
 // 3^6 = 729 at most) is scored, title ticket included. Says, per player,
@@ -412,7 +482,9 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   // ESPN: refreshed at most every 5 minutes, on any read (no commissioner step).
   const sync = async (force) => {
     const meta = (await KV.get(`${BB}:espn-at`, "json")) || {};
-    if (!force && now - (meta.at || 0) < 5 * 60e3) return (await KV.get(`${BB}:espn`, "json")) || [];
+    // Every 5 minutes, every 30 seconds while a game is on.
+    const onNow = games.some((g) => g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && now >= Date.parse(g.kickoff) && now - Date.parse(g.kickoff) < 6 * 3600e3));
+    if (!force && now - (meta.at || 0) < (onNow ? 30e3 : 5 * 60e3)) return (await KV.get(`${BB}:espn`, "json")) || [];
     try {
       // ESPN answers a Worker only with a browser's headers (as the rest of
       // the Worker's ESPN calls send). Bowl week first, the date range too;
@@ -446,6 +518,12 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   };
 
   if (request.method === "GET") {
+    // Live (admin): how full every card is, paid, recent saves and errors, ESPN.
+    if (path === "/admin/status") {
+      if (!deps.liveOk || !(await deps.liveOk(url))) return json({ error: "Not authorized" }, 403, cors);
+      const all = await loadAll();
+      return json({ fill: fillCounts(all, games, cfg), paid: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, !!e?.paid])), lastSave: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, e?.at || null])), events: ((await KV.get(`${BB}:events`, "json")) || []).slice(-60), espn: await KV.get(`${BB}:espn-info`, "json"), open: !!cfg.open, games: games.length }, 200, noStore);
+    }
     if (path === "/config") return json({ config: cfg, now }, 200, noStore);
     if (path === "/games") { const w = url.searchParams.get("window"); return json({ games: w ? games.filter((g) => g.windowId === w) : games, espn: await KV.get(`${BB}:espn-info`, "json"), now }, 200, noStore); }
     if (path === "/picks/me") { const m = url.searchParams.get("manager"); if (!managers.includes(m)) return json({ error: "Who?" }, 400, cors); return json({ entry: (await KV.get(K.picks(m), "json")) || {}, now }, 200, noStore); }
@@ -464,7 +542,20 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       if (url.searchParams.get("manager") === "Andrew") return json({ error: "Hidden" }, 403, cors);
       return json({ picks: p }, 200, noStore);
     }
-    if (path === "/standings") { const all = await loadAll(); return json({ ...standings(all, games, cfg, now), whatif: whatIf(all, games, cfg, now) }, 200, noStore); }
+    if (path === "/standings") {
+      const all = await loadAll(), st = standings(all, games, cfg, now);
+      // Movement: places gained or lost since the last game went final.
+      const finals = games.filter((g) => g.status === "FINAL").length, ranks = Object.fromEntries(st.rows.map((r, i) => [r.manager, i + 1]));
+      const mv = (await KV.get(`${BB}:ranks`, "json")) || {};
+      if (mv.finals !== finals) { mv.prev = mv.ranks || null; mv.ranks = ranks; mv.finals = finals; await KV.put(`${BB}:ranks`, JSON.stringify(mv)); }
+      for (const r of st.rows) r.move = mv.prev && mv.prev[r.manager] ? mv.prev[r.manager] - ranks[r.manager] : 0;
+      // Win chances: cached a minute (30 seconds while games are on).
+      const sig = JSON.stringify([finals, games.map((g) => [g.id, g.status, g.homeScore, g.awayScore, g.home, g.away]), Object.values(all).map((e) => e?.at || 0)]);
+      let sim = await KV.get(`${BB}:sim`, "json");
+      if (!sim || sim.sig !== sig || now - sim.at > 60e3) { let r = null; try { r = simulate(all, games, cfg, now, 300); } catch {} sim = { sig, at: now, ...(r || {}) }; await KV.put(`${BB}:sim`, JSON.stringify(sim)); }
+      for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; }
+      return json({ ...st, fill: fillCounts(all, games, cfg), whatif: whatIf(all, games, cfg, now) }, 200, noStore);
+    }
     // Every bowl on ESPN (not CFP), for choosing which count.
     if (path === "/bowls") { const espn = await sync(false); return json({ bowls: espn.filter((e) => !e.round).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)), chosen: cfg.bowls || [] }, 200, noStore); }
     return json({ error: "Not found" }, 404, cors);
@@ -484,18 +575,21 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     if (body?.manager === "Andrew") return json({ error: "Hidden" }, 403, cors);
     return json(whatIfPick(await loadAll(), games, cfg, now, body?.outcomes || {}), 200, noStore);
   }
+  const note = async (m, kind, detail) => { try { const l = (await KV.get(`${BB}:events`, "json")) || []; l.push({ at: now, m, kind, detail: String(detail || "").slice(0, 160) }); await KV.put(`${BB}:events`, JSON.stringify(l.slice(-300))); } catch {} };
   if (path === "/picks" || path === "/ticket") {
     const m = await who(body); if (!m) return json({ error: "Sign in first." }, 401, cors);
     const entry = (await KV.get(K.picks(m), "json")) || {};
     if (path === "/picks") {
-      const r = checkPicks(body.picks, entry.picks, games, cfg, now); if (r.error) return json({ error: r.error }, 400, cors);
+      const r = checkPicks(body.picks, entry.picks, games, cfg, now); if (r.error) { await note(m, "pick-error", r.error); return json({ error: r.error }, 400, cors); }
       entry.picks = r.picks;
       if (body.tiebreaker != null) { const tb = Number(body.tiebreaker); const nc = games.find((g) => g.id === cfg.tiebreakerGameId); if (!Number.isInteger(tb) || tb < 0 || tb > 200) return json({ error: "Tiebreaker: a whole number of points" }, 400, cors); if (nc && now >= Date.parse(nc.kickoff)) return json({ error: "The tiebreaker game has kicked off" }, 400, cors); entry.tiebreaker = tb; }
     } else {
-      const r = checkTicket(body.ticket, cfg, now); if (r.error) return json({ error: r.error }, 400, cors);
+      const r = checkTicket(body.ticket, cfg, now); if (r.error) { await note(m, "bracket-error", r.error); return json({ error: r.error }, 400, cors); }
       entry.ticket = r.ticket;
     }
+    entry.at = now;
     await KV.put(K.picks(m), JSON.stringify(entry));
+    await note(m, path === "/picks" ? "picks" : "bracket", path === "/picks" ? `${Object.keys(body.picks || {}).length} pick(s)` : `${Object.values(entry.ticket?.path || {}).filter(Boolean).length}/11`);
     return json({ ok: true, entry }, 200, noStore);
   }
 
