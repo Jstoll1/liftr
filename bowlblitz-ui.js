@@ -940,7 +940,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const host = document.querySelector(where === "scores" ? "#scoreboard-screen .wrap" : "#picks-screen .wrap"); if (!host) return;
     if (el.parentElement !== host) host.prepend(el);
     S.inline = true; S.where = where; tk(where === "scores" ? "bb-scores" : "bb-picks");
-    S.tab = where === "scores" ? "standings" : S.tab === "ticket" || S.tab === "rules" ? S.tab : "picks";
+    // First time on Picks on this phone: open on 📋 How it works.
+    let seen = true; try { seen = !!localStorage.getItem("bb_rules_seen"); if (!seen && where !== "scores") localStorage.setItem("bb_rules_seen", "1"); } catch {}
+    S.tab = where === "scores" ? "standings" : !seen ? "rules" : S.tab === "ticket" || S.tab === "rules" ? S.tab : "picks";
     paint();
     if (!S.cfg || Date.now() - (S.loadedAt || 0) > 60000) { await load(); S.loadedAt = Date.now(); paint(); }
     clearInterval(S.tick); S.tick = setInterval(() => { const cd = document.querySelector("#bbx .bbx-cd"); if (!cd) return; const h = countdownHtml(S.games.filter((g) => g.windowId === S.win)); if (h) cd.outerHTML = h; }, 1000);
