@@ -78,3 +78,4 @@ Finalist +5 each, champion +10, perfect bracket bonus +15 when both finalists an
 - Dec 11: each pick window locks as a whole at its first kickoff; the bracket locks at the first Bowl Blitz kickoff.
 - Dec 11: lines freeze as soon as a window is open and the game has teams and a line (W1 froze on the next ESPN refresh).
 - Dec 11 (Jake): after each slate (window) ends, Bowl Blitz needs the season's Replay/Recap (champion, worst pick, coin flip, movement) and High Scores plus the Pot table (money won, incl. the W1/W2 $200 window prizes). Build before W1 finishes (its last game is Dec 26).
+- Dec 11 (Jake): bracket bonus changed to +20, paid only for a perfect 11-game bracket (every pick in the path right). Finalist +5 each, champion +10, max 40. Max score 145 with 14 bowls.

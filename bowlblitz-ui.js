@@ -583,7 +583,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const f = (t) => br.find((x) => x.team === t) || { team: t };
     const c = f(P.f), a = f(P.s1), b = f(P.s2), big = (x, sz) => x.id && typeof logoUrl === "function" ? `<img src="${logoUrl(x.id)}" alt="" style="width:${sz}px;height:${sz}px;object-fit:contain">` : "";
     const yr = `${new Date(tt.locksAt).getFullYear()}–${String(new Date(tt.locksAt).getFullYear() + 1).slice(2)}`;
-    const side = (x) => `<div class="bbr-f${x.team === c.team ? " on" : ""}">${big(x, 40)}<b>${esc(x.team)}</b><small>${tt.finalistPts}${x.team === c.team ? `+${tt.championPts}` : ""} pts${x.team === c.team && tt.perfectPts ? ` · +${tt.perfectPts} if both are right` : ""}</small></div>`;
+    const side = (x) => `<div class="bbr-f${x.team === c.team ? " on" : ""}">${big(x, 40)}<b>${esc(x.team)}</b><small>${tt.finalistPts}${x.team === c.team ? `+${tt.championPts}` : ""} pts${x.team === c.team && tt.perfectPts ? ` · +${tt.perfectPts} if all 11 are right` : ""}</small></div>`;
     return `<div class="bbr"><div class="bbr-k">YOUR NATIONAL CHAMPION</div>${big(c, 96)}<div class="bbr-n">${esc(c.team)}</div><small>${yr} championship prediction</small>
       <div class="bbx-k">YOUR PREDICTED NATIONAL CHAMPIONSHIP</div><div class="bbr-fs">${side(a)}<span>VS</span>${side(b)}</div>
       <div class="bbr-st"><span><b>${n}/11</b>picks completed</span><span><b>${pts}</b>potential points</span></div>
@@ -664,7 +664,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const pay = S.cfg?.payouts || { overall: [1000, 400, 200], windows: { W1: 200, W2: 200 } }, tt = S.cfg?.titleTicket || {};
     const m = (n) => `$${Number(n).toLocaleString("en-US")}`, ov = pay.overall || [];
     const total = ov.reduce((a, b) => a + b, 0) + Object.values(pay.windows || {}).reduce((a, b) => a + b, 0);
-    const fp = tt.finalistPts ?? 5, cp = tt.championPts ?? 10, pp = tt.perfectPts ?? 15;
+    const fp = tt.finalistPts ?? 5, cp = tt.championPts ?? 10, pp = tt.perfectPts ?? 20;
     const sec = (k, t, rows) => `<section class="bbh-s"><h3><span>${k}</span>${t}</h3>${rows}</section>`;
     const tbl = (rows) => `<div class="bbh-t">${rows.map(([a, b, c]) => `<div><span>${a}</span><b>${b}</b>${c ? `<small>${c}</small>` : ""}</div>`).join("")}</div>`;
     return `<div class="bbh">
@@ -673,7 +673,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       ${sec("✅", "Weekly picks", tbl([["Favorite to win", "1"], ["Against the spread", "2"], ["Underdog to win", "3"], ["No pick", "AUTO", "favorite to win"]]))}
       ${sec("✖️", "Multipliers", tbl([["Bowls · first round", "×1"], ["Quarters · semis", "×2"], ["Title game", "×3"]]))}
       ${sec("🔒", "Locks", `<p>One lock in week 1 and one in week 2, on an against the spread pick. Hit: <b>+3</b>. Miss: <b>−3</b>. Both times the multiplier.</p>`)}
-      ${sec("🏆", "Bracket", tbl([["Each finalist you call", `+${fp}`], ["Champion", `+${cp}`], ["Perfect bracket bonus", `+${pp}`, "both finalists and the champion"], ["Perfect bracket total", `${fp * 2 + cp + pp}`], ["No bracket", "0"]]))}
+      ${sec("🏆", "Bracket", tbl([["Each finalist you call", `+${fp}`], ["Champion", `+${cp}`], ["Perfect bracket bonus", `+${pp}`, "all 11 bracket games right"], ["Perfect bracket total", `${fp * 2 + cp + pp}`], ["No bracket", "0"]]))}
       ${sec("⏰", "Deadlines", `<p>The bracket locks at the first kickoff (${esc(fmt(tt.locksAt || "2026-12-19T01:00:00Z").replace(/:00/, ""))}). Each week locks when its first game kicks off. Lines freeze when a week opens.</p>`)}
       ${sec("🤝", "Ties", `<p>Closest guess of the title game's total points, then most playoff picks right.</p>`)}
       ${sec("👀", "Privacy", `<p>Nobody sees your picks until that game kicks off.</p>`)}

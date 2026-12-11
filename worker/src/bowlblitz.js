@@ -22,7 +22,7 @@ export const DEFAULT_CONFIG = {
     { id: "W3", name: "Semis", opensAt: ET("2027-01-02T09:00:00-05:00") },
     { id: "W4", name: "Title", opensAt: ET("2027-01-16T09:00:00-05:00") },
   ],
-  titleTicket: { locksAt: ET("2026-12-18T20:00:00-05:00"), finalistPts: 5, championPts: 10, perfectPts: 15, halves: { A: [], B: [] }, seeds: [] },
+  titleTicket: { locksAt: ET("2026-12-18T20:00:00-05:00"), finalistPts: 5, championPts: 10, perfectPts: 20, halves: { A: [], B: [] }, seeds: [] },
   // Top 3 overall, plus the best score in each of the first two windows.
   payouts: { overall: [1000, 400, 200], windows: { W1: 200, W2: 200 } },
   entryFee: 200,
@@ -152,6 +152,15 @@ export function ticketOf(entry, cfg) {
   return entry?.ticket?.finalistA && entry.ticket.finalistB && entry.ticket.champion ? entry.ticket : null;
 }
 
+// Each bracket pick's fate from the playoff results: "hit" (that team won
+// its game in that round), "miss" (it lost by then), or "open".
+const RNDK = { g: "R1", q: "QF", s: "SF", f: "NC" }, ORDR = ["R1", "QF", "SF", "NC"];
+export function pathFates(path, games) {
+  const fin = games.filter((g) => g.round && g.round !== "BOWL" && g.status === "FINAL" && g.home && g.away);
+  const won = (team, rd) => fin.some((g) => g.round === rd && (g.homeScore > g.awayScore ? g.home : g.away) === team);
+  const lostBy = (team, rd) => fin.some((g) => ORDR.indexOf(g.round) <= ORDR.indexOf(rd) && (g.home === team || g.away === team) && (g.homeScore > g.awayScore ? g.away : g.home) === team);
+  return Object.entries(path || {}).filter(([, t]) => t).map(([k, t]) => { const rd = RNDK[k[0]]; return won(t, rd) ? "hit" : lostBy(t, rd) ? "miss" : "open"; });
+}
 export function scoreTicket(t, games, cfg) {
   const nc = games.find((g) => g.round === "NC");
   const tt = cfg.titleTicket, perfect = tt.perfectPts || 0;
@@ -160,12 +169,13 @@ export function scoreTicket(t, games, cfg) {
   const inGame = [nc.home, nc.away];
   let pts = 0;
   for (const f of [t.finalistA, t.finalistB]) if (inGame.includes(f)) pts += tt.finalistPts;
-  const both = inGame.includes(t.finalistA) && inGame.includes(t.finalistB);
   const done = nc.status === "FINAL";
   const winner = done ? (nc.homeScore > nc.awayScore ? nc.home : nc.away) : null;
-  // Champion +10; both finalists and the champion right: the perfect bracket bonus.
-  if (done && t.champion === winner) pts += tt.championPts + (both ? perfect : 0);
-  const left = done ? 0 : inGame.includes(t.champion) ? tt.championPts + (both ? perfect : 0) : 0;
+  // Perfect bracket: all 11 picks in the path right (every game's winner).
+  const fates = pathFates(t.path, games), full = fates.length === 11, miss = fates.includes("miss"), allHit = full && fates.every((f) => f === "hit");
+  if (done && t.champion === winner) pts += tt.championPts;
+  if (done && allHit) pts += perfect;
+  const left = done ? 0 : (inGame.includes(t.champion) ? tt.championPts : 0) + (full && !miss && inGame.includes(t.champion) ? perfect : 0);
   return { pts, left };
 }
 
