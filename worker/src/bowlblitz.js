@@ -27,6 +27,8 @@ export const DEFAULT_CONFIG = {
   payouts: { overall: [1000, 400, 200], windows: { W1: 200, W2: 200 } },
   entryFee: 200,
   lock: { hit: 3, miss: -3 },
+  // Locks only in the first two windows (none on the semis or the title game).
+  lockWindows: ["W1", "W2"],
   tiebreakerGameId: "NC",
   // While it is being built only these members can save; open: true lets everyone in.
   open: false,
@@ -104,6 +106,7 @@ export function checkPicks(next, prev, games, cfg, now) {
     if (p === null) { delete out[id]; continue; }
     if (!p || ![g.home, g.away].includes(p.team) || !["SU", "ATS"].includes(p.mode)) return { error: `${g.name}: pick a team and SU or ATS` };
     if (p.lock && p.mode !== "ATS") return { error: "The lock goes on an ATS pick" };
+    if (p.lock && !(cfg.lockWindows || DEFAULT_CONFIG.lockWindows).includes(g.windowId)) return { error: "Locks are only in W1 and W2" };
     out[id] = { team: p.team, mode: p.mode, ...(p.lock ? { lock: true } : {}), at: now };
   }
   // One lock a window.
@@ -181,7 +184,7 @@ export function standings(entries, games, cfg, now) {
       } else { left += 3 * multOf(g); if (lockFree[g.windowId]) lockM[g.windowId] = Math.max(lockM[g.windowId] || 0, multOf(g)); }
     }
     // An unused lock adds most on the window's biggest multiplier (ATS 2 + hit vs DOG_ML 3).
-    for (const [wid, m] of Object.entries(lockM)) left += Math.max(0, 2 + lock.hit - 3) * m;
+    for (const [wid, m] of Object.entries(lockM)) if ((cfg.lockWindows || DEFAULT_CONFIG.lockWindows).includes(wid)) left += Math.max(0, 2 + lock.hit - 3) * m;
     const tk = ticketOf(e, cfg), tt0 = cfg.titleTicket;
     // No bracket yet: before the lock it can still be filled (full points in play).
     const t = !tk && now < Date.parse(tt0.locksAt) ? { pts: 0, left: tt0.finalistPts * 2 + tt0.championPts + (tt0.perfectPts || 0) } : scoreTicket(tk, games, cfg);
@@ -396,7 +399,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   const cfg = { ...DEFAULT_CONFIG, ...((await KV.get(K.config, "json")) || {}) };
   // The rules live in code: the stored config only keeps the bracket field,
   // the chosen bowls and who can play.
-  for (const k of ["payouts", "windows", "lock", "entryFee", "tiebreakerGameId", "season"]) cfg[k] = DEFAULT_CONFIG[k];
+  for (const k of ["payouts", "windows", "lock", "lockWindows", "entryFee", "tiebreakerGameId", "season"]) cfg[k] = DEFAULT_CONFIG[k];
   cfg.titleTicket = { ...cfg.titleTicket, locksAt: DEFAULT_CONFIG.titleTicket.locksAt };
   cfg.titleTicket = { ...cfg.titleTicket, finalistPts: DEFAULT_CONFIG.titleTicket.finalistPts, championPts: DEFAULT_CONFIG.titleTicket.championPts, perfectPts: DEFAULT_CONFIG.titleTicket.perfectPts }; // bracket points too
   if (payoutTotal(cfg) !== cfg.entryFee * 10) return json({ error: "Payouts do not add up to the pot" }, 500, cors);

@@ -279,7 +279,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     [[g.away, g.awayRank], [g.home, g.homeRank]].forEach(([t, r]) => { if (!(r > 0 && r <= 25)) return; const a = body.indexOf(`data-tm="${t}"`), e = a < 0 ? -1 : body.indexOf("</span>", body.indexOf('class="tm-lg"', a)); if (e > 0 && !body.slice(a, e).includes("tm-rk")) body = `${body.slice(0, e)}<b class="tm-rk">#${r}</b>${body.slice(e)}`; });
     if (done) body = body.replace(/<button class="pick-mini-btn/g, '<button disabled class="pick-mini-btn');
     const lockUsed = Object.entries(S.draft).some(([id, x]) => x?.lock && id !== g.id && S.games.find((y) => y.id === id)?.windowId === g.windowId);
-    const lk = p?.mode === "ATS" && !done ? (p.lock ? `<button type="button" class="lotw-btn hdr on" data-bblock="${esc(g.id)}" title="Your lock: tap to take it off">🔒 LOCKED</button>` : lockUsed ? "" : `<button type="button" class="lotw-btn hdr" data-bblock="${esc(g.id)}" title="Lock: +${5 * m} if it hits, −${3 * m} if it misses">🔒 LOCK IT</button>`) : p?.lock ? `<span class="lotw-btn hdr on done">🔒 LOCK</span>` : "";
+    const lockOk = (S.cfg?.lockWindows || ["W1", "W2"]).includes(g.windowId);
+    const lk = p?.mode === "ATS" && !done && lockOk ? (p.lock ? `<button type="button" class="lotw-btn hdr on" data-bblock="${esc(g.id)}" title="Your lock: tap to take it off">🔒 LOCKED</button>` : lockUsed ? "" : `<button type="button" class="lotw-btn hdr" data-bblock="${esc(g.id)}" title="Lock: +${5 * m} if it hits, −${3 * m} if it misses">🔒 LOCK IT</button>`) : p?.lock ? `<span class="lotw-btn hdr on done">🔒 LOCK</span>` : "";
     const auto = done && !p ? `<p class="bbx-auto">AUTO · ${esc(g.favorite)} to win</p>` : "";
     return `<div class="game-card${done ? " game-locked" : ""}${p ? " game-submitted" : ""}${p?.lock ? " lotw" : ""}" data-bbid="${esc(g.id)}">${meta(lk)}${body}${auto}</div>`;
   }
