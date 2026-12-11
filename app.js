@@ -10539,7 +10539,7 @@ function bbInterestHtml(open) {
   const v = bbVote;
   if (v && !open) return `<div class="bb-int-done"><span class="bb-int-k">BOWL BLITZ</span><b>${v === "in" ? "✓ You're interested" : "No thanks"}${bbNote ? " · feedback sent" : ""}</b><button type="button" class="bb-int-chg" data-bbopen="1">Change</button></div>`;
   return `<div class="bb-int-k">POSTSEASON PICK'EM</div><h3 class="bb-int-h">Bowl Blitz</h3>
-    <p class="bb-int-sub">All 11 playoff games plus 16 bowls.</p>
+    <p class="bb-int-sub">All 11 playoff games plus 14 bowls.</p>
     <div class="bb-int-k2">TWO WAYS TO SCORE</div>
     <ol class="bb-int-w">
       <li><b>Weekly picks</b><span>Every game, same as the season: 1, 2 or 3 points and a lock. Playoff games count double, the title triple.</span></li>
