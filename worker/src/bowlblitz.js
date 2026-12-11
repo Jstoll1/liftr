@@ -31,7 +31,7 @@ export const DEFAULT_CONFIG = {
   lockWindows: ["W1", "W2"],
   tiebreakerGameId: "NC",
   // While it is being built only these members can save; open: true lets everyone in.
-  open: false,
+  open: true,
   testers: ["Jake"],
 };
 
@@ -497,7 +497,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   const cfg = { ...DEFAULT_CONFIG, ...((await KV.get(K.config, "json")) || {}) };
   // The rules live in code: the stored config only keeps the bracket field,
   // the chosen bowls and who can play.
-  for (const k of ["payouts", "windows", "lock", "lockWindows", "entryFee", "tiebreakerGameId", "season"]) cfg[k] = DEFAULT_CONFIG[k];
+  for (const k of ["payouts", "windows", "lock", "lockWindows", "entryFee", "tiebreakerGameId", "season", "open"]) cfg[k] = DEFAULT_CONFIG[k];
   cfg.titleTicket = { ...cfg.titleTicket, locksAt: DEFAULT_CONFIG.titleTicket.locksAt };
   cfg.titleTicket = { ...cfg.titleTicket, finalistPts: DEFAULT_CONFIG.titleTicket.finalistPts, championPts: DEFAULT_CONFIG.titleTicket.championPts, perfectPts: DEFAULT_CONFIG.titleTicket.perfectPts }; // bracket points too
   if (payoutTotal(cfg) !== cfg.entryFee * 10) return json({ error: "Payouts do not add up to the pot" }, 500, cors);

@@ -92,7 +92,7 @@ const PREVIEW = /(^|\.)brochiefs-preview\.pages\.dev$/.test(location.hostname);
 // Bowl Blitz site: Picks and Scores become the Bowl Blitz picks and
 // standings (Fantasy and Trivia stay), in the site's own look (Pro on main, Retro on preview). Jake now; everyone
 // once BB_LAUNCH is true (which also lifts MEMBER_LOCK for them).
-const BB_LAUNCH = false;
+const BB_LAUNCH = true;
 const BB_FIRST_KICK = Date.parse("2026-12-19T01:00:00Z"); // Bowl Blitz first kickoff (Indiana at BYU)
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
 if (BLITZ_MODE && !/[?&](admin|view)(=|&|$)/.test(location.search) && location.hash !== "#admin") {
@@ -10573,6 +10573,8 @@ function bbInterestHtml(open) {
 }
 async function renderBbInterest(open = false) {
   const el = document.getElementById("bb-interest"); if (!el) return;
+  // Bowl Blitz is open: the interest card has done its job.
+  if (BB_LAUNCH) { el.classList.add("hidden"); return; }
   const me = loadMe();
   if (!me || !MANAGERS.includes(me) || !WORKER_URL || window.__liveView || window.LEAGUE?.sport === "nfl") { el.classList.add("hidden"); return; }
   if (!bbChecked) { bbChecked = true; try { const r = await fetch(`${WORKER_URL}/poll?id=${BB_POLL}&manager=${encodeURIComponent(me)}&t=${Date.now()}`, { cache: "no-store", soft: true }); if (r.ok) { const j0 = await r.json(), v = j0.vote; bbNote = j0.note || ""; if (v) { bbVote = v; try { localStorage.setItem(BB_SEEN, v); } catch {} } } } catch {} }
