@@ -942,7 +942,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     S.inline = true; S.where = where; tk(where === "scores" ? "bb-scores" : "bb-picks");
     // First time on Picks on this phone: open on 📋 How it works.
     let seen = true; try { seen = !!localStorage.getItem("bb_rules_seen"); if (!seen && where !== "scores") localStorage.setItem("bb_rules_seen", "1"); } catch {}
-    S.tab = where === "scores" ? "standings" : !seen ? "rules" : S.tab === "ticket" || S.tab === "rules" ? S.tab : "picks";
+    // Tapping Picks (even when already there) goes back to the top of Weekly Picks.
+    S.tab = where === "scores" ? "standings" : !seen ? "rules" : "picks"; S.bkSteps = false; S.bkZoom = null;
+    try { (document.getElementById("app-scroll") || document.scrollingElement).scrollTo({ top: 0, behavior: "instant" }); } catch {}
     paint();
     if (!S.cfg || Date.now() - (S.loadedAt || 0) > 60000) { await load(); S.loadedAt = Date.now(); paint(); }
     clearInterval(S.tick); S.tick = setInterval(() => { const cd = document.querySelector("#bbx .bbx-cd"); if (!cd) return; const h = countdownHtml(S.games.filter((g) => g.windowId === S.win)); if (h) cd.outerHTML = h; }, 1000);
