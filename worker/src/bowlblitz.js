@@ -1,4 +1,4 @@
-// Bowl Blitz: the postseason pick'em (16 bowls + every CFP game, four pick
+// Bowl Blitz: the postseason pick'em (14 bowls + every CFP game, four pick
 // windows, round multipliers, a Title Ticket). Kept apart from the weekly
 // league: its own KV keys under bb26:, its own routes under /bb/. The rules
 // are in handoffs/2026-12-06-bowl-blitz-plan.md (lock: the season rule,
