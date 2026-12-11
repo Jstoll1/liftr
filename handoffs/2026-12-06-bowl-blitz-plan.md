@@ -80,7 +80,7 @@ The postseason overrides two regular-season rules:
 - Dec 11 (Jake): after each slate (window) ends, Bowl Blitz needs the season's Replay/Recap (champion, worst pick, coin flip, movement) and High Scores plus the Pot table (money won, incl. the W1/W2 $200 window prizes). Build before W1 finishes (its last game is Dec 26).
 - Dec 11 (Jake): bracket bonus changed to +20, paid only for a perfect 11-game bracket (every pick in the path right). Finalist +5 each, champion +10, max 40. Max score 145 with 14 bowls.
 
-## Current rules (Dec 11, the one source of truth)
+## Current rules (Dec 11, confirmed by Jake; the one source of truth)
 - 25 games: 11 CFP + 14 bowls. W1 Kickoff (R1 + bowls to Dec 26), W2 New Year's (QF + bowls Dec 27 on), W3 Semis, W4 Title.
 - Picks: fav to win 1, ATS 2, dog to win 3; x1 bowls and R1, x2 QF and SF, x3 NC; no pick = AUTO fav to win.
 - Locks: one in W1 and one in W2 only, ATS: hit +3, miss -3, times the multiplier.
