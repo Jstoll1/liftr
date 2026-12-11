@@ -501,6 +501,8 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   cfg.titleTicket = { ...cfg.titleTicket, locksAt: DEFAULT_CONFIG.titleTicket.locksAt };
   cfg.titleTicket = { ...cfg.titleTicket, finalistPts: DEFAULT_CONFIG.titleTicket.finalistPts, championPts: DEFAULT_CONFIG.titleTicket.championPts, perfectPts: DEFAULT_CONFIG.titleTicket.perfectPts }; // bracket points too
   if (payoutTotal(cfg) !== cfg.entryFee * 10) return json({ error: "Payouts do not add up to the pot" }, 500, cors);
+  // One-time: Jake's test picks, bracket and tiebreakers cleared at launch (Dec 11).
+  if (!(await KV.get(`${BB}:wiped:jake-1`))) { await KV.delete(K.picks("Jake")); await KV.put(`${BB}:wiped:jake-1`, String(now)); await KV.delete(`${BB}:sim`); await KV.delete(`${BB}:ranks`); }
   let games = (await KV.get(K.games, "json")) || DEFAULT_GAMES;
   // ESPN: refreshed at most every 5 minutes, on any read (no commissioner step).
   const sync = async (force) => {
