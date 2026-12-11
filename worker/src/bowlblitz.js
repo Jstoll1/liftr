@@ -533,6 +533,12 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       if (url.searchParams.get("manager") === "Andrew" && who !== "Andrew") return json({ error: "Hidden" }, 403, cors);
       return json(playerCard(await KV.get(K.picks(who), "json"), games, cfg, now), 200, noStore);
     }
+    // Everyone's picks on games that have kicked off (the all picks table).
+    if (path === "/allpicks") {
+      if (url.searchParams.get("manager") === "Andrew") return json({ error: "Hidden" }, 403, cors);
+      const all = await loadAll(), shown = games.filter((g) => g.home && g.away && now >= Date.parse(g.kickoff));
+      return json({ games: shown.map((g) => g.id), picks: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, Object.fromEntries(shown.map((g) => [g.id, effectivePick(e?.picks, g, now)]))])) }, 200, noStore);
+    }
     if (path.startsWith("/picks/game/")) {
       const g = games.find((x) => x.id === decodeURIComponent(path.slice(12)));
       if (!g) return json({ error: "Unknown game" }, 404, cors);
@@ -553,6 +559,9 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       const sig = JSON.stringify([finals, games.map((g) => [g.id, g.status, g.homeScore, g.awayScore, g.home, g.away]), Object.values(all).map((e) => e?.at || 0)]);
       let sim = await KV.get(`${BB}:sim`, "json");
       if (!sim || sim.sig !== sig || now - sim.at > 60e3) { let r = null; try { r = simulate(all, games, cfg, now, 300); } catch {} sim = { sig, at: now, ...(r || {}) }; await KV.put(`${BB}:sim`, JSON.stringify(sim)); }
+      // Live points: what each card has if every game on now ended at its score.
+      const liveG = games.filter((g) => g.status === "LIVE" && Number.isFinite(g.homeScore) && Number.isFinite(g.awayScore) && g.homeScore !== g.awayScore);
+      if (liveG.length) { const ids = new Set(liveG.map((g) => g.id)), lr = standings(all, games.map((g) => (ids.has(g.id) ? { ...g, status: "FINAL" } : g)), cfg, now).rows; for (const r of st.rows) { const x = lr.find((y) => y.manager === r.manager); r.live = x ? x.overall - r.overall : 0; } }
       for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; }
       return json({ ...st, fill: fillCounts(all, games, cfg), whatif: whatIf(all, games, cfg, now) }, 200, noStore);
     }
