@@ -10543,7 +10543,7 @@ function bbInterestHtml(open) {
     <div class="bb-int-k2">TWO WAYS TO SCORE</div>
     <ol class="bb-int-w">
       <li><b>Weekly picks</b><span>Every game, same as the season: 1, 2 or 3 points and a lock. Playoff games count double, the title triple.</span></li>
-      <li><b>Bracket</b><span>Fill out the playoff bracket before Dec 18. +3 for each finalist you call, +4 for the champion.</span></li>
+      <li><b>Bracket</b><span>Fill out the playoff bracket before Dec 18. +5 for each finalist you call, +10 for the champion, +15 bonus if you nail both finalists and the champion.</span></li>
     </ol>
     <div class="bb-int-m"><span><b>$200</b>buy-in</span><span><b>$2,000</b>pot</span><span><b>$1,000 · $400 · $200</b>top 3, + $200 per slate</span></div>
     <p class="bb-int-n">Four pick windows, at most one a week.</p>
