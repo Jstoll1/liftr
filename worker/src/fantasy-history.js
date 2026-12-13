@@ -142,7 +142,15 @@ export function historyContext(cur, archive) {
   const nums = (list, re) => (list || []).map((t) => Number((String(t).match(re) || [])[1])).filter(Number.isFinite);
   const R = archive.records || {};
   const allTime = { hi: nums(R.highestWeeklyScores, /\s([\d.]+)\sin\s/), lo: nums(R.lowestWeeklyScores, /\s([\d.]+)\sin\s/), blow: nums(R.biggestBlowouts, /margin ([\d.]+)/), hiTop: String((R.highestWeeklyScores || [])[0] || "").replace(/ \(\w\)$/, "") };
-  return { week: wk, before, pace, record, records, odds, streaks, streakRec, allTime };
+  // Full all-time lists for the tap-through sheets.
+  const allRuns = []; for (const [k, l] of Object.entries(byYO)) { const [yr, o] = k.split("|"); let c = { n: 0 }; const best = { won: 0, lost: 0 }; for (const r of [...l].sort((a, b) => a.week - b.week)) { c = c.n && c.won === r.won ? { ...c, n: c.n + 1 } : { n: 1, won: r.won }; const sl = r.won ? "won" : "lost"; if (c.n > best[sl]) best[sl] = c.n; } for (const sl of ["won", "lost"]) if (best[sl] >= 3) allRuns.push({ owner: o, year: Number(yr), n: best[sl], won: sl === "won" }); }
+  const boards = {
+    pf: [...full].sort((a, b) => b.pf - a.pf).slice(0, 25).map((x) => ({ owner: x.owner, year: x.year, v: r1(x.pf) })),
+    won: allRuns.filter((x) => x.won).sort((a, b) => b.n - a.n || b.year - a.year).slice(0, 15),
+    lost: allRuns.filter((x) => !x.won).sort((a, b) => b.n - a.n || b.year - a.year).slice(0, 15),
+    weeks: (R.highestWeeklyScores || []).slice(0, 25).map(String),
+  };
+  return { week: wk, before, pace, record, records, odds, streaks, streakRec, allTime, boards };
 }
 
 // Each owner's league career from the archive: titles, finals, all-time
