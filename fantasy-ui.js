@@ -870,7 +870,9 @@
     const lead = (g, x) => g.w ? g.w === x : g.live && g.pa != null && g.pb != null && g.pa !== g.pb ? (x === g.a ? g.pa > g.pb : g.pb > g.pa) : false;
     const trail = (g, x) => (g.w && g.w !== x) || (g.live && !lead(g, x) && g.pa !== g.pb);
     const row = (x, p, g) => x ? `<div class="po-r${x === o ? " me" : ""}${lead(g, x) ? " lead" : ""}${trail(g, x) ? " trail" : ""}${g.w && g.w !== x ? " out" : ""}"><i>${seedOf(x)}</i><b>${esc(x)}</b><em>${p != null ? pts(p) : ""}</em></div>` : `<div class="po-r tbd"><i></i><b>TBD</b><em></em></div>`;
-    const box = (g, cls) => `<div class="po-m ${cls}${g.live ? " live" : ""}${g.a === o || g.b === o ? " mine" : ""}">${g.live ? `<span class="po-lv"><u></u>LIVE</span>` : ""}${row(g.a, g.pa, g)}${row(g.b, g.pb, g)}</div>`;
+    // A box opens its matchup when that week's games are on the board.
+    const muId = (g) => { if (!g.a || !g.b || g.week !== lv) return null; const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(g.a) && [m.away?.owner, m.home?.owner].includes(g.b)); return mm ? mm.id : null; };
+    const box = (g, cls) => `<div class="po-m ${cls}${g.live ? " live" : ""}${g.a === o || g.b === o ? " mine" : ""}${muId(g) != null ? " tap" : ""}"${muId(g) != null ? ` data-fxmu="${muId(g)}" role="button" tabindex="0"` : ""}>${g.live ? `<span class="po-lv"><u></u>LIVE</span>` : ""}${row(g.a, g.pa, g)}${row(g.b, g.pb, g)}</div>`;
     const champ = fin.w;
     const all = [r1a, r1b, sfa, sfb, fin], lost = all.find((g) => g.w && (g.a === o || g.b === o) && g.w !== o), inSd = sd.includes(o);
     const next = all.find((g) => !g.w && (g.a === o || g.b === o));
@@ -885,7 +887,7 @@
         ${box(r1a, "r1 ra")}${box(sfa, "sf ra")}
         ${box(r1b, "r1 rb")}${box(sfb, "sf rb")}
       </div>
-      <div class="po-fin${fin.live ? " live" : ""}"><span class="po-fk"><span class="po-ft">🏆</span>FINAL · WK ${reg + 3}</span>${champ ? `<b class="po-cw">${esc(champ)} · CHAMPION</b>` : fin.a || fin.b ? `<span class="po-fm">${fin.a ? `<b class="${lead(fin, fin.a) ? "lead" : ""}">${esc(fin.a)}${fin.pa != null ? ` <em>${pts(fin.pa)}</em>` : ""}</b>` : "<i>TBD</i>"}<small>vs</small>${fin.b ? `<b class="${lead(fin, fin.b) ? "lead" : ""}">${esc(fin.b)}${fin.pb != null ? ` <em>${pts(fin.pb)}</em>` : ""}</b>` : "<i>TBD</i>"}</span>` : `<span class="po-fm"><i>Semis winners</i></span>`}</div></div>`;
+      <div class="po-fin${fin.live ? " live" : ""}${muId(fin) != null ? " tap" : ""}"${muId(fin) != null ? ` data-fxmu="${muId(fin)}" role="button" tabindex="0"` : ""}><span class="po-fk"><span class="po-ft">🏆</span>FINAL · WK ${reg + 3}</span>${champ ? `<b class="po-cw">${esc(champ)} · CHAMPION</b>` : fin.a || fin.b ? `<span class="po-fm">${fin.a ? `<b class="${lead(fin, fin.a) ? "lead" : ""}">${esc(fin.a)}${fin.pa != null ? ` <em>${pts(fin.pa)}</em>` : ""}</b>` : "<i>TBD</i>"}<small>vs</small>${fin.b ? `<b class="${lead(fin, fin.b) ? "lead" : ""}">${esc(fin.b)}${fin.pb != null ? ` <em>${pts(fin.pb)}</em>` : ""}</b>` : "<i>TBD</i>"}</span>` : `<span class="po-fm"><i>Semis winners</i></span>`}</div></div>`;
   };
   const myPicture = () => {
     if (inPO()) return playoffCard();
