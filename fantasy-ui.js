@@ -879,12 +879,13 @@
     const anyLive = all.some((g) => g.live);
     return `<div class="po"><div class="po-h"><span class="po-k">🏆 PLAYOFFS</span><span class="po-wk${anyLive ? " on" : ""}">${anyLive ? "<u></u>" : ""}${champ ? "FINAL" : `WEEK ${esc(lv || reg + 1)}`}</span></div>
       <p class="po-st">${status}</p>
+      ${(() => { const cur = champ ? 3 : lv >= reg + 3 ? 3 : lv >= reg + 2 ? 2 : 1; return `<div class="po-stage">${["ROUND 1", "SEMIS", "FINAL"].map((t, i) => `<span class="${i + 1 === cur ? "on" : i + 1 < cur ? "done" : ""}">${t}</span>`).join("<i>›</i>")}</div>`; })()}
       <div class="po-g">
         <div class="po-c">ROUND 1 · WK ${reg + 1}</div><div class="po-c">SEMIS · WK ${reg + 2}</div>
         ${box(r1a, "r1 ra")}${box(sfa, "sf ra")}
         ${box(r1b, "r1 rb")}${box(sfb, "sf rb")}
       </div>
-      <div class="po-fin${fin.live ? " live" : ""}"><span class="po-fk"><span style="font-size:15px">🏆</span>FINAL · WK ${reg + 3}</span>${champ ? `<b class="po-cw">${esc(champ)} · CHAMPION</b>` : fin.a || fin.b ? `<span class="po-fm">${fin.a ? `<b class="${lead(fin, fin.a) ? "lead" : ""}">${esc(fin.a)}${fin.pa != null ? ` <em>${pts(fin.pa)}</em>` : ""}</b>` : "<i>TBD</i>"}<small>vs</small>${fin.b ? `<b class="${lead(fin, fin.b) ? "lead" : ""}">${esc(fin.b)}${fin.pb != null ? ` <em>${pts(fin.pb)}</em>` : ""}</b>` : "<i>TBD</i>"}</span>` : `<span class="po-fm"><i>Semis winners</i></span>`}</div></div>`;
+      <div class="po-fin${fin.live ? " live" : ""}"><span class="po-fk"><span class="po-ft">🏆</span>FINAL · WK ${reg + 3}</span>${champ ? `<b class="po-cw">${esc(champ)} · CHAMPION</b>` : fin.a || fin.b ? `<span class="po-fm">${fin.a ? `<b class="${lead(fin, fin.a) ? "lead" : ""}">${esc(fin.a)}${fin.pa != null ? ` <em>${pts(fin.pa)}</em>` : ""}</b>` : "<i>TBD</i>"}<small>vs</small>${fin.b ? `<b class="${lead(fin, fin.b) ? "lead" : ""}">${esc(fin.b)}${fin.pb != null ? ` <em>${pts(fin.pb)}</em>` : ""}</b>` : "<i>TBD</i>"}</span>` : `<span class="po-fm"><i>Semis winners</i></span>`}</div></div>`;
   };
   const myPicture = () => {
     if (inPO()) return playoffCard();
