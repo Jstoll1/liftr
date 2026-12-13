@@ -1800,7 +1800,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       if (e.k === "visit-end") s.vend = { at: e.at, ms: (Number(String(e.d || "").split("|")[1]) || 0) * 1000 };
       const last = s.acts[s.acts.length - 1];
       const [a, d] = says(e, feed);
-      if (last && last.a === a && last.d === d) { last.x++; last.ids.push(evId(e)); } else s.acts.push({ at: e.at, a, d, x: 1, ids: [evId(e)], go: target(e, feed) });
+      if (last && last.a === a && last.d === d) { last.x++; last.ids.push(evId(e)); } else s.acts.push({ at: e.at, a, d, x: 1, ids: [evId(e)], go: null });
       s.end = e.at;
     }
     for (const s of Object.values(open)) { const p = people[s.n]; if (p?.in && p.since <= s.start + 2000) { s.live = true; s.since = p.since; } }
@@ -2946,8 +2946,6 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       for (const x of vis) { const k = x.dataset.v, live = x.classList.contains("live"); if (live) expand ? st.open.delete(k) : st.open.add(k); else expand ? st.open.add(k) : st.open.delete(k); }
       render(); return;
     }
-    const li = e.target.closest("li.go");
-    if (li) { st.pv?.id === li.dataset.pid ? closePreview() : openPreview(li.dataset); return; }
     const b = e.target.closest("button");
     if (!b) return;
     if (b.dataset.n !== undefined) { st.filter = b.dataset.n && st.filter !== b.dataset.n ? b.dataset.n : null; st.shown = 20; render(); return; }
