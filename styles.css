@@ -11472,3 +11472,37 @@ html.mlock #history-screen .bb-int { margin: 12px 12px 14px; }
 html.blitz #picks-screen > .wrap > :not(#bbx), html.blitz #scoreboard-screen > .wrap > :not(#bbx) { display: none !important; }
 html.blitz #scoreboard-screen:not(.hidden), html.blitz #scoreboard-screen > .wrap, html.blitz #picks-screen:not(.hidden), html.blitz #picks-screen > .wrap { display: block !important; justify-content: flex-start !important; margin-top: 0 !important; }
 html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin-left: auto; margin-right: auto; }
+
+/* ==== RETRO: fantasy playoff bracket (.po) ==== */
+.po { padding: 12px 12px 14px; margin: 0 0 12px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--card-bg); }
+.po-h { display: flex; justify-content: space-between; align-items: center; }
+.po-k { font-family: 'Press Start 2P', monospace; font-size: 8px; letter-spacing: .1em; color: var(--arcade-gold); }
+.po-wk { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; color: var(--text-dim); }
+.po-wk u, .po-lv u { width: 6px; height: 6px; border-radius: 50%; background: var(--neon-green); text-decoration: none; display: inline-block; }
+.po-wk.on { color: var(--neon-green); }
+.po-st { margin: 4px 0 10px; font-size: 12px; color: var(--text-dim); }
+.po-g { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; row-gap: 10px; align-items: center; }
+.po-c { font-size: 9.5px; font-weight: 700; letter-spacing: .07em; color: var(--text-dim); padding-bottom: 4px; border-bottom: 1px solid var(--card-border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po-c.fin { color: var(--arcade-gold); border-bottom-color: rgba(var(--arcade-gold-rgb), .4); }
+.po-m { position: relative; border: 1px solid var(--card-border); border-radius: 8px; background: rgba(255, 255, 255, .02); }
+.po-m.r1 { grid-column: 1; } .po-m.sf { grid-column: 2; } .po-m.ra { grid-row: 2; } .po-m.rb { grid-row: 3; }
+.po-m.fi { grid-column: 3; grid-row: 2 / span 2; align-self: center; border-color: rgba(var(--arcade-gold-rgb), .55); }
+.po-m.mine { border-color: rgba(var(--neon-cyan-rgb), .6); }
+.po-m.live { border-color: rgba(var(--neon-green-rgb), .5); }
+.po-r { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; column-gap: 5px; padding: 6px 7px; font-size: 12.5px; }
+.po-r + .po-r { border-top: 1px solid rgba(255, 255, 255, .06); }
+.po-r i { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--arcade-gold); text-align: center; }
+.po-r b { font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po-r em { font-style: normal; font-variant-numeric: tabular-nums; text-align: right; color: var(--text-dim); font-size: 12px; }
+.po-r.lead b, .po-r.lead em { color: var(--text); font-weight: 700; } .po-r.lead em { color: var(--neon-green); }
+.po-r.trail b, .po-r.trail em { opacity: .55; }
+.po-r.out b { text-decoration: line-through; }
+.po-r.me b { color: var(--neon-cyan); }
+.po-r.tbd b { font-style: italic; font-weight: 500; color: var(--text-dim); }
+.po-lv { position: absolute; top: -8px; right: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 0 5px; font-size: 8.5px; font-weight: 700; letter-spacing: .08em; color: var(--neon-green); background: var(--card-bg); }
+/* connectors: round 1 winner into its semi's open slot; the semis join into the final */
+.po-m.r1::after { content: ""; position: absolute; left: 100%; top: 75%; width: 12px; border-top: 1px solid rgba(var(--neon-cyan-rgb), .45); }
+.po-m.sf::after { content: ""; position: absolute; left: 100%; top: 50%; width: 6px; border-top: 1px solid rgba(var(--arcade-gold-rgb), .5); }
+.po-m.sf.ra::before { content: ""; position: absolute; left: calc(100% + 6px); top: 50%; height: calc(100% + 10px); border-left: 1px solid rgba(var(--arcade-gold-rgb), .5); }
+.po-m.fi::before { content: ""; position: absolute; right: 100%; top: 50%; width: 6px; border-top: 1px solid rgba(var(--arcade-gold-rgb), .5); }
+.po-champ { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; text-align: center; } .po-champ span { font-size: 18px; } .po-champ b { color: var(--arcade-gold); font-size: 13px; } .po-champ small { font-size: 9px; letter-spacing: .1em; color: var(--text-dim); }

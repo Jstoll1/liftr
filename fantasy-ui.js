@@ -867,21 +867,23 @@
     const r1a = game(sd[3], sd[4], reg + 1), r1b = game(sd[2], sd[5], reg + 1);
     const sfa = game(sd[0], r1a.w, reg + 2), sfb = game(sd[1], r1b.w, reg + 2);
     const fin = game(sfa.w, sfb.w, reg + 3);
-    const side = (x, p, g) => x ? `<span class="fx-br-t${x === o ? " me" : ""}${g.w && g.w !== x ? " out" : ""}${g.w === x ? " won" : ""}"><i>${seedOf(x)}</i><b>${esc(x)}</b><small>${p != null ? pts(p) : ""}</small></span>` : `<span class="fx-br-t tbd"><i></i><b>TBD</b></span>`;
-    const box = (g, cls) => `<div class="fx-br-m ${cls}${g.live ? " live" : ""}">${side(g.a, g.pa, g)}${side(g.b, g.pb, g)}${g.live ? `<em class="fx-br-lv">LIVE</em>` : ""}</div>`;
+    const lead = (g, x) => g.w ? g.w === x : g.live && g.pa != null && g.pb != null && g.pa !== g.pb ? (x === g.a ? g.pa > g.pb : g.pb > g.pa) : false;
+    const trail = (g, x) => (g.w && g.w !== x) || (g.live && !lead(g, x) && g.pa !== g.pb);
+    const row = (x, p, g) => x ? `<div class="po-r${x === o ? " me" : ""}${lead(g, x) ? " lead" : ""}${trail(g, x) ? " trail" : ""}${g.w && g.w !== x ? " out" : ""}"><i>${seedOf(x)}</i><b>${esc(x)}</b><em>${p != null ? pts(p) : ""}</em></div>` : `<div class="po-r tbd"><i></i><b>TBD</b><em></em></div>`;
+    const box = (g, cls) => `<div class="po-m ${cls}${g.live ? " live" : ""}${g.a === o || g.b === o ? " mine" : ""}">${g.live ? `<span class="po-lv"><u></u>LIVE</span>` : ""}${row(g.a, g.pa, g)}${row(g.b, g.pb, g)}</div>`;
     const champ = fin.w;
-    // Where the asker stands.
     const all = [r1a, r1b, sfa, sfb, fin], lost = all.find((g) => g.w && (g.a === o || g.b === o) && g.w !== o), inSd = sd.includes(o);
     const next = all.find((g) => !g.w && (g.a === o || g.b === o));
     const rnd = (g) => (g === fin ? "the final" : g === sfa || g === sfb ? "the semis" : "round 1");
-    const status = !o ? "" : champ === o ? `🏆 <b>Champion.</b>` : !inSd ? `Missed the playoffs (${ord(orderRec(stand()).findIndex((r) => r.owner === o) + 1)} by record).` : lost ? `Out in ${rnd(lost)}.` : next ? `<b>#${seedOf(o)} seed</b> · ${next.live ? "playing now in" : "next up:"} ${rnd(next)}${next.a && next.b ? ` vs ${esc(next.a === o ? next.b : next.a)}` : ""}${[1, 2].includes(seedOf(o)) && next === (seedOf(o) === 1 ? sfa : sfb) && !r1a.w ? " · first-round bye" : ""}` : `<b>#${seedOf(o)} seed</b> · waiting on round 1 (bye)`;
-    return `<div class="fx-road fx-po in"><div class="fx-road-h"><span>🏆 PLAYOFFS</span><em><i></i>${champ ? `CHAMPION: ${esc(champ)}` : `WEEK ${esc(lv || reg + 1)}`}</em></div>
-      <p class="fx-po-me">${status}</p>
-      <div class="fx-br"><div class="fx-br-g">
-      <div class="fx-br-h">ROUND 1 · WK ${reg + 1}</div><div class="fx-br-h">SEMIS · WK ${reg + 2}</div><div class="fx-br-h">FINAL · WK ${reg + 3}</div>
-      ${box(r1a, "r1 a")}${box(sfa, "sf a")}<div class="fx-br-f">${champ ? `🏆<b>${esc(champ)}</b>` : box(fin, "fi")}</div>
-      ${box(r1b, "r1 b")}${box(sfb, "sf b")}
-      </div></div></div>`;
+    const status = !o ? "" : champ === o ? `🏆 Champion` : !inSd ? `Missed the playoffs · ${ord(orderRec(stand()).findIndex((r) => r.owner === o) + 1)} by record` : lost ? `Out in ${rnd(lost)}` : next ? `#${seedOf(o)} seed · ${next.live ? "playing now" : "next"}: ${rnd(next)}${next.a && next.b ? ` vs ${esc(next.a === o ? next.b : next.a)}` : ""}` : `#${seedOf(o)} seed · first-round bye`;
+    const anyLive = all.some((g) => g.live);
+    return `<div class="po"><div class="po-h"><span class="po-k">🏆 PLAYOFFS</span><span class="po-wk${anyLive ? " on" : ""}">${anyLive ? "<u></u>" : ""}${champ ? "FINAL" : `WEEK ${esc(lv || reg + 1)}`}</span></div>
+      <p class="po-st">${status}</p>
+      <div class="po-g">
+        <div class="po-c">ROUND 1 · WK ${reg + 1}</div><div class="po-c">SEMIS · WK ${reg + 2}</div><div class="po-c fin">FINAL · WK ${reg + 3}</div>
+        ${box(r1a, "r1 ra")}${box(sfa, "sf ra")}${champ ? `<div class="po-m fi po-champ"><span>🏆</span><b>${esc(champ)}</b><small>CHAMPION</small></div>` : box(fin, "fi")}
+        ${box(r1b, "r1 rb")}${box(sfb, "sf rb")}
+      </div></div>`;
   };
   const myPicture = () => {
     if (inPO()) return playoffCard();
@@ -1127,11 +1129,12 @@
     const prevVals = Object.fromEntries([...root.querySelectorAll(".fx-road-nums b, .fx-bc-big, .fx-bc-r > em")].map((el, i) => [`${el.className.replace(" bump", "")}|${el.parentElement?.className}|${i}`, el.textContent]));
     root.innerHTML = `<div class="fx-l">
       <div class="fx-head"><span class="fx-k">FANTASY · ${esc(data.year)}</span><span class="fx-wk">${anyLive ? `<i class="fx-dot"></i>LIVE · ` : ""}WEEK ${esc(week)}</span></div>
+      ${inPO() ? playoffCard() : ""}
       ${weekOver() ? `<button type="button" class="fx-take-btn fx-rc-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_rc_${data.live?.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxrecap="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.live?.week)} RECAP</span><em>results, awards${data.take?.week === data.live?.week ? " and the Chief" : ""}</em><i>▸</i></button>` : data.take?.text ? `<button type="button" class="fx-take-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_take_${data.take.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxtake="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.take.week)} RECAP</span><em>from the Chief</em><i>▸</i></button>` : ""}
       ${myMu ? `<div class="fx-sechd"><span>YOUR MATCHUP</span></div><div class="fx-mine-pg" data-id="${myMu.id}">${muBody(myMu.id)}</div><div class="fx-sechd"><span>AROUND THE LEAGUE</span></div>` : ""}
       ${games ? `<div class="fx-mus${myMu ? " fx-mus4" : ""}">${games}</div>` : `<p class="fx-note">This week's matchups show once ESPN posts them.</p>`}
-      ${!wideMu() ? myPicture() : ""}
-      </div><aside class="fx-rail">${wideMu() ? myPicture() : ""}${pulseHtml()}</aside><div class="fx-l2">
+      ${!wideMu() && !inPO() ? myPicture() : ""}
+      </div><aside class="fx-rail">${wideMu() && !inPO() ? myPicture() : ""}${pulseHtml()}</aside><div class="fx-l2">
       ${tables()}
       ${historyHtml()}
       ${teamNewsHtml()}
