@@ -11481,30 +11481,32 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .po-wk u, .po-lv u { width: 5px; height: 5px; border-radius: 50%; background: var(--neon-green); text-decoration: none; display: inline-block; }
 .po-wk.on { color: var(--neon-green); }
 .po-st { margin: 2px 0 8px; font-size: 11.5px; line-height: 1.3; color: var(--text-dim); }
+.po-stage { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 3px; border: 1px solid var(--card-border); border-radius: 999px; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; } .po-stage span { padding: 4px 10px; border-radius: 999px; color: var(--text-dim); } .po-stage span.on { color: var(--arcade-gold); box-shadow: inset 0 0 0 1px var(--arcade-gold); background: rgba(var(--arcade-gold-rgb), .1); } .po-stage span.done { color: var(--text); } .po-stage i { font-style: normal; color: var(--text-dim); }
 .po-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 10px; align-items: center; }
-.po-c { font-size: 9px; font-weight: 700; letter-spacing: .07em; color: var(--text-dim); padding-bottom: 4px; border-bottom: 1px solid var(--card-border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po-c { position: relative; font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--text); padding-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po-c::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--arcade-gold) 0 30%, var(--card-border) 30%); }
 .po-c.fin { color: var(--arcade-gold); border-bottom-color: rgba(var(--arcade-gold-rgb), .4); }
 .po-m { position: relative; border: 1px solid var(--card-border); border-radius: 8px; background: rgba(255, 255, 255, .02); }
 .po-m.r1 { grid-column: 1; } .po-m.sf { grid-column: 2; } .po-m.ra { grid-row: 2; } .po-m.rb { grid-row: 3; }
 .po-m.fi { grid-column: 3; grid-row: 2 / span 2; align-self: center; border-color: rgba(var(--arcade-gold-rgb), .55); }
 .po-m.mine { border-color: rgba(var(--neon-cyan-rgb), .6); }
 .po-m.live { border-color: rgba(var(--neon-green-rgb), .5); }
-.po-r { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; column-gap: 5px; padding: 6px 7px; font-size: 12.5px; }
+.po-r { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; column-gap: 5px; padding: 6px 7px; font-size: 12.5px; }
 .po-r + .po-r { border-top: 1px solid rgba(255, 255, 255, .06); }
-.po-r i { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--arcade-gold); text-align: center; }
+.po-r i { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--arcade-gold); text-align: center; line-height: 18px; height: 18px; border-radius: 4px; background: rgba(var(--arcade-gold-rgb), .1); }
 .po-r b { font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .po-r em { font-style: normal; font-variant-numeric: tabular-nums; text-align: right; color: var(--text-dim); font-size: 12px; }
 .po-r.lead b, .po-r.lead em { color: var(--text); font-weight: 700; } .po-r.lead em { color: var(--neon-green); }
 .po-r.trail b, .po-r.trail em { opacity: .55; }
 .po-r.out b { text-decoration: line-through; }
 .po-r.me b { color: var(--neon-cyan); }
-.po-r.tbd b { font-style: italic; font-weight: 500; color: var(--text-dim); }
-.po-lv { position: absolute; top: -6px; right: 6px; display: inline-flex; align-items: center; gap: 3px; padding: 0 4px; line-height: 11px; font-size: 7.5px; font-weight: 700; letter-spacing: .08em; color: var(--neon-green); background: var(--card-bg); }
+.po-r.tbd i { background: none; } .po-r.tbd b { font-style: italic; font-weight: 500; color: var(--text-dim); }
+.po-lv { position: absolute; top: -7px; right: 6px; display: inline-flex; align-items: center; gap: 3px; padding: 0 5px; line-height: 12px; font-size: 7.5px; font-weight: 700; letter-spacing: .08em; color: var(--neon-green); background: var(--card-bg); border: 1px solid rgba(var(--neon-green-rgb), .5); border-radius: 999px; }
 /* connectors: round 1 winner into its semi's open slot; the semis join into the final */
 .po-m.r1::after { content: ""; position: absolute; left: 100%; top: 50%; width: 7px; border-top: 1px solid rgba(var(--neon-cyan-rgb), .45); }
 .po-m.r1::before { content: ""; position: absolute; left: calc(100% + 7px); top: 50%; width: 7px; height: 25%; border-left: 1px solid rgba(var(--neon-cyan-rgb), .45); border-bottom: 1px solid rgba(var(--neon-cyan-rgb), .45); }
 .po-fin { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 9px 12px; border: 1px solid rgba(var(--arcade-gold-rgb), .7); border-radius: 8px; background: linear-gradient(90deg, rgba(var(--arcade-gold-rgb), .16), rgba(var(--arcade-gold-rgb), .03) 70%); box-shadow: inset 3px 0 0 var(--arcade-gold); }
 .po-fin.live { border-color: rgba(var(--neon-green-rgb), .5); }
-.po-fk { display: inline-flex; align-items: center; gap: 6px; font-family: 'Press Start 2P', monospace; font-size: 7.5px; letter-spacing: .08em; color: var(--arcade-gold); white-space: nowrap; }
+.po-fk { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; letter-spacing: .06em; color: var(--arcade-gold); white-space: nowrap; } .po-ft { font-size: 16px; }
 .po-fm { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 12.5px; } .po-fm b { font-weight: 600; color: var(--text); white-space: nowrap; } .po-fm b.lead em { color: var(--neon-green); } .po-fm em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--text-dim); } .po-fm small { font-size: 10px; color: var(--text-dim); } .po-fm i { color: var(--text-dim); } .po-cw { color: var(--arcade-gold); font-size: 13px; }
 .po-champ { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; text-align: center; } .po-champ span { font-size: 18px; } .po-champ b { color: var(--arcade-gold); font-size: 13px; } .po-champ small { font-size: 9px; letter-spacing: .1em; color: var(--text-dim); }
