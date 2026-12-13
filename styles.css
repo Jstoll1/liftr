@@ -10303,7 +10303,13 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-mc.live { background: linear-gradient(180deg, rgba(var(--neon-cyan-rgb), .07), rgba(var(--neon-cyan-rgb), .02)); } .fx-mc.l.live { box-shadow: inset 2px 0 0 var(--neon-cyan); } .fx-mc.r.live { box-shadow: inset -2px 0 0 var(--neon-cyan); } .fx-mc.live .fx-mc-s em { color: #fff; }
 .fx-mc.live .fx-mc-g::before { content: "LIVE"; flex: none; padding: 1px 2px; border-radius: 2px; font-family: 'Press Start 2P', monospace; font-size: 4.5px; color: var(--card-bg); background: var(--neon-cyan); }
 .fx-mc.done { opacity: 1; }
-.fx-mc.done { opacity: .85; } .fx-mc.done .fx-mc-n b { color: rgba(255, 255, 255, .85); }
+.fx-mc.done { opacity: 1; } .fx-mc.done .fx-mc-n b { color: var(--text); }
+/* At a glance: done = solid score with a FINAL tag; to play = dimmed, projection only, in italics. */
+.fx-mc.done .fx-mc-s em { font-weight: 800; color: var(--text); } .fx-mc.done .fx-mc-s small { font-size: 9px; opacity: .6; }
+.fx-mc.done .fx-mc-g::before { content: "FINAL"; flex: none; padding: 1px 3px; margin-right: 4px; border-radius: 2px; font-family: 'Press Start 2P', monospace; font-size: 4.5px; color: var(--text-dim); border: 1px solid var(--card-border); }
+.fx-mc.l.done { box-shadow: inset 2px 0 0 rgba(255, 255, 255, .35); } .fx-mc.r.done { box-shadow: inset -2px 0 0 rgba(255, 255, 255, .35); }
+.fx-mc.pre .fx-mc-n b { color: var(--text-dim); font-weight: 600; } .fx-mc.pre .fx-mc-n img { opacity: .6; }
+.fx-mc.pre .fx-mc-s small { font-style: italic; color: var(--text-dim); font-size: 12px; } .fx-mc.pre .fx-mc-s small::after { content: " proj"; font-size: 9px; font-style: normal; opacity: .7; }
 .fx-mc.pre { background: rgba(255, 255, 255, .02); }
 .fx-mc.pre .fx-mc-s em { color: var(--text-dim); }
 .fx-k-live { color: var(--neon-cyan); }
