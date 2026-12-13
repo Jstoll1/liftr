@@ -11513,3 +11513,14 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .po-fm { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 12.5px; } .po-fm b { font-weight: 600; color: var(--text); white-space: nowrap; } .po-fm b.lead em { color: var(--neon-green); } .po-fm em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--text-dim); } .po-fm small { font-size: 10px; color: var(--text-dim); } .po-fm i { color: var(--text-dim); } .po-cw { color: var(--arcade-gold); font-size: 13px; }
 .po-champ { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; text-align: center; } .po-champ span { font-size: 18px; } .po-champ b { color: var(--arcade-gold); font-size: 13px; } .po-champ small { font-size: 9px; letter-spacing: .1em; color: var(--text-dim); }
 .fx-swhint { margin-left: auto; margin-right: 8px; font-size: 10.5px; color: var(--text-dim); opacity: .7; white-space: nowrap; } .fx-swhint + .fx-x { margin-left: 0; } @media (hover: hover) { html:not(.phone) .fx-swhint { display: none; } }
+.po-hr { display: inline-flex; align-items: center; gap: 10px; }
+.po-chb { padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(var(--arcade-gold-rgb), .55); background: rgba(var(--arcade-gold-rgb), .08); color: var(--arcade-gold); font: inherit; font-size: 10.5px; font-weight: 700; letter-spacing: .03em; cursor: pointer; white-space: nowrap; }
+.po-ch { list-style: none; margin: 0; padding: 0; }
+.po-ch li { display: grid; grid-template-columns: 44px 72px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 9px 2px; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 14px; opacity: 0; animation: po-in .35s ease forwards; }
+.po-ch li:first-child { border-top: 0; }
+.po-ch b { font-variant-numeric: tabular-nums; color: var(--arcade-gold); }
+.po-ch span { font-weight: 700; color: var(--text); }
+.po-ch em { font-style: normal; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po-ch li.me span { color: var(--neon-cyan); }
+@keyframes po-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .po-ch li { animation: none; opacity: 1; } }
