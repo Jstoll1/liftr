@@ -11356,9 +11356,9 @@ html.phone.land .wi-sheet .wi-card { height: calc(100dvh - env(safe-area-inset-t
 .fx-shk .fx-av .fx-badge { width: 28px; height: 28px; font-size: 12px; border-radius: 7px; }
 
 /* Player of the week: a bigger headshot beside the name and roster lines. */
-.fx-bc-r:has(.fx-hs) { padding-top: 8px; padding-bottom: 8px; }
-.fx-bc-r:has(.fx-hs) > span { position: relative; padding-left: 74px; min-height: 52px; justify-content: center; }
-.fx-bc-r .fx-hs { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 66px; height: 50px; border-radius: 8px; object-fit: cover; object-position: top; background: rgba(255, 255, 255, .05); }
+.fx-bc-r:not(.fx-bc-x):has(.fx-hs) { padding-top: 8px; padding-bottom: 8px; }
+.fx-bc-r:not(.fx-bc-x):has(.fx-hs) > span { position: relative; padding-left: 74px; min-height: 52px; justify-content: center; }
+.fx-bc-r:not(.fx-bc-x) .fx-hs { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 66px; height: 50px; border-radius: 8px; object-fit: cover; object-position: top; background: rgba(255, 255, 255, .05); }
 
 /* Playoff shakeup: the falling-out side is right-aligned throughout. */
 .fx-shk .out b, .fx-shk .out small { justify-self: end; justify-content: flex-end; text-align: right; }
@@ -11535,4 +11535,4 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 #fx-mupop.fx-center .fx-tcard { width: min(360px, 100%); height: auto; max-height: 80vh; border-radius: 14px; border: 1px solid rgba(var(--arcade-gold-rgb), .45); padding: 10px 14px 12px; }
 #fx-mupop.fx-center .fx-thead { margin-bottom: 4px; } #fx-mupop.fx-center .po-ch li { padding: 7px 2px; font-size: 13px; grid-template-columns: 40px 62px minmax(0, 1fr); }
 .po-wp { margin-left: 5px; font-size: 9.5px; font-weight: 600; color: var(--text-dim); letter-spacing: .02em; }
-.fx-top3 { display: flex; flex-direction: column; gap: 4px; width: 100%; } .fx-t3 { display: grid; grid-template-columns: 12px 26px minmax(0, 1fr) auto auto; align-items: center; column-gap: 6px; font-size: 13px; } .fx-t3 i { font-style: normal; font-size: 10px; font-weight: 700; color: var(--text-dim); } .fx-t3 .fx-hs { width: 26px; height: 19px; object-fit: cover; border-radius: 4px; } .fx-t3 b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fx-t3 em { font-style: normal; font-weight: 700; color: var(--neon-cyan); font-variant-numeric: tabular-nums; }
+.fx-top3 { display: flex; flex-direction: column; gap: 4px; width: 100%; } .fx-t3 { display: grid; grid-template-columns: 12px 26px minmax(0, 1fr) auto auto; align-items: center; column-gap: 6px; font-size: 13px; } .fx-t3 i { font-style: normal; font-size: 10px; font-weight: 700; color: var(--text-dim); } .fx-t3 .fx-hs { width: 26px; height: 19px; object-fit: cover; border-radius: 4px; } .fx-t3 b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fx-t3 em { font-style: normal; font-weight: 700; color: var(--neon-cyan); font-variant-numeric: tabular-nums; } .fx-t3 .fx-own { justify-self: end; width: auto; } .fx-bc-x .fx-bc-k { display: block; margin-bottom: 6px; } .fx-t3 .fx-hs { margin: 0; vertical-align: 0; }
