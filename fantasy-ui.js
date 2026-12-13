@@ -42,7 +42,9 @@
   async function load(force) {
     if (busy || (!force && data && Date.now() - at < 55000)) return data;
     busy = true;
-    try { const r = await fetch(`${WORKER_URL}/fantasy?t=${Math.floor(Date.now() / 60000)}`); if (r.ok) { data = await r.json(); at = Date.now(); } } catch {}
+    // Paint the last copy kept on the phone at once; the fresh one replaces it.
+    if (!data) { try { const c = JSON.parse(localStorage.getItem("brochiefs_fx_data_v1") || "null"); if (c && Date.now() - c.at < 24 * 3600e3) { data = c.data; if (!Object.keys(nfl).length) { const n = JSON.parse(localStorage.getItem("brochiefs_fx_nfl_v1") || "null"); if (n) nfl = n.nfl || {}; } try { paint(); } catch {} } } catch {} }
+    try { const r = await fetch(`${WORKER_URL}/fantasy?t=${Math.floor(Date.now() / 60000)}`); if (r.ok) { data = await r.json(); at = Date.now(); try { localStorage.setItem("brochiefs_fx_data_v1", JSON.stringify({ at, data })); } catch {} try { paint(); } catch {} } } catch {}
     // NFL game states, for who is still to play (the phone can reach ESPN).
     if (Date.now() - nflAt > 55000) {
       try {
