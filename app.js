@@ -159,7 +159,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=469450259635"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=723495126721", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=469450259635"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=933113807933", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -8554,7 +8554,7 @@ window.openNflGamecast = async (x) => {
   const A = Number(x.away.id), H = Number(x.home.id);
   NFL_ABBR[A] = String(x.away.abbr || "").toLowerCase(); NFL_ABBR[H] = String(x.home.abbr || "").toLowerCase();
   const kick = x.date || new Date().toISOString();
-  pastGuests[id] = { id, league: "nfl", fxPlayer: x.player || null, eventId: String(x.eventId), away: x.away.name || x.away.abbr, home: x.home.name || x.home.abbr, awayShort: x.away.short || x.away.abbr, homeShort: x.home.short || x.home.abbr, awayId: A, homeId: H, favorite: null, spread: 0, kickoff: kick, kickoffLabel: new Date(kick).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET", tv: x.tv || "" };
+  pastGuests[id] = { id, league: "nfl", fxPlayer: x.player || null, fxAll: !!x.all, eventId: String(x.eventId), away: x.away.name || x.away.abbr, home: x.home.name || x.home.abbr, awayShort: x.away.short || x.away.abbr, homeShort: x.home.short || x.home.abbr, awayId: A, homeId: H, favorite: null, spread: 0, kickoff: kick, kickoffLabel: new Date(kick).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET", tv: x.tv || "" };
   sideLive[id] = sideLive[id] || { found: true, state: x.state || "in", completed: x.state === "post", eventId: String(x.eventId), awayScore: x.away.score ?? null, homeScore: x.home.score ?? null, detail: x.detail || "" };
   await refreshNflGuest(pastGuests[id]);
   noteUse("nfl-gamecast", `${x.away.abbr}@${x.home.abbr}`);
@@ -8904,6 +8904,11 @@ async function openInsights(gameId) {
       const P = Number(fp.pts) || 0, J = Number(fp.proj), tone = Number.isFinite(J) && J > 0 ? (P >= J ? "up" : "") : "";
       const tid = String(fp.team || "").toUpperCase() === String(NFL_ABBR[game.awayId] || "").toUpperCase() ? game.awayId : game.homeId;
       mineHtml = `<div class="gc-mine gc-mefx ${tone}"><span class="gc-mtag">${fp.mine ? "YOUR PLAYER" : esc(String(fp.owner || "").toUpperCase())}</span>${lg(tid, "gc-mlogo")}<b>${esc(fp.name)}</b><span class="gc-mpts">${esc(fp.pos || "")}</span><span class="gc-msay"><i></i>${P.toFixed(1)} PTS${Number.isFinite(J) ? ` · PROJ ${J.toFixed(1)}` : ""}</span><span class="gc-mline">${esc([fp.pos, fp.line].filter(Boolean).join(" · "))}</span></div>`;
+    }
+    // Opened from the NFL LIVE grid: every league starter in this game.
+    if (game.league === "nfl" && game.fxAll && typeof window.fxLeagueIn === "function") {
+      const ps = window.fxLeagueIn([NFL_ABBR[game.awayId], NFL_ABBR[game.homeId]]);
+      mineHtml = `<div class="gc-fxl"><span class="gc-mtag">LEAGUE PLAYERS IN THIS GAME</span>${ps.length ? ps.map((p) => `<div class="gc-fxr${p.mine ? " me" : ""}">${lg(String(p.nfl || "").toUpperCase() === String(NFL_ABBR[game.awayId] || "").toUpperCase() ? game.awayId : game.homeId, "gc-fxlg")}<b>${esc(p.name)}</b><small>${esc(p.pos || "")}</small><u>${esc(String(p.owner || "").toUpperCase())}</u><em>${(Number(p.pts) || 0).toFixed(1)}</em></div>`).join("") : `<div class="gc-fxr"><small>No league starters in this game</small></div>`}</div>`;
     }
     // At a break, a mini box score replaces down and distance.
     const bsTeams = summaryRaw?.boxscore?.teams || [];
