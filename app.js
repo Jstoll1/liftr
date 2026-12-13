@@ -8556,7 +8556,7 @@ window.openNflGamecast = async (x) => {
   const A = Number(x.away.id), H = Number(x.home.id);
   NFL_ABBR[A] = String(x.away.abbr || "").toLowerCase(); NFL_ABBR[H] = String(x.home.abbr || "").toLowerCase();
   const kick = x.date || new Date().toISOString();
-  pastGuests[id] = { id, league: "nfl", fxPlayer: x.player || null, fxAll: !!x.all, eventId: String(x.eventId), away: x.away.name || x.away.abbr, home: x.home.name || x.home.abbr, awayShort: x.away.short || x.away.abbr, homeShort: x.home.short || x.home.abbr, awayId: A, homeId: H, favorite: null, spread: 0, kickoff: kick, kickoffLabel: new Date(kick).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET", tv: x.tv || "" };
+  pastGuests[id] = { id, league: "nfl", fxPlayer: x.player || null, fxAll: true, eventId: String(x.eventId), away: x.away.name || x.away.abbr, home: x.home.name || x.home.abbr, awayShort: x.away.short || x.away.abbr, homeShort: x.home.short || x.home.abbr, awayId: A, homeId: H, favorite: null, spread: 0, kickoff: kick, kickoffLabel: new Date(kick).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" }) + " ET", tv: x.tv || "" };
   sideLive[id] = sideLive[id] || { found: true, state: x.state || "in", completed: x.state === "post", eventId: String(x.eventId), awayScore: x.away.score ?? null, homeScore: x.home.score ?? null, detail: x.detail || "" };
   await refreshNflGuest(pastGuests[id]);
   noteUse("nfl-gamecast", `${x.away.abbr}@${x.home.abbr}`);
@@ -8901,7 +8901,7 @@ async function openInsights(gameId) {
     }
     // An NFL game opened from a fantasy player: that player, called out
     // under the score with his points so far against his projection.
-    if (game.league === "nfl" && game.fxPlayer) {
+    if (game.league === "nfl" && game.fxPlayer && !game.fxAll) {
       const fp = { ...game.fxPlayer, ...(typeof window.fxPlayerNow === "function" ? window.fxPlayerNow(game.fxPlayer.name, game.fxPlayer.owner) || {} : {}) };
       const P = Number(fp.pts) || 0, J = Number(fp.proj), tone = Number.isFinite(J) && J > 0 ? (P >= J ? "up" : "") : "";
       const tid = String(fp.team || "").toUpperCase() === String(NFL_ABBR[game.awayId] || "").toUpperCase() ? game.awayId : game.homeId;
