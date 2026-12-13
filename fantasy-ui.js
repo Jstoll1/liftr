@@ -862,6 +862,7 @@
   const CHAMPS = [[2025, "Jake", "Mr.Burrow's Naberhood"], [2024, "Curt", "Two Dragons"], [2023, "Connie", "Turts McHurts"], [2022, "Marty", "Jordan's Friend"], [2021, "Jake", "Herbert's Sherbert"], [2020, "Dewitt", "TyReek And Destroy"], [2019, "Jordan", "Gooey Bellies"], [2018, "Dewitt", "Tears In Kevin"], [2017, "Curt", "Cinnamon Toast Crunch"], [2016, "Skills", "myfreecams .com"], [2015, "Logan", "Abdullah Oblongatas"], [2014, "Dewitt", "Beaten Bastards"]];
   const openChamps = () => {
     pulseSheet("🏆 PREVIOUS CHAMPIONS", `<ol class="po-ch">${CHAMPS.map(([y, o, t], i) => `<li style="animation-delay:${i * 90}ms" class="${o === me() ? "me" : ""}"><b>${y}</b><span>${esc(o)}</span><em>${esc(t)}</em></li>`).join("")}</ol>`);
+    document.getElementById("fx-mupop")?.classList.add("fx-center");
     try { window.noteUse?.("fantasy-champs"); } catch {}
   };
   const playoffCard = () => {
