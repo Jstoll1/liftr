@@ -1212,9 +1212,9 @@
     const nw = e.target.closest("[data-fxnp]");
     if (nw) { const id = nw.dataset.fxnp; newsOpen = newsOpen === id ? null : id; if (newsOpen) { try { window.noteUse?.("fantasy-news"); } catch {} } return paint(); }
     if (e.target.closest("[data-fxnewsall]")) { newsAll = !newsAll; return paint(); }
+    const ng = e.target.closest("[data-fxng]"); if (ng) { const g = nfl[ng.dataset.fxng]; if (g) { const a = { ...g.tm, score: g.my }, b = { ...g.om, score: g.their }; window.openNflGamecast({ all: true, eventId: g.eid, date: g.date, state: g.state, detail: g.detail, away: g.away ? a : b, home: g.away ? b : a }); } return; }
     if (e.target.closest(".fx-mine-pg")) {
       const kb = e.target.closest("[data-fxkbi]"); if (kb) { const [sd, i] = kb.dataset.fxkbi.split(":"); let box = kb.parentElement; while (box && !box.querySelector(".fx-mr")) box = box.parentElement; const c = box?.querySelector(`.fx-mr[data-fxpi="${i}"] .fx-mc.${sd}:not(.empty)`); if (c) return playerCard(c); }
-      const ng = e.target.closest("[data-fxng]"); if (ng) { const g = nfl[ng.dataset.fxng]; if (g) { const a = { ...g.tm, score: g.my }, b = { ...g.om, score: g.their }; window.openNflGamecast({ all: true, eventId: g.eid, date: g.date, state: g.state, detail: g.detail, away: g.away ? a : b, home: g.away ? b : a }); } return; }
       const pc = e.target.closest(".fx-mr .fx-mc:not(.empty)"); if (pc) return playerCard(pc);
       const ch = e.target.closest("[data-fxchip]"); if (ch) { const k = ch.dataset.fxchip, mid = Number(ch.dataset.mid); chipOpen = chipOpen?.mid === mid && chipOpen.k === k ? null : { mid, k }; return paint(); }
       const tm = e.target.closest("[data-fxteam]"); if (tm) return openTeam(tm.dataset.fxteam);
