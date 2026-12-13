@@ -159,7 +159,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=469450259635"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=693187196211", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=469450259635"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=764530767461", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -8199,6 +8199,8 @@ async function fetchEspnSummary(eventId, fresh = false) {
   const promise = fetch(`https://site.api.espn.com/apis/site/v2/sports/football/${typeof NFL_EVENTS !== "undefined" && NFL_EVENTS.has(String(eventId)) ? "nfl" : "college-football"}/summary?event=${eventId}&t=${stamp}`, fresh ? { cache: "no-store" } : undefined)
     .then((res) => res.ok ? res.json() : null)
     .catch(() => null)
+    // NFL: a failed or empty direct read tries the Worker's copy.
+    .then((data) => (data?.header || !(typeof NFL_EVENTS !== "undefined" && NFL_EVENTS.has(String(eventId))) ? data : fetch(`${WORKER_URL}/nfl-summary?event=${eventId}&t=${Math.floor(Date.now() / 10000)}`, { soft: true }).then((r) => (r.ok ? r.json() : null)).catch(() => data)))
     .then((data) => { if (!data) delete summaryCache[eventId]; return data; });
   summaryCache[eventId] = { at: Date.now(), promise };
   return promise;
