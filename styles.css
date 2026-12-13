@@ -10307,11 +10307,10 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-mc.done { opacity: 1; }
 .fx-mc.done { opacity: 1; } .fx-mc.done .fx-mc-n b { color: var(--text); }
 /* At a glance: done = solid score with a FINAL tag; to play = dimmed, projection only, in italics. */
-.fx-mc.done .fx-mc-s { justify-content: center; } .fx-mc.done .fx-mc-s em { font-size: 12px; color: var(--text); }
+.fx-mc.done .fx-mc-s { justify-content: center; } .fx-mc.done .fx-mc-s em { font-size: 12px; color: var(--text); padding: 4px 6px; border-radius: 4px; background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .16); }
 .fx-mc.done .fx-mc-g::before { content: "FINAL"; flex: none; padding: 0 3px; margin-right: 4px; border-radius: 3px; font-family: inherit; font-size: 7.5px; font-weight: 700; letter-spacing: .06em; line-height: 12px; color: var(--text-dim); border: 1px solid var(--card-border); }
 .fx-mc.l.done { box-shadow: inset 2px 0 0 rgba(255, 255, 255, .35); } .fx-mc.r.done { box-shadow: inset -2px 0 0 rgba(255, 255, 255, .35); }
 .fx-mc.pre .fx-mc-n b { color: var(--text-dim); font-weight: 600; } .fx-mc.pre .fx-mc-n img { opacity: .6; }
-.fx-mc.pre .fx-mc-s small { font-style: italic; color: var(--text-dim); font-size: 11px; } .fx-mc.pre .fx-mc-s small::after { content: " proj"; font-size: 8.5px; font-style: normal; opacity: .7; }
 .fx-mc.pre { background: rgba(255, 255, 255, .02); }
 .fx-mc.pre .fx-mc-s em { color: var(--text-dim); }
 .fx-k-live { color: var(--neon-cyan); }
