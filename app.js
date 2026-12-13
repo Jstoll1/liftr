@@ -9175,7 +9175,7 @@ async function openInsights(gameId) {
     // Your players in this NFL game (every starter of yours on either team,
     // plus the player it was opened for): their plays glow and their names
     // are marked in the text ("Q.Judkins" or "Quinshon Judkins").
-    const fxNames = game.league === "nfl" ? [...new Set([...(game.fxPlayer && !/d\/st/i.test(game.fxPlayer.pos || "") ? [game.fxPlayer.name] : []), ...(typeof window.fxMyPlayersIn === "function" ? window.fxMyPlayersIn([NFL_ABBR[game.awayId], NFL_ABBR[game.homeId]]) : [])])] : [];
+    const fxNames = game.league === "nfl" ? [...new Set([...(typeof window.fxMyPlayersIn === "function" ? window.fxMyPlayersIn([NFL_ABBR[game.awayId], NFL_ABBR[game.homeId]]) : [])])] : [];
     const fxLasts = fxNames.map((n) => String(n).replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i, "").trim().split(/\s+/).pop()).filter((x) => x && x.length > 1);
     const fxRe = fxLasts.length ? new RegExp(`((?:[A-Z][a-z]?\\.\\s?)?(?:${fxLasts.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")}))\\b`, "g") : null;
     const fxMark = (h) => (fxRe ? h.replace(fxRe, '<mark class="gc-me">$1</mark>') : h);
