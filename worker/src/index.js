@@ -364,6 +364,16 @@ const app = {
     // The NFL scoreboard for Fantasy's game states, when the phone cannot
     // reach ESPN itself. Cached 30 seconds at the edge; a miss is a 502 the
     // phone treats like any other miss (it keeps what it had).
+    // An NFL game page (plays, drives, box score) for phones whose direct ESPN read failed.
+    if (url.pathname === "/nfl-summary" && request.method === "GET") {
+      const ev = String(url.searchParams.get("event") || "");
+      if (!/^\d{5,12}$/.test(ev)) return json({ error: "bad event" }, 400, corsHeaders);
+      try {
+        const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${ev}`, { cf: { cacheTtl: 10, cacheEverything: true } });
+        if (!r.ok) return json({ error: `ESPN ${r.status}` }, 502, corsHeaders);
+        return new Response(await r.text(), { headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "public, max-age=10" } });
+      } catch { return json({ error: "ESPN unreachable" }, 502, corsHeaders); }
+    }
     if (url.pathname === "/nfl-scoreboard" && request.method === "GET") {
       try {
         const r = await fetch("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard", { cf: { cacheTtl: 30, cacheEverything: true } });
