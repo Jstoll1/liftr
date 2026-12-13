@@ -876,8 +876,9 @@
     else if (k === "won" || k === "lost") { const w = k === "won"; title = w ? "🔥 LONGEST WIN STREAKS" : "🧊 LONGEST LOSING STREAKS"; list = [...(B[k] || []).map((x) => ({ o: x.owner, s: String(x.year), v: x.n })), ...(h.streaks || []).filter((x) => x.won === w).map((x) => ({ o: x.owner, s: `${yr} · active`, v: x.n, now: true }))].sort((a, b) => b.v - a.v).slice(0, 15).map((x, i) => row(i, x.o, x.s, `${w ? "W" : "L"}${x.v}`, x.now)); }
     else if (k === "weeks") { title = "💥 HIGHEST SCORING WEEKS"; const seen = new Set(), all = []; for (const t of B.weeks || []) { const m = String(t).match(/^(\S+) ([\d.]+) in (\d{4}) week (\d+)/); if (m) { seen.add(`${m[1]}|${m[3]}|${m[4]}`); all.push({ o: m[1], s: `${m[3]} · wk ${m[4]}`, v: Number(m[2]), now: Number(m[3]) === yr }); } } for (const w of data.weekly || []) if (Number(w.week) <= reg && !seen.has(`${w.owner}|${yr}|${w.week}`)) all.push({ o: w.owner, s: `${yr} · wk ${w.week}`, v: Number(w.points) || 0, now: true }); list = all.sort((a, b) => b.v - a.v).slice(0, 25).map((x, i) => row(i, x.o, x.s, pts(x.v), x.now)); }
     if (!list.length) return;
-    pulseSheet(title, `<ol class="po-ch fx-bdl">${list.join("")}</ol><p class="fx-note">Regular seasons since 2014. This season in cyan.</p>`);
-    document.getElementById("fx-mupop")?.classList.add("fx-center");
+    pulseSheet(title, `${k === "won" || k === "lost" ? `<div class="fx-bdt" role="tablist"><button type="button" class="${k === "won" ? "on" : ""}" data-fxbdt="won">🔥 Win streaks</button><button type="button" class="${k === "lost" ? "on" : ""}" data-fxbdt="lost">🧊 Losing streaks</button></div>` : ""}<ol class="po-ch fx-bdl">${list.join("")}</ol><p class="fx-note">Regular seasons since 2014. This season in cyan.</p>`);
+    const mp = document.getElementById("fx-mupop"); mp?.classList.add("fx-center");
+    mp?.addEventListener("click", (e) => { const t = e.target.closest("[data-fxbdt]"); if (t && t.dataset.fxbdt !== k) openBoard(t.dataset.fxbdt); });
     try { window.noteUse?.("fantasy-board", k); } catch {}
   };
   const openChamps = () => {
