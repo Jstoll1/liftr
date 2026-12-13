@@ -1058,7 +1058,7 @@
     // Swipe sideways (or tap the dots) for the other matchups, yours first.
     const ids = (data.live?.matchups || []).map((x) => x.id).sort((x, y) => { const mx = (k) => { const mm = data.live.matchups.find((z) => z.id === k); return mm && (mm.home?.owner === me() || mm.away?.owner === me()) ? 0 : 1; }; return mx(x) - mx(y); });
     const at = Math.max(0, ids.indexOf(id)), go = (d) => { const n = ids[(at + d + ids.length) % ids.length]; if (n != null && n !== id) { openMu(n); try { window.noteUse?.("fantasy-matchup-swipe"); } catch {} } };
-    m.innerHTML = `<div class="fx-tcard fx-mucard" data-id="${id}"><div class="fx-thead"><span class="fx-k2">WEEK ${esc(data.live?.week || "")} MATCHUP</span>${ids.length > 1 ? `<span class="fx-mudots">${ids.map((k, i) => `<i class="${i === at ? "on" : ""}" data-fxgo="${k}"></i>`).join("")}</span>` : ""}<button type="button" class="fx-x" data-fxx="1" aria-label="Close">✕</button></div><div class="fx-popbody">${muBody(id)}</div></div>`;
+    m.innerHTML = `<div class="fx-tcard fx-mucard" data-id="${id}"><div class="fx-thead"><span class="fx-k2">WEEK ${esc(data.live?.week || "")} MATCHUP</span>${ids.length > 1 ? `<span class="fx-mudots">${ids.map((k, i) => `<i class="${i === at ? "on" : ""}" data-fxgo="${k}"></i>`).join("")}</span>` : ""}<small class="fx-swhint">swipe down to close</small><button type="button" class="fx-x" data-fxx="1" aria-label="Close">✕</button></div><div class="fx-popbody">${muBody(id)}</div></div>`;
     if (wideMu()) m.classList.add("fx-page");
     let sx = null, sy = 0;
     m.addEventListener("touchstart", (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
