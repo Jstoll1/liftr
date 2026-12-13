@@ -886,7 +886,7 @@
     const rnd = (g) => (g === fin ? "the final" : g === sfa || g === sfb ? "the semis" : "round 1");
     const status = !o ? "" : champ === o ? `🏆 Champion` : !inSd ? `Missed the playoffs · ${ord(orderRec(stand()).findIndex((r) => r.owner === o) + 1)} by record` : lost ? `Out in ${rnd(lost)}` : next ? `#${seedOf(o)} seed · ${next.live ? "playing now" : "next"}: ${rnd(next)}${next.a && next.b ? ` vs ${esc(next.a === o ? next.b : next.a)}` : ""}` : `#${seedOf(o)} seed · first-round bye`;
     const anyLive = all.some((g) => g.live);
-    return `<div class="po"><div class="po-h"><span class="po-k">🏆 PLAYOFFS</span><span class="po-hr"><button type="button" class="po-chb" data-fxchamps="1">Previous Champions</button><span class="po-wk${anyLive ? " on" : ""}">${anyLive ? "<u></u>" : ""}${champ ? "FINAL" : `WEEK ${esc(lv || reg + 1)}`}</span></span></div>
+    return `<div class="po"><div class="po-h"><span class="po-hl"><span class="po-k">🏆 PLAYOFFS</span><span class="po-wk${anyLive ? " on" : ""}">${anyLive ? "<u></u>" : ""}${champ ? "FINAL" : `WEEK ${esc(lv || reg + 1)}`}</span></span><button type="button" class="po-chb" data-fxchamps="1">Previous Champions</button></div>
       <p class="po-st">${status}</p>
       ${(() => { const cur = champ ? 3 : lv >= reg + 3 ? 3 : lv >= reg + 2 ? 2 : 1; return `<div class="po-stage">${["ROUND 1", "SEMIS", "FINAL"].map((t, i) => `<span class="${i + 1 === cur ? "on" : i + 1 < cur ? "done" : ""}">${t}</span>`).join("<i>›</i>")}</div>`; })()}
       <div class="po-g">
