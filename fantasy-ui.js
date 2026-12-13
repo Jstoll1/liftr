@@ -929,6 +929,15 @@
   // purple playoffs). Every tile opens its sheet or game.
   // An owner's avatar (team logo, else initials) for the live rows.
   const avOf = (o) => { let t = null; for (const m of data.live?.matchups || []) for (const x of [m.away, m.home]) if (x?.owner === o) t = x; return `<span class="fx-av">${badge(t || { owner: o, logo: data.teams?.[o]?.logo })}</span>`; };
+  // Live NFL games: a 2x2 grid under the fantasy matchups; tap for the gamecast.
+  const nflGrid = () => {
+    const seen = new Set(), gs = [];
+    for (const g of Object.values(nfl)) { if (g.state !== "in" || seen.has(g.eid) || !g.away) continue; seen.add(g.eid); gs.push(g); }
+    if (!gs.length) return "";
+    const cnt = (g) => { let n = 0; for (const mm of data?.live?.matchups || []) for (const t of [mm.away, mm.home]) for (const p of t?.starters || []) if ([g.tm.abbr, g.om.abbr].includes(String(p.nfl || "").toUpperCase())) n++; return n; };
+    const side = (t, sc, lead) => `<span class="fx-ng-t${lead ? " lead" : ""}">${nflLogo(t.abbr)}<b>${esc(t.abbr)}</b><em>${sc}</em></span>`;
+    return `<div class="fx-sechd"><span>NFL LIVE</span><em class="fx-livep"><i class="fx-dot"></i>${gs.length}</em></div><div class="fx-ng">${gs.map((g) => { const n = cnt(g); return `<button type="button" class="fx-ng-g" data-fxng="${esc(g.tm.abbr)}">${side(g.tm, g.my, g.my > g.their)}${side(g.om, g.their, g.their > g.my)}<small>${g.rz ? '<i class="fx-rz">RZ</i>' : ""}${esc(g.detail)}${n ? ` · ${n} started` : ""}</small></button>`; }).join("")}</div>`;
+  };
   const pulseHtml = () => {
     const ms = (data.live?.matchups || []).filter((m) => !m.final && m.home && m.away), tiles = [];
     const sc = (t) => Number(t?.points) || 0, live = ms.filter((m) => sc(m.home) + sc(m.away) > 0 && !muDone(m));
@@ -997,6 +1006,7 @@
     m.addEventListener("touchmove", (e) => { if (sy == null) return; const dy = e.touches[0].clientY - sy; if (dy > 0) { card.style.transition = "none"; card.style.transform = `translateY(${dy}px)`; } }, { passive: true });
     m.addEventListener("touchend", (e) => { e.stopPropagation(); if (sy == null) return; const t2 = e.changedTouches[0], dy = t2.clientY - sy, dx = t2.clientX - sx; sy = null; card.style.transition = ""; if (dy > 70 || Math.abs(dx) > 90) close(); else card.style.transform = ""; });
     m.addEventListener("click", (e) => { e.stopPropagation(); if (e.target === m || e.target.closest("[data-fxx]")) close(); const nn = e.target.closest("[data-fxpcn]"); if (nn) nn.classList.toggle("open");
+      const ng = e.target.closest("[data-fxng]"); if (ng) { const g = nfl[ng.dataset.fxng]; if (g) { const a = { ...g.tm, score: g.my }, b = { ...g.om, score: g.their }; window.openNflGamecast({ all: true, eventId: g.eid, date: g.date, state: g.state, detail: g.detail, away: g.away ? a : b, home: g.away ? b : a }); } return; }
       const gc = e.target.closest("[data-fxgc]"); if (gc) { const g = nfl[gc.dataset.fxgc]; if (g) { const me0 = { ...g.tm, score: g.my }, op = { ...g.om, score: g.their }; const pl = (() => { for (const mm of data?.live?.matchups || []) for (const t of [mm.away, mm.home]) for (const x of t?.starters || []) if (x.name === gc.dataset.fxpl) return { ...x, owner: t.owner }; return null; })(); window.openNflGamecast({ player: pl ? { name: pl.name, pos: pl.pos, team: pl.nfl, owner: pl.owner, mine: pl.owner === me(), pts: pl.pts, proj: pl.proj, line: pl.line } : null, eventId: g.eid, date: g.date, state: g.state, detail: g.detail, away: g.away ? me0 : op, home: g.away ? op : me0 }); } } });
     m.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
     document.body.appendChild(m);
@@ -1150,6 +1160,7 @@
       ${weekOver() ? `<button type="button" class="fx-take-btn fx-rc-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_rc_${data.live?.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxrecap="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.live?.week)} RECAP</span><em>results, awards${data.take?.week === data.live?.week ? " and the Chief" : ""}</em><i>▸</i></button>` : data.take?.text ? `<button type="button" class="fx-take-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_take_${data.take.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxtake="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.take.week)} RECAP</span><em>from the Chief</em><i>▸</i></button>` : ""}
       ${myMu ? `<div class="fx-sechd"><span>YOUR MATCHUP</span></div><div class="fx-mine-pg" data-id="${myMu.id}">${muBody(myMu.id)}</div><div class="fx-sechd"><span>AROUND THE LEAGUE</span></div>` : ""}
       ${games ? `<div class="fx-mus${myMu ? " fx-mus4" : ""}">${games}</div>` : `<p class="fx-note">This week's matchups show once ESPN posts them.</p>`}
+      ${nflGrid()}
       ${!wideMu() && !inPO() ? myPicture() : ""}
       </div><aside class="fx-rail">${wideMu() && !inPO() ? myPicture() : ""}${pulseHtml()}</aside><div class="fx-l2">
       ${tables()}
@@ -1203,6 +1214,7 @@
     if (e.target.closest("[data-fxnewsall]")) { newsAll = !newsAll; return paint(); }
     if (e.target.closest(".fx-mine-pg")) {
       const kb = e.target.closest("[data-fxkbi]"); if (kb) { const [sd, i] = kb.dataset.fxkbi.split(":"); let box = kb.parentElement; while (box && !box.querySelector(".fx-mr")) box = box.parentElement; const c = box?.querySelector(`.fx-mr[data-fxpi="${i}"] .fx-mc.${sd}:not(.empty)`); if (c) return playerCard(c); }
+      const ng = e.target.closest("[data-fxng]"); if (ng) { const g = nfl[ng.dataset.fxng]; if (g) { const a = { ...g.tm, score: g.my }, b = { ...g.om, score: g.their }; window.openNflGamecast({ all: true, eventId: g.eid, date: g.date, state: g.state, detail: g.detail, away: g.away ? a : b, home: g.away ? b : a }); } return; }
       const pc = e.target.closest(".fx-mr .fx-mc:not(.empty)"); if (pc) return playerCard(pc);
       const ch = e.target.closest("[data-fxchip]"); if (ch) { const k = ch.dataset.fxchip, mid = Number(ch.dataset.mid); chipOpen = chipOpen?.mid === mid && chipOpen.k === k ? null : { mid, k }; return paint(); }
       const tm = e.target.closest("[data-fxteam]"); if (tm) return openTeam(tm.dataset.fxteam);
@@ -1261,6 +1273,7 @@
   // The gamecast marks the asker's own starters in an NFL game (by team).
   // Which owner has this player in his starting lineup this week (gamecast tags).
   window.fxOwnerOf = (name) => { const n = String(name || "").toLowerCase(); for (const mm of data?.live?.matchups || []) for (const t of [mm.away, mm.home]) for (const p of t?.starters || []) if (String(p.name).toLowerCase() === n) return { owner: t.owner, mine: t.owner === me() }; return null; };
+  window.fxLeagueIn = (abbrs) => { const set = new Set((abbrs || []).map((x) => String(x || "").toUpperCase())), out = []; for (const mm of data?.live?.matchups || []) for (const t of [mm.away, mm.home]) for (const p of t?.starters || []) if (set.has(String(p.nfl || "").toUpperCase())) out.push({ name: p.name, pos: p.slot || p.pos, nfl: p.nfl, owner: t.owner, mine: t.owner === me(), pts: p.pts, proj: p.proj }); return out.sort((a, b) => (b.pts || 0) - (a.pts || 0)); };
   window.fxMyPlayersIn = (abbrs) => { const set = new Set((abbrs || []).map((x) => String(x || "").toUpperCase())); for (const mm of data?.live?.matchups || []) for (const t of [mm.away, mm.home]) if (t?.owner === me()) return (t.starters || []).filter((p) => set.has(String(p.nfl || "").toUpperCase()) && !/D\/ST/.test(p.slot || p.pos || "")).map((p) => p.name); return []; };
   window.fxPlayerNow = (name, owner) => { for (const mm of data?.live?.matchups || []) for (const t of [mm.away, mm.home]) if (!owner || t?.owner === owner) for (const x of t?.starters || []) if (x.name === name) return { pts: x.pts, proj: x.proj, line: x.line }; return null; };
   window.fantasyMeChanged = () => { teamNews = null; teamNewsAt = 0; newsOpen = null; newsAll = false; card = null; chipOpen = null; document.getElementById("fx-mupop")?.remove(); document.getElementById("fx-team")?.remove(); paint(); };
