@@ -9735,7 +9735,7 @@ async function openInsights(gameId) {
   const eventIdNow = insLive(gameId)?.eventId || insightsCache.eventIds?.[gameId] || sideGuestGame(gameId)?.eventId || null;
   const summaryP = (eventIdNow ? Promise.resolve(eventIdNow) : fetchLiveScores().catch(() => {}).then(() => insLive(gameId)?.eventId || null))
     .then((id) => fetchEspnSummary(id, !!(insLive(gameId)?.found && (insLive(gameId).completed || insLive(gameId).state === "in"))));
-  land(summaryP, (v) => { summaryRaw = v; noteSummaryScore(gameId, v); }, "summary");
+  land(summaryP, (v) => { summaryRaw = v; noteSummaryScore(gameId, v); if (game.league === "nfl") { const why = !v ? "no response" : !v.drives ? `no drives (keys: ${Object.keys(v).slice(0, 12).join(",")})` : !(v.drives.previous?.length || v.drives.current?.plays?.length) ? "drives empty" : ""; if (why) try { opsEvent("espn-fail", `nfl gamecast summary ${game.eventId}: ${why}`); } catch {} } }, "summary");
   land(withTimeout(summaryP.then((raw) => fetchAiPreview(game, parseSummaryClient(raw, game))), 15000, null), (v) => { aiPv = v; }, "ai");
 }
 // Swipe down to close a sheet: only from the top of the sheet, so
