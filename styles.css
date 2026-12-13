@@ -11481,7 +11481,7 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .po-wk u, .po-lv u { width: 6px; height: 6px; border-radius: 50%; background: var(--neon-green); text-decoration: none; display: inline-block; }
 .po-wk.on { color: var(--neon-green); }
 .po-st { margin: 4px 0 10px; font-size: 12px; color: var(--text-dim); }
-.po-g { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; row-gap: 10px; align-items: center; }
+.po-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 10px; align-items: center; }
 .po-c { font-size: 9.5px; font-weight: 700; letter-spacing: .07em; color: var(--text-dim); padding-bottom: 4px; border-bottom: 1px solid var(--card-border); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .po-c.fin { color: var(--arcade-gold); border-bottom-color: rgba(var(--arcade-gold-rgb), .4); }
 .po-m { position: relative; border: 1px solid var(--card-border); border-radius: 8px; background: rgba(255, 255, 255, .02); }
@@ -11501,8 +11501,9 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .po-r.tbd b { font-style: italic; font-weight: 500; color: var(--text-dim); }
 .po-lv { position: absolute; top: -8px; right: 6px; display: inline-flex; align-items: center; gap: 4px; padding: 0 5px; font-size: 8.5px; font-weight: 700; letter-spacing: .08em; color: var(--neon-green); background: var(--card-bg); }
 /* connectors: round 1 winner into its semi's open slot; the semis join into the final */
-.po-m.r1::after { content: ""; position: absolute; left: 100%; top: 75%; width: 12px; border-top: 1px solid rgba(var(--neon-cyan-rgb), .45); }
-.po-m.sf::after { content: ""; position: absolute; left: 100%; top: 50%; width: 6px; border-top: 1px solid rgba(var(--arcade-gold-rgb), .5); }
-.po-m.sf.ra::before { content: ""; position: absolute; left: calc(100% + 6px); top: 50%; height: calc(100% + 10px); border-left: 1px solid rgba(var(--arcade-gold-rgb), .5); }
-.po-m.fi::before { content: ""; position: absolute; right: 100%; top: 50%; width: 6px; border-top: 1px solid rgba(var(--arcade-gold-rgb), .5); }
+.po-m.r1::after { content: ""; position: absolute; left: 100%; top: 75%; width: 14px; border-top: 1px solid rgba(var(--neon-cyan-rgb), .45); }
+.po-fin { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 8px 10px; border: 1px solid rgba(var(--arcade-gold-rgb), .55); border-radius: 8px; background: rgba(var(--arcade-gold-rgb), .05); }
+.po-fin.live { border-color: rgba(var(--neon-green-rgb), .5); }
+.po-fk { font-size: 9.5px; font-weight: 700; letter-spacing: .07em; color: var(--arcade-gold); white-space: nowrap; }
+.po-fm { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 12.5px; } .po-fm b { font-weight: 600; color: var(--text); white-space: nowrap; } .po-fm b.lead em { color: var(--neon-green); } .po-fm em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--text-dim); } .po-fm small { font-size: 10px; color: var(--text-dim); } .po-fm i { color: var(--text-dim); } .po-cw { color: var(--arcade-gold); font-size: 13px; }
 .po-champ { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; text-align: center; } .po-champ span { font-size: 18px; } .po-champ b { color: var(--arcade-gold); font-size: 13px; } .po-champ small { font-size: 9px; letter-spacing: .1em; color: var(--text-dim); }
