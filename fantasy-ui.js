@@ -858,6 +858,12 @@
   // the asker stands.
   const regWk = () => data.regularSeasonWeeks || 13;
   const inPO = () => Number(data.live?.week || 0) > regWk() || (data.weeksPlayed || 0) >= regWk();
+  // Past champions from the league archive (ESPN, finalStanding 1): year, owner, team.
+  const CHAMPS = [[2025, "Jake", "Mr.Burrow's Naberhood"], [2024, "Curt", "Two Dragons"], [2023, "Connie", "Turts McHurts"], [2022, "Marty", "Jordan's Friend"], [2021, "Jake", "Herbert's Sherbert"], [2020, "Dewitt", "TyReek And Destroy"], [2019, "Jordan", "Gooey Bellies"], [2018, "Dewitt", "Tears In Kevin"], [2017, "Curt", "Cinnamon Toast Crunch"], [2016, "Skills", "myfreecams .com"], [2015, "Logan", "Abdullah Oblongatas"], [2014, "Dewitt", "Beaten Bastards"]];
+  const openChamps = () => {
+    pulseSheet("🏆 PREVIOUS CHAMPIONS", `<ol class="po-ch">${CHAMPS.map(([y, o, t], i) => `<li style="animation-delay:${i * 90}ms" class="${o === me() ? "me" : ""}"><b>${y}</b><span>${esc(o)}</span><em>${esc(t)}</em></li>`).join("")}</ol>`);
+    try { window.noteUse?.("fantasy-champs"); } catch {}
+  };
   const playoffCard = () => {
     const line = data.stats?.playoffTeams || data.playoffTeams || 6, sd = seeds(line).map((r) => r.owner); if (sd.length < 6) return "";
     const reg = regWk(), wk = data.weekly || [], lv = data.live?.week, o = me();
@@ -879,7 +885,7 @@
     const rnd = (g) => (g === fin ? "the final" : g === sfa || g === sfb ? "the semis" : "round 1");
     const status = !o ? "" : champ === o ? `🏆 Champion` : !inSd ? `Missed the playoffs · ${ord(orderRec(stand()).findIndex((r) => r.owner === o) + 1)} by record` : lost ? `Out in ${rnd(lost)}` : next ? `#${seedOf(o)} seed · ${next.live ? "playing now" : "next"}: ${rnd(next)}${next.a && next.b ? ` vs ${esc(next.a === o ? next.b : next.a)}` : ""}` : `#${seedOf(o)} seed · first-round bye`;
     const anyLive = all.some((g) => g.live);
-    return `<div class="po"><div class="po-h"><span class="po-k">🏆 PLAYOFFS</span><span class="po-wk${anyLive ? " on" : ""}">${anyLive ? "<u></u>" : ""}${champ ? "FINAL" : `WEEK ${esc(lv || reg + 1)}`}</span></div>
+    return `<div class="po"><div class="po-h"><span class="po-k">🏆 PLAYOFFS</span><span class="po-hr"><button type="button" class="po-chb" data-fxchamps="1">Previous Champions</button><span class="po-wk${anyLive ? " on" : ""}">${anyLive ? "<u></u>" : ""}${champ ? "FINAL" : `WEEK ${esc(lv || reg + 1)}`}</span></span></div>
       <p class="po-st">${status}</p>
       ${(() => { const cur = champ ? 3 : lv >= reg + 3 ? 3 : lv >= reg + 2 ? 2 : 1; return `<div class="po-stage">${["ROUND 1", "SEMIS", "FINAL"].map((t, i) => `<span class="${i + 1 === cur ? "on" : i + 1 < cur ? "done" : ""}">${t}</span>`).join("<i>›</i>")}</div>`; })()}
       <div class="po-g">
@@ -1199,6 +1205,7 @@
     const hx = e.target.closest("[data-fxh]");
     if (hx && !e.target.closest(".fx-why")) { histOpen = histOpen === hx.dataset.fxh ? null : hx.dataset.fxh; try { window.noteUse?.("fantasy-history", hx.dataset.fxh.split("|")[0]); } catch {} return paint(); }
     if (e.target.closest("[data-fxrace]")) { try { window.noteUse?.("fantasy-race"); } catch {} return openRace(Number(e.target.closest("[data-fxrace]").dataset.fxrace) || 0); }
+    if (e.target.closest("[data-fxchamps]")) return openChamps();
     if (e.target.closest("[data-fxsimopen]")) return openSim();
     const fp = e.target.closest("[data-fxpulse]");
     if (fp && fp.dataset.fxpulse === "top") { try { window.noteUse?.("fantasy-top-players"); } catch {} return openTop(); }
