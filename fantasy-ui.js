@@ -876,7 +876,10 @@
     const fin = game(sfa.w, sfb.w, reg + 3);
     const lead = (g, x) => g.w ? g.w === x : g.live && g.pa != null && g.pb != null && g.pa !== g.pb ? (x === g.a ? g.pa > g.pb : g.pb > g.pa) : false;
     const trail = (g, x) => (g.w && g.w !== x) || (g.live && !lead(g, x) && g.pa !== g.pb);
-    const row = (x, p, g) => x ? `<div class="po-r${x === o ? " me" : ""}${lead(g, x) ? " lead" : ""}${trail(g, x) ? " trail" : ""}${g.w && g.w !== x ? " out" : ""}"><i>${seedOf(x)}</i><b>${esc(x)}</b><em>${p != null ? pts(p) : ""}</em></div>` : `<div class="po-r tbd"><i></i><b>TBD</b><em></em></div>`;
+    // Win chance for a game on this week's board (live points + projections).
+    const chanceOf = (g, x) => { if (g.w || !g.a || !g.b || g.week !== lv) return null; const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(g.a) && [m.away?.owner, m.home?.owner].includes(g.b)); if (!mm || !mm.away || !mm.home) return null; try { const a = outlook(mm.away), h = outlook(mm.home), pa = phi((a.exp - h.exp) / Math.sqrt(a.sd ** 2 + h.sd ** 2)); return mm.away.owner === x ? pa : 1 - pa; } catch { return null; } };
+    const fav = (g, x) => { const c = chanceOf(g, x); return c != null && c >= 0.5 ? `<small class="po-wp">${Math.round(c * 100)}%</small>` : ""; };
+    const row = (x, p, g) => x ? `<div class="po-r${x === o ? " me" : ""}${lead(g, x) ? " lead" : ""}${trail(g, x) ? " trail" : ""}${g.w && g.w !== x ? " out" : ""}"><i>${seedOf(x)}</i><b>${esc(x)}${fav(g, x)}</b><em>${p != null ? pts(p) : ""}</em></div>` : `<div class="po-r tbd"><i></i><b>TBD</b><em></em></div>`;
     // A box opens its matchup when that week's games are on the board.
     const muId = (g) => { if (!g.a || !g.b || g.week !== lv) return null; const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(g.a) && [m.away?.owner, m.home?.owner].includes(g.b)); return mm ? mm.id : null; };
     const box = (g, cls) => `<div class="po-m ${cls}${g.live ? " live" : ""}${g.a === o || g.b === o ? " mine" : ""}${muId(g) != null ? " tap" : ""}"${muId(g) != null ? ` data-fxmu="${muId(g)}" role="button" tabindex="0"` : ""}>${g.live ? `<span class="po-lv"><u></u>LIVE</span>` : ""}${row(g.a, g.pa, g)}${row(g.b, g.pb, g)}</div>`;
