@@ -11474,7 +11474,8 @@ html.blitz #scoreboard-screen:not(.hidden), html.blitz #scoreboard-screen > .wra
 html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin-left: auto; margin-right: auto; }
 
 /* ==== RETRO: fantasy playoff bracket (.po) ==== */
-.po { padding: 9px 11px 11px; margin: 0 0 12px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--card-bg); }
+.po { padding: 9px 11px 11px; margin: 0 0 12px; border: 1px solid var(--card-border); border-radius: 10px; background: radial-gradient(120% 90% at 50% 0%, rgba(var(--neon-cyan-rgb), .07), transparent 60%), linear-gradient(180deg, var(--bg2), var(--bg)); }
+.po .po-m { background: rgba(0, 0, 0, .22); } .po .po-lv { background: var(--bg2); }
 .po-h { display: flex; justify-content: space-between; align-items: center; }
 .po-k { font-family: 'Press Start 2P', monospace; font-size: 8px; letter-spacing: .1em; color: var(--arcade-gold); }
 .po-wk { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; color: var(--text-dim); }
