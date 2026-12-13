@@ -10250,6 +10250,8 @@ html:not(.phone) #rank-sheet .rs-top .rs-nav { display: block; }
 .fx-c.pf { color: rgba(255, 255, 255, .78); }
 .fx-mir { margin-top: 10px; display: flex; flex-direction: column; gap: 2px; }
 .fx-mr { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr); align-items: stretch; }
+/* Every lineup row one height, whatever its state or box score. */
+.fx-mr .fx-mc, .fx-mr > :not(.fx-mc) { height: 44px; box-sizing: border-box; overflow: hidden; } .fx-mc { align-content: center; grid-template-rows: 18px 15px; }
 .fx-ms { display: grid; place-items: center; font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 5.5px; color: rgba(255, 255, 255, .8); background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .14), rgba(0, 0, 0, .45) 35%, rgba(0, 0, 0, .45) 65%, rgba(var(--neon-purple-rgb), .16)); border-left: 1px solid rgba(var(--neon-cyan-rgb), .18); border-right: 1px solid rgba(var(--neon-cyan-rgb), .18); }
 .fx-mc { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 6px; padding: 5px 7px; background: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, .015)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04); min-height: 34px; }
 .fx-mc.l { border-radius: 6px 0 0 6px; } .fx-mc.r { border-radius: 0 6px 6px 0; grid-template-columns: auto minmax(0, 1fr); }
