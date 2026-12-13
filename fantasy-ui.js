@@ -884,7 +884,7 @@
         ${box(r1a, "r1 ra")}${box(sfa, "sf ra")}
         ${box(r1b, "r1 rb")}${box(sfb, "sf rb")}
       </div>
-      <div class="po-fin${fin.live ? " live" : ""}"><span class="po-fk">🏆 FINAL · WK ${reg + 3}</span>${champ ? `<b class="po-cw">${esc(champ)} · CHAMPION</b>` : fin.a || fin.b ? `<span class="po-fm">${fin.a ? `<b class="${lead(fin, fin.a) ? "lead" : ""}">${esc(fin.a)}${fin.pa != null ? ` <em>${pts(fin.pa)}</em>` : ""}</b>` : "<i>TBD</i>"}<small>vs</small>${fin.b ? `<b class="${lead(fin, fin.b) ? "lead" : ""}">${esc(fin.b)}${fin.pb != null ? ` <em>${pts(fin.pb)}</em>` : ""}</b>` : "<i>TBD</i>"}</span>` : `<span class="po-fm"><i>Semis winners</i></span>`}</div></div>`;
+      <div class="po-fin${fin.live ? " live" : ""}"><span class="po-fk"><span style="font-size:15px">🏆</span>FINAL · WK ${reg + 3}</span>${champ ? `<b class="po-cw">${esc(champ)} · CHAMPION</b>` : fin.a || fin.b ? `<span class="po-fm">${fin.a ? `<b class="${lead(fin, fin.a) ? "lead" : ""}">${esc(fin.a)}${fin.pa != null ? ` <em>${pts(fin.pa)}</em>` : ""}</b>` : "<i>TBD</i>"}<small>vs</small>${fin.b ? `<b class="${lead(fin, fin.b) ? "lead" : ""}">${esc(fin.b)}${fin.pb != null ? ` <em>${pts(fin.pb)}</em>` : ""}</b>` : "<i>TBD</i>"}</span>` : `<span class="po-fm"><i>Semis winners</i></span>`}</div></div>`;
   };
   const myPicture = () => {
     if (inPO()) return playoffCard();
