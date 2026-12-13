@@ -10305,11 +10305,11 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-mc.done { opacity: 1; }
 .fx-mc.done { opacity: 1; } .fx-mc.done .fx-mc-n b { color: var(--text); }
 /* At a glance: done = solid score with a FINAL tag; to play = dimmed, projection only, in italics. */
-.fx-mc.done .fx-mc-s { justify-content: center; } .fx-mc.done .fx-mc-s em { font-weight: 800; font-size: 1.3em; color: var(--text); }
-.fx-mc.done .fx-mc-g::before { content: "FINAL"; flex: none; padding: 1px 2px; margin-right: 3px; border-radius: 2px; font-family: 'Press Start 2P', monospace; font-size: 4.5px; color: var(--text-dim); border: 1px solid var(--card-border); }
+.fx-mc.done .fx-mc-s { justify-content: center; } .fx-mc.done .fx-mc-s em { font-size: 12px; color: var(--text); }
+.fx-mc.done .fx-mc-g::before { content: "FINAL"; flex: none; padding: 0 3px; margin-right: 4px; border-radius: 3px; font-family: inherit; font-size: 7.5px; font-weight: 700; letter-spacing: .06em; line-height: 12px; color: var(--text-dim); border: 1px solid var(--card-border); }
 .fx-mc.l.done { box-shadow: inset 2px 0 0 rgba(255, 255, 255, .35); } .fx-mc.r.done { box-shadow: inset -2px 0 0 rgba(255, 255, 255, .35); }
 .fx-mc.pre .fx-mc-n b { color: var(--text-dim); font-weight: 600; } .fx-mc.pre .fx-mc-n img { opacity: .6; }
-.fx-mc.pre .fx-mc-s small { font-style: italic; color: var(--text-dim); font-size: 12px; } .fx-mc.pre .fx-mc-s small::after { content: " proj"; font-size: 9px; font-style: normal; opacity: .7; }
+.fx-mc.pre .fx-mc-s small { font-style: italic; color: var(--text-dim); font-size: 11px; } .fx-mc.pre .fx-mc-s small::after { content: " proj"; font-size: 8.5px; font-style: normal; opacity: .7; }
 .fx-mc.pre { background: rgba(255, 255, 255, .02); }
 .fx-mc.pre .fx-mc-s em { color: var(--text-dim); }
 .fx-k-live { color: var(--neon-cyan); }
@@ -10416,8 +10416,8 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-bm-m { display: flex; flex-direction: column; gap: 5px; min-width: 0; } .fx-bm-m em { font-style: normal; font-family: "Press Start 2P", monospace; font-size: 7px; text-align: center; color: var(--neon-yellow); letter-spacing: .04em; }
 .fx-bm.fin .fx-bm-l b { color: var(--text-dim); } .fx-bm.fin .fx-bm-l.won b { color: var(--neon-green); }
 .fx-bh-p b.w { color: var(--neon-green); }
-.fx-mc.done .fx-mc-g { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.fx-bx { display: block; min-width: 0; white-space: normal; } .fx-bxp { white-space: nowrap; }
+.fx-mc .fx-mc-g, .fx-mc.done .fx-mc-g { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.fx-bx { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .fx-bxp { white-space: nowrap; }
 .fx-star { font-style: normal; color: var(--neon-yellow); font-size: 10px; margin: 0 3px; }
 .fx-bm-s i { flex: 1; border-radius: 1.5px; } .fx-bm-s i:first-child { border-radius: 3px 1.5px 1.5px 3px; } .fx-bm-s i:last-child { border-radius: 1.5px 3px 3px 1.5px; }
 .fx-bm-s i.a { background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 45%), var(--neon-cyan); box-shadow: 0 0 4px rgba(var(--neon-cyan-rgb), .35); }
