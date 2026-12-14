@@ -67,10 +67,10 @@ export function historyContext(cur, archive) {
   const full = seasonsAfter(games, reg).filter((x) => x.wins + x.losses >= reg - 1);
   const pfRank = (pf) => 1 + full.filter((x) => x.pf > pf).length;
   const winRank = (w) => 1 + full.filter((x) => x.wins > w).length;
-  const pace = standings.map((s) => {
-    const pf = r1((s.pointsFor / wk) * reg), w = Math.round((s.wins / wk) * reg);
-    return { owner: s.owner, pf, wins: w, pfRank: pfRank(pf), winRank: winRank(w), of: full.length + 1 };
-  });
+  // Ranked among every past season and this season's other teams, so two
+  // owners never share a rank they did not tie for.
+  const paceRaw = standings.map((s) => ({ owner: s.owner, pf: r1((s.pointsFor / wk) * reg), wins: Math.round((s.wins / wk) * reg) }));
+  const pace = paceRaw.map((p) => ({ ...p, pfRank: pfRank(p.pf) + paceRaw.filter((q) => q.pf > p.pf).length, winRank: winRank(p.wins) + paceRaw.filter((q) => q.wins > p.wins).length, of: full.length + paceRaw.length }));
   const most = [...full].sort((a, b) => b.pf - a.pf)[0], least = [...full].sort((a, b) => a.pf - b.pf)[0];
   const record = [];
   // The all-time list a pace sits in: the top five past seasons with this
