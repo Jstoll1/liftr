@@ -399,10 +399,13 @@ const app = {
       // All-time head to head (regular season, playoffs) for this week's pairings.
       const h2h = {};
       for (const m of cur.live?.matchups || []) { const a = m.away?.owner, b = m.home?.owner; const x = a && b && MATCHUPS.headToHead?.[a]?.[b]; if (x) h2h[`${a}|${b}`] = { ...x, games: meetings(MATCHUPS.everyGameByYear, a, b) }; }
+      // Every all-time pairing among this season's owners (regular season,
+      // archive seasons), for the Rivalries card.
+      const rivals = []; try { const os = [...new Set((cur.standings || []).map((r) => r.owner))].sort(); for (let i = 0; i < os.length; i++) for (let j = i + 1; j < os.length; j++) { const x = MATCHUPS.headToHead?.[os[i]]?.[os[j]]; const m = String(x?.regularSeason || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/); if (!m) continue; const p = String(x.playoffs || "").match(/^(\S+) (\d+)-(\d+) (\S+)$/); rivals.push({ a: m[1], b: m[4], w: Number(m[2]), l: Number(m[3]), pw: p ? (p[1] === m[1] ? Number(p[2]) : Number(p[3])) : 0, pl: p ? (p[1] === m[1] ? Number(p[3]) : Number(p[2])) : 0 }); } } catch {}
       let stats = null; try { stats = fantasyStats(cur); } catch {}
       let history = null; try { history = historyContext(cur, { everyGameByYear: MATCHUPS.everyGameByYear, records: MATCHUPS.leagueMatchupRecords, seasons: HISTORY.seasons }); } catch {}
       let career = null; try { career = careers(HISTORY.seasons); } catch {}
-      return json({ ...cur, h2h, stats, history, careers: career }, 200, { ...corsHeaders, "Cache-Control": "public, max-age=60" });
+      return json({ ...cur, h2h, rivals, stats, history, careers: career }, 200, { ...corsHeaders, "Cache-Control": "public, max-age=60" });
     }
     // Admin: pull the live fantasy season now instead of waiting for the cron.
     if (url.pathname === "/history-refresh") {
