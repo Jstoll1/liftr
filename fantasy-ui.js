@@ -15,7 +15,7 @@
   if (!root) return;
   const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pts = (n) => (Math.round((Number(n) || 0) * 10) / 10).toFixed(1);
-  const pct = (x) => (x >= 0.995 ? "99%+" : x > 0 && x < 0.01 ? "<1%" : `${Math.round((x || 0) * 100)}%`);
+  const pct = (x) => (x >= 0.995 ? "99%" : x > 0 && x < 0.01 ? "<1%" : `${Math.round((x || 0) * 100)}%`);
   // The signed-in member as a fantasy owner: the pick'em login keeps some
   // members under another name (Conlan is Connie in the fantasy league).
   const me = () => { const n = typeof currentManager !== "undefined" ? currentManager : null; if (!n) return null; const alias = (typeof NAME_SHOWN !== "undefined" && NAME_SHOWN[n]) || n; const owners = new Set([...(data?.standings || []).map((r) => r.owner), ...Object.keys(data?.rosters || {})]); return owners.has(n) ? n : owners.has(alias) ? alias : alias; };
@@ -922,7 +922,7 @@
     const trail = (g, x) => (g.w && g.w !== x) || (g.live && !lead(g, x) && g.pa !== g.pb);
     // Win chance for a game on this week's board (live points + projections).
     const chanceOf = (g, x) => { if (g.w || !g.a || !g.b || g.week !== lv) return null; const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(g.a) && [m.away?.owner, m.home?.owner].includes(g.b)); if (!mm || !mm.away || !mm.home) return null; try { const a = outlook(mm.away), h = outlook(mm.home), pa = winP(a, h); return mm.away.owner === x ? pa : 1 - pa; } catch { return null; } };
-    const fav = (g, x) => { const c = chanceOf(g, x); return c != null && c >= 0.5 ? `<small class="po-wp">${Math.round(c * 100)}%</small>` : ""; };
+    const fav = (g, x) => { const c = chanceOf(g, x); return c != null && c >= 0.5 ? `<small class="po-wp">${c >= 0.995 ? "99%" : `${Math.round(c * 100)}%`}</small>` : ""; };
     const row = (x, p, g) => x ? `<div class="po-r${x === o ? " me" : ""}${lead(g, x) ? " lead" : ""}${trail(g, x) ? " trail" : ""}${g.w && g.w !== x ? " out" : ""}"><i>${seedOf(x)}</i><b>${esc(x)}${fav(g, x)}</b><em>${p != null ? pts(p) : ""}</em></div>` : `<div class="po-r tbd"><i></i><b>TBD</b><em></em></div>`;
     // A box opens its matchup when that week's games are on the board.
     const muId = (g) => { if (!g.a || !g.b || g.week !== lv) return null; const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(g.a) && [m.away?.owner, m.home?.owner].includes(g.b)); return mm ? mm.id : null; };
