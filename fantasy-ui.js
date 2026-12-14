@@ -95,7 +95,20 @@
     const add = st.reduce((n, p) => n + remaining(p), 0);
     // Spread shrinks as the clock runs: about 7 points of swing per full game left.
     const open = st.reduce((n, p) => n + share(p), 0);
-    return { left, now, exp: (t?.points || 0) + add, sd: Math.sqrt(Math.max(0.15, open)) * 7 };
+    return { left, now, open, pts: t?.points || 0, exp: (t?.points || 0) + add, sd: Math.sqrt(open) * 7 };
+  };
+  // Chance team a beats team b. A normal curve on what is left, with two
+  // hard edges: a side with nobody left cannot gain, and a player still to
+  // play can lose at most about 3 points (a fumble, a bad D/ST at worst 4).
+  // So a lead bigger than the leader's worst case against a finished side is
+  // settled (0 or 100%), not "3%".
+  const ncdf = (z) => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), q = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; };
+  const winP = (a, b) => {
+    const lowA = a.pts - 3.5 * a.open, lowB = b.pts - 3.5 * b.open;
+    if (!b.open && lowA > b.pts) return 1;
+    if (!a.open && lowB > a.pts) return 0;
+    if (!a.open && !b.open) return a.pts > b.pts ? 1 : a.pts < b.pts ? 0 : 0.5;
+    return ncdf((a.exp - b.exp) / Math.max(0.5, Math.sqrt(a.sd ** 2 + b.sd ** 2)));
   };
   const phi = (z) => 1 / (1 + Math.exp(-1.702 * z));
 
@@ -529,7 +542,7 @@
     const liveT = (o) => { const mm = (data.live?.matchups || []).find((m) => m.away?.owner === o || m.home?.owner === o); return mm ? { mm, t: mm.away?.owner === o ? mm.away : mm.home, th: mm.away?.owner === o ? mm.home : mm.away } : null; };
     const games = (o) => (data.remaining || []).filter((g) => g.home === o || g.away === o).map((g) => {
       const op = g.home === o ? g.away : g.home, lv = Number(g.week) === Number(data.live?.week) ? liveT(o) : null;
-      if (lv && lv.th?.owner === op) { const a = outlook(lv.t), b = outlook(lv.th); const fin = muDone(lv.mm), my = Number(lv.t.points) || 0, th = Number(lv.th.points) || 0; if (fin) return { week: g.week, op, p: my > th ? 1 : my < th ? 0 : 0.5, exp: my, opExp: th, sd: 0.001, live: true, done: true, my, th }; const p = phi((a.exp - b.exp) / Math.sqrt(a.sd ** 2 + b.sd ** 2)); return { week: g.week, op, p, exp: a.exp, opExp: b.exp, sd: a.sd, live: true }; }
+      if (lv && lv.th?.owner === op) { const a = outlook(lv.t), b = outlook(lv.th); const fin = muDone(lv.mm), my = Number(lv.t.points) || 0, th = Number(lv.th.points) || 0; if (fin) return { week: g.week, op, p: my > th ? 1 : my < th ? 0 : 0.5, exp: my, opExp: th, sd: 0.001, live: true, done: true, my, th }; const p = winP(a, b); return { week: g.week, op, p, exp: a.exp, opExp: b.exp, sd: a.sd, live: true }; }
       return { week: g.week, op, p: pWin(o, op), exp: ppg(o), opExp: ppg(op), sd: lgSd, live: false };
     });
     return { ppg, lgSd, games };
@@ -619,7 +632,7 @@
     const pWin = (a, b) => { const z = (ppg(a) - ppg(b)) / (lgSd * Math.SQRT2); return 0.5 * (1 + Math.sign(z) * Math.sqrt(1 - Math.exp(-2 * z * z / Math.PI))); };
     // This week's game is already being played: use its live chance (points
     // so far plus projections for who is left), like the matchup cards.
-    const liveP = (o, op) => { const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(o) && [m.away?.owner, m.home?.owner].includes(op)); if (!mm) return null; const mine = mm.away?.owner === o ? mm.away : mm.home, th = mine === mm.away ? mm.home : mm.away; if (muDone(mm)) return { p: (mine.points || 0) > (th.points || 0) ? 1 : (mine.points || 0) < (th.points || 0) ? 0 : 0.5, done: true, my: Number(mine.points) || 0, th: Number(th.points) || 0 }; const a = outlook(mine), b = outlook(th); return phi((a.exp - b.exp) / Math.sqrt(a.sd ** 2 + b.sd ** 2)); };
+    const liveP = (o, op) => { const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(o) && [m.away?.owner, m.home?.owner].includes(op)); if (!mm) return null; const mine = mm.away?.owner === o ? mm.away : mm.home, th = mine === mm.away ? mm.home : mm.away; if (muDone(mm)) return { p: (mine.points || 0) > (th.points || 0) ? 1 : (mine.points || 0) < (th.points || 0) ? 0 : 0.5, done: true, my: Number(mine.points) || 0, th: Number(th.points) || 0 }; const a = outlook(mine), b = outlook(th); return winP(a, b); };
     const games = (o) => rem.filter((g) => g.home === o || g.away === o).map((g) => { const op = g.home === o ? g.away : g.home; const lv = Number(g.week) === Number(data.live?.week) ? liveP(o, op) : null, dn = lv && typeof lv === "object" ? lv : null; return { week: g.week, op, p: dn ? dn.p : lv ?? pWin(o, op), live: lv != null, done: !!dn, my: dn?.my, th: dn?.th }; });
     const gA = games(A.owner), gB = games(B.owner), weeks = [...new Set([...gA, ...gB].map((g) => g.week))].sort((x, y) => x - y);
     const projA = wpct(A) + gA.reduce((n, g) => n + g.p, 0), projB = wpct(B) + gB.reduce((n, g) => n + g.p, 0);
@@ -899,7 +912,7 @@
     const lead = (g, x) => g.w ? g.w === x : g.live && g.pa != null && g.pb != null && g.pa !== g.pb ? (x === g.a ? g.pa > g.pb : g.pb > g.pa) : false;
     const trail = (g, x) => (g.w && g.w !== x) || (g.live && !lead(g, x) && g.pa !== g.pb);
     // Win chance for a game on this week's board (live points + projections).
-    const chanceOf = (g, x) => { if (g.w || !g.a || !g.b || g.week !== lv) return null; const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(g.a) && [m.away?.owner, m.home?.owner].includes(g.b)); if (!mm || !mm.away || !mm.home) return null; try { const a = outlook(mm.away), h = outlook(mm.home), pa = phi((a.exp - h.exp) / Math.sqrt(a.sd ** 2 + h.sd ** 2)); return mm.away.owner === x ? pa : 1 - pa; } catch { return null; } };
+    const chanceOf = (g, x) => { if (g.w || !g.a || !g.b || g.week !== lv) return null; const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(g.a) && [m.away?.owner, m.home?.owner].includes(g.b)); if (!mm || !mm.away || !mm.home) return null; try { const a = outlook(mm.away), h = outlook(mm.home), pa = winP(a, h); return mm.away.owner === x ? pa : 1 - pa; } catch { return null; } };
     const fav = (g, x) => { const c = chanceOf(g, x); return c != null && c >= 0.5 ? `<small class="po-wp">${Math.round(c * 100)}%</small>` : ""; };
     const row = (x, p, g) => x ? `<div class="po-r${x === o ? " me" : ""}${lead(g, x) ? " lead" : ""}${trail(g, x) ? " trail" : ""}${g.w && g.w !== x ? " out" : ""}"><i>${seedOf(x)}</i><b>${esc(x)}${fav(g, x)}</b><em>${p != null ? pts(p) : ""}</em></div>` : `<div class="po-r tbd"><i></i><b>TBD</b><em></em></div>`;
     // A box opens its matchup when that week's games are on the board.
@@ -966,7 +979,7 @@
     const big = live.length && [...live].sort((a, b) => Math.abs(sc(b.home) - sc(b.away)) - Math.abs(sc(a.home) - sc(a.away)))[0];
     // In the playoffs the bracket already shows these games: no blowout / closest tiles.
     if (big && !inPO()) { const [w, l] = sc(big.home) >= sc(big.away) ? [big.home, big.away] : [big.away, big.home]; tiles.push({ tone: "up", k: "BLOWOUT WATCH", v: `${avOf(w.owner)}${esc(w.owner)} <i class="fx-vs2">vs</i> ${avOf(l.owner)}${esc(l.owner)} <em>+${pts(sc(w) - sc(l))}</em>`, s: `${pts(sc(w))} – ${pts(sc(l))}`, a: `data-fxmu="${big.id}"` }); }
-    const wpOf = (m) => { const a = outlook(m.away), h = outlook(m.home); return phi((a.exp - h.exp) / Math.sqrt(a.sd ** 2 + h.sd ** 2)); };
+    const wpOf = (m) => { const a = outlook(m.away), h = outlook(m.home); return winP(a, h); };
     const close = [...live].sort((a, b) => Math.abs(wpOf(a) - 0.5) - Math.abs(wpOf(b) - 0.5))[0];
     if (!inPO() && close && close !== big && Math.abs(wpOf(close) - 0.5) <= 0.25) { const p0 = wpOf(close); tiles.push({ tone: "gd", k: "CLOSEST BATTLE", v: `${avOf(close.away.owner)}${esc(close.away.owner)} <i class="fx-vs2">vs</i> ${avOf(close.home.owner)}${esc(close.home.owner)} <em>${pct(Math.max(p0, 1 - p0))}</em>`, s: `${esc(p0 >= 0.5 ? close.away.owner : close.home.owner)} the slight favourite`, a: `data-fxmu="${close.id}"` }); }
     const all = []; for (const m of data.live?.matchups || []) for (const t of [m.away, m.home]) for (const p of t?.starters || []) all.push({ ...p, owner: t.owner, mu: m.id });
@@ -1129,7 +1142,7 @@
     rivUsed = new Set();
     const cards = [...(lw?.matchups || [])].sort((a, b) => mine(b) - mine(a)).map((m) => {
       const isOpen = true, oa = outlook(m.away), oh = outlook(m.home);
-      const wp = m.final ? null : phi((oa.exp - oh.exp) / Math.sqrt(oa.sd ** 2 + oh.sd ** 2));
+      const wp = m.final ? null : winP(oa, oh);
       const h = data.h2h?.[`${m.away?.owner}|${m.home?.owner}`];
       // Closed: a small scorebug card, two owners and their scores, the
       // leader bright, a thin win-chance bar. Open: the full matchup.
