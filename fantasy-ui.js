@@ -100,13 +100,14 @@
   // Chance team a beats team b. A normal curve on what is left, with two
   // hard edges: a side with nobody left cannot gain, and a player still to
   // play can lose at most about 3 points (a fumble, a bad D/ST at worst 4).
-  // So a lead bigger than the leader's worst case against a finished side is
-  // settled (0 or 100%), not "3%".
+  // So a lead bigger than the leader's worst case against a finished side
+  // reads 99%+ / <1% (not 3%): almost settled, never settled till it ends.
   const ncdf = (z) => { const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2), q = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; };
   const winP = (a, b) => {
     const lowA = a.pts - 3.5 * a.open, lowB = b.pts - 3.5 * b.open;
-    if (!b.open && lowA > b.pts) return 1;
-    if (!a.open && lowB > a.pts) return 0;
+    // Near certain, never certain while anyone is still to play: "99%+" / "<1%".
+    if (!b.open && lowA > b.pts) return 0.999;
+    if (!a.open && lowB > a.pts) return 0.001;
     if (!a.open && !b.open) return a.pts > b.pts ? 1 : a.pts < b.pts ? 0 : 0.5;
     return ncdf((a.exp - b.exp) / Math.max(0.5, Math.sqrt(a.sd ** 2 + b.sd ** 2)));
   };
