@@ -1805,7 +1805,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     }
     // Scroll depth is sent when a screen is left, so it lands after the
     // switch away. Put each "Scrolled N% of X" back before the move off X.
-    const NAV = /^(Went to |Tapped: [\w-]+ › .*tab$|Opened Bowl Blitz )/;
+    const NAV = /^(Went to |Tapped: [\w-]+ › .*tab$)/;
     for (const s of list) {
       const A = s.acts;
       for (let i = 0; i < A.length; i++) {
