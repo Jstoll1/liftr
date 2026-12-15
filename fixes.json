@@ -518,6 +518,55 @@
       "at": 1796816437000,
       "commit": "6fada644",
       "note": "Ask the Chief about <team> now opens the Chief chat with the question asked; it used to fill the archive box below the Fantasy page, so nothing seemed to happen"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".gc-fxr",
+      "at": 1797336142000,
+      "commit": "ebad0c4b",
+      "note": "Gamecast league player rows open that owner's matchup"
+    },
+    {
+      "k": "rage",
+      "match": ".gc-fxr",
+      "at": 1797336142000,
+      "commit": "ebad0c4b",
+      "note": "Gamecast league player rows open that owner's matchup"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".fx-pc-hero",
+      "at": 1797336142000,
+      "commit": "ebad0c4b",
+      "note": "Player card points open the NFL gamecast"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".bbm-t",
+      "at": 1797336142000,
+      "commit": "ebad0c4b",
+      "note": "Bowl name on a Bowl Blitz card opens game info"
+    },
+    {
+      "k": "rage",
+      "match": ".bbm-t",
+      "at": 1797336142000,
+      "commit": "ebad0c4b",
+      "note": "Bowl name on a Bowl Blitz card opens game info"
+    },
+    {
+      "k": "rage",
+      "match": ".ps-right",
+      "at": 1797336142000,
+      "commit": "ebad0c4b",
+      "note": "STANDINGS on Scores scrolls to your row, else the leaderboard"
+    },
+    {
+      "k": "rage",
+      "match": ".bbx-w “R1”",
+      "at": 1797336142000,
+      "commit": "ebad0c4b",
+      "note": "Bracket round tabs (R1, QF, SF, NC) jump to that round"
     }
   ]
 }
