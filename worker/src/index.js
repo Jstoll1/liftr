@@ -405,7 +405,8 @@ const app = {
       let stats = null; try { stats = fantasyStats(cur); } catch {}
       let history = null; try { history = historyContext(cur, { everyGameByYear: MATCHUPS.everyGameByYear, records: MATCHUPS.leagueMatchupRecords, seasons: HISTORY.seasons }); } catch {}
       let career = null; try { career = careers(HISTORY.seasons); } catch {}
-      return json({ ...cur, h2h, rivals, stats, history, careers: career }, 200, { ...corsHeaders, "Cache-Control": "public, max-age=60" });
+      let draft = []; try { draft = (MATCHUPS.draft?.fullBoardByYear?.[cur.year] || []).map((t) => { const m = String(t).match(/^P(\d+) R(\d+) (\S+): (.+?) \((\S+)\)$/); return m && { pick: Number(m[1]), round: Number(m[2]), owner: m[3], name: m[4], pos: m[5] }; }).filter(Boolean); } catch {}
+      return json({ ...cur, h2h, rivals, draft, stats, history, careers: career }, 200, { ...corsHeaders, "Cache-Control": "public, max-age=60" });
     }
     // Admin: pull the live fantasy season now instead of waiting for the cron.
     if (url.pathname === "/history-refresh") {

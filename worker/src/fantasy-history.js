@@ -149,6 +149,9 @@ export function historyContext(cur, archive) {
     won: allRuns.filter((x) => x.won).sort((a, b) => b.n - a.n || b.year - a.year).slice(0, 15),
     lost: allRuns.filter((x) => !x.won).sort((a, b) => b.n - a.n || b.year - a.year).slice(0, 15),
     weeks: (R.highestWeeklyScores || []).slice(0, 25).map(String),
+    // Heartbreaks (most points in a loss) and steals (fewest in a win).
+    heart: [...games].sort((a, b) => b.l - a.l).slice(0, 25).map((g) => ({ owner: g.loser, opp: g.winner, year: g.year, week: g.week, v: g.l, o: g.w })),
+    steal: [...games].sort((a, b) => a.w - b.w).slice(0, 25).map((g) => ({ owner: g.winner, opp: g.loser, year: g.year, week: g.week, v: g.w, o: g.l })),
     // Career: every regular season point each owner has scored, all seasons.
     career: (() => { const t = {}; for (const x of seasonsAfter(games, reg)) { const c = (t[x.owner] ||= { owner: x.owner, v: 0, seasons: 0, wins: 0, losses: 0 }); c.v += x.pf; c.seasons++; c.wins += x.wins; c.losses += x.losses; } return Object.values(t).map((c) => ({ ...c, v: r1(c.v) })).sort((a, b) => b.v - a.v); })(),
   };
