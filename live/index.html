@@ -2201,7 +2201,8 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const w1 = W[0] && F.filter(([, f]) => f.windows[W[0]]?.of && f.windows[W[0]].picked < f.windows[W[0]].of).map(([m]) => name(m));
       const brk = F.filter(([, f]) => f.bracketDone).length, paidN = Object.values(bs.paid || {}).filter(Boolean).length;
       const sum = `<div class="tpl-w"><b>${any.length} of ${F.length}</b> have started · <b>${brk}</b> brackets done · <b>${paidN}</b> paid${none.length ? `<div>Not started: ${none.map(esc).join(", ")}</div>` : ""}${w1 && w1.length ? `<div>${W[0]} not finished: ${w1.map(esc).join(", ")}</div>` : ""}</div>`;
-      return `<section class="card tpl bbs"><div class="tpl-h"><b>Bowl Blitz cards</b><span>${bs.open ? "OPEN" : "Jake only"} · ${bs.games} games</span></div>${sum}
+      const nudgeN = none.length + (w1 || []).filter((n) => !none.includes(n)).length;
+      return `<section class="card tpl bbs"><div class="tpl-h"><b>Bowl Blitz cards</b><span>${bs.open ? "OPEN" : "Jake only"} · ${bs.games} games</span>${nudgeN ? `<button type="button" class="cs-cp" data-bbnudge="1">${st.copied === "bbn" ? "✓ copied" : "Copy nudges"}</button>` : ""}</div>${sum}
         <table class="bbs-t"><tr><th></th>${W.map((w) => `<th>${w}</th>`).join("")}<th>Bracket</th><th>Paid</th><th>Saved</th></tr>${rows}</table>
         ${(bs.questions || []).length ? `<div class="tpl-w"><b>Questions</b>${bs.questions.slice(0, 8).map((q) => `<div><b>${esc(name(q.m))}</b> · ${ago(q.at)} ago: ${esc(q.text)}</div>`).join("")}</div>` : ""}
         <div class="tpl-w">${espn}${errs.length ? `<div style="margin-top:6px"><b>Save errors</b>${errs.map((e) => `<div>${esc(name(e.m))} · ${ago(e.at)} ago · ${esc(e.detail)}</div>`).join("")}</div>` : " · no save errors"}</div></section>`;
@@ -2329,6 +2330,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
         <small class="au-note">Each approved player gets a one-time link; only that link can claim their name.</small></section>`;
     };
     const auditStrip = () => {
+      if (st.bbStatus?.open) return ""; // weekly pick checks: nothing to check during Bowl Blitz
       const a = st.audit;
       if (!a?.problems?.length) return st.auditOpen && a ? `<section class="newstrip audit ok"><div class="au-head"><span class="ns-h">✓ ALL ${a.checked} PICKS MATCH THEIR GAMES</span><button type="button" data-audit="close">Close</button></div></section>` : "";
       const by = auditByPlayer(a);
@@ -2832,7 +2834,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
           ${st.menu ? `<div class="menu" role="menu">
             ${"Notification" in window ? `<button type="button" role="menuitem" data-alert="1">${ICONS.bell}<span>${st.alert ? "Turn alerts off" : "Alert me when someone comes in"}</span>${st.alert ? `<i class="on">ON</i>` : ""}</button>` : ""}
             <button type="button" role="menuitem" data-copy="*">${ICONS.copy}<span>Copy ${st.filter ? `${esc(name(st.filter))}'s` : "all"} visits</span></button>
-            <button type="button" role="menuitem" data-audit="1">${ICONS.copy}<span>Check picks match the slate</span></button>
+            ${st.bbStatus?.open ? "" : `<button type="button" role="menuitem" data-audit="1">${ICONS.copy}<span>Check picks match the slate</span></button>`}
             ${LEAGUE === "cfb" ? `<button type="button" role="menuitem" data-lz="1">${ICONS.copy}<span>⚡ Lightning editor</span></button>` : ""}
             <button type="button" role="menuitem" data-slate="1">${ICONS.copy}<span>${st.copied === "slate" ? "✓ Slate copied" : "Copy this week's slate"}</span></button>
             ${HAS_STUDIO ? `<button type="button" role="menuitem" data-studio="1">${ICONS.studio}<span>Studio</span>${sd.review ? `<i class="on">${sd.review}</i>` : ""}</button>` : ""}
@@ -3005,6 +3007,12 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       st.sig = ""; render(); return;
     }
     if (b.dataset.csmiss) { st.csMiss = st.csMiss === b.dataset.csmiss ? null : b.dataset.csmiss; st.sig = ""; render(); return; }
+    if (e.target.closest("[data-bbnudge]")) {
+      const bs = st.bbStatus, F = Object.entries(bs?.fill || {}), W1 = ["W1", "W2", "W3", "W4"].find((w) => F.some(([, f]) => f.windows?.[w]?.of));
+      const lines = F.map(([m, f]) => { const any = f.bracket || Object.values(f.windows || {}).some((c) => c.picked), c = W1 && f.windows?.[W1]; const need = [!any && "nothing in yet", any && c?.of && c.picked < c.of && `${c.of - c.picked} ${W1} pick${c.of - c.picked === 1 ? "" : "s"}`, any && !f.bracketDone && "bracket"].filter(Boolean); return need.length ? `${name(m)}: ${need.join(", ")}` : ""; }).filter(Boolean);
+      navigator.clipboard?.writeText(`Bowl Blitz still open:\n${lines.join("\n")}\n\nPicks lock at each window's first kickoff. The bracket locks at the first Bowl Blitz game.`).then(() => { st.copied = "bbn"; st.sig = ""; render(); setTimeout(() => { st.copied = null; st.sig = ""; render(); }, 1800); }).catch(() => {});
+      return;
+    }
     if (b.dataset.csnudge) {
       const c = st.audit?.cards || [];
       const need = (x) => [x.picks < x.of && `${x.of - x.picks} pick${x.of - x.picks === 1 ? "" : "s"}`, !x.tb && "tiebreaker", st.audit.lockRule && !x.lock && "lock of the week"].filter(Boolean);
