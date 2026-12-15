@@ -2190,7 +2190,26 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     // NFL join requests: approve makes a personal link to send the person.
     // This week's cards: who is fully in (every pick, tiebreaker, lock when
     // the week has one). Counts only, from the pick audit; never a team.
+    // Bowl Blitz cards (who has started, each window, bracket, paid).
+    function bbsCardHtml() { const bs = st.bbStatus; if (!bs?.fill) return ""; const now = Date.now();
+      const W = ["W1", "W2", "W3", "W4"].filter((w) => Object.values(bs.fill).some((f) => f.windows?.[w]?.of));
+      const ago = (t) => { if (!t) return "—"; const m = Math.round((now - t) / 60000); return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+      const rows = Object.entries(bs.fill).sort((a, b) => a[0].localeCompare(b[0])).map(([m, f]) => `<tr><td>${esc(name(m))}</td>${W.map((w) => { const c = f.windows[w]; return `<td class="${c.of && c.picked === c.of ? "ok" : c.picked ? "" : "bad"}">${c.picked}/${c.of}${c.lock ? " 🔒" : ""}</td>`; }).join("")}<td class="${f.bracketDone ? "ok" : "bad"}">${f.bracketDone ? "✓" : `${f.bracket}/11`}</td><td>${bs.paid?.[m] ? "💵" : "·"}</td><td>${ago(bs.lastSave?.[m])}</td></tr>`).join("");
+      const errs = (bs.events || []).filter((e) => /error/.test(e.kind)).slice(-6).reverse();
+      const espn = bs.espn ? `ESPN synced ${ago(bs.espn.at)} ago · ${bs.espn.events} games` : "ESPN not synced";
+      const F = Object.entries(bs.fill), any = F.filter(([, f]) => f.bracket || Object.values(f.windows || {}).some((c) => c.picked)), none = F.filter(([m]) => !any.some(([x]) => x === m)).map(([m]) => name(m));
+      const w1 = W[0] && F.filter(([, f]) => f.windows[W[0]]?.of && f.windows[W[0]].picked < f.windows[W[0]].of).map(([m]) => name(m));
+      const brk = F.filter(([, f]) => f.bracketDone).length, paidN = Object.values(bs.paid || {}).filter(Boolean).length;
+      const sum = `<div class="tpl-w"><b>${any.length} of ${F.length}</b> have started · <b>${brk}</b> brackets done · <b>${paidN}</b> paid${none.length ? `<div>Not started: ${none.map(esc).join(", ")}</div>` : ""}${w1 && w1.length ? `<div>${W[0]} not finished: ${w1.map(esc).join(", ")}</div>` : ""}</div>`;
+      return `<section class="card tpl bbs"><div class="tpl-h"><b>Bowl Blitz cards</b><span>${bs.open ? "OPEN" : "Jake only"} · ${bs.games} games</span></div>${sum}
+        <table class="bbs-t"><tr><th></th>${W.map((w) => `<th>${w}</th>`).join("")}<th>Bracket</th><th>Paid</th><th>Saved</th></tr>${rows}</table>
+        ${(bs.questions || []).length ? `<div class="tpl-w"><b>Questions</b>${bs.questions.slice(0, 8).map((q) => `<div><b>${esc(name(q.m))}</b> · ${ago(q.at)} ago: ${esc(q.text)}</div>`).join("")}</div>` : ""}
+        <div class="tpl-w">${espn}${errs.length ? `<div style="margin-top:6px"><b>Save errors</b>${errs.map((e) => `<div>${esc(name(e.m))} · ${ago(e.at)} ago · ${esc(e.detail)}</div>`).join("")}</div>` : " · no save errors"}</div></section>`;
+
+    }
     const cardStatus = (where) => {
+      // Bowl Blitz replaces the weekly pick'em: its cards take this spot.
+      if (st.bbStatus?.open) return bbsCardHtml();
       const cards = st.audit?.cards;
       if (!cards?.length) return "";
       const lr = !!st.audit.lockRule;
@@ -2774,22 +2793,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       ${(bp.waitingOn || []).length ? `<div class="tpl-w">No answer yet: ${bp.waitingOn.map((m) => esc(name(m))).join(", ")}</div>` : `<div class="tpl-w">Everyone has answered.</div>`}</section>`;
     // Bowl Blitz cards: picks made per window (counts), lock, bracket, paid,
     // last save, and recent save errors; ESPN's last sync.
-    const bs = st.bbStatus;
-    const bbsCard = !bs?.fill ? "" : (() => {
-      const W = ["W1", "W2", "W3", "W4"].filter((w) => Object.values(bs.fill).some((f) => f.windows?.[w]?.of));
-      const ago = (t) => { if (!t) return "—"; const m = Math.round((now - t) / 60000); return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
-      const rows = Object.entries(bs.fill).sort((a, b) => a[0].localeCompare(b[0])).map(([m, f]) => `<tr><td>${esc(name(m))}</td>${W.map((w) => { const c = f.windows[w]; return `<td class="${c.of && c.picked === c.of ? "ok" : c.picked ? "" : "bad"}">${c.picked}/${c.of}${c.lock ? " 🔒" : ""}</td>`; }).join("")}<td class="${f.bracketDone ? "ok" : "bad"}">${f.bracketDone ? "✓" : `${f.bracket}/11`}</td><td>${bs.paid?.[m] ? "💵" : "·"}</td><td>${ago(bs.lastSave?.[m])}</td></tr>`).join("");
-      const errs = (bs.events || []).filter((e) => /error/.test(e.kind)).slice(-6).reverse();
-      const espn = bs.espn ? `ESPN synced ${ago(bs.espn.at)} ago · ${bs.espn.events} games` : "ESPN not synced";
-      const F = Object.entries(bs.fill), any = F.filter(([, f]) => f.bracket || Object.values(f.windows || {}).some((c) => c.picked)), none = F.filter(([m]) => !any.some(([x]) => x === m)).map(([m]) => name(m));
-      const w1 = W[0] && F.filter(([, f]) => f.windows[W[0]]?.of && f.windows[W[0]].picked < f.windows[W[0]].of).map(([m]) => name(m));
-      const brk = F.filter(([, f]) => f.bracketDone).length, paidN = Object.values(bs.paid || {}).filter(Boolean).length;
-      const sum = `<div class="tpl-w"><b>${any.length} of ${F.length}</b> have started · <b>${brk}</b> brackets done · <b>${paidN}</b> paid${none.length ? `<div>Not started: ${none.map(esc).join(", ")}</div>` : ""}${w1 && w1.length ? `<div>${W[0]} not finished: ${w1.map(esc).join(", ")}</div>` : ""}</div>`;
-      return `<section class="card tpl bbs"><div class="tpl-h"><b>Bowl Blitz cards</b><span>${bs.open ? "OPEN" : "Jake only"} · ${bs.games} games</span></div>${sum}
-        <table class="bbs-t"><tr><th></th>${W.map((w) => `<th>${w}</th>`).join("")}<th>Bracket</th><th>Paid</th><th>Saved</th></tr>${rows}</table>
-        ${(bs.questions || []).length ? `<div class="tpl-w"><b>Questions</b>${bs.questions.slice(0, 8).map((q) => `<div><b>${esc(name(q.m))}</b> · ${ago(q.at)} ago: ${esc(q.text)}</div>`).join("")}</div>` : ""}
-        <div class="tpl-w">${espn}${errs.length ? `<div style="margin-top:6px"><b>Save errors</b>${errs.map((e) => `<div>${esc(name(e.m))} · ${ago(e.at)} ago · ${esc(e.detail)}</div>`).join("")}</div>` : " · no save errors"}</div></section>`;
-    })();
+    const bbsCard = bbsCardHtml();
     const strips = `<div class="vote-wrap">${bbsCard}${bbCard}${themeCard}${auditStrip()}</div>`;
     // Notification bar: who came in and who asked BI since you last
     // cleared it (never you). Tap a part to go there; ✕ marks it seen.
