@@ -1665,7 +1665,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   const SAYS = {
     "bb-picks": "Opened Bowl Blitz picks", "bb-scores": "Opened Bowl Blitz scores", "bb-tab-picks": "Switched to Bowl Blitz weekly picks", "bb-tab-ticket": "Opened their Bowl Blitz bracket", "bb-tab-rules": "Read Bowl Blitz How it works", "fantasy-champs": "Opened Previous Champions", "bb-question": "Asked a Bowl Blitz question", "bb-tab-standings": "Tapped their Bowl Blitz standing",
     "bb-window": "Switched Bowl Blitz pick window", "bb-preview": "Previewed a Bowl Blitz window not open yet", "bb-score-window": "Switched Bowl Blitz scoreboard round",
-    "bb-pick": "Made a Bowl Blitz pick", "bb-lock": "Set a Bowl Blitz lock", "bb-pick-clear": "Cleared a Bowl Blitz pick", "bb-tiebreaker": "Saved the Bowl Blitz tiebreaker", "bb-save-error": "Bowl Blitz save failed",
+    "bowl-blitz-open": "Opened Bowl Blitz", "fantasy-board": "Opened an all-time stat list", "fantasy-h2h": "Opened a fantasy head to head", "fantasy-history": "Opened fantasy league history", "fantasy-if-holds": "Opened If it holds", "fantasy-matchup-swipe": "Swiped between fantasy matchups", "fantasy-name-tap": "Tapped a fantasy owner", "fantasy-news": "Opened fantasy player news", "fantasy-news-link": "Opened a news story", "fantasy-player": "Opened a fantasy player card", "fantasy-pulse": "Opened a League Live card", "fantasy-sim-open": "Opened the playoff simulator", "fantasy-sim-pick": "Picked a winner in the playoff simulator", "fantasy-swipe-close": "Swiped a fantasy sheet closed", "fantasy-top-players": "Opened top performers", "fantasy-week-recap": "Opened the fantasy week recap", "nfl-gamecast": "Opened an NFL gamecast", "champions": "Opened past champions", "stat-sheet": "Opened a stat sheet", "stat-tab": "Switched stat tab", "stat-rank": "Opened a stat ranking", "week-standings": "Opened the week standings", "locks-sheet": "Opened the locks sheet", "live-now": "Opened Live now", "fold-open": "Opened a folded section", "bb-pick": "Made a Bowl Blitz pick", "bb-lock": "Set a Bowl Blitz lock", "bb-pick-clear": "Cleared a Bowl Blitz pick", "bb-tiebreaker": "Saved the Bowl Blitz tiebreaker", "bb-save-error": "Bowl Blitz save failed",
     "bb-bracket-pick": "Picked a bracket winner", "bb-bracket-confirm": "Confirmed their bracket", "bb-round-by-round": "Opened bracket round by round", "bb-full-bracket": "Went back to the full bracket",
     "bb-zoom": "Pinched to zoom the bracket", "bb-zoom-out": "Zoomed back out of the bracket", "bb-bracket-info": "Opened game info from the bracket", "bb-info": "Opened Bowl Blitz game info",
     "bb-game": "Opened who picked what on a Bowl Blitz game", "bb-player": "Opened a Bowl Blitz player sheet", "bb-vs": "Compared picks with someone (Bowl Blitz VS)", "bb-whatif": "Opened Bowl Blitz What If",
@@ -1714,7 +1714,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     if (e.k === "js-error") return ["⚠ Hit an error", e.d || ""];
     if (e.k === "sheet-time") { const [id, sec] = String(e.d || "").split(":"); return [`Spent ${dur(Number(sec) * 1000)} in ${SHEET[id] || id}`, ""]; }
     if (e.k === "depth") { const [sc, pct] = String(e.d || "").split(":"); return [`Scrolled ${pct}% of ${SCREEN_NAME[sc] || sc}`, ""]; }
-    if (e.k === "visit-end") { const [sc, sec, dp, fl = "", taps] = String(e.d || "").split("|"); const saw = [/L/.test(fl) && "live box", /R/.test(fl) && "own row"].filter(Boolean); return [`Left from ${SCREEN_NAME[sc] || sc} after ${dur(Number(sec) * 1000)} on screen`, [saw.length ? `saw ${saw.join(" and ")}` : "saw neither live box nor own row", `scrolled ${dp || 0}%`, `${taps || 0} tap${taps === "1" ? "" : "s"}`, /S/.test(fl) && "⚠ data stale"].filter(Boolean).join(" · ")]; }
+    if (e.k === "visit-end") { const [sc, sec, dp, fl = "", taps] = String(e.d || "").split("|"); const saw = [/L/.test(fl) && "live box", /R/.test(fl) && "own row"].filter(Boolean); return [`Left from ${SCREEN_NAME[sc] || sc} after ${dur(Number(sec) * 1000)} on screen`, [sc === "scoreboard" || saw.length ? (saw.length ? `saw ${saw.join(" and ")}` : "saw neither live box nor own row") : "", `scrolled ${dp || 0}%`, `${taps || 0} tap${taps === "1" ? "" : "s"}`, /S/.test(fl) && "⚠ data stale"].filter(Boolean).join(" · ")]; }
     if (e.k === "theme-poll-shown") return ["Saw the theme poll", ""];
     if (e.k === "theme-poll-vote") return ["Voted in the theme poll", ({ retro: "Retro Arcade", dark: "Current Dark Mode", either: "Who Cares" })[e.d] || e.d || ""];
     if (e.k === "stat-break") return ["Opened a stat breakdown on a player card", String(e.d || "").replace("🔒 ", "")];
@@ -2433,7 +2433,13 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       [/^Left from (.+?) after (.+?) on screen/, (m) => `They closed the app on ${m[1]} after ${m[2]}.`],
       [/data stale/i, "Data stale means the screen showed scores older than a few minutes when they left."],
       [/saw neither live box nor own row/i, "They never scrolled to their own matchup or the live box."],
-      [/^Opened Bowl Blitz/i, "They opened the Bowl Blitz picks screen. This alone does not save a pick."],
+      [/^Opened Bowl Blitz/i, "They opened a Bowl Blitz screen. This alone does not save a pick."],
+      [/bracket winner/i, "They picked a team to win a game in their Bowl Blitz playoff bracket. It saves on each tap."],
+      [/Bowl Blitz save failed/i, "A Bowl Blitz save did not reach the league. Tap the Bowl Blitz card for the error."],
+      [/Bowl Blitz lock/i, "They set their 🔒 lock: one ATS pick worth +3 if right, −3 if wrong."],
+      [/Bowl Blitz tiebreaker/i, "They entered the window's tiebreaker guess (total points of the closest line CFP game)."],
+      [/Tapped: picks › .*Bracket/i, "They tapped the Bracket tab on Bowl Blitz picks. The number is how many of 11 bracket games they had picked."],
+      [/Tapped: picks › .*Weekly Picks/i, "They tapped the Weekly Picks tab on Bowl Blitz. The number is picks made in the open window."],
       [/^Saved|^Picked/i, "A pick was saved to the league."],
       [/^Asked/i, "They asked the Chief a question."],
       [/^⚠/, "Something went wrong for them here: a failed tap, error or slow load."],
@@ -2762,7 +2768,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       ${(tp.waitingOn || []).length ? `<div class="tpl-w">Still to vote: ${tp.waitingOn.map((m) => `${esc(name(m))}${tp.views?.[m] ? ` <em>(seen ${tp.views[m].n}×)</em>` : ""}`).join(", ")}</div>` : `<div class="tpl-w">Everyone has voted.</div>`}</section>`;
     // Bowl Blitz interest: who is in, who passed, who has not answered.
     const bp = st.bbPoll, BPL = { in: "✅ Interested", out: "🚫 No thanks" };
-    const bbCard = !bp || !bp.of ? "" : `<section class="card tpl"><div class="tpl-h"><b>Bowl Blitz interest</b><span>${bp.voted} of ${bp.of} answered</span></div>
+    const bbCard = !bp || !bp.of || st.bbStatus?.open ? "" : `<section class="card tpl"><div class="tpl-h"><b>Bowl Blitz interest</b><span>${bp.voted} of ${bp.of} answered</span></div>
       <div class="tpl-bars">${Object.keys(BPL).map((k) => { const n = bp.counts?.[k] || 0, pct = bp.voted ? Math.round((100 * n) / bp.voted) : 0; const who = Object.entries(bp.votes || {}).filter(([, v]) => v === k).map(([m]) => esc(name(m))); return `<div class="tpl-r"><span class="tpl-l">${BPL[k]}</span><span class="tpl-b"><i style="width:${pct}%"></i></span><b>${n}</b><small>${who.join(", ") || "—"}</small></div>`; }).join("")}</div>
       ${Object.keys(bp.notes || {}).length ? `<div class="tpl-w">${Object.entries(bp.notes).map(([m, n]) => `<div><b>${esc(name(m))}:</b> ${esc(n)}</div>`).join("")}</div>` : ""}
       ${(bp.waitingOn || []).length ? `<div class="tpl-w">No answer yet: ${bp.waitingOn.map((m) => esc(name(m))).join(", ")}</div>` : `<div class="tpl-w">Everyone has answered.</div>`}</section>`;
@@ -2775,7 +2781,11 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const rows = Object.entries(bs.fill).sort((a, b) => a[0].localeCompare(b[0])).map(([m, f]) => `<tr><td>${esc(name(m))}</td>${W.map((w) => { const c = f.windows[w]; return `<td class="${c.of && c.picked === c.of ? "ok" : c.picked ? "" : "bad"}">${c.picked}/${c.of}${c.lock ? " 🔒" : ""}</td>`; }).join("")}<td class="${f.bracketDone ? "ok" : "bad"}">${f.bracketDone ? "✓" : `${f.bracket}/11`}</td><td>${bs.paid?.[m] ? "💵" : "·"}</td><td>${ago(bs.lastSave?.[m])}</td></tr>`).join("");
       const errs = (bs.events || []).filter((e) => /error/.test(e.kind)).slice(-6).reverse();
       const espn = bs.espn ? `ESPN synced ${ago(bs.espn.at)} ago · ${bs.espn.events} games` : "ESPN not synced";
-      return `<section class="card tpl bbs"><div class="tpl-h"><b>Bowl Blitz cards</b><span>${bs.open ? "OPEN" : "Jake only"} · ${bs.games} games</span></div>
+      const F = Object.entries(bs.fill), any = F.filter(([, f]) => f.bracket || Object.values(f.windows || {}).some((c) => c.picked)), none = F.filter(([m]) => !any.some(([x]) => x === m)).map(([m]) => name(m));
+      const w1 = W[0] && F.filter(([, f]) => f.windows[W[0]]?.of && f.windows[W[0]].picked < f.windows[W[0]].of).map(([m]) => name(m));
+      const brk = F.filter(([, f]) => f.bracketDone).length, paidN = Object.values(bs.paid || {}).filter(Boolean).length;
+      const sum = `<div class="tpl-w"><b>${any.length} of ${F.length}</b> have started · <b>${brk}</b> brackets done · <b>${paidN}</b> paid${none.length ? `<div>Not started: ${none.map(esc).join(", ")}</div>` : ""}${w1 && w1.length ? `<div>${W[0]} not finished: ${w1.map(esc).join(", ")}</div>` : ""}</div>`;
+      return `<section class="card tpl bbs"><div class="tpl-h"><b>Bowl Blitz cards</b><span>${bs.open ? "OPEN" : "Jake only"} · ${bs.games} games</span></div>${sum}
         <table class="bbs-t"><tr><th></th>${W.map((w) => `<th>${w}</th>`).join("")}<th>Bracket</th><th>Paid</th><th>Saved</th></tr>${rows}</table>
         ${(bs.questions || []).length ? `<div class="tpl-w"><b>Questions</b>${bs.questions.slice(0, 8).map((q) => `<div><b>${esc(name(q.m))}</b> · ${ago(q.at)} ago: ${esc(q.text)}</div>`).join("")}</div>` : ""}
         <div class="tpl-w">${espn}${errs.length ? `<div style="margin-top:6px"><b>Save errors</b>${errs.map((e) => `<div>${esc(name(e.m))} · ${ago(e.at)} ago · ${esc(e.detail)}</div>`).join("")}</div>` : " · no save errors"}</div></section>`;
