@@ -142,8 +142,13 @@ export function checkTicket(t, cfg, now) {
   // finalists are in it scores like a missed ticket.
   if (!finalistA || !finalistB) return { ticket: { path, at: now } }; // a partial (or empty) bracket just saves
   const { A, B } = halvesOf(tt);
-  if (A.length && B.length && !(A.includes(finalistA) && B.includes(finalistB))) return { error: "One finalist from each half of the bracket" };
-  if (![finalistA, finalistB].includes(champion)) return { error: "The champion must be one of your finalists" };
+  // Mid-edit (not confirming), a bracket that is briefly out of step (a
+  // champion left over from an old finalist) saves its path and scores like
+  // a partial until it is whole; only CONFIRM insists it is complete.
+  const halvesBad = A.length && B.length && !(A.includes(finalistA) && B.includes(finalistB)), champBad = ![finalistA, finalistB].includes(champion);
+  if (!t?.confirmed && (halvesBad || champBad)) { if (champBad && !halvesBad) { delete path.f; } return { ticket: { path, at: now } }; }
+  if (halvesBad) return { error: "One finalist from each half of the bracket" };
+  if (champBad) return { error: "The champion must be one of your finalists" };
   return { ticket: { finalistA, finalistB, champion, ...(Object.keys(path).length ? { path } : {}), ...(t?.confirmed ? { confirmed: true } : {}), at: now } };
 }
 
