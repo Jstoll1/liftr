@@ -98,7 +98,7 @@ const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localS
 if (BLITZ_MODE && !/[?&](admin|view)(=|&|$)/.test(location.search) && location.hash !== "#admin") {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=645008664927"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=824499460445"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -159,7 +159,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=645008664927"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=535986536427", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=824499460445"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=846344154893", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -8910,7 +8910,7 @@ async function openInsights(gameId) {
     // Opened from the NFL LIVE grid: every league starter in this game.
     if (game.league === "nfl" && game.fxAll && typeof window.fxLeagueIn === "function") {
       const ps = window.fxLeagueIn([NFL_ABBR[game.awayId], NFL_ABBR[game.homeId]]);
-      mineHtml = `<div class="gc-fxl"><span class="gc-mtag">LEAGUE PLAYERS IN THIS GAME</span>${ps.length ? ps.map((p) => `<div class="gc-fxr${p.mine ? " me" : ""}">${lg(String(p.nfl || "").toUpperCase() === String(NFL_ABBR[game.awayId] || "").toUpperCase() ? game.awayId : game.homeId, "gc-fxlg")}<b>${esc(p.name)}</b><small>${esc(p.pos || "")}</small><u>${esc(String(p.owner || "").toUpperCase())}</u><em>${(Number(p.pts) || 0).toFixed(1)}</em></div>`).join("") : `<div class="gc-fxr"><small>No league starters in this game</small></div>`}</div>`;
+      mineHtml = `<div class="gc-fxl"><span class="gc-mtag">LEAGUE PLAYERS IN THIS GAME</span>${ps.length ? ps.map((p) => `<div class="gc-fxr${p.mine ? " me" : ""}" data-fxown="${esc(p.owner || "")}" role="button" tabindex="0">${lg(String(p.nfl || "").toUpperCase() === String(NFL_ABBR[game.awayId] || "").toUpperCase() ? game.awayId : game.homeId, "gc-fxlg")}<b>${esc(p.name)}</b><small>${esc(p.pos || "")}</small><u>${esc(String(p.owner || "").toUpperCase())}</u><em>${(Number(p.pts) || 0).toFixed(1)}</em></div>`).join("") : `<div class="gc-fxr"><small>No league starters in this game</small></div>`}</div>`;
     }
     // At a break, a mini box score replaces down and distance.
     const bsTeams = summaryRaw?.boxscore?.teams || [];
