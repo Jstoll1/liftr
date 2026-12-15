@@ -881,6 +881,25 @@ async function cachedRead(request, env, ctx, run) {
   return new Response(body, { status: 200, headers });
 }
 
+// The playoff field per archive season: the champion's and runner-up's
+// bracket, traced back through the playoff weeks (consolation games ignored).
+function playoffFields() {
+  const out = { byYear: {}, lowestPointsToMakePlayoffs: [], highestPointsToMissPlayoffs: [], note: "Regular season points for (pointsFor). 4 team playoffs 2014-2018, 6 teams from 2019." };
+  const made = [], missed = [];
+  for (const [y, gs] of Object.entries(MATCHUPS.everyGameByYear || {})) {
+    const s = HISTORY.seasons?.[y]; if (!s?.champion) continue;
+    const po = gs.filter((g) => /playoff/.test(g)).map((g) => { const m = String(g).match(/^W(\d+) (\S+) [\d.]+ d\. (\S+) [\d.]+/); return m && { w: Number(m[1]), a: m[2], b: m[3] }; }).filter(Boolean);
+    const P = new Set([s.champion, s.runnerUp]);
+    for (const w of [...new Set(po.map((g) => g.w))].sort((a, b) => b - a)) for (const g of po.filter((g) => g.w === w)) if (P.has(g.a)) P.add(g.b);
+    const st = s.standings || [];
+    out.byYear[y] = st.filter((r) => P.has(r.owner)).map((r) => `${r.owner} ${r.wins}-${r.losses}, ${r.pointsFor} pts${r.result !== "no podium" ? ` (${r.result})` : ""}`);
+    for (const r of st) (P.has(r.owner) ? made : missed).push({ t: `${r.owner} ${r.pointsFor} in ${y} (${r.wins}-${r.losses})`, v: Number(r.pointsFor) || 0 });
+  }
+  out.lowestPointsToMakePlayoffs = made.sort((a, b) => a.v - b.v).slice(0, 5).map((x) => x.t);
+  out.highestPointsToMissPlayoffs = missed.sort((a, b) => b.v - a.v).slice(0, 5).map((x) => x.t);
+  return out;
+}
+
 export default {
   async scheduled(event, env, ctx) {
     const wrapped = { ...ctx, waitUntil: (p) => ctx.waitUntil(Promise.resolve(p).catch((err) => { opsNote("cron-fail", `${event.cron}: ${String(err?.message || err).slice(0, 100)}`, { src: "worker" }); throw err; }).finally(() => opsFlush(env))) };
@@ -4217,6 +4236,9 @@ function selectContext(question, asker, cur = MATCHUPS.currentSeason) {
     rankings[f] = { highest: sorted.slice(0, 5).map((c) => `${c.owner} ${c[f]}${c.active ? "" : " (former)"}`), lowest: sorted.slice(-5).reverse().map((c) => `${c.owner} ${c[f]}${c.active ? "" : " (former)"}`) };
   }
   const slice = { owners: HISTORY.owners, commissioner: HISTORY.commissioner, formerMembers: HISTORY.formerMembers.map((m) => m.name) };
+  // Who made the playoffs each year (the winners' bracket, traced back from
+  // the final), with their regular season points, for playoff questions.
+  if (/playoff|postseason|make it|made it|miss(ed)? the/.test(q)) { try { slice.playoffs = playoffFields(); } catch {} }
   // Record questions ("ever", "all time", "highest") always weigh the live
   // season's leaderboards too, so a 2026 week can beat the archive.
   if (cur?.weeksPlayed && cur.records && RECORD_WORDS.test(q)) slice.currentSeasonRecords = { year: cur.year, throughWeek: cur.weeksPlayed, ...cur.records };
