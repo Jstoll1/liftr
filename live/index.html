@@ -1803,6 +1803,17 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       if (last && last.a === a && last.d === d) { last.x++; last.ids.push(evId(e)); } else s.acts.push({ at: e.at, a, d, x: 1, ids: [evId(e)], go: null });
       s.end = e.at;
     }
+    // Scroll depth is sent when a screen is left, so it lands after the
+    // switch away. Put each "Scrolled N% of X" back before the move off X.
+    const NAV = /^(Went to |Tapped: [\w-]+ › .*tab$|Opened Bowl Blitz )/;
+    for (const s of list) {
+      const A = s.acts;
+      for (let i = 0; i < A.length; i++) {
+        const m = String(A[i].a).match(/^Scrolled \d+% of (.+)$/); if (!m) continue;
+        let j = i - 1; while (j >= 0 && NAV.test(A[j].a) && !String(A[j].a).startsWith(`Went to ${m[1]}`)) j--;
+        if (j < i - 1) { const [x] = A.splice(i, 1); A.splice(j + 1, 0, x); }
+      }
+    }
     for (const s of Object.values(open)) { const p = people[s.n]; if (p?.in && p.since <= s.start + 2000) { s.live = true; s.since = p.since; } }
     // One stretch on screen is one visit: a phone that goes quiet for a
     // minute gets split by presence, but the app's own visit-end says how
