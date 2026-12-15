@@ -121,3 +121,10 @@ check just to pass unless the answer was actually right, and say so when
 you do. The score should only move up: if a fix trades one failure for
 another, say which and why.
 
+
+## "Overhaul" means a full audit
+When Jake asks to overhaul something (a page, Live, a feature for a new mode
+like Bowl Blitz), don't stop at what has already been noticed. Go through
+every panel, menu item, label, card and copy path in it, check each one
+against the new purpose, and report a table: each item, what it did, what
+it does now (changed, hidden, or kept and why). Ship it all in one push.
