@@ -1059,6 +1059,27 @@
         ]
       },
       "note": "Dec 11: 'how does bowl blitz work' asked Fantasy or pick'em, then answered in one flat paragraph"
+    },
+    {
+      "source": "live",
+      "regression": true,
+      "id": "playoff-lowest-points",
+      "screen": "fantasy",
+      "turns": [
+        "what's the lowest point total to ever make the playoffs?"
+      ],
+      "checks": {
+        "must": [
+          "(?i)andrew",
+          "1,?038",
+          "2015"
+        ],
+        "mustNot": [
+          "(?i)(don'?t|do not) have",
+          "(?i)no playoff (seeds|appearance)"
+        ]
+      },
+      "note": "Dec 15: Dewitt asked; the Chief said the archive has no playoff appearances. Fixed by tracing each year's playoff bracket into the archive slice."
     }
   ]
 }
