@@ -75,9 +75,12 @@ test("Bracket: 5 per finalist, 10 for the champ, +20 only for all 11 right (40)"
 });
 test("Title Ticket checks: same half rejected, champion must be a finalist, late rejected", () => {
   const t0 = Date.parse("2026-12-10T00:00:00Z");
-  assert.match(checkTicket({ finalistA: "UGA", finalistB: "OSU", champion: "UGA" }, cfg, t0).error, /each half/);
-  assert.match(checkTicket({ finalistA: "UGA", finalistB: "TEX", champion: "ORE" }, cfg, t0).error, /champion/);
+  assert.match(checkTicket({ finalistA: "UGA", finalistB: "OSU", champion: "UGA", confirmed: true }, cfg, t0).error, /each half/);
+  assert.match(checkTicket({ finalistA: "UGA", finalistB: "TEX", champion: "ORE", confirmed: true }, cfg, t0).error, /champion/);
   assert.match(checkTicket({ finalistA: "UGA", finalistB: "TEX", champion: "UGA" }, cfg, Date.parse("2026-12-19T02:00:00Z")).error, /locked/);
+  // Autosave mid-edit: a stale champion never blocks the save (Curt, Dec 14).
+  const mid = checkTicket({ finalistA: "UGA", finalistB: "TEX", champion: "ORE", path: { s1: "UGA", s2: "TEX", f: "ORE" } }, cfg, t0);
+  assert.ok(mid.ticket && !mid.error); assert.equal(mid.ticket.path.f, undefined);
 });
 test("A missed bracket scores zero (no default)", () => {
   assert.equal(ticketOf({}, cfg), null);
@@ -119,7 +122,7 @@ test("Bracket halves: 1/4/5/8/9/12 vs 2/3/6/7/10/11", () => {
   assert.deepEqual(h.A, ["T1", "T8", "T9", "T4", "T5", "T12"]);
   assert.deepEqual(h.B, ["T2", "T7", "T10", "T3", "T6", "T11"]);
   const c = { ...DEFAULT_CONFIG, titleTicket: { ...DEFAULT_CONFIG.titleTicket, bracket } };
-  assert.match(checkTicket({ finalistA: "T1", finalistB: "T4", champion: "T1" }, c, Date.parse("2026-12-10T00:00:00Z")).error, /each half/);
+  assert.match(checkTicket({ finalistA: "T1", finalistB: "T4", champion: "T1", confirmed: true }, c, Date.parse("2026-12-10T00:00:00Z")).error, /each half/);
   assert.ok(checkTicket({ finalistA: "T5", finalistB: "T11", champion: "T11" }, c, Date.parse("2026-12-10T00:00:00Z")).ticket);
 });
 
