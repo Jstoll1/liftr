@@ -960,6 +960,45 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // The season Pot carries the Bowl Blitz money table under its jackpot line.
   // The Bowl Blitz prize card inside the season Pot: the whole pot, what is
   // still in play, and Overall / Week 1 / Week 2 with who leads or won each.
+  // Jake's share card: who is in (window picks, bracket) as a PNG to send to
+  // the group. Counts only, never a team.
+  window.bbShareBoard = async () => {
+    await load();
+    const st = await fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null);
+    const fill = st?.fill || {}; const mgrs = Object.keys(fill).length ? Object.keys(fill) : (st?.rows || []).map((r) => r.manager);
+    if (!mgrs.length) { alert("No Bowl Blitz data yet"); return; }
+    const wins = (S.cfg?.windows || []), w = wins.find((x) => !winLocked(x.id) && Object.values(fill).some((f) => f.windows?.[x.id]?.of)) || wins[0] || { id: "W1", name: "Kickoff" };
+    const firstKick = S.games.filter((g) => g.windowId === w.id && g.status !== "VOID").map((g) => Date.parse(g.kickoff)).filter(Number.isFinite).sort((a, b) => a - b)[0];
+    const shown = (m) => (typeof NAME_SHOWN !== "undefined" && NAME_SHOWN[m]) || m;
+    const rows = mgrs.map((m) => { const f = fill[m] || {}, c = f.windows?.[w.id] || { picked: 0, of: 0 }; const any = (f.bracket || 0) + Object.values(f.windows || {}).reduce((n, x) => n + (x.picked || 0), 0); const all = c.of && c.picked >= c.of && f.bracketDone; return { m, c, br: f.bracket || 0, lock: !!c.lock, st: all ? "in" : any ? "part" : "out" }; }).sort((a, b) => ({ in: 0, part: 1, out: 2 })[a.st] - ({ in: 0, part: 1, out: 2 })[b.st] || shown(a.m).localeCompare(shown(b.m)));
+    const cs = getComputedStyle(document.documentElement), tok = (n, d) => { const v = cs.getPropertyValue(n).trim(); return /^#[0-9a-f]{3,8}$/i.test(v) ? v : d; };
+    const C = { bg: tok("--bg", "#0b0f1a"), card: "#141a2a", line: "#2a3146", text: "#f2f4ff", dim: "#8f97b3", gold: tok("--arcade-gold", "#ffd23f"), green: tok("--neon-green", "#3dfc8f"), pink: tok("--neon-pink", "#ff2079"), cyan: tok("--neon-cyan", "#00e5ff"), yel: "#ffc23d" };
+    const Wd = 1080, cols = 2, rowsN = Math.ceil(rows.length / cols), cardH = 210, top = 300, Hd = top + rowsN * (cardH + 24) + 90;
+    const cv = document.createElement("canvas"); cv.width = Wd; cv.height = Hd; const x = cv.getContext("2d");
+    const font = (sz, wt = 700, f = "Inter, system-ui, sans-serif") => { x.font = `${wt} ${sz}px ${f}`; };
+    const rr = (X, Y, w0, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w0, Y, X + w0, Y + h, r); x.arcTo(X + w0, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w0, Y, r); x.closePath(); };
+    x.fillStyle = C.bg; x.fillRect(0, 0, Wd, Hd);
+    x.textAlign = "center"; x.fillStyle = C.gold; font(30, 400, "'Press Start 2P', monospace"); x.fillText("BROCHIEFS", Wd / 2, 80);
+    font(64, 900); x.fillStyle = C.text; x.fillText("🏈 BOWL BLITZ", Wd / 2, 160);
+    font(30, 600); x.fillStyle = C.dim; x.fillText(`$200 buy in · $2,000 pot · ${rows.filter((r) => r.st === "in").length} of ${rows.length} all in`, Wd / 2, 210);
+    font(26, 700); x.fillStyle = C.cyan; x.fillText(`${w.id} ${String(w.name || "").toUpperCase()}${firstKick ? ` · locks ${new Date(firstKick).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET` : ""}`, Wd / 2, 256);
+    const cw0 = (Wd - 60 - 24) / 2;
+    rows.forEach((r, i) => {
+      const odd = rows.length % 2 && i === rows.length - 1, X = odd ? (Wd - cw0) / 2 : 30 + (i % 2) * (cw0 + 24), Y = top + Math.floor(i / 2) * (cardH + 24);
+      const col = r.st === "in" ? C.green : r.st === "part" ? C.yel : C.pink;
+      rr(X, Y, cw0, cardH, 16); x.fillStyle = C.card; x.fill(); x.lineWidth = 3; x.strokeStyle = col; x.stroke();
+      x.textAlign = "left"; font(40, 800); x.fillStyle = C.text; x.fillText(shown(r.m), X + 28, Y + 60);
+      font(22, 800); const tag = r.st === "in" ? "ALL IN" : r.st === "part" ? "PARTIAL" : "NOT IN"; const tw = x.measureText(tag).width + 28; rr(X + cw0 - tw - 24, Y + 30, tw, 40, 20); x.fillStyle = col; x.fill(); x.fillStyle = C.bg; x.textAlign = "center"; x.fillText(tag, X + cw0 - tw / 2 - 24, Y + 58);
+      x.textAlign = "left"; font(24, 600); x.fillStyle = C.dim; x.fillText(`${w.id} PICKS`, X + 28, Y + 112); x.textAlign = "right"; x.fillStyle = C.text; x.fillText(`${r.c.picked}/${r.c.of}${r.lock ? "  🔒" : ""}`, X + cw0 - 28, Y + 112);
+      const n = Math.max(1, r.c.of), bw = (cw0 - 56 - (n - 1) * 4) / n; for (let k = 0; k < n; k++) { x.fillStyle = k < r.c.picked ? col : C.line; x.fillRect(X + 28 + k * (bw + 4), Y + 126, bw, 14); }
+      x.textAlign = "left"; font(24, 600); x.fillStyle = C.dim; x.fillText("🏆 BRACKET", X + 28, Y + 182); x.textAlign = "right"; x.fillStyle = r.br >= 11 ? C.green : C.text; x.fillText(`${r.br}/11`, X + cw0 - 28, Y + 182);
+    });
+    x.textAlign = "center"; font(22, 500); x.fillStyle = C.dim; x.fillText(`Bracket locks at the first Bowl Blitz kickoff · ${new Date().toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`, Wd / 2, Hd - 40);
+    const blob = await new Promise((ok) => cv.toBlob(ok, "image/png")); if (!blob) return;
+    const file = new File([blob], `bowl-blitz-whos-in.png`, { type: "image/png" });
+    try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "Bowl Blitz: who's in" }); tk("bb-share-board"); return; } } catch (e) { if (e?.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); tk("bb-share-board");
+  };
   window.bbPrizeHtml = () => {
     try {
       const pay = S.cfg?.payouts || { overall: [1000, 400, 200], windows: { W1: 200, W2: 200 } }, rows = S.st?.rows || [];
