@@ -930,6 +930,16 @@
   // A drama headline in full: the Chief's story, the numbers, and the way to the owners in it.
   const openDrama = (it, owners) => {
     if (!it) return;
+    // Players named in the headline: whose they are and their season, from the rosters.
+    const txt = `${it.h} ${it.d || ""} ${it.s || ""}`, facts = [...(it.f || [])];
+    for (const [o, list] of Object.entries(data.rosters || {})) for (const p of list || []) {
+      const last = String(p.name || "").replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i, "").split(/\s+/).pop();
+      if (!last || last.length < 3 || !new RegExp(`\\b${last.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(txt) || facts.some((y) => y.k.includes(last))) continue;
+      facts.push({ k: `${p.name} (${p.pos || p.slot || ""})`, v: `${o}'s · ${pts(p.season)} season · ${pts(p.avg)} a game` });
+      if (!owners.includes(o)) owners.push(o);
+      if (facts.length >= 5) break;
+    }
+    it = { ...it, f: facts };
     const mm = (o) => (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(o));
     const body = `<div class="fx-dr"><div class="fx-dr-h"><i aria-hidden="true">${esc(it.e)}</i><b>${esc(it.h)}</b></div>${it.s ? `<p>${esc(it.s)}</p>` : it.d ? `<p>${esc(it.d)}</p>` : ""}${(it.f || []).length ? `<dl class="fx-dr-f">${it.f.map((y) => `<div><dt>${esc(y.k)}</dt><dd>${esc(y.v)}</dd></div>`).join("")}</dl>` : ""}${owners.length ? `<div class="fx-dr-go">${owners.slice(0, 2).map((o) => { const m = mm(o); return m ? `<button type="button" class="fx-dr-b" data-fxmu="${m.id}">${esc(o)}'s matchup ▸</button>` : `<button type="button" class="fx-dr-b" data-fxteam="${esc(o)}">${esc(o)}'s team ▸</button>`; }).join("")}</div>` : ""}</div>`;
     pulseSheet("🎭 PLAYOFF DRAMA", body);
