@@ -396,7 +396,13 @@ const app = {
       // Playoff drama: once per playoff week played, the Chief's tabloid headlines.
       const regW = cur.regularSeasonWeeks || 13;
       if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== 5 || Date.now() - (cur.drama.at || 0) > 12 * 3600e3) && env.OPENAI_API_KEY) {
-        try { const d = await playoffDrama(env, cur, url.origin); if (d) { cur.drama = d; await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(cur)); } } catch {}
+        // Written in the background (news reads and a long answer take a while),
+        // one writer at a time; the page gets it on its next load.
+        const lockKey = `${CURRENT_KEY}:dramaLock`;
+        if (!(await env.LIFTR_KV.get(lockKey))) {
+          await env.LIFTR_KV.put(lockKey, "1", { expirationTtl: 180 });
+          ctx.waitUntil((async () => { try { const d = await playoffDrama(env, cur, url.origin); if (d) { const now0 = await env.LIFTR_KV.get(CURRENT_KEY, "json"); if (now0) { now0.drama = d; await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(now0)); } } } catch (e) { opsNote("worker-fail", `fantasy-drama ${String(e?.message || e).slice(0, 80)}`, { src: "worker" }); } finally { await env.LIFTR_KV.delete(lockKey).catch(() => {}); } })());
+        }
       }
       if (cur.weeksPlayed && (!cur.take || cur.take.week < cur.weeksPlayed || cur.take.v !== 4) && env.OPENAI_API_KEY) {
         try { cur.take = await fantasyTake(env, cur); await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(cur)); } catch {}
