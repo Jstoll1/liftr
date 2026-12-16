@@ -24,7 +24,7 @@ const MINUTES_TO_COUNT = { 15: 2, 30: 3, 45: 4, 60: 6 };
 
 import { HISTORY } from "./history-data.js";
 import { MATCHUPS } from "./matchup-data.js";
-import { pullCurrentSeason, CURRENT_KEY, freshFor, holdLastWeek } from "./fantasy.js";
+import { pullCurrentSeason, CURRENT_KEY, freshFor, holdLastWeek, fetchWeekBox } from "./fantasy.js";
 import { fantasyStats, seedOrder, h2hTable } from "./fantasy-stats.js";
 import { historyContext, careers, meetings } from "./fantasy-history.js";
 import { CASES_KEY, RUNS_KEY, addCase, cleanCase, mergeRun, runRecord, turned, uniqueIds } from "./chieftest.js";
@@ -393,6 +393,11 @@ const app = {
       if (!cur) return json({ error: "No fantasy season yet" }, 503, corsHeaders);
       // The Chief's take on the week just finished: written once per week.
       // v2: the first takes mixed a season total up with a week's score. v3: harder roast.
+      // Playoff drama: once per playoff week played, the Chief's tabloid headlines.
+      const regW = cur.regularSeasonWeeks || 13;
+      if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== 1) && env.OPENAI_API_KEY) {
+        try { const d = await playoffDrama(env, cur); if (d) { cur.drama = d; await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(cur)); } } catch {}
+      }
       if (cur.weeksPlayed && (!cur.take || cur.take.week < cur.weeksPlayed || cur.take.v !== 4) && env.OPENAI_API_KEY) {
         try { cur.take = await fantasyTake(env, cur); await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(cur)); } catch {}
       }
@@ -5079,6 +5084,42 @@ async function handleWeekChat(request, env, corsHeaders, url = new URL(request.u
 // The Chief's weekly take on the fantasy league: three or four lines on the
 // week just finished (top score, upset, blowout, who is surging or sinking),
 // from that week's results and the standings.
+// Playoff drama: 4 to 6 tabloid headlines from the playoff week just played
+// (who carried, who no-showed against his projection, bench regret, upsets)
+// and the round ahead (all-time head to head, title history, seeds).
+async function playoffDrama(env, cur) {
+  const wk = cur.weeksPlayed, reg = cur.regularSeasonWeeks || 13;
+  const box = (cur.live?.week === wk && cur.live?.matchups?.length ? cur.live : null) || await fetchWeekBox(env, cur.year, wk, MATCHUPS.espnOwners).catch(() => null);
+  if (!box?.matchups?.length) return null;
+  // The bracket: seeds from the regular season, then each playoff week's
+  // losers drop out, so consolation games never make the drama.
+  const W = {}, PF = {}; for (const r of cur.standings || []) { W[r.owner] = r.wins + (r.ties || 0) / 2; PF[r.owner] = r.pointsFor; }
+  const seeds = seedOrder(Object.keys(W), W, PF, cur.playoffTeams || 6, cur.divisionOf || null);
+  const alive = new Set(seeds), pts = {}; for (const x of cur.weekly || []) (pts[x.week] ||= {})[x.owner] = x;
+  for (let w = reg + 1; w < wk; w++) for (const x of Object.values(pts[w] || {})) { const o = pts[w][x.opponent]; if (o && alive.has(x.owner) && alive.has(x.opponent) && x.points < o.points) alive.delete(x.owner); }
+  const inBracket = (m) => alive.has(m.away?.owner) && alive.has(m.home?.owner);
+  const after = new Set(alive); for (const x of Object.values(pts[wk] || {})) { const o = pts[wk][x.opponent]; if (o && alive.has(x.owner) && alive.has(x.opponent) && x.points < o.points) after.delete(x.owner); }
+  const sideOf = (t) => t && { owner: t.owner, points: t.points, bestPossible: t.best, starters: (t.starters || []).map((p) => ({ name: p.name, pos: p.slot || p.pos, pts: p.pts, proj: p.proj })), benchTop: [...(t.bench || [])].sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 3).map((p) => ({ name: p.name, pts: p.pts })) };
+  const champs = Object.entries(HISTORY.seasons || {}).map(([y, s]) => `${y}: ${s.champion} (runner-up ${s.runnerUp})`);
+  const next = (cur.live?.week > wk ? cur.live.matchups : []).map((m) => { const a = m.away?.owner, b = m.home?.owner, h = a && b && MATCHUPS.headToHead?.[a]?.[b]; return a && b ? { game: `${a} vs ${b}`, allTime: h?.regularSeason || null, playoffs: h?.playoffs || null } : null; }).filter(Boolean);
+  const res = await openaiChat(env, "fantasy-drama", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.OPENAI_API_KEY}` },
+    body: JSON.stringify({
+      model: env.OPENAI_MODEL || "gpt-4o-mini", temperature: 0.9, max_tokens: 500, response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: "You write PLAYOFF DRAMA for the BroChiefs fantasy league: 4 to 6 tabloid headlines about friends, like a sports gossip page. Each: an emoji, a punchy headline under 8 words, and one line of detail with the real numbers. Dramatize player duds against projection (e.g. a star with 4 points on a 20 projection), carries, bench points that would have won, upsets by seed, revenge and rivalry from the all-time head to head, title droughts and dynasties. games are only the playoff bracket games. Only use facts in the data; never invent a score, player or record. Return JSON {\"items\":[{\"e\":\"emoji\",\"h\":\"headline\",\"d\":\"detail\"}]}." },
+        { role: "user", content: JSON.stringify({ playoffWeek: wk - reg, weekNumber: wk, games: box.matchups.filter(inBracket).map((m) => ({ away: sideOf(m.away), home: sideOf(m.home) })), seeds: seeds.map((o, i) => `#${i + 1} ${o}`), nextRound: next.filter((g) => g.game.split(" vs ").every((o) => after.has(o))), pastChampions: champs }) },
+      ],
+    }),
+  });
+  if (!res.ok) throw new Error(`drama ${res.status}`);
+  const j = await res.json();
+  let items = []; try { items = JSON.parse(j?.choices?.[0]?.message?.content || "{}").items || []; } catch {}
+  items = items.filter((x) => x && x.h).slice(0, 6).map((x) => ({ e: String(x.e || "🔥").slice(0, 4), h: String(x.h).slice(0, 80), d: String(x.d || "").slice(0, 160) }));
+  return items.length ? { week: wk, v: 1, items, at: Date.now() } : null;
+}
+
 async function fantasyTake(env, cur) {
   const wk = cur.weeksPlayed;
   const week = (cur.weekly || []).filter((x) => x.week === wk);

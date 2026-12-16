@@ -927,10 +927,12 @@
     document.getElementById("fx-mupop")?.classList.add("fx-center");
     try { window.noteUse?.("fantasy-champs"); } catch {}
   };
+  // PLAYOFF DRAMA: the Chief's tabloid headlines on the playoff week just played.
+  const dramaHtml = () => { const d = data.drama; if (!d?.items?.length) return ""; return `<div class="fx-sec fx-drama"><span class="fx-k2">🎭 PLAYOFF DRAMA <small>· WEEK ${esc(d.week)}</small></span><ul>${d.items.map((x) => `<li><i aria-hidden="true">${esc(x.e)}</i><span><b>${esc(x.h)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ""}</span></li>`).join("")}</ul></div>`; };
   const playoffCard = () => {
     const line = data.stats?.playoffTeams || data.playoffTeams || 6, sd = seeds(line).map((r) => r.owner); if (sd.length < 6) return "";
     const reg = regWk(), wk = data.weekly || [], lv = data.live?.week, o = me();
-    const ptsOf = (owner, week) => { const x = wk.find((r) => r.week === week && r.owner === owner); if (x) return { p: x.points, fin: true }; if (lv === week) { const mm = (data.live?.matchups || []).find((m) => m.away?.owner === owner || m.home?.owner === owner); const t = mm && (mm.away?.owner === owner ? mm.away : mm.home); if (t) return { p: Number(t.points) || 0, fin: false, live: true }; } return null; };
+    const ptsOf = (owner, week) => { const x = wk.find((r) => r.week === week && r.owner === owner); if (x) return { p: x.points, fin: true }; if (lv === week) { const mm = (data.live?.matchups || []).find((m) => m.away?.owner === owner || m.home?.owner === owner); const t = mm && (mm.away?.owner === owner ? mm.away : mm.home); if (t) { const on = (t.starters || []).some((q) => { const st = stOf(q); return st === "live" || st === "done"; }); return { p: Number(t.points) || 0, fin: false, live: on }; } } return null; };
     const game = (a, b, week) => { if (!a || !b) return { a, b, week }; const pa = ptsOf(a, week), pb = ptsOf(b, week); const fin = pa?.fin && pb?.fin; return { a, b, week, pa: pa?.p, pb: pb?.p, live: !fin && (pa?.live || pb?.live), w: fin ? (pa.p >= pb.p ? a : b) : null }; };
     const seedOf = (x) => sd.indexOf(x) + 1;
     const r1a = game(sd[3], sd[4], reg + 1), r1b = game(sd[2], sd[5], reg + 1);
@@ -1220,7 +1222,7 @@
     const prevVals = Object.fromEntries([...root.querySelectorAll(".fx-road-nums b, .fx-bc-big, .fx-bc-r > em")].map((el, i) => [`${el.className.replace(" bump", "")}|${el.parentElement?.className}|${i}`, el.textContent]));
     root.innerHTML = `<div class="fx-l">
       <div class="fx-head"><span class="fx-k">FANTASY · ${esc(data.year)}</span><span class="fx-wk">${anyLive ? `<i class="fx-dot"></i>LIVE · ` : ""}WEEK ${esc(week)}</span></div>
-      ${inPO() ? playoffCard() : ""}
+      ${inPO() ? playoffCard() + dramaHtml() : ""}
       ${weekOver() ? `<button type="button" class="fx-take-btn fx-rc-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_rc_${data.live?.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxrecap="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.live?.week)} RECAP</span><em>results, awards${data.take?.week === data.live?.week ? " and the Chief" : ""}</em><i>▸</i></button>` : data.take?.text ? `<button type="button" class="fx-take-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_take_${data.take.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxtake="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.take.week)} RECAP</span><em>from the Chief</em><i>▸</i></button>` : ""}
       ${myMu ? `<div class="fx-sechd"><span>YOUR MATCHUP</span></div><div class="fx-mine-pg" data-id="${myMu.id}">${muBody(myMu.id)}</div><div class="fx-sechd"><span>AROUND THE LEAGUE</span></div>` : ""}
       ${games ? `<div class="fx-mus${myMu ? " fx-mus4" : ""}">${games}</div>` : `<p class="fx-note">This week's matchups show once ESPN posts them.</p>`}
