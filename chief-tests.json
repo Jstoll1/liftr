@@ -1080,6 +1080,23 @@
         ]
       },
       "note": "Dec 15: Dewitt asked; the Chief said the archive has no playoff appearances. Fixed by tracing each year's playoff bracket into the archive slice."
+    },
+    {
+      "source": "feature",
+      "id": "playoff-drama-1",
+      "screen": "fantasy",
+      "turns": [
+        "what's the playoff drama this week?"
+      ],
+      "checks": {
+        "must": [
+          "(?i)(playoff|semi|round)"
+        ],
+        "mustNot": [
+          "(?i)(don'?t|do not) (have|know)"
+        ]
+      },
+      "note": "Dec 16: Playoff Drama section added under the bracket."
     }
   ]
 }

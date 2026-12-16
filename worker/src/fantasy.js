@@ -176,6 +176,15 @@ export function buildLiveWeek(league, ownerMap, weekOverride) {
   return { week, matchups };
 }
 
+// One finished week's full box (lineups, points, projections) for the
+// playoff drama, read again after the scoreboard has moved on.
+export async function fetchWeekBox(env, year, week, ownerMap) {
+  if (!env.ESPN_LEAGUE_ID || !week) return null;
+  const u = `https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${year}/segments/0/leagues/${env.ESPN_LEAGUE_ID}?view=mTeam&view=mMatchup&view=mMatchupScore&scoringPeriodId=${week}`;
+  const r = await fetch(u, { headers: { Accept: "application/json" } });
+  return r.ok ? buildLiveWeek(await r.json(), ownerMap, week) : null;
+}
+
 export async function pullCurrentSeason(env, ownerMap, { force = false, now = Date.now() } = {}) {
   if (!env.ESPN_LEAGUE_ID) return { skipped: "no ESPN_LEAGUE_ID" };
   if (!force) {
