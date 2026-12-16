@@ -2872,6 +2872,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
             <button type="button" role="menuitem" data-copy="*">${ICONS.copy}<span>Copy ${st.filter ? `${esc(name(st.filter))}'s` : "all"} visits</span></button>
             ${st.bbStatus?.open ? "" : `<button type="button" role="menuitem" data-audit="1">${ICONS.copy}<span>Check picks match the slate</span></button>`}
             ${LEAGUE === "cfb" ? `<button type="button" role="menuitem" data-lz="1">${ICONS.copy}<span>⚡ Lightning editor</span></button>` : ""}
+            <button type="button" role="menuitem" data-jakepicks="1">${ICONS.copy}<span>Download Jake's picks (CSV)</span></button>
             <button type="button" role="menuitem" data-drama="1">${ICONS.copy}<span>${st.dramaBusy ? "Writing Playoff Drama…" : "Rewrite Playoff Drama"}</span></button>
             <button type="button" role="menuitem" data-slate="1">${ICONS.copy}<span>${st.copied === "slate" ? "✓ Slate copied" : st.bbStatus?.open ? "Copy Bowl Blitz slate" : "Copy this week's slate"}</span></button>
             ${HAS_STUDIO ? `<button type="button" role="menuitem" data-studio="1">${ICONS.studio}<span>Studio</span>${sd.review ? `<i class="on">${sd.review}</i>` : ""}</button>` : ""}
@@ -3161,6 +3162,22 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       return;
     }
     if (b.dataset.lz) { st.menu = false; st.sig = ""; render(); lzOpen(); return; }
+    if (b.dataset.jakepicks) {
+      // Jake's pick'em history: every pick and result from the season archive
+      // (data/season-2026/picks.csv, written each Monday), his rows only.
+      try {
+        const yr = new Date().getFullYear(), r = await fetch(`../data/season-${yr}/picks.csv?t=${Date.now()}`, { cache: "no-store" }); if (!r.ok) throw new Error(`archive ${r.status}`);
+        const lines = (await r.text()).trim().split(/\r?\n/), head = lines[0], cols = head.split(","), mi = cols.indexOf("manager");
+        const cell = (ln) => [...ln.matchAll(/"((?:[^"]|"")*)"|([^,]+)|(?<=,)(?=,|$)/g)].map((m) => m[1] ?? m[2] ?? "");
+        const mine = lines.slice(1).filter((ln) => cell(ln)[mi] === "Jake");
+        const wk = {}; for (const ln of mine) { const c = cell(ln), w = c[cols.indexOf("week")]; wk[w] ||= { place: c[cols.indexOf("place")], score: c[cols.indexOf("week_score")], hits: 0, n: 0 }; wk[w].n++; if (c[cols.indexOf("result")] === "hit") wk[w].hits++; }
+        const sum = ["", "week,place,week_score,picks_right,picks", ...Object.entries(wk).sort((a, b) => a[0] - b[0]).map(([w, x]) => `${w},${x.place},${x.score},${x.hits},${x.n}`)];
+        const blob = new Blob([[head, ...mine, ...sum].join("\n") + "\n"], { type: "text/csv" }), a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = `jake-picks-${yr}.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        st.menu = false; render();
+      } catch (err) { alert(`Couldn't build the file: ${err.message || err}`); }
+      return;
+    }
     if (b.dataset.drama) {
       if (st.dramaBusy) return; st.dramaBusy = true; st.sig = ""; render();
       try { const r = await fetch(`${WORKER}/fantasy-drama?${auth()}`, { method: "POST" }); const j = await r.json(); alert(j.error ? `Playoff Drama failed: ${j.error}` : `Playoff Drama v${j.v} · news fed: ${j.fedN} · alive: ${(j.alive || []).join(", ")}\n\n${(j.items || []).join("\n")}`); } catch (err) { alert(`Playoff Drama failed: ${err?.message || err}`); }
