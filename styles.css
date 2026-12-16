@@ -11528,7 +11528,7 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .po-chb { padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(var(--arcade-gold-rgb), .45); background: none; color: var(--arcade-gold); font: inherit; font-size: 9.5px; font-weight: 600; line-height: 16px; cursor: pointer; white-space: nowrap; }
 .po-r em .po-pj { display: block; font-size: 9.5px; font-weight: 400; color: var(--text-dim); font-style: normal; line-height: 1.1; }
 .fx-drama ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.fx-drama li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card-bg); }
+.fx-drama li { cursor: pointer; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--card-bg); }
 .fx-drama li > i { font-style: normal; font-size: 20px; line-height: 1.2; text-align: center; } .fx-drama li b { display: block; font-size: 14px; font-weight: 800; color: var(--text); text-transform: uppercase; letter-spacing: .01em; } .fx-drama li small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--text-dim); } .fx-drama .fx-k2 small { color: var(--text-dim); font-size: inherit; }
 .po-ch { list-style: none; margin: 0; padding: 0; }
 .po-ch li { display: grid; grid-template-columns: 44px 72px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 9px 2px; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 14px; opacity: 0; animation: po-in .35s ease forwards; }
