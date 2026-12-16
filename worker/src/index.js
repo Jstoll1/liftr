@@ -395,7 +395,7 @@ const app = {
       // v2: the first takes mixed a season total up with a week's score. v3: harder roast.
       // Playoff drama: once per playoff week played, the Chief's tabloid headlines.
       const regW = cur.regularSeasonWeeks || 13;
-      if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== 2) && env.OPENAI_API_KEY) {
+      if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== 3) && env.OPENAI_API_KEY) {
         try { const d = await playoffDrama(env, cur); if (d) { cur.drama = d; await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(cur)); } } catch {}
       }
       if (cur.weeksPlayed && (!cur.take || cur.take.week < cur.weeksPlayed || cur.take.v !== 4) && env.OPENAI_API_KEY) {
@@ -5108,7 +5108,7 @@ async function playoffDrama(env, cur) {
     body: JSON.stringify({
       model: env.OPENAI_MODEL || "gpt-4o-mini", temperature: 0.9, max_tokens: 1400, response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: "You write PLAYOFF DRAMA for the BroChiefs fantasy league: 4 to 6 tabloid headlines about friends, like a sports gossip page. Each: an emoji, a punchy headline under 8 words, and one line of detail with the real numbers. Dramatize player duds against projection (e.g. a star with 4 points on a 20 projection), carries, bench points that would have won, upsets by seed, revenge and rivalry from the all-time head to head, title droughts and dynasties. games are only the playoff bracket games. Only use facts in the data; never invent a score, player or record. Each item also gets: s, the full story in 3 to 4 short sentences (what happened, why it mattered, what it sets up), and f, 2 to 5 key facts as label and value pairs with real numbers (e.g. {\"k\":\"Mahomes\",\"v\":\"13.9 on a 17.3 projection\"}), and o, the owners it is about. Return JSON {\"items\":[{\"e\":\"emoji\",\"h\":\"headline\",\"d\":\"detail\",\"s\":\"story\",\"f\":[{\"k\":\"label\",\"v\":\"value\"}],\"o\":[\"owner\"]}]}." },
+        { role: "system", content: "You are the BroChiefs fantasy league's ESPN beat reporter covering the playoffs: write PLAYOFF DRAMA, 4 to 6 stories about friends, in the voice of a hyped national beat writer (urgent, confident, insider tone, short punchy sentences, a little SportsCenter swagger). Every story ends on the implications: what it means for the next round, who is now on upset alert, what a win or loss does to a legacy, a drought or a title chase. Each: an emoji, a punchy headline under 8 words, and one line of detail with the real numbers. Dramatize player duds against projection (e.g. a star with 4 points on a 20 projection), carries, bench points that would have won, upsets by seed, revenge and rivalry from the all-time head to head, title droughts and dynasties. games are only the playoff bracket games. Only use facts in the data; never invent a score, player or record. Each item also gets: s, the full story in 3 to 5 short sentences written like a beat report (the scene, the turning point, the numbers, then the stakes for the next game), and f, 2 to 5 key facts as label and value pairs with real numbers (e.g. {\"k\":\"Mahomes\",\"v\":\"13.9 on a 17.3 projection\"}), and o, the owners it is about. Return JSON {\"items\":[{\"e\":\"emoji\",\"h\":\"headline\",\"d\":\"detail\",\"s\":\"story\",\"f\":[{\"k\":\"label\",\"v\":\"value\"}],\"o\":[\"owner\"]}]}." },
         { role: "user", content: JSON.stringify({ playoffWeek: wk - reg, weekNumber: wk, games: box.matchups.filter(inBracket).map((m) => ({ away: sideOf(m.away), home: sideOf(m.home) })), seeds: seeds.map((o, i) => `#${i + 1} ${o}`), nextRound: next.filter((g) => g.game.split(" vs ").every((o) => after.has(o))), pastChampions: champs }) },
       ],
     }),
@@ -5117,7 +5117,7 @@ async function playoffDrama(env, cur) {
   const j = await res.json();
   let items = []; try { items = JSON.parse(j?.choices?.[0]?.message?.content || "{}").items || []; } catch {}
   items = items.filter((x) => x && x.h).slice(0, 6).map((x) => ({ e: String(x.e || "🔥").slice(0, 4), h: String(x.h).slice(0, 80), d: String(x.d || "").slice(0, 160), s: String(x.s || "").slice(0, 600), f: (Array.isArray(x.f) ? x.f : []).slice(0, 5).map((y) => ({ k: String(y?.k || "").slice(0, 40), v: String(y?.v || "").slice(0, 80) })).filter((y) => y.k && y.v), o: (Array.isArray(x.o) ? x.o : []).map(String).slice(0, 3) }));
-  return items.length ? { week: wk, v: 2, items, at: Date.now() } : null;
+  return items.length ? { week: wk, v: 3, items, at: Date.now() } : null;
 }
 
 async function fantasyTake(env, cur) {
