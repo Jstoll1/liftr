@@ -2836,6 +2836,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
             <button type="button" role="menuitem" data-copy="*">${ICONS.copy}<span>Copy ${st.filter ? `${esc(name(st.filter))}'s` : "all"} visits</span></button>
             ${st.bbStatus?.open ? "" : `<button type="button" role="menuitem" data-audit="1">${ICONS.copy}<span>Check picks match the slate</span></button>`}
             ${LEAGUE === "cfb" ? `<button type="button" role="menuitem" data-lz="1">${ICONS.copy}<span>⚡ Lightning editor</span></button>` : ""}
+            <button type="button" role="menuitem" data-drama="1">${ICONS.copy}<span>${st.dramaBusy ? "Writing Playoff Drama…" : "Rewrite Playoff Drama"}</span></button>
             <button type="button" role="menuitem" data-slate="1">${ICONS.copy}<span>${st.copied === "slate" ? "✓ Slate copied" : "Copy this week's slate"}</span></button>
             ${HAS_STUDIO ? `<button type="button" role="menuitem" data-studio="1">${ICONS.studio}<span>Studio</span>${sd.review ? `<i class="on">${sd.review}</i>` : ""}</button>` : ""}
             <a role="menuitem" href="../index.html?view=grid" target="_blank" rel="noopener">${ICONS.app}<span>🏁 Grid card</span><i>↗</i></a>
@@ -3124,6 +3125,11 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       return;
     }
     if (b.dataset.lz) { st.menu = false; st.sig = ""; render(); lzOpen(); return; }
+    if (b.dataset.drama) {
+      if (st.dramaBusy) return; st.dramaBusy = true; st.sig = ""; render();
+      try { const r = await fetch(`${WORKER}/fantasy-drama?${auth()}`, { method: "POST" }); const j = await r.json(); alert(j.error ? `Playoff Drama failed: ${j.error}` : `Playoff Drama v${j.v} · news fed: ${j.fedN} · alive: ${(j.alive || []).join(", ")}\n\n${(j.items || []).join("\n")}`); } catch (err) { alert(`Playoff Drama failed: ${err?.message || err}`); }
+      st.dramaBusy = false; st.sig = ""; render(); return;
+    }
     if (b.dataset.slate) {
       // This week's games as plain text, ready to paste into the group chat.
       let text = "";
