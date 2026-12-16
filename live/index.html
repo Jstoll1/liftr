@@ -89,6 +89,16 @@ body.lz-on { overflow: hidden; }
 .lz-p.win b { color: var(--gold); }
 .slate-ed { position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; background: var(--bg); }
 .slate-ed[hidden] { display: none; }
+.bbed { position: fixed; inset: 0; z-index: 9000; overflow: auto; background: rgba(0, 0, 0, .7); padding: max(12px, env(safe-area-inset-top)) 12px 40px; } .bbed[hidden] { display: none; }
+.bbed-in { max-width: 760px; margin: 0 auto; background: var(--bg); border: 1px solid var(--line2); border-radius: 14px; padding: 14px; }
+.bbed-h { display: flex; justify-content: space-between; align-items: center; } .bbed-h b { font-size: 17px; } .bbed-h button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line2); background: none; color: var(--text); }
+.bbed-m { margin: 6px 0 10px; font-size: 12px; color: var(--dim); }
+.bbed-w { margin-top: 14px; } .bbed-wh { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line2); } .bbed-wh span { flex: 1; font-size: 12px; color: var(--dim); }
+.bbed-wh button, .bbed-gr button, .bbed-paid button { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--panel2, #1b1f2b); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.bbed-g { padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); } .bbed-g.void { opacity: .5; } .bbed-gt { display: flex; flex-direction: column; } .bbed-gt small { font-size: 11px; color: var(--dim); }
+.bbed-gr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; } .bbed-gr > span { flex-basis: 100%; font-weight: 600; }
+.bbed-gr label { display: flex; align-items: center; gap: 4px; color: var(--dim); } .bbed-gr input, .bbed-gr select { width: 64px; padding: 5px; border-radius: 6px; border: 1px solid var(--line2); background: var(--panel, #12151f); color: var(--text); font: inherit; font-size: 12px; } .bbed-gr select { width: auto; }
+.bbed-paid { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; } .bbed-paid button.on { border-color: var(--green); color: var(--green); }
 /* The editor carries its own title and Exit; this corner ✕ is only a way out if it fails to load. */
 .slate-ed-x { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 10px; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line2); background: var(--panel2); color: var(--meta); font-size: 13px; cursor: pointer; }
 .slate-ed iframe { flex: 1; width: 100%; border: 0; background: #0a0714; }
@@ -2837,11 +2847,11 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
             ${st.bbStatus?.open ? "" : `<button type="button" role="menuitem" data-audit="1">${ICONS.copy}<span>Check picks match the slate</span></button>`}
             ${LEAGUE === "cfb" ? `<button type="button" role="menuitem" data-lz="1">${ICONS.copy}<span>⚡ Lightning editor</span></button>` : ""}
             <button type="button" role="menuitem" data-drama="1">${ICONS.copy}<span>${st.dramaBusy ? "Writing Playoff Drama…" : "Rewrite Playoff Drama"}</span></button>
-            <button type="button" role="menuitem" data-slate="1">${ICONS.copy}<span>${st.copied === "slate" ? "✓ Slate copied" : "Copy this week's slate"}</span></button>
+            <button type="button" role="menuitem" data-slate="1">${ICONS.copy}<span>${st.copied === "slate" ? "✓ Slate copied" : st.bbStatus?.open ? "Copy Bowl Blitz slate" : "Copy this week's slate"}</span></button>
             ${HAS_STUDIO ? `<button type="button" role="menuitem" data-studio="1">${ICONS.studio}<span>Studio</span>${sd.review ? `<i class="on">${sd.review}</i>` : ""}</button>` : ""}
             <a role="menuitem" href="../index.html?view=grid" target="_blank" rel="noopener">${ICONS.app}<span>🏁 Grid card</span><i>↗</i></a>
             <a role="menuitem" href="../" target="_blank" rel="noopener">${ICONS.app}<span>Open Pick'em</span><i>↗</i></a>
-            ${LEAGUE === "cfb" ? `<button type="button" role="menuitem" data-slateed="1">${ICONS.console}<span>Slate editor</span></button>` : ""}
+            ${LEAGUE === "cfb" ? `<button type="button" role="menuitem" data-slateed="1">${ICONS.console}<span>${st.bbStatus?.open ? "Bowl Blitz editor" : "Slate editor"}</span></button>` : ""}
             <a role="menuitem" href="../?admin" target="_blank" rel="noopener">${ICONS.console}<span>Admin console</span><i>↗</i></a>
             <hr>
             <button type="button" role="menuitem" class="danger" data-signout="1">${ICONS.out}<span>${device ? "Forget this device" : "Sign out"}</span></button>
@@ -3133,7 +3143,16 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     if (b.dataset.slate) {
       // This week's games as plain text, ready to paste into the group chat.
       let text = "";
-      try {
+      if (st.bbStatus?.open) { try {
+        const [cfg, gj] = await Promise.all([fetch(`${WORKER}/bb/config?t=${Date.now()}`).then((r) => r.json()), fetch(`${WORKER}/bb/games?t=${Date.now()}`).then((r) => r.json())]);
+        const gs = (gj.games || gj || []).filter((g) => g.status !== "VOID"), wins = cfg.windows || cfg.config?.windows || [];
+        const now = Date.now(), w = wins.find((x) => gs.some((g) => g.windowId === x.id && Date.parse(g.kickoff) > now)) || wins[0];
+        const ET = (t) => new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+        const ln = (g) => { const v = Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread; if (!g.home || !g.away) return "teams TBD"; if (!Number.isFinite(v) || !v) return "pick em"; const dog = g.favorite === g.home ? g.away : g.home; return `${g.favorite} by ${Math.abs(v)} (${dog} +${Math.abs(v)})`; };
+        const list = gs.filter((g) => g.windowId === w?.id).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+        text = `🏈 Bowl Blitz · ${w?.id} ${w?.name || ""}\nLocks at the first kickoff: ${list[0] ? ET(list[0].kickoff) + " ET" : "TBD"}\n\n` + list.map((g) => `${g.name}${g.round && g.round !== "BOWL" ? ` (${g.round})` : ""}\n${g.away || "TBD"} vs ${g.home || "TBD"} · ${ln(g)} · ${ET(g.kickoff)} ET${g.network ? ` · ${g.network}` : ""}`).join("\n\n") + `\n\nFavourite to win 1 · ATS 2 · dog to win 3. CFP games ×2 (QF, SF), title ×3.`;
+      } catch {} }
+      if (!text) try {
         const g = await (await fetch(`${WORKER}/games?t=${Date.now()}`, { cache: "no-store" })).json();
         const games = [...(g.games || [])].sort((x, y) => new Date(x.kickoff) - new Date(y.kickoff) || x.id - y.id);
         const dog = (x) => (x.favorite === x.away ? x.home : x.away);
@@ -3547,6 +3566,38 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   // with its ESPN loader, suggestions and the warning before a published
   // game with picks on it changes.
   const slateEd = document.getElementById("slate-ed");
+  // Bowl Blitz editor: each window's games (line, favourite, scores, VOID),
+  // freeze a window's lines, and who has paid. Admin routes on the Worker.
+  const openBbEditor = async () => {
+    let el = document.getElementById("bbed"); if (!el) { el = document.createElement("div"); el.id = "bbed"; el.className = "bbed"; document.body.appendChild(el); }
+    el.hidden = false; document.body.style.overflow = "hidden"; el.innerHTML = `<div class="bbed-in"><div class="bbed-h"><b>Bowl Blitz editor</b><button type="button" data-bbedx="1" aria-label="Close">✕</button></div><p class="bbed-m">Loading…</p></div>`;
+    const post = async (act, body) => { const r = await fetch(`${WORKER}/bb/admin/${act}?${auth()}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok || j.error) throw new Error(j.error || r.status); return j; };
+    const draw = async () => {
+      const [cfg, gj] = await Promise.all([fetch(`${WORKER}/bb/config?t=${Date.now()}`).then((r) => r.json()), fetch(`${WORKER}/bb/games?t=${Date.now()}`).then((r) => r.json())]);
+      const games = gj.games || gj || [], wins = cfg.windows || cfg.config?.windows || [], paid = st.bbStatus?.paid || {}, ms = Object.keys(st.bbStatus?.fill || {});
+      const ET = (t) => new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      const row = (g) => { const v = Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread; return `<div class="bbed-g${g.status === "VOID" ? " void" : ""}" data-id="${esc(g.id)}"><div class="bbed-gt"><b>${esc(g.name)}</b><small>${esc(ET(g.kickoff))} ET${Number.isFinite(g.frozenSpread) ? " · 🧊 frozen" : ""} · ${esc(g.status)}</small></div>
+        <div class="bbed-gr"><span>${esc(g.away || "TBD")} @ ${esc(g.home || "TBD")}</span>
+        <label>Fav <select data-k="favorite"><option value="">–</option>${[g.away, g.home].filter(Boolean).map((t) => `<option${t === g.favorite ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>
+        <label>Line <input data-k="${Number.isFinite(g.frozenSpread) ? "frozenSpread" : "spread"}" type="number" step="0.5" value="${Number.isFinite(v) ? Math.abs(v) : ""}" inputmode="decimal"></label>
+        <label>Away <input data-k="awayScore" type="number" value="${g.awayScore ?? ""}"></label><label>Home <input data-k="homeScore" type="number" value="${g.homeScore ?? ""}"></label>
+        <label>Status <select data-k="status">${["SCHEDULED", "LIVE", "FINAL", "VOID"].map((x) => `<option${x === g.status ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+        <button type="button" data-bbsave="${esc(g.id)}">Save</button></div></div>`; };
+      el.querySelector(".bbed-in").innerHTML = `<div class="bbed-h"><b>Bowl Blitz editor</b><button type="button" data-bbedx="1" aria-label="Close">✕</button></div><p class="bbed-m">Changes save straight to the Worker and are logged. ESPN's sync can overwrite lines and scores until a window is frozen.</p>
+        ${wins.map((w) => { const gs = games.filter((g) => g.windowId === w.id).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)); return `<section class="bbed-w"><div class="bbed-wh"><b>${esc(w.id)} ${esc(w.name || "")}</b><span>${gs.length} games</span><button type="button" data-bbfreeze="${esc(w.id)}">🧊 Freeze lines</button></div>${gs.map(row).join("")}</section>`; }).join("")}
+        <section class="bbed-w"><div class="bbed-wh"><b>💵 Paid</b><span>${Object.values(paid).filter(Boolean).length} of ${ms.length}</span></div><div class="bbed-paid">${ms.sort().map((m) => `<button type="button" class="${paid[m] ? "on" : ""}" data-bbpaid="${esc(m)}">${paid[m] ? "✓ " : ""}${esc(name(m))}</button>`).join("")}</div></section>`;
+    };
+    el.onclick = async (e) => {
+      if (e.target.closest("[data-bbedx]") || e.target === el) { el.hidden = true; document.body.style.overflow = ""; return; }
+      const b = e.target.closest("button"); if (!b) return;
+      try {
+        if (b.dataset.bbsave) { const box = b.closest(".bbed-g"), patch = {}; for (const f of box.querySelectorAll("[data-k]")) { const k = f.dataset.k, v = f.value.trim(); if (v === "") continue; patch[k] = /Score|pread/.test(k) ? Number(v) : v; } b.textContent = "Saving…"; await post("game", { id: b.dataset.bbsave, patch }); b.textContent = "✓ Saved"; }
+        else if (b.dataset.bbfreeze) { if (!confirm(`Freeze ${b.dataset.bbfreeze} lines at their current numbers?`)) return; await post("freeze", { window: b.dataset.bbfreeze }); await draw(); }
+        else if (b.dataset.bbpaid) { const m = b.dataset.bbpaid, now = !(st.bbStatus?.paid || {})[m]; await post("paid", { manager: m, paid: now }); st.bbStatus.paid = { ...(st.bbStatus.paid || {}), [m]: now }; await draw(); }
+      } catch (err) { alert(`Didn't save: ${err.message || err}`); if (b.dataset.bbsave) b.textContent = "Save"; }
+    };
+    try { await draw(); } catch (err) { el.querySelector(".bbed-m").textContent = `Couldn't load: ${err.message || err}`; }
+  };
   const openSlate = () => {
     const f = slateEd.querySelector("iframe");
     f.src = `../?admin=1&embed=slate&t=${Date.now()}`;
@@ -3554,7 +3605,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   };
   const closeSlate = () => { slateEd.hidden = true; slateEd.querySelector("iframe").src = "about:blank"; document.body.style.overflow = ""; };
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-slateed]")) { st.menu = false; openSlate(); st.sig = ""; render(); }
+    if (e.target.closest("[data-slateed]")) { st.menu = false; if (st.bbStatus?.open) openBbEditor(); else openSlate(); st.sig = ""; render(); }
     else if (e.target.closest("[data-slateclose]")) closeSlate();
   });
   window.addEventListener("message", (e) => { if (e.origin === location.origin && e.data?.type === "slate-close") closeSlate(); });

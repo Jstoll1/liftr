@@ -640,7 +640,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   }
 
   if (path.startsWith("/admin/")) {
-    if (!deps.isAdmin(env, url)) return json({ error: "Not authorized" }, 403, cors);
+    if (!deps.isAdmin(env, url) && !(deps.liveOk && (await deps.liveOk(url)))) return json({ error: "Not authorized" }, 403, cors);
     const act = path.slice(7), log = (detail) => KV.get(K.log, "json").then((l) => KV.put(K.log, JSON.stringify([...(l || []), { at: now, action: act, detail }].slice(-500))));
     if (act === "config") { const next = { ...cfg, ...(body.config || {}) }; if (payoutTotal(next) !== next.entryFee * 10) return json({ error: "Payouts must add up to the pot" }, 400, cors); await KV.put(K.config, JSON.stringify(next)); await log("config"); return json({ ok: true, config: next }, 200, noStore); }
     if (act === "games") { if (!Array.isArray(body.games)) return json({ error: "games[] needed" }, 400, cors); await KV.put(K.games, JSON.stringify(body.games)); await log(`${body.games.length} games`); return json({ ok: true }, 200, noStore); }
