@@ -972,7 +972,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const shown = (m) => (typeof NAME_SHOWN !== "undefined" && NAME_SHOWN[m]) || m;
     const rows = mgrs.map((m) => { const f = fill[m] || {}, c = f.windows?.[w.id] || { picked: 0, of: 0 }; const any = (f.bracket || 0) + Object.values(f.windows || {}).reduce((n, x) => n + (x.picked || 0), 0); const all = c.of && c.picked >= c.of && f.bracketDone; return { m, c, br: f.bracket || 0, lock: !!c.lock, st: all ? "in" : any ? "part" : "out" }; }).sort((a, b) => ({ in: 0, part: 1, out: 2 })[a.st] - ({ in: 0, part: 1, out: 2 })[b.st] || shown(a.m).localeCompare(shown(b.m)));
     const cs = getComputedStyle(document.documentElement), tok = (n, d) => { const v = cs.getPropertyValue(n).trim(); return /^#[0-9a-f]{3,8}$/i.test(v) ? v : d; };
-    const C = { bg: tok("--bg", "#0b0f1a"), card: "#141a2a", line: "#2a3146", text: "#f2f4ff", dim: "#8f97b3", gold: tok("--arcade-gold", "#ffd23f"), green: tok("--neon-green", "#3dfc8f"), pink: tok("--neon-pink", "#ff2079"), cyan: tok("--neon-cyan", "#00e5ff"), yel: "#ffc23d" };
+    const C = { bg: tok("--bg", "#0b0f1a"), card: "#141a2a", line: "#2a3146", text: "#f2f4ff", dim: "#8f97b3", gold: "#ffd23f", green: "#3dfc8f", pink: "#ff4d8d", cyan: "#7fd8ff", yel: "#ffc23d" };
     const Wd = 1080, cols = 2, rowsN = Math.ceil(rows.length / cols), cardH = 210, top = 300, Hd = top + rowsN * (cardH + 24) + 90;
     const cv = document.createElement("canvas"); cv.width = Wd; cv.height = Hd; const x = cv.getContext("2d");
     const font = (sz, wt = 700, f = "Inter, system-ui, sans-serif") => { x.font = `${wt} ${sz}px ${f}`; };
