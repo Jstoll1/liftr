@@ -962,6 +962,16 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // still in play, and Overall / Week 1 / Week 2 with who leads or won each.
   // Jake's share card: who is in (window picks, bracket) as a PNG to send to
   // the group. Counts only, never a team.
+  // Who is in, for the grid card: counts per member for the open window.
+  window.bbShareData = async () => {
+    await load();
+    const st = await fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null);
+    const fill = st?.fill || {}, mgrs = Object.keys(fill);
+    const wins = S.cfg?.windows || [], w = wins.find((x) => !winLocked(x.id) && Object.values(fill).some((f) => f.windows?.[x.id]?.of)) || wins[0] || { id: "W1", name: "Kickoff" };
+    const firstKick = S.games.filter((g) => g.windowId === w.id && g.status !== "VOID").map((g) => Date.parse(g.kickoff)).filter(Number.isFinite).sort((a, b) => a - b)[0] || null;
+    const rows = mgrs.map((m) => { const f = fill[m] || {}, c = f.windows?.[w.id] || { picked: 0, of: 0 }; const any = (f.bracket || 0) + Object.values(f.windows || {}).reduce((n, x) => n + (x.picked || 0), 0); return { m, picked: c.picked || 0, of: c.of || 0, lock: !!c.lock, br: f.bracket || 0, brDone: !!f.bracketDone, tb: !!f.tiebreaker, st: c.of && c.picked >= c.of && f.bracketDone ? "go" : any ? "warn" : "none" }; });
+    return { w, firstKick, rows };
+  };
   window.bbShareBoard = async () => {
     await load();
     const st = await fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null);
