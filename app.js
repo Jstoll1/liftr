@@ -96,7 +96,8 @@ const BB_LAUNCH = true;
 const BB_FIRST_KICK = Date.parse("2026-12-19T01:00:00Z"); // Bowl Blitz first kickoff (Indiana at BYU)
 window.BB_SRC = "bowlblitz-ui.js?v=936270687361";
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
-if (BLITZ_MODE && !/[?&](admin|view)(=|&|$)/.test(location.search) && location.hash !== "#admin") {
+// Admin pages run Bowl Blitz too (Jake, Dec 16: the admin tab showed the old weekly slate); Live previews (?view) keep their own.
+if (BLITZ_MODE && !/[?&]view(=|&|$)/.test(location.search)) {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
   const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=936270687361"; document.head.appendChild(sc);
