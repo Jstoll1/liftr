@@ -395,7 +395,7 @@ const app = {
       // v2: the first takes mixed a season total up with a week's score. v3: harder roast.
       // Playoff drama: once per playoff week played, the Chief's tabloid headlines.
       const regW = cur.regularSeasonWeeks || 13;
-      if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== 10 || Date.now() - (cur.drama.at || 0) > 12 * 3600e3) && env.OPENAI_API_KEY) {
+      if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== 11 || Date.now() - (cur.drama.at || 0) > 12 * 3600e3) && env.OPENAI_API_KEY) {
         // Written in the background (news reads and a long answer take a while),
         // one writer at a time; the page gets it on its next load.
         const lockKey = `${CURRENT_KEY}:dramaLock`;
@@ -5178,12 +5178,17 @@ async function playoffDrama(env, cur, origin = "") {
   { const full = {}; for (const list of Object.values(cur.rosters || {})) for (const p of list || []) { const parts = String(p.name || "").split(/\s+/); if (parts.length > 1) (full[parts.slice(1).join(" ").toLowerCase()] ||= p.name); }
     const fix = (t) => String(t || "").replace(/\b([A-Z][a-zA-Z.'-]+)\s+([A-Z][a-zA-Z.'-]+(?:\s(?:Jr\.?|Sr\.?|II|III|IV))?)\b/g, (m, a, b) => { const f = full[b.toLowerCase()]; return f && !f.toLowerCase().startsWith(a.toLowerCase()) && a.length > 2 && !/^(Team|Big|The|For|And|With)$/.test(a) ? f : m; });
     items = items.map((x) => ({ ...x, h: fix(x.h), d: fix(x.d), s: fix(x.s), f: x.f.map((y) => ({ k: fix(y.k), v: fix(y.v) })) })); }
+  // The biggest news can't be skipped: if no story names the top news
+  // player, it leads as breaking news on its own.
+  const topNews = wire.filter((x) => after.has(x.owner)).sort((a, b) => (b.starter ? 1 : 0) - (a.starter ? 1 : 0) || (b.season || 0) - (a.season || 0) || b.at - a.at)[0];
+  if (topNews) { const last = String(topNews.player).split(/\s+/).pop(); if (!items.some((x) => new RegExp(`\\b${last}\\b`, "i").test(`${x.h} ${x.d} ${x.s}`))) { items = items.filter((x) => x.o[0] !== topNews.owner); items.unshift({ e: "🚨", h: `Big news for Team ${topNews.owner}`, d: String(topNews.headline).replace(/\s+-\s+[^-]+$/, "").slice(0, 160), s: `${topNews.headline}${topNews.note ? ` (${topNews.note})` : ""}. ${topNews.player} is on ${topNews.owner}'s roster heading into the next round.`, f: [{ k: topNews.player, v: topNews.starter ? "Starter" : "Bench" }], o: [topNews.owner] }); } }
   // Only teams still alive: a story naming an eliminated owner is dropped.
   const out = (cur.standings || []).map((r) => r.owner).filter((o) => !after.has(o));
   items = items.filter((x) => !x.o.some((o) => out.includes(o)) && !out.some((o) => new RegExp(`\\b${o}\\b`, "i").test(`${x.h} ${x.d}`)));
   // One story per owner (the model sometimes doubles up), one league-wide.
   { const seen = new Set(); let lw = 0; items = items.filter((x) => { const o = x.o[0]; if (!o) return lw++ < 1; if (seen.has(o)) return false; seen.add(o); return true; }); }
-  return items.length ? { week: wk, v: 10, items, at: Date.now() } : null;
+  const fed = wire.slice(0, 12).map((x) => ({ o: x.owner, p: x.player, h: String(x.headline).slice(0, 120) }));
+  return items.length ? { week: wk, v: 11, fed, fedN: wire.length, alive: [...after], items, at: Date.now() } : null;
 }
 
 async function fantasyTake(env, cur) {
