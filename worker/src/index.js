@@ -395,7 +395,7 @@ const app = {
       // v2: the first takes mixed a season total up with a week's score. v3: harder roast.
       // Playoff drama: once per playoff week played, the Chief's tabloid headlines.
       const regW = cur.regularSeasonWeeks || 13;
-      if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== 7 || Date.now() - (cur.drama.at || 0) > 12 * 3600e3) && env.OPENAI_API_KEY) {
+      if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== 8 || Date.now() - (cur.drama.at || 0) > 12 * 3600e3) && env.OPENAI_API_KEY) {
         // Written in the background (news reads and a long answer take a while),
         // one writer at a time; the page gets it on its next load.
         const lockKey = `${CURRENT_KEY}:dramaLock`;
@@ -5120,7 +5120,7 @@ async function playoffDrama(env, cur, origin = "") {
   // The bracket: seeds from the regular season, then each playoff week's
   // losers drop out, so consolation games never make the drama.
   const W = {}, PF = {}; for (const r of cur.standings || []) { W[r.owner] = r.wins + (r.ties || 0) / 2; PF[r.owner] = r.pointsFor; }
-  const seeds = seedOrder(Object.keys(W), W, PF, cur.playoffTeams || 6, cur.divisionOf || null);
+  const seeds = seedOrder(Object.keys(W), W, PF, cur.playoffTeams || 6, cur.divisionOf || null, h2hTable((cur.weekly || []).filter((x) => x.week <= reg)));
   const alive = new Set(seeds), pts = {}; for (const x of cur.weekly || []) (pts[x.week] ||= {})[x.owner] = x;
   for (let w = reg + 1; w < wk; w++) for (const x of Object.values(pts[w] || {})) { const o = pts[w][x.opponent]; if (o && alive.has(x.owner) && alive.has(x.opponent) && x.points < o.points) alive.delete(x.owner); }
   // ESPN tags each playoff matchup with its bracket; trust that tag first.
@@ -5152,9 +5152,12 @@ async function playoffDrama(env, cur, origin = "") {
   const j = await res.json();
   let items = []; try { items = JSON.parse(j?.choices?.[0]?.message?.content || "{}").items || []; } catch {}
   items = items.filter((x) => x && x.h).slice(0, 6).map((x) => ({ e: String(x.e || "🔥").slice(0, 4), h: String(x.h).slice(0, 80), d: String(x.d || "").slice(0, 160), s: String(x.s || "").slice(0, 600), f: (Array.isArray(x.f) ? x.f : []).slice(0, 5).map((y) => ({ k: String(y?.k || "").slice(0, 40), v: String(y?.v || "").slice(0, 80) })).filter((y) => y.k && y.v), o: (Array.isArray(x.o) ? x.o : []).map(String).slice(0, 3) }));
+  // Only teams still alive: a story naming an eliminated owner is dropped.
+  const out = (cur.standings || []).map((r) => r.owner).filter((o) => !after.has(o));
+  items = items.filter((x) => !x.o.some((o) => out.includes(o)) && !out.some((o) => new RegExp(`\\b${o}\\b`, "i").test(`${x.h} ${x.d}`)));
   // One story per owner (the model sometimes doubles up), one league-wide.
   { const seen = new Set(); let lw = 0; items = items.filter((x) => { const o = x.o[0]; if (!o) return lw++ < 1; if (seen.has(o)) return false; seen.add(o); return true; }); }
-  return items.length ? { week: wk, v: 7, items, at: Date.now() } : null;
+  return items.length ? { week: wk, v: 8, items, at: Date.now() } : null;
 }
 
 async function fantasyTake(env, cur) {
