@@ -19,12 +19,13 @@ export function inNflWindow(now = Date.now()) {
 }
 // Wednesday 9 PM Eastern the board flips to the new week: refresh often
 // in the hour after so the switch shows within minutes.
-const flipHour = (now) => { const et = new Date(new Date(now).toLocaleString("en-US", { timeZone: "America/New_York" })); return et.getDay() === 3 && et.getHours() === 21; };
+const flipHour = (now) => { const et = new Date(new Date(now).toLocaleString("en-US", { timeZone: "America/New_York" })); return et.getDay() === 3 && et.getHours() < 2; };
 // Tuesday through Wednesday 9 PM Eastern: show last week's scoreboard.
 export function holdLastWeek(now = Date.now()) {
   const et = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", hour12: false }).formatToParts(new Date(now));
   const day = et.find((x) => x.type === "weekday")?.value, hr = Number(et.find((x) => x.type === "hour")?.value) % 24;
-  return day === "Tue" || (day === "Wed" && hr < 21);
+  // The new week shows from Wednesday (Jake, Dec 16): Tuesday still shows the week just played.
+  return day === "Tue";
 }
 export const freshFor = (now = Date.now()) => (inNflWindow(now) || flipHour(now) ? 2 * 60000 : 3 * 3600000);
 
