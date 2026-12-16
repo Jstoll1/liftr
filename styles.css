@@ -10399,7 +10399,7 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-bh.b .fx-bh-id { flex-direction: row-reverse; }
 .fx-bh-id .fx-badge { width: 24px; height: 24px; flex: none; }
 .fx-bh-n { display: flex; flex-direction: column; min-width: 0; }
-.fx-bh-n b { font-size: 13px; font-weight: 700; color: #fff; } .fx-bh.a .fx-bh-n b { color: var(--neon-cyan); }
+.fx-bh-n b { font-size: 13px; font-weight: 700; color: #fff; } /* both owners equally bright: the side colour lives in the meter, not the name */
 .fx-bh-n small { font-size: 9.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fx-bh em { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 26px; line-height: 1; margin: 9px 0 6px; color: rgba(255, 255, 255, .8); }
 .fx-bh.lead em { color: #fff; } .fx-bh.a.lead em { text-shadow: 0 0 10px rgba(var(--neon-cyan-rgb), .5); } .fx-bh.b.lead em { text-shadow: 0 0 10px rgba(var(--neon-purple-rgb), .55); }
