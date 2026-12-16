@@ -927,6 +927,23 @@
     document.getElementById("fx-mupop")?.classList.add("fx-center");
     try { window.noteUse?.("fantasy-champs"); } catch {}
   };
+  // Championship odds for the teams still alive: each semi from live points
+  // and projections (the same model as the matchup meter), the final from
+  // each team's season scoring (a normal curve, about 25 points of swing a side).
+  const titleOdds = () => {
+    const reg = regWk(), lv = Number(data.live?.week), line = data.stats?.playoffTeams || data.playoffTeams || 6;
+    const sd = seeds(line).map((r) => r.owner), ms = (data.live?.matchups || []).filter((m) => m.away && m.home);
+    let semis = ms.filter((m) => m.tier === "WINNERS_BRACKET");
+    if (!semis.length) semis = ms.filter((m) => [m.away.owner, m.home.owner].some((o) => o === sd[0] || o === sd[1]));
+    if (lv !== reg + 2 || semis.length !== 2) return "";
+    const avg = {}; for (const r of stand()) avg[r.owner] = (Number(r.pointsFor) || 0) / Math.max(1, reg);
+    const fin = (a, b) => ncdf((avg[a] - avg[b]) / (25 * Math.SQRT2));
+    const rows = [];
+    semis.forEach((m, i) => { const o = semis[1 - i], pA = winP(outlook(m.away), outlook(m.home)); const oA = winP(outlook(o.away), outlook(o.home));
+      for (const [t, p] of [[m.away.owner, pA], [m.home.owner, 1 - pA]]) { const title = p * (oA * fin(t, o.away.owner) + (1 - oA) * fin(t, o.home.owner)); rows.push({ o: t, semi: p, title, seed: sd.indexOf(t) + 1 }); } });
+    rows.sort((a, b) => b.title - a.title);
+    return `<div class="fx-sec fx-odds"><span class="fx-k2">🏆 CHAMPIONSHIP ODDS</span><div class="fx-od-t"><div class="fx-od-h"><span>TEAM</span><span>WIN SEMI</span><span>TITLE</span></div>${rows.map((r) => `<div class="fx-od-r${r.o === me() ? " me" : ""}" data-fxteam="${esc(r.o)}" role="button" tabindex="0"><span><i>${r.seed || ""}</i><b>${esc(r.o)}</b></span><span>${pct(r.semi)}</span><span><u style="--w:${Math.max(3, r.title * 100).toFixed(0)}%"></u><em>${pct(r.title)}</em></span></div>`).join("")}</div><p class="fx-note">Semis from live points and projections; the final from season scoring.</p></div>`;
+  };
   // A drama headline in full: the Chief's story, the numbers, and the way to the owners in it.
   const openDrama = (it, owners) => {
     if (!it) return;
@@ -1241,7 +1258,7 @@
     const prevVals = Object.fromEntries([...root.querySelectorAll(".fx-road-nums b, .fx-bc-big, .fx-bc-r > em")].map((el, i) => [`${el.className.replace(" bump", "")}|${el.parentElement?.className}|${i}`, el.textContent]));
     root.innerHTML = `<div class="fx-l">
       <div class="fx-head"><span class="fx-k">FANTASY · ${esc(data.year)}</span><span class="fx-wk">${anyLive ? `<i class="fx-dot"></i>LIVE · ` : ""}WEEK ${esc(week)}</span></div>
-      ${inPO() ? playoffCard() + dramaHtml() : ""}
+      ${inPO() ? playoffCard() + titleOdds() + dramaHtml() : ""}
       ${weekOver() ? `<button type="button" class="fx-take-btn fx-rc-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_rc_${data.live?.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxrecap="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.live?.week)} RECAP</span><em>results, awards${data.take?.week === data.live?.week ? " and the Chief" : ""}</em><i>▸</i></button>` : data.take?.text ? `<button type="button" class="fx-take-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_take_${data.take.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxtake="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.take.week)} RECAP</span><em>from the Chief</em><i>▸</i></button>` : ""}
       ${myMu ? `<div class="fx-sechd"><span>YOUR MATCHUP</span></div><div class="fx-mine-pg" data-id="${myMu.id}">${muBody(myMu.id)}</div><div class="fx-sechd"><span>AROUND THE LEAGUE</span></div>` : ""}
       ${games ? `<div class="fx-mus${myMu ? " fx-mus4" : ""}">${games}</div>` : `<p class="fx-note">This week's matchups show once ESPN posts them.</p>`}
