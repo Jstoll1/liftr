@@ -255,14 +255,22 @@ body.pv-open .tabs { display: none; }
 
 /* Page */
 .page { max-width: 1440px; margin: 0 auto; padding: 18px max(16px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "kpi" "vote" "tl" "duo" "feed" "rail"; }
-@media (min-width: 1024px) { .page { padding-bottom: calc(48px + env(safe-area-inset-bottom)); grid-template-columns: minmax(0, 1fr) 330px; grid-template-areas: "kpi kpi" "vote vote" "tl tl" "duo duo" "feed rail"; align-items: start; } .rail { position: sticky; top: 76px; } }
-@media (min-width: 1100px) { body.pv-open .page { margin-right: 430px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "kpi" "vote" "tl" "feed" "rail"; } body.pv-open .rail { position: static; } }
+  display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bbt" "kpi" "vote" "tl" "duo" "feed" "rail"; }
+@media (min-width: 1024px) { .page { padding-bottom: calc(48px + env(safe-area-inset-bottom)); grid-template-columns: minmax(0, 1fr) 330px; grid-template-areas: "bbt bbt" "kpi kpi" "vote vote" "tl tl" "duo duo" "feed rail"; align-items: start; } .rail { position: sticky; top: 76px; } }
+@media (min-width: 1100px) { body.pv-open .page { margin-right: 430px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "bbt" "kpi" "vote" "tl" "feed" "rail"; } body.pv-open .rail { position: static; } }
 .kpis, .tl, .feed, .rail { scroll-margin-top: 84px; }
 .tpl { padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.1); } .tpl-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; } .tpl-h b { font-size: 15px; } .tpl-h span { font-size: 12px; opacity: .7; }
 .tpl-bars { display: grid; gap: 8px; } .tpl-r { display: grid; grid-template-columns: 150px minmax(0, 1fr) 24px; grid-template-areas: "l b n" ". w w"; align-items: center; column-gap: 10px; }
 .tpl-l { grid-area: l; font-size: 13px; } .tpl-b { grid-area: b; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; } .tpl-b i { display: block; height: 100%; background: #f4c64e; border-radius: 4px; }
 .tpl-r > b { grid-area: n; text-align: right; } .tpl-r small { grid-area: w; font-size: 11.5px; opacity: .7; } .tpl-w { margin-top: 10px; font-size: 12px; opacity: .75; } .tpl-w em { font-style: normal; opacity: .7; }
+.bbt { grid-area: bbt; padding: 14px 16px; }
+.bbt-h { display: flex; align-items: center; gap: 12px; } .bbt-h > div:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .bbt-h b { font-size: 16px; } .bbt-h small { font-size: 12px; color: var(--dim); } .bbt-h small em { font-style: normal; font-weight: 700; color: var(--text); }
+.bbt-n { display: flex; flex-direction: column; align-items: center; } .bbt-n b { font-size: 22px; font-variant-numeric: tabular-nums; } .bbt-n b i { font-style: normal; font-size: 14px; color: var(--dim); } .bbt-n small { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); }
+.bbt-l { margin-top: 10px; display: flex; flex-direction: column; }
+.bbt-r { display: grid; grid-template-columns: 24px minmax(70px, 1fr) 120px; grid-template-areas: "s n p" ". w w"; align-items: center; column-gap: 8px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .06); }
+.bbt-s { grid-area: s; font-size: 15px; } .bbt-r > b { grid-area: n; font-size: 14px; } .bbt-r > small { grid-area: w; font-size: 12px; color: var(--dim); } .bbt-r.none > small { color: var(--red, #ff6b7a); } .bbt-r.part > small { color: #ffc23d; }
+.bbt-p { grid-area: p; display: flex; align-items: center; gap: 6px; justify-content: flex-end; font-size: 13px; font-variant-numeric: tabular-nums; } .bbt-p i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; } .bbt-p u { display: block; height: 100%; background: #ffc23d; } .bbt-r.in .bbt-p u { background: var(--green); } .bbt-r.none .bbt-p u { background: var(--red, #ff6b7a); }
+.bbt-f { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 12px; color: var(--dim); }
 .kpis { grid-area: kpi; } .vote-wrap { grid-area: vote; display: grid; gap: 16px; min-width: 0; } .vote-wrap:empty { display: none; } .tl { grid-area: tl; } .feed { grid-area: feed; min-width: 0; } .rail { grid-area: rail; display: flex; flex-direction: column; gap: 16px; }
 .panel { position: relative; padding: 14px 16px 16px; border-radius: 16px; background: linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, .012)), var(--panel); border: 1px solid var(--line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 10px 30px rgba(0, 0, 0, .25); }
 .ph { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 12px; }
@@ -2218,6 +2226,24 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
         <div class="tpl-w">${espn}${errs.length ? `<div style="margin-top:6px"><b>Save errors</b>${errs.map((e) => `<div>${esc(name(e.m))} · ${ago(e.at)} ago · ${esc(e.detail)}</div>`).join("")}</div>` : " · no save errors"}</div></section>`;
 
     }
+    // Bowl Blitz this week: the window that locks next, who still owes what.
+    const bbTracker = () => {
+      const bs = st.bbStatus; if (!bs?.open || !bs.fill) return "";
+      const now = Date.now(), G = (st.bbGames || []).filter((g) => g.status !== "VOID");
+      const lockOf = (w) => Math.min(...G.filter((g) => g.windowId === w).map((g) => Date.parse(g.kickoff)).filter(Number.isFinite));
+      const Ws = ["W1", "W2", "W3", "W4"].filter((w) => Object.values(bs.fill).some((f) => f.windows?.[w]?.of));
+      const W = Ws.find((w) => !(lockOf(w) <= now)) || Ws[Ws.length - 1]; if (!W) return "";
+      const lk = lockOf(W), left = Number.isFinite(lk) ? lk - now : null, bkOpen = !(Math.min(...G.map((g) => Date.parse(g.kickoff)).filter(Number.isFinite)) <= now);
+      const dur0 = (ms) => { const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; };
+      const ago = (t) => { if (!t) return "never"; const m = Math.round((now - t) / 60000); return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
+      const rows = Object.entries(bs.fill).map(([m, f]) => { const c = f.windows?.[W] || { picked: 0, of: 0 }; const owe = [c.picked < c.of && `${c.of - c.picked} pick${c.of - c.picked === 1 ? "" : "s"}`, bkOpen && !f.bracketDone && "bracket", !f.tiebreaker && "tiebreaker"].filter(Boolean); const st0 = !owe.length ? "in" : c.picked || f.bracket ? "part" : "none"; return { m, c, f, owe, st0 }; })
+        .sort((a, b) => ({ none: 0, part: 1, in: 2 })[a.st0] - ({ none: 0, part: 1, in: 2 })[b.st0] || name(a.m).localeCompare(name(b.m)));
+      const ready = rows.filter((r) => r.st0 === "in").length, paidN = Object.values(bs.paid || {}).filter(Boolean).length;
+      const chip = { in: ["✅", "All in"], part: ["⏳", "Partial"], none: ["❌", "Not started"] };
+      return `<section class="card bbt"><div class="bbt-h"><div><b>🏈 Bowl Blitz · ${esc(W)}</b><small>${left != null && left > 0 ? `locks in <em>${dur0(left)}</em> · ${new Date(lk).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}` : "locked"}</small></div><div class="bbt-n"><b>${ready}<i>/${rows.length}</i></b><small>ready</small></div>${ready < rows.length ? `<button type="button" class="cs-cp" data-bbnudge="1">${st.copied === "bbn" ? "✓ copied" : "Copy nudges"}</button>` : ""}</div>
+        <div class="bbt-l">${rows.map((r) => `<div class="bbt-r ${r.st0}"><span class="bbt-s" title="${chip[r.st0][1]}">${chip[r.st0][0]}</span><b>${esc(name(r.m))}</b><span class="bbt-p"><i><u style="width:${r.c.of ? Math.round((100 * r.c.picked) / r.c.of) : 0}%"></u></i>${r.c.picked}/${r.c.of}${r.c.lock ? " 🔒" : ""}</span><small>${r.owe.length ? `needs ${esc(r.owe.join(", "))}` : `saved ${ago(bs.lastSave?.[r.m])}`}</small></div>`).join("")}</div>
+        <div class="bbt-f">💵 ${paidN} of ${rows.length} paid · 🏆 ${rows.filter((r) => r.f.bracketDone).length} brackets done${bkOpen ? " (bracket locks at the first kickoff)" : ""}</div></section>`;
+    };
     const cardStatus = (where) => {
       // Bowl Blitz replaces the weekly pick'em: its cards take this spot.
       if (st.bbStatus?.open) return bbsCardHtml();
@@ -2806,7 +2832,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     // Bowl Blitz cards: picks made per window (counts), lock, bracket, paid,
     // last save, and recent save errors; ESPN's last sync.
     const bbsCard = bbsCardHtml();
-    const strips = `<div class="vote-wrap">${bbsCard}${bbCard}${themeCard}${auditStrip()}</div>`;
+    const strips = `<div class="vote-wrap">${st.bbStatus?.open ? "" : bbsCard}${bbCard}${themeCard}${auditStrip()}</div>`;
     // Notification bar: who came in and who asked BI since you last
     // cleared it (never you). Tap a part to go there; ✕ marks it seen.
     const ME = "Jake";
@@ -2827,7 +2853,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     ].filter(Boolean).join("");
     const kpisNb = kpis.replace("<!--NB-->", nRows ? `<div class="nb-rows">${nRows}</div>` : "");
     const pageBody = {
-      home: `${joinNudge()}${noteNudge()}${digest}${kpisNb}${timeline}${feedHtml}${st.range !== "3h" && (wk || st.range === "7d") ? `<section class="tl panel wk-rest">${weekView("rest")}</section>` : ""}${overview}${recCard("home")}${ucPanel}${strips}`,
+      home: `${joinNudge()}${noteNudge()}${bbTracker()}${digest}${kpisNb}${timeline}${feedHtml}${st.range !== "3h" && (wk || st.range === "7d") ? `<section class="tl panel wk-rest">${weekView("rest")}</section>` : ""}${overview}${recCard("home")}${ucPanel}${strips}`,
       activity: "",
       members: membersPage(),
       issues: `${recCard("issues")}${forceOpen(() => `${adminFriction()}${opsPanel()}`)}${UNLABELED.size ? `<section class="panel"><div class="ph"><h2>Unlabeled events</h2><span class="sub">${UNLABELED.size} · add words for these in Live</span></div><div class="note">${[...UNLABELED].map(esc).join(" · ")}</div></section>` : ""}`,
@@ -3279,6 +3305,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     try { const x = await fetch(`${WORKER}/poll?id=theme-v1&all=1&${auth()}&t=${Date.now()}`, { cache: "no-store" }); if (x.ok) st.themePoll = await x.json(); } catch {}
     try { const x = await fetch(`${WORKER}/poll?id=bowl-blitz-v1&all=1&${auth()}&t=${Date.now()}`, { cache: "no-store" }); if (x.ok) st.bbPoll = await x.json(); } catch {}
     try { const x = await fetch(`${WORKER}/bb/admin/status?${auth()}&t=${Date.now()}`, { cache: "no-store" }); if (x.ok) st.bbStatus = await x.json(); } catch {}
+    try { if (st.bbStatus?.open) { const g = await fetch(`${WORKER}/bb/games?t=${Date.now()}`, { cache: "no-store" }); if (g.ok) { const j = await g.json(); st.bbGames = j.games || j || []; } } } catch {}
     try { const x = await fetch(`${WORKER}/ops?${auth()}&t=${Date.now()}`, { cache: "no-store" }); if (x.ok) { const j = await x.json(); st.ops = Array.isArray(j.ops) ? j.ops : []; applyOpsFixes(); st.sig = ""; render(); } } catch {}
   }
   async function loadAdminFriction() {
