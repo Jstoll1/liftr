@@ -95,10 +95,14 @@ const PREVIEW = /(^|\.)brochiefs-preview\.pages\.dev$/.test(location.hostname);
 const BB_LAUNCH = true;
 const BB_FIRST_KICK = Date.parse("2026-12-19T01:00:00Z"); // Bowl Blitz first kickoff (Indiana at BYU)
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
+// Jake's shortcut: tap Picks, Scores, Fantasy, Trivia in order (within 6s)
+// to save the Bowl Blitz "who's in" image to share.
+(() => { const seq = ["nav-picks-btn", "nav-scoreboard-btn", "nav-history-btn", "nav-trivia-btn"]; let i = 0, t0 = 0;
+  document.addEventListener("click", (e) => { const b = e.target.closest("#bottom-nav button[id]"); if (!b) return; const now = Date.now(); if (now - t0 > 6000) i = 0; if (b.id === seq[i]) { if (i === 0) t0 = now; i++; } else i = b.id === seq[0] ? (t0 = now, 1) : 0; if (i === seq.length) { i = 0; let m = null; try { m = localStorage.getItem("brochiefs_me_v1"); } catch {} if (m === "Jake" && typeof window.bbShareBoard === "function") window.bbShareBoard(); } }, true); })();
 if (BLITZ_MODE && !/[?&](admin|view)(=|&|$)/.test(location.search) && location.hash !== "#admin") {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=824499460445"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=542010466667"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -159,7 +163,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=824499460445"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=112728454724", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=542010466667"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=112728454724", "sim.js?v=374204176553", "gridcard.js?v=403126488584"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
