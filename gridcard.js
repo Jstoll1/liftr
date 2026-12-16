@@ -129,7 +129,8 @@
   async function openGridCard() {
     try { window.noteUse?.("grid-card"); } catch {}
     // Bowl Blitz never shows the weekly pick'em card: wait for its data helper.
-    if (window.BLITZ_MODE || typeof window.bbShareData === "function") { for (let i = 0; i < 50 && typeof window.bbShareData !== "function"; i++) await new Promise((r) => setTimeout(r, 100)); return openBowlGrid(); }
+    if (window.BLITZ_MODE || typeof window.bbShareData === "function") { if (typeof window.bbShareData !== "function" && window.BB_SRC && !document.querySelector(`script[src="${window.BB_SRC}"]`)) { const sc = document.createElement("script"); sc.src = window.BB_SRC; document.head.appendChild(sc); }
+      for (let i = 0; i < 80 && typeof window.bbShareData !== "function"; i++) await new Promise((r) => setTimeout(r, 100)); return openBowlGrid(); }
     const picks = (typeof fetchAllPicks === "function" ? await fetchAllPicks() : null) || lastGoodCloudPicks || {};
     // Trophies: one per sealed week won this season, and who took last week.
     if (typeof loadWeekSummaries === "function" && !Object.keys(weekSummaries || {}).length) { try { await loadWeekSummaries(); } catch {} }
