@@ -228,6 +228,7 @@ export async function pullCurrentSeason(env, ownerMap, { force = false, now = Da
     }
     cur.regret = regret;
     if (prev?.take && prev.year === cur.year) cur.take = prev.take;
+    if (prev?.drama && prev.year === cur.year) cur.drama = prev.drama;
     const oh = { ...(prev?.year === cur.year ? prev?.oddsHist || {} : {}) };
     try { const od = fantasyStats(cur)?.odds; if (od && cur.weeksPlayed) oh[cur.weeksPlayed] = Object.fromEntries(Object.entries(od).map(([o, x]) => [o, x.title])); } catch {}
     cur.oddsHist = oh;
