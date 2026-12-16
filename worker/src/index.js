@@ -35,7 +35,7 @@ const app = {
     // Monday: seal the week. Every other schedule (every two hours Tuesday
     // to Friday, hourly on Saturday) samples the lines for every game
     // still open.
-    ctx.waitUntil(pullCurrentSeason(env, MATCHUPS.espnOwners).then((r) => console.log("scheduled fantasy pull", JSON.stringify(r))));
+    ctx.waitUntil(pullCurrentSeason(env, MATCHUPS.espnOwners).then((r) => console.log("scheduled fantasy pull", JSON.stringify(r))).then(() => dramaJob(env)).catch((e) => opsNote("worker-fail", `fantasy-drama ${String(e?.message || e).slice(0, 80)}`, { src: "worker" })));
     if (event.cron !== SEAL_CRON) {
       ctx.waitUntil(runInsights(env, INSIGHTS_DEPS, { briefs: false }).then((r) => console.log("scheduled insights", JSON.stringify(r))));
       ctx.waitUntil(warmNews(env).then((n) => console.log("scheduled news warm", n)).catch((err) => console.error("news warm", err)));
@@ -381,6 +381,12 @@ const app = {
         return new Response(await r.text(), { headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "public, max-age=30" } });
       } catch { return json({ error: "ESPN unreachable" }, 502, corsHeaders); }
     }
+    // Admin: rewrite Playoff Drama now and wait for it (no background time limit).
+    if (url.pathname === "/fantasy-drama" && request.method === "POST") {
+      if (!isAdmin(env, url) && !(await deviceTokenOk(env.ARCHIVE_LOG_KEY, url.searchParams.get("device"), Date.now()))) return json({ error: "Not authorized" }, 403, corsHeaders);
+      try { const d = await dramaJob(env, true); return json({ ok: !!d, v: d?.v, fedN: d?.fedN, alive: d?.alive, items: (d?.items || []).map((x) => x.h) }, 200, corsHeaders); }
+      catch (e) { return json({ error: String(e?.message || e).slice(0, 200) }, 500, corsHeaders); }
+    }
     if (url.pathname === "/fantasy" && request.method === "GET") {
       let cur = await env.LIFTR_KV.get(CURRENT_KEY, "json");
       // An older save (before weekly scores and rosters) is re-pulled at once.
@@ -395,13 +401,13 @@ const app = {
       // v2: the first takes mixed a season total up with a week's score. v3: harder roast.
       // Playoff drama: once per playoff week played, the Chief's tabloid headlines.
       const regW = cur.regularSeasonWeeks || 13;
-      if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== 11 || Date.now() - (cur.drama.at || 0) > 12 * 3600e3) && env.OPENAI_API_KEY) {
+      if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== DRAMA_V || Date.now() - (cur.drama.at || 0) > 12 * 3600e3) && env.OPENAI_API_KEY) {
         // Written in the background (news reads and a long answer take a while),
         // one writer at a time; the page gets it on its next load.
         const lockKey = `${CURRENT_KEY}:dramaLock`;
         if (!(await env.LIFTR_KV.get(lockKey))) {
           await env.LIFTR_KV.put(lockKey, "1", { expirationTtl: 180 });
-          ctx.waitUntil((async () => { try { const d = await playoffDrama(env, cur, url.origin); if (d) { const now0 = await env.LIFTR_KV.get(CURRENT_KEY, "json"); if (now0) { now0.drama = d; await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(now0)); } } } catch (e) { opsNote("worker-fail", `fantasy-drama ${String(e?.message || e).slice(0, 80)}`, { src: "worker" }); } finally { await env.LIFTR_KV.delete(lockKey).catch(() => {}); } })());
+          ctx.waitUntil((async () => { try { await dramaJob(env); } catch (e) { opsNote("worker-fail", `fantasy-drama ${String(e?.message || e).slice(0, 80)}`, { src: "worker" }); } finally { await env.LIFTR_KV.delete(lockKey).catch(() => {}); } })());
         }
       }
       if (cur.weeksPlayed && (!cur.take || cur.take.week < cur.weeksPlayed || cur.take.v !== 4) && env.OPENAI_API_KEY) {
@@ -5093,6 +5099,21 @@ async function handleWeekChat(request, env, corsHeaders, url = new URL(request.u
 // Playoff drama: 4 to 6 tabloid headlines from the playoff week just played
 // (who carried, who no-showed against his projection, bench regret, upsets)
 // and the round ahead (all-time head to head, title history, seeds).
+// Playoff Drama, rewritten on the schedule (a page load's background time
+// is too short for the news reads and the long answer).
+const DRAMA_V = 11;
+async function dramaJob(env, force = false) {
+  if (!env.OPENAI_API_KEY || !env.LIFTR_KV) return null;
+  const cur = await env.LIFTR_KV.get(CURRENT_KEY, "json");
+  if (!cur || !(cur.weeksPlayed > (cur.regularSeasonWeeks || 13))) return null;
+  if (!force && cur.drama && cur.drama.week >= cur.weeksPlayed && cur.drama.v === DRAMA_V && Date.now() - (cur.drama.at || 0) < 12 * 3600e3) return null;
+  const d = await playoffDrama(env, cur, "");
+  if (!d) return null;
+  const now0 = await env.LIFTR_KV.get(CURRENT_KEY, "json");
+  if (now0) { now0.drama = d; await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(now0)); }
+  return d;
+}
+
 // One player's recent ESPN stories (tagged or naming him), cached 20 minutes
 // under the Roster Wire's key so both share the reads.
 async function playerNews(env, p) {
@@ -5188,7 +5209,7 @@ async function playoffDrama(env, cur, origin = "") {
   // One story per owner (the model sometimes doubles up), one league-wide.
   { const seen = new Set(); let lw = 0; items = items.filter((x) => { const o = x.o[0]; if (!o) return lw++ < 1; if (seen.has(o)) return false; seen.add(o); return true; }); }
   const fed = wire.slice(0, 12).map((x) => ({ o: x.owner, p: x.player, h: String(x.headline).slice(0, 120) }));
-  return items.length ? { week: wk, v: 11, fed, fedN: wire.length, alive: [...after], items, at: Date.now() } : null;
+  return items.length ? { week: wk, v: DRAMA_V, fed, fedN: wire.length, alive: [...after], items, at: Date.now() } : null;
 }
 
 async function fantasyTake(env, cur) {
