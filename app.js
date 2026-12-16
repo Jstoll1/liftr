@@ -94,6 +94,7 @@ const PREVIEW = /(^|\.)brochiefs-preview\.pages\.dev$/.test(location.hostname);
 // once BB_LAUNCH is true (which also lifts MEMBER_LOCK for them).
 const BB_LAUNCH = true;
 const BB_FIRST_KICK = Date.parse("2026-12-19T01:00:00Z"); // Bowl Blitz first kickoff (Indiana at BYU)
+window.BB_SRC = "bowlblitz-ui.js?v=936270687361";
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
 if (BLITZ_MODE && !/[?&](admin|view)(=|&|$)/.test(location.search) && location.hash !== "#admin") {
   const h = document.documentElement; h.classList.add("blitz");
@@ -159,7 +160,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=936270687361"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=348602267676", "sim.js?v=374204176553", "gridcard.js?v=614318726193"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=936270687361"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=348602267676", "sim.js?v=374204176553", "gridcard.js?v=547191202403"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
