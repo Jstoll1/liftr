@@ -928,7 +928,7 @@
     try { window.noteUse?.("fantasy-champs"); } catch {}
   };
   // PLAYOFF DRAMA: the Chief's tabloid headlines on the playoff week just played.
-  const dramaHtml = () => { const d = data.drama; if (!d?.items?.length) return ""; return `<div class="fx-sec fx-drama"><span class="fx-k2">🎭 PLAYOFF DRAMA <small>· WEEK ${esc(d.week)}</small></span><ul>${d.items.map((x) => `<li><i aria-hidden="true">${esc(x.e)}</i><span><b>${esc(x.h)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ""}</span></li>`).join("")}</ul></div>`; };
+  const dramaHtml = () => { const d = data.drama; if (!d?.items?.length) return ""; return `<div class="fx-sec fx-drama"><span class="fx-k2">🎭 PLAYOFF DRAMA <small>· WEEK ${esc(d.week)}</small></span><ul>${d.items.map((x, i) => `<li data-fxdrama="${i}" role="button" tabindex="0"><i aria-hidden="true">${esc(x.e)}</i><span><b>${esc(x.h)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ""}</span></li>`).join("")}</ul></div>`; };
   const playoffCard = () => {
     const line = data.stats?.playoffTeams || data.playoffTeams || 6, sd = seeds(line).map((r) => r.owner); if (sd.length < 6) return "";
     const reg = regWk(), wk = data.weekly || [], lv = data.live?.week, o = me();
@@ -1280,6 +1280,8 @@
     if (e.target.closest("[data-fxnewsall]")) { newsAll = !newsAll; return paint(); }
     const ng = e.target.closest("[data-fxng]"); if (ng) { const g = nfl[ng.dataset.fxng]; if (g) { const a = { ...g.tm, score: g.my }, b = { ...g.om, score: g.their }; window.openNflGamecast({ all: true, eventId: g.eid, date: g.date, state: g.state, detail: g.detail, away: g.away ? a : b, home: g.away ? b : a }); } return; }
     const bd = e.target.closest("[data-fxbd]"); if (bd) { e.stopPropagation(); return openBoard(bd.dataset.fxbd); }
+    // A drama headline: the owner it names, their matchup if it is on the board, else their team.
+    const dr = e.target.closest("[data-fxdrama]"); if (dr) { const it = data.drama?.items?.[Number(dr.dataset.fxdrama)]; const txt = `${it?.h || ""} ${it?.d || ""}`; const owners = (data.standings || []).map((r) => r.owner).filter((o) => new RegExp(`\\b${o}\\b`, "i").test(txt)).sort((a, b) => txt.toLowerCase().indexOf(a.toLowerCase()) - txt.toLowerCase().indexOf(b.toLowerCase())); try { window.noteUse?.("fantasy-drama", it?.h || ""); } catch {} if (!owners.length) return; const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(owners[0])); return mm ? openMu(mm.id) : openTeam(owners[0]); }
     if (e.target.closest(".fx-mine-pg")) {
       const kb = e.target.closest("[data-fxkbi]"); if (kb) { const [sd, i] = kb.dataset.fxkbi.split(":"); let box = kb.parentElement; while (box && !box.querySelector(".fx-mr")) box = box.parentElement; const c = box?.querySelector(`.fx-mr[data-fxpi="${i}"] .fx-mc.${sd}:not(.empty)`); if (c) return playerCard(c); }
       const pc = e.target.closest(".fx-mr .fx-mc:not(.empty)"); if (pc) return playerCard(pc);
