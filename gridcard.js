@@ -83,7 +83,7 @@
   // bracket and tiebreaker in, and a green / yellow / red flag. Counts only.
   const BB_BG = "assets/grid-bg-cfp-v1.webp"; let bbImg = null;
   async function openBowlGrid() {
-    const d = await window.bbShareData(); if (!d?.rows?.length) return;
+    const d = typeof window.bbShareData === "function" ? await window.bbShareData().catch(() => null) : null; if (!d?.rows?.length) { alert("Bowl Blitz data did not load. Try again in a moment."); return; }
     const bg = await new Promise((res) => { if (bbImg) return res(bbImg); const im = new Image(); im.onload = () => { bbImg = im; res(im); }; im.onerror = () => res(null); im.src = BB_BG; });
     const W = 1024, H = 1536, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     if (bg) x.drawImage(bg, 0, 0, W, H); else { x.fillStyle = "#0a0014"; x.fillRect(0, 0, W, H); }
@@ -128,7 +128,8 @@
   }
   async function openGridCard() {
     try { window.noteUse?.("grid-card"); } catch {}
-    if (window.BLITZ_MODE && typeof window.bbShareData === "function") return openBowlGrid();
+    // Bowl Blitz never shows the weekly pick'em card: wait for its data helper.
+    if (window.BLITZ_MODE || typeof window.bbShareData === "function") { for (let i = 0; i < 50 && typeof window.bbShareData !== "function"; i++) await new Promise((r) => setTimeout(r, 100)); return openBowlGrid(); }
     const picks = (typeof fetchAllPicks === "function" ? await fetchAllPicks() : null) || lastGoodCloudPicks || {};
     // Trophies: one per sealed week won this season, and who took last week.
     if (typeof loadWeekSummaries === "function" && !Object.keys(weekSummaries || {}).length) { try { await loadWeekSummaries(); } catch {} }
