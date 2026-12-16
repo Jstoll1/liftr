@@ -172,7 +172,7 @@ export function buildLiveWeek(league, ownerMap, weekOverride) {
     return { ...t, points, starters, bench, best: bestLineup([...starters, ...bench.filter((x) => x.slot !== "IR")], starters.map((x) => x.slot)) };
   };
   const matchups = (league.schedule || []).filter((m) => Number(m.matchupPeriodId) === week && m.home && m.away)
-    .map((m) => ({ id: m.id, home: side(m.home), away: side(m.away), final: m.winner && m.winner !== "UNDECIDED" }));
+    .map((m) => ({ id: m.id, home: side(m.home), away: side(m.away), final: m.winner && m.winner !== "UNDECIDED", ...(m.playoffTierType && m.playoffTierType !== "NONE" ? { tier: m.playoffTierType } : {}) }));
   return { week, matchups };
 }
 

@@ -395,7 +395,7 @@ const app = {
       // v2: the first takes mixed a season total up with a week's score. v3: harder roast.
       // Playoff drama: once per playoff week played, the Chief's tabloid headlines.
       const regW = cur.regularSeasonWeeks || 13;
-      if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== 4 || Date.now() - (cur.drama.at || 0) > 12 * 3600e3) && env.OPENAI_API_KEY) {
+      if (cur.weeksPlayed > regW && (!cur.drama || cur.drama.week < cur.weeksPlayed || cur.drama.v !== 5 || Date.now() - (cur.drama.at || 0) > 12 * 3600e3) && env.OPENAI_API_KEY) {
         try { const d = await playoffDrama(env, cur, url.origin); if (d) { cur.drama = d; await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(cur)); } } catch {}
       }
       if (cur.weeksPlayed && (!cur.take || cur.take.week < cur.weeksPlayed || cur.take.v !== 4) && env.OPENAI_API_KEY) {
@@ -5087,6 +5087,26 @@ async function handleWeekChat(request, env, corsHeaders, url = new URL(request.u
 // Playoff drama: 4 to 6 tabloid headlines from the playoff week just played
 // (who carried, who no-showed against his projection, bench regret, upsets)
 // and the round ahead (all-time head to head, title history, seeds).
+// One player's recent ESPN stories (tagged or naming him), cached 20 minutes
+// under the Roster Wire's key so both share the reads.
+async function playerNews(env, p) {
+  if (!p?.id || !(Number(p.id) > 0)) return [];
+  const key = `fxnews5:${p.id}`;
+  const hit = env.LIFTR_KV ? await env.LIFTR_KV.get(key, "json").catch(() => null) : null;
+  if (hit) return hit.news || [];
+  const last = String(p.name || "").replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i, "").split(/\s+/).pop().toLowerCase();
+  const mine = (x) => (x.categories || []).some((c) => String(c.athleteId ?? c.athlete?.id ?? "") === String(p.id)) || (last.length > 2 && `${x.headline || ""} ${x.description || ""}`.toLowerCase().includes(last));
+  let news = [];
+  for (const src of [`https://site.api.espn.com/apis/fantasy/v2/games/ffl/news/players?limit=10&playerId=${encodeURIComponent(p.id)}`, `https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?athletes=${encodeURIComponent(p.id)}&limit=10`]) {
+    let j = null; try { const r = await fetch(src, { signal: AbortSignal.timeout(5000) }); j = r.ok ? await r.json() : null; } catch {}
+    const list = j?.feed || j?.articles || [];
+    news = list.filter(mine).slice(0, 5).map((x) => ({ headline: String(x.headline || "").slice(0, 160), note: String(x.description || x.story || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 900), at: Date.parse(x.published || x.lastModified || "") || null, link: x.links?.web?.href || null }));
+    if (news.length) break;
+  }
+  try { await env.LIFTR_KV?.put(key, JSON.stringify({ news }), { expirationTtl: 1200 }); } catch {}
+  return news;
+}
+
 async function playoffDrama(env, cur, origin = "") {
   const wk = cur.weeksPlayed, reg = cur.regularSeasonWeeks || 13;
   const box = (cur.live?.week === wk && cur.live?.matchups?.length ? cur.live : null) || await fetchWeekBox(env, cur.year, wk, MATCHUPS.espnOwners).catch(() => null);
@@ -5097,24 +5117,26 @@ async function playoffDrama(env, cur, origin = "") {
   const seeds = seedOrder(Object.keys(W), W, PF, cur.playoffTeams || 6, cur.divisionOf || null);
   const alive = new Set(seeds), pts = {}; for (const x of cur.weekly || []) (pts[x.week] ||= {})[x.owner] = x;
   for (let w = reg + 1; w < wk; w++) for (const x of Object.values(pts[w] || {})) { const o = pts[w][x.opponent]; if (o && alive.has(x.owner) && alive.has(x.opponent) && x.points < o.points) alive.delete(x.owner); }
-  const inBracket = (m) => alive.has(m.away?.owner) && alive.has(m.home?.owner);
+  // ESPN tags each playoff matchup with its bracket; trust that tag first.
+  const inBracket = (m) => (m.tier ? m.tier === "WINNERS_BRACKET" : alive.has(m.away?.owner) && alive.has(m.home?.owner));
   const after = new Set(alive); for (const x of Object.values(pts[wk] || {})) { const o = pts[wk][x.opponent]; if (o && alive.has(x.owner) && alive.has(x.opponent) && x.points < o.points) after.delete(x.owner); }
+  // Who is still alive, from ESPN's tags when the next round is posted.
+  const nextTier = (cur.live?.week > wk ? cur.live.matchups : []).filter((m) => m.tier === "WINNERS_BRACKET");
+  if (nextTier.length) { after.clear(); for (const m of nextTier) for (const o of [m.away?.owner, m.home?.owner]) if (o) after.add(o); }
   const sideOf = (t) => t && { owner: t.owner, points: t.points, bestPossible: t.best, starters: (t.starters || []).map((p) => ({ name: p.name, pos: p.slot || p.pos, pts: p.pts, proj: p.proj })), benchTop: [...(t.bench || [])].sort((a, b) => (b.pts || 0) - (a.pts || 0)).slice(0, 3).map((p) => ({ name: p.name, pts: p.pts })) };
   // The news wire: recent stories on players rostered by teams still alive
-  // (the Roster Wire's own feed), for headlines like a star ruled out.
+  // (the Roster Wire's ESPN feeds, read directly and cached like it).
   const wire = [];
-  try { const since = Date.now() - 4 * 86400e3; await Promise.all([...after].slice(0, 6).map(async (o) => { const r = await fetch(`${origin}/fantasy-news?owner=${encodeURIComponent(o)}`).catch(() => null); const j = r && r.ok ? await r.json().catch(() => null) : null; for (const p of (j?.players || j || [])) for (const n of (p?.news || [])) if (n.at && n.at > since) wire.push({ owner: o, player: p.name, pos: p.pos, starter: p.slot && !/BE|IR/.test(p.slot), headline: n.headline, note: String(n.note || "").slice(0, 300) }); })); } catch {}
-  // Fallback when the Worker cannot call itself: the per-player news cache.
-  if (!wire.length && env.LIFTR_KV) { try { const since = Date.now() - 4 * 86400e3; await Promise.all([...after].slice(0, 6).flatMap((o) => (cur.rosters?.[o] || []).slice(0, 12).map(async (p) => { const h = p.id ? await env.LIFTR_KV.get(`fxnews5:${p.id}`, "json").catch(() => null) : null; for (const n of h?.news || []) if (n.at && n.at > since) wire.push({ owner: o, player: p.name, pos: p.pos, starter: p.slot && !/BE|IR/.test(p.slot), headline: n.headline, note: String(n.note || "").slice(0, 300) }); }))); } catch {} }
+  try { const since = Date.now() - 4 * 86400e3; await Promise.all([...after].slice(0, 6).flatMap((o) => (cur.rosters?.[o] || []).filter((p) => p.slot && !/BE|IR/.test(p.slot)).slice(0, 9).map((p) => [o, p])).slice(0, 36).map(async ([o, p]) => { for (const n of await playerNews(env, p)) if (n.at && n.at > since) wire.push({ owner: o, player: p.name, pos: p.pos, starter: true, headline: n.headline, note: String(n.note || "").slice(0, 300) }); })); } catch {}
   const champs = Object.entries(HISTORY.seasons || {}).map(([y, s]) => `${y}: ${s.champion} (runner-up ${s.runnerUp})`);
-  const next = (cur.live?.week > wk ? cur.live.matchups : []).map((m) => { const a = m.away?.owner, b = m.home?.owner, h = a && b && MATCHUPS.headToHead?.[a]?.[b]; return a && b ? { game: `${a} vs ${b}`, allTime: h?.regularSeason || null, playoffs: h?.playoffs || null } : null; }).filter(Boolean);
+  const next = (cur.live?.week > wk ? cur.live.matchups.filter((m) => !m.tier || m.tier === "WINNERS_BRACKET") : []).map((m) => { const a = m.away?.owner, b = m.home?.owner, h = a && b && MATCHUPS.headToHead?.[a]?.[b]; return a && b ? { game: `${a} vs ${b}`, allTime: h?.regularSeason || null, playoffs: h?.playoffs || null } : null; }).filter(Boolean);
   const res = await openaiChat(env, "fantasy-drama", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.OPENAI_API_KEY}` },
     body: JSON.stringify({
       model: env.OPENAI_MODEL || "gpt-4o-mini", temperature: 0.9, max_tokens: 1400, response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: "You are the BroChiefs fantasy league's ESPN beat reporter covering the playoffs: write PLAYOFF DRAMA, 4 to 6 stories about friends, in the voice of a hyped national beat writer (urgent, confident, insider tone, short punchy sentences, a little SportsCenter swagger). When the newsWire has a big story on a player rostered by a team still alive (ruled out, a retirement tease, a trade, a benching, a return), lead with it as breaking news and say what it means for that owner\'s next game. Every story ends on the implications: what it means for the next round, who is now on upset alert, what a win or loss does to a legacy, a drought or a title chase. Each: an emoji, a punchy headline under 8 words, and one line of detail with the real numbers. Dramatize player duds against projection (e.g. a star with 4 points on a 20 projection), carries, bench points that would have won, upsets by seed, revenge and rivalry from the all-time head to head, title droughts and dynasties. games are only the playoff bracket games. Only use facts in the data; never invent a score, player or record. Each item also gets: s, the full story in 3 to 5 short sentences written like a beat report (the scene, the turning point, the numbers, then the stakes for the next game), and f, 2 to 5 key facts as label and value pairs with real numbers (e.g. {\"k\":\"Mahomes\",\"v\":\"13.9 on a 17.3 projection\"}), and o, the owners it is about. Return JSON {\"items\":[{\"e\":\"emoji\",\"h\":\"headline\",\"d\":\"detail\",\"s\":\"story\",\"f\":[{\"k\":\"label\",\"v\":\"value\"}],\"o\":[\"owner\"]}]}." },
+        { role: "system", content: "You are the BroChiefs fantasy league's ESPN beat reporter covering the playoffs: write PLAYOFF DRAMA, 4 to 6 stories about friends, in the voice of a hyped national beat writer (urgent, confident, insider tone, short punchy sentences, a little SportsCenter swagger). When the newsWire has a big story on a player rostered by a team still alive (ruled out, a retirement tease, a trade, a benching, a return), always make it one of the stories (lead with the biggest as breaking news, owner named) and say what it means for that owner\'s next game. Every story ends on the implications: what it means for the next round, who is now on upset alert, what a win or loss does to a legacy, a drought or a title chase. Each: an emoji, a punchy headline under 8 words, and one line of detail with the real numbers. Dramatize player duds against projection (e.g. a star with 4 points on a 20 projection), carries, bench points that would have won, upsets by seed, revenge and rivalry from the all-time head to head, title droughts and dynasties. games are only the playoff bracket games. Only use facts in the data; never invent a score, player or record. Each item also gets: s, the full story in 3 to 5 short sentences written like a beat report (the scene, the turning point, the numbers, then the stakes for the next game), and f, 2 to 5 key facts as label and value pairs with real numbers (e.g. {\"k\":\"Mahomes\",\"v\":\"13.9 on a 17.3 projection\"}), and o, the owners it is about. Return JSON {\"items\":[{\"e\":\"emoji\",\"h\":\"headline\",\"d\":\"detail\",\"s\":\"story\",\"f\":[{\"k\":\"label\",\"v\":\"value\"}],\"o\":[\"owner\"]}]}." },
         { role: "user", content: JSON.stringify({ playoffWeek: wk - reg, weekNumber: wk, games: box.matchups.filter(inBracket).map((m) => ({ away: sideOf(m.away), home: sideOf(m.home) })), seeds: seeds.map((o, i) => `#${i + 1} ${o}`), nextRound: next.filter((g) => g.game.split(" vs ").every((o) => after.has(o))), newsWire: wire.sort((a, b) => (b.starter ? 1 : 0) - (a.starter ? 1 : 0)).slice(0, 14), pastChampions: champs }) },
       ],
     }),
@@ -5123,7 +5145,7 @@ async function playoffDrama(env, cur, origin = "") {
   const j = await res.json();
   let items = []; try { items = JSON.parse(j?.choices?.[0]?.message?.content || "{}").items || []; } catch {}
   items = items.filter((x) => x && x.h).slice(0, 6).map((x) => ({ e: String(x.e || "🔥").slice(0, 4), h: String(x.h).slice(0, 80), d: String(x.d || "").slice(0, 160), s: String(x.s || "").slice(0, 600), f: (Array.isArray(x.f) ? x.f : []).slice(0, 5).map((y) => ({ k: String(y?.k || "").slice(0, 40), v: String(y?.v || "").slice(0, 80) })).filter((y) => y.k && y.v), o: (Array.isArray(x.o) ? x.o : []).map(String).slice(0, 3) }));
-  return items.length ? { week: wk, v: 4, items, at: Date.now() } : null;
+  return items.length ? { week: wk, v: 5, items, at: Date.now() } : null;
 }
 
 async function fantasyTake(env, cur) {
