@@ -270,6 +270,7 @@ body.pv-open .tabs { display: none; }
 .bbt-r { display: grid; grid-template-columns: 24px minmax(70px, 1fr) 120px; grid-template-areas: "s n p" ". w w"; align-items: center; column-gap: 8px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .06); }
 .bbt-s { grid-area: s; font-size: 15px; } .bbt-r > b { grid-area: n; font-size: 14px; } .bbt-r > small { grid-area: w; font-size: 12px; color: var(--dim); } .bbt-r.none > small { color: var(--red, #ff6b7a); } .bbt-r.part > small { color: #ffc23d; }
 .bbt-p { grid-area: p; display: flex; align-items: center; gap: 6px; justify-content: flex-end; font-size: 13px; font-variant-numeric: tabular-nums; } .bbt-p i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; } .bbt-p u { display: block; height: 100%; background: #ffc23d; } .bbt-r.in .bbt-p u { background: var(--green); } .bbt-r.none .bbt-p u { background: var(--red, #ff6b7a); }
+.bbt-b { display: flex; gap: 6px; }
 .bbt-txt { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .06); white-space: pre-wrap; font: 13px/1.5 var(--sans, system-ui); color: var(--text); }
 .bbt-f { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 12px; color: var(--dim); }
 .kpis { grid-area: kpi; } .vote-wrap { grid-area: vote; display: grid; gap: 16px; min-width: 0; } .vote-wrap:empty { display: none; } .tl { grid-area: tl; } .feed { grid-area: feed; min-width: 0; } .rail { grid-area: rail; display: flex; flex-direction: column; gap: 16px; }
@@ -2249,7 +2250,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const line = (k, label) => `${label}: ${grp[k].length ? grp[k].sort().join(", ") : "nobody"}`;
       const txt = [`🏈 Bowl Blitz ${W} picks lock ${when}${left > 0 ? ` (${dur0(left)} left)` : ""}`, "", ...[["in", "✅ In"], ["part", "⏳ Started, not done"], ["seen", "👀 Seen it, no picks"], ["never", "🚫 Hasn't opened it"]].filter(([k]) => grp[k].length).map(([k, l]) => line(k, l))].join("\n");
       st.bbText = txt;
-      return `<section class="card bbt"><div class="bbt-h"><div><b>🏈 Bowl Blitz · ${esc(W)}</b><small>${left != null && left > 0 ? `locks in <em>${dur0(left)}</em> · ${esc(when)}` : "locked"}</small></div><button type="button" class="cs-cp" data-bbtext="1">${st.copied === "bbt" ? "✓ Copied" : "Copy"}</button></div><pre class="bbt-txt">${esc(txt)}</pre></section>`;
+      return `<section class="card bbt"><div class="bbt-h"><div><b>🏈 Bowl Blitz · ${esc(W)}</b><small>${left != null && left > 0 ? `locks in <em>${dur0(left)}</em> · ${esc(when)}` : "locked"}</small></div><span class="bbt-b">${navigator.share ? `<button type="button" class="cs-cp" data-bbshare="1">Share</button>` : ""}<button type="button" class="cs-cp" data-bbtext="1">${st.copied === "bbt" ? "✓ Copied" : "Copy"}</button></span></div><pre class="bbt-txt">${esc(txt)}</pre></section>`;
     };
     const cardStatus = (where) => {
       // Bowl Blitz replaces the weekly pick'em: its cards take this spot.
@@ -3185,6 +3186,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       } catch (err) { alert(`Couldn't build the file: ${err.message || err}`); }
       return;
     }
+    if (b.dataset.bbshare) { try { await navigator.share({ text: st.bbText || "" }); } catch {} return; }
     if (b.dataset.bbtext) { if (st.bbText && (await copyText(st.bbText))) { st.copied = "bbt"; st.sig = ""; render(); clearTimeout(copyText.t); copyText.t = setTimeout(() => { st.copied = null; st.sig = ""; render(); }, 1600); } return; }
     if (b.dataset.drama) {
       if (st.dramaBusy) return; st.dramaBusy = true; st.sig = ""; render();
