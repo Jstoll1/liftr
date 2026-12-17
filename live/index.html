@@ -2247,7 +2247,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const grp = { in: [], part: [], seen: [], never: [] };
       for (const r of rows) { const c = r.c; grp[c.of && c.picked >= c.of ? "in" : c.picked ? "part" : seen(r.m) ? "seen" : "never"].push(name(r.m)); }
       const line = (k, label) => `${label}: ${grp[k].length ? grp[k].sort().join(", ") : "nobody"}`;
-      const txt = [`🏈 Bowl Blitz ${W} picks lock ${when}${left > 0 ? ` (${dur0(left)} left)` : ""}`, "", line("in", "✅ In"), line("part", "⏳ Not done"), line("seen", "👀 Seen it, no picks"), line("never", "🚫 Hasn't opened it")].join("\n");
+      const txt = [`🏈 Bowl Blitz ${W} picks lock ${when}${left > 0 ? ` (${dur0(left)} left)` : ""}`, "", ...[["in", "✅ In"], ["part", "⏳ Started, not done"], ["seen", "👀 Seen it, no picks"], ["never", "🚫 Hasn't opened it"]].filter(([k]) => grp[k].length).map(([k, l]) => line(k, l))].join("\n");
       st.bbText = txt;
       return `<section class="card bbt"><div class="bbt-h"><div><b>🏈 Bowl Blitz · ${esc(W)}</b><small>${left != null && left > 0 ? `locks in <em>${dur0(left)}</em> · ${esc(when)}` : "locked"}</small></div><button type="button" class="cs-cp" data-bbtext="1">${st.copied === "bbt" ? "✓ Copied" : "Copy"}</button></div><pre class="bbt-txt">${esc(txt)}</pre></section>`;
     };
