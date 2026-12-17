@@ -2240,11 +2240,14 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const rows = Object.entries(bs.fill).map(([m, f]) => { const c = f.windows?.[W] || { picked: 0, of: 0 }; const owe = [c.picked < c.of && `${c.of - c.picked} pick${c.of - c.picked === 1 ? "" : "s"}`, bkOpen && !f.bracketDone && "bracket", !f.tiebreaker && "tiebreaker"].filter(Boolean); const st0 = !owe.length ? "in" : c.picked || f.bracket ? "part" : "none"; return { m, c, f, owe, st0 }; })
         .sort((a, b) => ({ none: 0, part: 1, in: 2 })[a.st0] - ({ none: 0, part: 1, in: 2 })[b.st0] || name(a.m).localeCompare(name(b.m)));
       const ready = rows.filter((r) => r.st0 === "in").length, paidN = Object.values(bs.paid || {}).filter(Boolean).length, bk = rows.filter((r) => r.f.bracketDone).length;
-      // One short text: who owes what, grouped, ready to paste into a text.
+      // Four groups only: in, not done, seen it with no picks, hasn't opened it
+      // since Bowl Blitz opened (Dec 11).
       const when = Number.isFinite(lk) ? `${new Date(lk).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" })} ET` : "";
-      const groups = {}; for (const r of rows) if (r.st0 !== "in") (groups[r.st0 === "none" ? "❌ Nothing in yet" : `⏳ Needs ${r.owe.join(", ")}`] ||= []).push(name(r.m));
-      const order = Object.keys(groups).sort((a, b) => (a.startsWith("❌") ? -1 : b.startsWith("❌") ? 1 : 0));
-      const txt = [`🏈 Bowl Blitz ${W} locks ${when}${left > 0 ? ` (${dur0(left)} left)` : ""}`, `${ready} of ${rows.length} all in. ${bk} brackets done. ${paidN} paid.`, "", ...order.map((k) => `${k}: ${groups[k].join(", ")}`), ...(ready ? [`✅ All in: ${rows.filter((r) => r.st0 === "in").map((r) => name(r.m)).join(", ")}`] : [])].join("\n");
+      const LAUNCH = Date.parse("2026-12-11T05:00:00Z"), seen = (m) => Math.max(lastSeen(m), bs.lastSave?.[m] || 0) >= LAUNCH;
+      const grp = { in: [], part: [], seen: [], never: [] };
+      for (const r of rows) { const c = r.c; grp[c.of && c.picked >= c.of ? "in" : c.picked ? "part" : seen(r.m) ? "seen" : "never"].push(name(r.m)); }
+      const line = (k, label) => `${label}: ${grp[k].length ? grp[k].sort().join(", ") : "nobody"}`;
+      const txt = [`🏈 Bowl Blitz ${W} picks lock ${when}${left > 0 ? ` (${dur0(left)} left)` : ""}`, "", line("in", "✅ In"), line("part", "⏳ Not done"), line("seen", "👀 Seen it, no picks"), line("never", "🚫 Hasn't opened it")].join("\n");
       st.bbText = txt;
       return `<section class="card bbt"><div class="bbt-h"><div><b>🏈 Bowl Blitz · ${esc(W)}</b><small>${left != null && left > 0 ? `locks in <em>${dur0(left)}</em> · ${esc(when)}` : "locked"}</small></div><button type="button" class="cs-cp" data-bbtext="1">${st.copied === "bbt" ? "✓ Copied" : "Copy"}</button></div><pre class="bbt-txt">${esc(txt)}</pre></section>`;
     };
