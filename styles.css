@@ -10118,6 +10118,14 @@ html:not(.phone) .rank-sheet { justify-content: center; padding: 24px 16px; }
 html:not(.phone) .rs-card { border-bottom: 1px solid var(--card-border); border-radius: 10px; max-height: min(760px, 100%); box-shadow: 0 16px 48px rgba(0, 0, 0, .55); }
 html:not(.phone) .rank-sheet.is-me .rs-card { border-color: var(--neon-cyan); }
 html:not(.phone) .rs-grab { display: none; }
+/* Phones: the player card fills the screen (over the nav). Swipe down from
+   the top or tap the X to close. */
+html.phone .rank-sheet { bottom: 0; z-index: 60; }
+html.phone .rank-sheet .rs-card { height: 100%; max-height: 100%; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); box-shadow: none; }
+html.phone .rank-sheet .rs-grab { width: 44px; height: 5px; margin: 8px auto 2px; background: rgba(255, 255, 255, .28); }
+html.phone #rank-sheet .rs-x { position: absolute; top: 4px; right: 12px; width: 34px; height: 34px; font-size: 14px; z-index: 3; }
+html.phone #rank-sheet .rs-head { padding-top: 46px; }
+html.phone #rank-sheet .rs-count { top: 16px; }
 .bug-void, .ps-void { font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: 7px; letter-spacing: .04em; color: var(--neon-orange) !important; }
 .h2x-mid[data-rdgame] { cursor: pointer; border-radius: 8px; }
 .h2x-mid[data-rdgame]:active { background: rgba(var(--neon-cyan-rgb), .12); }
