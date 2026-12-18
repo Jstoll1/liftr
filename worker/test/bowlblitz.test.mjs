@@ -103,7 +103,7 @@ test("Standings: overall includes the ticket, windows don't; tiebreak by title t
 test("Payouts sum to 1400 (7 entries) and a full tie splits whole dollars", () => {
   assert.equal(payoutTotal(DEFAULT_CONFIG), 1400);
   const rows = [{ manager: "A", overall: 10, tbDiff: 1, correctCfp: 2 }, { manager: "B", overall: 10, tbDiff: 1, correctCfp: 2 }, { manager: "C", overall: 5, tbDiff: 1, correctCfp: 2 }];
-  assert.deepEqual(payoutsFor(rows, DEFAULT_CONFIG), { A: 490, B: 490, C: 140 });
+  assert.deepEqual(payoutsFor(rows, DEFAULT_CONFIG), { A: 500, B: 500, C: 200 });
 });
 test("Others' picks hidden before kickoff", () => {
   const g = g2("a", "W1", "2026-12-19T17:00:00Z");
@@ -195,11 +195,11 @@ test("What-if: three games left, every outcome scored; alive flags match a hand 
   assert.equal(whatIf(entries, [...games, g("d"), g("e"), g("f"), g("h")], cfg, 0), null); // 7 left: too many
 });
 
-test("Window prizes: $140 to the top W1 score once W1 is all final; ties split", () => {
+test("Window prizes: $100 to the top W1 score once W1 is all final; ties split", () => {
   const g = (id, w, st) => ({ id, windowId: w, home: "H", away: "A", status: st });
   const rows = [{ manager: "A", overall: 9, windows: { W1: 6 } }, { manager: "B", overall: 8, windows: { W1: 6 } }, { manager: "C", overall: 1, windows: { W1: 1 } }];
   const done = payoutsFor(rows, DEFAULT_CONFIG, [g("x", "W1", "FINAL"), g("y", "W2", "SCHEDULED")]);
-  assert.equal(done.A, 700 + 70); assert.equal(done.B, 280 + 70); assert.equal(done.C, 140);
+  assert.equal(done.A, 700 + 50); assert.equal(done.B, 300 + 50); assert.equal(done.C, 200);
   assert.equal(payoutsFor(rows, DEFAULT_CONFIG, [g("x", "W1", "LIVE")]).A, 700);
 });
 
@@ -268,5 +268,5 @@ test("Weekly tiebreaker: the window's playoff game with the closest line; it set
   const rows = [{ manager: "Curt", overall: 9, windows: { W1: 5 }, tbW: { W1: 9 } }, { manager: "Jake", overall: 5, windows: { W1: 5 }, tbW: { W1: 3 } }];
   const p = payoutsFor(rows, cfg, done);
   assert.equal(p.Curt, 700); // 1st overall, lost the W1 tiebreaker
-  assert.equal(p.Jake, 280 + 140); // 2nd overall + the W1 prize on the tiebreaker
+  assert.equal(p.Jake, 300 + 100); // 2nd overall + the W1 prize on the tiebreaker
 });

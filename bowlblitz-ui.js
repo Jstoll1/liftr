@@ -381,7 +381,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // Every week's tiebreaker: its playoff game with the closest line (the
     // title game in W4), total combined points; locks with the week.
     const tg = tbGame(S.win), tv = S.tbs?.[S.win], tLock = winLocked(S.win) || now < Date.parse(wins.find((w) => w.id === S.win)?.opensAt || 0);
-    const tbWhy = { W1: "Breaks a tie for the week 1 $140: closest guess wins.", W2: "Breaks a tie for the week 2 $140: closest guess wins.", W3: "Breaks an overall tie after the title game total.", W4: "Breaks ties for the whole pot: closest guess wins." }[S.win] || "Closest guess wins a tie.";
+    const tbWhy = { W1: "Breaks a tie for the week 1 $100: closest guess wins.", W2: "Breaks a tie for the week 2 $100: closest guess wins.", W3: "Breaks an overall tie after the title game total.", W4: "Breaks ties for the whole pot: closest guess wins." }[S.win] || "Closest guess wins a tie.";
     const tb = `<div class="tiebreaker-card${tv == null && tg ? " tb-missing" : ""}"><span class="tiebreaker-label">TIEBREAKER &middot; TOTAL POINTS<em class="tb-st${tv != null ? " ok" : ""}">${tv != null ? `✓ ${tv}` : "not set"}</em></span><div class="tiebreaker-row"><span class="tb-game">${tg && tg.away ? `${lg(tg.awayId)}<span class="tb-tm">${esc(shortT(tg.away))}</span><span class="tb-at">@</span>${lg(tg.homeId)}<span class="tb-tm">${esc(shortT(tg.home))}</span>` : `<span class="tb-tm">${S.win === "W4" ? "Title game" : "Set once the teams are known"}</span>`}</span><input type="number" class="tiebreaker-input" inputmode="numeric" min="0" max="200" placeholder="?" value="${tv ?? ""}" data-bbtb="1"${!tg || tLock ? " disabled" : ""}><button type="button" class="tiebreaker-save${tv != null && (S.tbDraft == null || S.tbDraft === tv) ? " saved" : ""}" data-bbtbsave="1"${!tg || tLock ? " disabled" : ""}>${tv != null && (S.tbDraft == null || S.tbDraft === tv) ? "✓ SAVED" : "SAVE"}</button></div></div>`;
     // The bowl picker and ESPN status are set and hidden; ?bowls brings them back for Jake.
     const adminOn = me() === "Jake" && /[?&]bowls\b/.test(location.search);
@@ -643,7 +643,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const list = rows.filter((r) => money[r.manager] || won[r.manager]);
     const line = (r) => { const x = money[r.manager] || {}, tot = (x.o || 0) + Object.keys(pay.windows || {}).reduce((s, w) => s + (x[w] || 0), 0); return `<tr><td class="nm">${esc(r.manager)}</td><td>${x.o ? `$${x.o.toLocaleString("en-US")}` : "·"}</td>${Object.keys(pay.windows || {}).map((w) => `<td class="${decided(w) ? "lk" : ""}">${x[w] ? `$${x[w]}` : "·"}</td>`).join("")}<td class="tot">$${tot.toLocaleString("en-US")}</td></tr>`; };
     return `<div class="bbx-pot"><div class="bbx-poth"><span class="bbx-k">BOWL BLITZ MONEY</span><small>${any ? "if it ended now" : "once games go final"}</small></div>
-      <table><tr><th></th><th>OVERALL</th>${Object.keys(pay.windows || {}).map((w) => `<th>${w} TOP${decided(w) ? " ✓" : ""}</th>`).join("")}<th>TOTAL</th></tr>${list.length ? list.map(line).join("") : `<tr><td class="nm" colspan="5">$700 / $280 / $140 overall · $140 top W1 · $140 top W2</td></tr>`}</table></div>`;
+      <table><tr><th></th><th>OVERALL</th>${Object.keys(pay.windows || {}).map((w) => `<th>${w} TOP${decided(w) ? " ✓" : ""}</th>`).join("")}<th>TOTAL</th></tr>${list.length ? list.map(line).join("") : `<tr><td class="nm" colspan="5">$700 / $300 / $200 overall · $100 top W1 · $100 top W2</td></tr>`}</table></div>`;
   }
   // The season's leaderboard, Bowl Blitz numbers. Before the first kickoff
   // it is the pick board (who has picked how many, bracket in); after, the
@@ -697,7 +697,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       ${sec("🔒", "Locks", `<p>One lock in week 1 and one in week 2, on an against the spread pick. Hit: <b>+3</b>. Miss: <b>−3</b>. Both times the multiplier.</p>`)}
       ${sec("🏆", "Bracket", tbl([["Each finalist you call", `+${fp}`], ["Champion", `+${cp}`], ["Perfect bracket bonus", `+${pp}`, "all 11 bracket games right"], ["Perfect bracket total", `${fp * 2 + cp + pp}`], ["No bracket", "0"]]))}
       ${sec("⏰", "Deadlines", `<p>The bracket locks at the first kickoff (${esc(fmt(tt.locksAt || "2026-12-19T01:00:00Z").replace(/:00/, ""))}). Each week locks when its first game kicks off. Lines freeze when a week opens.</p>`)}
-      ${sec("🤝", "Tiebreakers", `<p>Every week has one: guess the total points of that week's tightest playoff game (the title game in week 4). It sits at the bottom of the picks. A tie for a week's $140 goes to the closest guess that week. An overall tie goes to the title game guess, then the semis guess, then most playoff picks right.</p>`)}
+      ${sec("🤝", "Tiebreakers", `<p>Every week has one: guess the total points of that week's tightest playoff game (the title game in week 4). It sits at the bottom of the picks. A tie for a week's $100 goes to the closest guess that week. An overall tie goes to the title game guess, then the semis guess, then most playoff picks right.</p>`)}
       ${sec("👀", "Privacy", `<p>Nobody sees your picks until that game kicks off.</p>`)}
     </div>`;
   }

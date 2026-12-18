@@ -25,7 +25,7 @@ export const DEFAULT_CONFIG = {
   titleTicket: { locksAt: ET("2026-12-18T20:00:00-05:00"), finalistPts: 5, championPts: 10, perfectPts: 20, halves: { A: [], B: [] }, seeds: [] },
   // Top 3 overall, plus the best score in each of the first two windows.
   // 7 entries x $200 = $1,400 (Jordan, Connie and Skills opted out, Dec 18).
-  payouts: { overall: [700, 280, 140], windows: { W1: 140, W2: 140 } },
+  payouts: { overall: [700, 300, 200], windows: { W1: 100, W2: 100 } },
   entryFee: 200,
   optOut: ["Jordan", "Conlan", "Skills"],
   lock: { hit: 3, miss: -3 },
