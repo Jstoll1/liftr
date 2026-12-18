@@ -279,3 +279,12 @@ test("Weekly tiebreaker: the window's playoff game with the closest line; it set
   assert.equal(p.Curt, 700); // 1st overall, lost the W1 tiebreaker
   assert.equal(p.Jake, 300 + 100); // 2nd overall + the W1 prize on the tiebreaker
 });
+
+test("Who has the ball: ESPN's possession, else the last play (a punt flips it)", async () => {
+  const { possFromLastPlay } = await import("../src/bowlblitz.js");
+  const st = { state: "in" };
+  assert.equal(possFromLastPlay({ type: { text: "Rush" }, end: { team: { id: "333" } } }, "2132", "333", st), "333");
+  assert.equal(possFromLastPlay({ type: { text: "Punt" }, team: { id: "2132" } }, "2132", "333", st), "333");
+  assert.equal(possFromLastPlay({ type: { text: "Timeout" }, start: { team: { id: "2132" } }, end: { team: { id: "333" } } }, "2132", "333", st), "2132");
+  assert.equal(possFromLastPlay(null, "2132", "333", st), null);
+});
