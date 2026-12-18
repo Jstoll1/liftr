@@ -2235,7 +2235,10 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const now = Date.now(), G = (st.bbGames || []).filter((g) => g.status !== "VOID");
       const lockOf = (w) => Math.min(...G.filter((g) => g.windowId === w).map((g) => Date.parse(g.kickoff)).filter(Number.isFinite));
       const Ws = ["W1", "W2", "W3", "W4"].filter((w) => Object.values(bs.fill).some((f) => f.windows?.[w]?.of));
-      const W = Ws.find((w) => !(lockOf(w) <= now)) || Ws[Ws.length - 1]; if (!W) return "";
+      // The window still being played comes first: while it is under way (locked,
+      // not all final) the tracker steps aside; the next window shows once it is done (Jake, Dec 18).
+      const allFinal = (w) => { const g = G.filter((x) => x.windowId === w); return g.length && g.every((x) => x.status === "FINAL"); };
+      const W = Ws.find((w) => !allFinal(w)) || Ws[Ws.length - 1]; if (!W || lockOf(W) <= now) return "";
       const lk = lockOf(W), left = Number.isFinite(lk) ? lk - now : null, bkOpen = !(Math.min(...G.map((g) => Date.parse(g.kickoff)).filter(Number.isFinite)) <= now);
       const dur0 = (ms) => { const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; };
       const ago = (t) => { if (!t) return "never"; const m = Math.round((now - t) / 60000); return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };

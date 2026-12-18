@@ -567,6 +567,27 @@
       "at": 1797336142000,
       "commit": "ebad0c4b",
       "note": "Bracket round tabs (R1, QF, SF, NC) jump to that round"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".lotw-btn “🔒 LOCK”",
+      "at": 1797635651000,
+      "commit": "92dea223",
+      "note": "A set lock in a locked window says it can't change; the late lock is off again"
+    },
+    {
+      "k": "rage",
+      "match": ".bbx-none “Ties: closest title ga”",
+      "at": 1797635651000,
+      "commit": "92dea223",
+      "note": "The ties note opens a short explanation of every tiebreak"
+    },
+    {
+      "k": "rage",
+      "match": ".tiebreaker-input",
+      "at": 1797635651000,
+      "commit": "92dea223",
+      "note": "A locked tiebreaker shows 🔒 and says what was saved instead of a dead input"
     }
   ]
 }

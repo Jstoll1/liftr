@@ -28,6 +28,9 @@ export const DEFAULT_CONFIG = {
   payouts: { overall: [700, 300, 200], windows: { W1: 100, W2: 100 } },
   entryFee: 200,
   optOut: ["Jordan", "Conlan", "Skills"],
+  // Late lock (a no-lock member locks an ATS pick after the window locks): on for
+  // Robert on Dec 18, off again once he was in. true turns it back on.
+  lateLock: false,
   lock: { hit: 3, miss: -3 },
   // Locks only in the first two windows (none on the semis or the title game).
   lockWindows: ["W1", "W2"],
@@ -112,7 +115,7 @@ export function checkPicks(next, prev, games, cfg, now) {
       // Late lock (Jake, Dec 18): after the window locks, a member with no
       // lock in it may still add one to an ATS pick they already made, on a
       // game not yet kicked off. The side never changes; a lock never moves.
-      const addLock = was && p && p.lock && !was.lock && p.team === was.team && p.mode === was.mode && was.mode === "ATS" && now < Date.parse(g.kickoff) && g.status !== "VOID"
+      const addLock = !!cfg.lateLock && was && p && p.lock && !was.lock && p.team === was.team && p.mode === was.mode && was.mode === "ATS" && now < Date.parse(g.kickoff) && g.status !== "VOID"
         && (cfg.lockWindows || DEFAULT_CONFIG.lockWindows).includes(g.windowId) && !Object.entries(prev || {}).some(([k, q]) => q?.lock && byId.get(k)?.windowId === g.windowId);
       if (addLock) { out[id] = { ...was, lock: true, lockAt: now }; continue; }
       if (JSON.stringify(was || null) !== JSON.stringify(p || null)) return { error: `${w.name} picks locked at its first kickoff${p?.lock && !was?.lock ? " (a late lock needs your own ATS pick on a game not yet started, and no lock yet this window)" : ""}` };
@@ -542,7 +545,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   const cfg = { ...DEFAULT_CONFIG, ...((await KV.get(K.config, "json")) || {}) };
   // The rules live in code: the stored config only keeps the bracket field,
   // the chosen bowls and who can play.
-  for (const k of ["payouts", "windows", "lock", "lockWindows", "entryFee", "optOut", "tiebreakerGameId", "season", "open"]) cfg[k] = DEFAULT_CONFIG[k];
+  for (const k of ["payouts", "windows", "lock", "lockWindows", "entryFee", "optOut", "lateLock", "tiebreakerGameId", "season", "open"]) cfg[k] = DEFAULT_CONFIG[k];
   cfg.titleTicket = { ...cfg.titleTicket, locksAt: DEFAULT_CONFIG.titleTicket.locksAt };
   cfg.titleTicket = { ...cfg.titleTicket, finalistPts: DEFAULT_CONFIG.titleTicket.finalistPts, championPts: DEFAULT_CONFIG.titleTicket.championPts, perfectPts: DEFAULT_CONFIG.titleTicket.perfectPts }; // bracket points too
   if (payoutTotal(cfg) !== cfg.entryFee * (10 - (cfg.optOut || []).length)) return json({ error: "Payouts do not add up to the pot" }, 500, cors);
