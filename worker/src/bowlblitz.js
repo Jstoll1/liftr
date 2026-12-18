@@ -283,7 +283,7 @@ export function simulate(entries, games, cfg, now, n = 500, rnd = Math.random) {
   const swing = {};
   for (const m of members) {
     let best = null;
-    for (const g of live) { const t = sw[m][g.id]; if (!t.hit || !t.miss) continue; const a = t.hitWin / t.hit, b = t.missWin / t.miss; if (!best || Math.abs(a - b) > best.d) best = { d: Math.abs(a - b), id: g.id, ifHit: Math.round(a * 1000) / 10, ifMiss: Math.round(b * 1000) / 10 }; }
+    for (const g of live) { const t = sw[m][g.id]; if (!t.hit || !t.miss) continue; const a = t.hitWin / t.hit, b = t.missWin / t.miss; if (a - b < 0.02) continue; /* a hit must help: below 2 points is simulation noise */ if (!best || a - b > best.d) best = { d: a - b, id: g.id, ifHit: Math.round(a * 1000) / 10, ifMiss: Math.round(b * 1000) / 10 }; }
     if (best) swing[m] = { id: best.id, ifHit: best.ifHit, ifMiss: best.ifMiss };
   }
   return { runs: n, win: Object.fromEntries(members.map((m) => [m, pct(win[m])])), top3: Object.fromEntries(members.map((m) => [m, pct(top3[m])])), swing };

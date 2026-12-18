@@ -238,6 +238,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       m ? fetch(`${W}/bb/picks/me?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null,
     ]);
     S.cfg = c?.config || null; S.games = g?.games || []; S.espn = g?.espn || null; S.entry = e?.entry || {};
+    // Kickoffs for app.js's start screen: a game on right now opens Scores.
+    try { localStorage.setItem("bb_kicks", JSON.stringify(S.games.map((x) => [Date.parse(x.kickoff) || 0, x.status === "LIVE" ? 1 : x.status === "FINAL" || x.status === "VOID" ? 2 : 0]))); } catch {}
+    // First load after opening the app on Picks while a game is live: go to Scores.
+    if (!S.bootDone) { S.bootDone = true; if (S.where === "picks" && performance.now() < 15000 && S.games.some((x) => x.status === "LIVE") && typeof showScoreboard === "function") setTimeout(() => showScoreboard(), 0); }
     [S.st, S.allp] = await Promise.all([fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null), m && m !== "Andrew" ? fetch(`${W}/bb/allpicks?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null]);
     // The season Pot's jackpot line shows the Bowl Blitz pot: $2,000 less
     // the prizes already decided (a window's $200 once its games are final).
@@ -922,11 +926,11 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     } else {
       // Biggest swing, as all season: their pick, then the chance if it hits or misses.
       const sw = row?.swing, sg = sw && S.games.find((g) => g.id === sw.id), sp = sg && (j.picks.find((x) => x.id === sg.id)?.pick || (who === me() ? S.draft?.[sg.id] : null));
-      if (sg) {
+      if (sg && sw.ifHit - sw.ifMiss >= 2) {
         const tm = sp ? sp.team : null, img = lgS(tm ? (tm === sg.away ? sg.awayId : sg.homeId) : sg.homeId, 34).replace(/ style="[^"]*"/, "");
         const ttl = sp ? `${esc(shortOf(tm))} ${sp.mode === "ATS" ? `${tm === sg.favorite ? "−" : "+"}${esc(Number.isFinite(sg.frozenSpread) ? sg.frozenSpread : sg.spread ?? "")}` : "to win"}${sp.lock ? " 🔒" : ""}` : `${esc(shortOf(sg.away))} @ ${esc(shortOf(sg.home))}`;
         const sml = sp ? `vs ${esc(shortOf(tm === sg.away ? sg.home : sg.away))} · ${bbWorth(sg, sp)} PT` : esc(sg.name);
-        out += `<div class="bs" data-bbsg="${esc(sg.id)}" role="button" tabindex="0"><span class="bs-k">BIGGEST SWING</span><div class="bs-main">${img}<span class="bs-t"><b>${ttl}</b><small>${sml}</small></span><span class="bs-o"><small>IF HIT</small><b class="up">${sw.ifHit}%</b></span><span class="bs-o"><small>IF MISS</small><b class="dn">${sw.ifMiss}%</b></span></div></div>`;
+        out += `<div class="bs" data-bbsg="${esc(sg.id)}" role="button" tabindex="0"><span class="bs-k">BIGGEST SWING</span><div class="bs-main">${img}<span class="bs-t"><b>${ttl}</b><small>${sml}</small></span><span class="bs-o"><small>IF HIT</small><b class="up">${Math.round(sw.ifHit)}%</b></span><span class="bs-o"><small>IF MISS</small><b class="dn">${Math.round(sw.ifMiss)}%</b></span></div></div>`;
       }
       const sec = (k, l) => l.length ? `<div class="ps-grp ${k.toLowerCase()}"><span>${k} · ${l.length}</span></div>${l.map((r, n) => r.html(n === 0)).join("")}` : "";
       const made = items.filter((r) => r.p);
