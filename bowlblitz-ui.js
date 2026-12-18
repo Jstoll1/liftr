@@ -238,6 +238,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       m ? fetch(`${W}/bb/picks/me?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null,
     ]);
     S.cfg = c?.config || null; S.games = g?.games || []; S.espn = g?.espn || null; S.entry = e?.entry || {};
+    // An open gamecast for a Bowl Blitz game keeps its score and clock current.
+    try { if (typeof sideLive === "object") for (const x of S.games) { const l = x.espnId && sideLive[`bb${x.espnId}`]; if (l) Object.assign(l, { state: x.status === "FINAL" ? "post" : x.status === "LIVE" ? "in" : "pre", completed: x.status === "FINAL", awayScore: x.awayScore ?? null, homeScore: x.homeScore ?? null, detail: x.status === "FINAL" ? "Final" : x.clock || "" }); } } catch {}
     // Kickoffs for app.js's start screen: a game on right now opens Scores.
     try { localStorage.setItem("bb_kicks", JSON.stringify(S.games.map((x) => [Date.parse(x.kickoff) || 0, x.status === "LIVE" ? 1 : x.status === "FINAL" || x.status === "VOID" ? 2 : 0]))); } catch {}
     // First load after opening the app on Picks while a game is live: go to Scores.
@@ -287,7 +289,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const gid = `bb${g.espnId}`, st = g.status === "FINAL" ? "post" : g.status === "LIVE" ? "in" : "pre";
     try {
       pastGuests[gid] = { id: gid, eventId: String(g.espnId), away: g.away, home: g.home, awayShort: shortOf(g.awayShort || g.away), homeShort: shortOf(g.homeShort || g.home), awayId: g.awayId, homeId: g.homeId, bb, favorite: g.favorite, spread: Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread ?? 0, kickoff: g.kickoff, kickoffLabel: fmt(g.kickoff), tv: g.network || "" };
-      sideLive[gid] = { found: true, state: st, completed: st === "post", eventId: String(g.espnId), awayScore: g.awayScore ?? null, homeScore: g.homeScore ?? null, detail: g.status === "FINAL" ? "Final" : "" };
+      sideLive[gid] = { found: true, state: st, completed: st === "post", eventId: String(g.espnId), awayScore: g.awayScore ?? null, homeScore: g.homeScore ?? null, detail: g.status === "FINAL" ? "Final" : g.clock || "" };
       openInsights(gid);
     } catch {}
   }
