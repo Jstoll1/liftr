@@ -6,7 +6,7 @@
   // Card extras that the season card has no rule for (kept here so this
   // build's file carries them).
   const st = document.createElement("style");
-  st.textContent = `#bbx .game-card { margin-bottom: 0; } #bbx .games-list { display: flex; flex-direction: column; gap: 12px; }
+  st.textContent = `#bbx .game-card { margin-bottom: 0; } #bbx .games-list { display: flex; flex-direction: column; gap: 12px; } html:not(.phone) #picks-screen #bbx .games-list, html:not(.phone) #bbx .games-list { display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; } #bbx .games-list > .game-card { min-width: 0; width: 100%; box-sizing: border-box; }
 #bbx .game-meta-right em[class^="bbx-x"] { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 7px; padding: 4px 6px; border-radius: 6px; color: var(--neon-cyan); border: 1px solid rgba(var(--neon-cyan-rgb), .4); }
 #bbx .game-meta-right em.bbx-x2 { color: var(--neon-purple); border-color: var(--card-border-feature); }
 #bbx .game-meta-right em.bbx-x3 { color: var(--arcade-gold); border-color: var(--arcade-gold); }
