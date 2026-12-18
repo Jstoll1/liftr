@@ -1097,6 +1097,172 @@
         ]
       },
       "note": "Dec 16: Playoff Drama section added under the bracket."
+    },
+    {
+      "source": "feature",
+      "id": "bb-leader",
+      "screen": "pickem",
+      "turns": [
+        "Who's leading Bowl Blitz?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlBlitz"
+        ],
+        "must": [
+          "\\d+ (pts|points)"
+        ],
+        "noAsk": true
+      },
+      "note": "Dec 18: Bowl Blitz tools (bowlBlitz, bowlGames, bowlMember) and Bowl Blitz mode"
+    },
+    {
+      "source": "feature",
+      "id": "bb-my-chance",
+      "screen": "pickem",
+      "turns": [
+        "What's my chance to win Bowl Blitz?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlBlitz|bowlMember"
+        ],
+        "must": [
+          "\\d+(\\.\\d+)?%"
+        ],
+        "noAsk": true
+      },
+      "note": "Dec 18: Bowl Blitz tools (bowlBlitz, bowlGames, bowlMember) and Bowl Blitz mode"
+    },
+    {
+      "source": "feature",
+      "id": "bb-prizes",
+      "screen": "pickem",
+      "turns": [
+        "What do I win if I finish second in Bowl Blitz?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlBlitz"
+        ],
+        "must": [
+          "\\$300"
+        ],
+        "mustNot": [
+          "\\$400",
+          "\\$280"
+        ],
+        "noAsk": true
+      },
+      "note": "Dec 18: Bowl Blitz tools (bowlBlitz, bowlGames, bowlMember) and Bowl Blitz mode"
+    },
+    {
+      "source": "feature",
+      "id": "bb-game-picks",
+      "screen": "pickem",
+      "turns": [
+        "Who picked Alabama in the Gasparilla Bowl?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlGames"
+        ],
+        "noAsk": true
+      },
+      "note": "Dec 18: Bowl Blitz tools (bowlBlitz, bowlGames, bowlMember) and Bowl Blitz mode"
+    },
+    {
+      "source": "feature",
+      "id": "bb-sweating",
+      "screen": "pickem",
+      "turns": [
+        "Who's sweating right now?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlGames"
+        ],
+        "noAsk": true
+      },
+      "note": "Dec 18: Bowl Blitz tools (bowlBlitz, bowlGames, bowlMember) and Bowl Blitz mode"
+    },
+    {
+      "source": "feature",
+      "id": "bb-member",
+      "screen": "pickem",
+      "turns": [
+        "How is Curt doing in Bowl Blitz?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlMember|bowlBlitz"
+        ],
+        "noAsk": true
+      },
+      "note": "Dec 18: Bowl Blitz tools (bowlBlitz, bowlGames, bowlMember) and Bowl Blitz mode"
+    },
+    {
+      "source": "feature",
+      "id": "bb-champ",
+      "screen": "pickem",
+      "turns": [
+        "Who did Dewitt pick to win the national title?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlMember"
+        ],
+        "noAsk": true
+      },
+      "note": "Dec 18: Bowl Blitz tools (bowlBlitz, bowlGames, bowlMember) and Bowl Blitz mode"
+    },
+    {
+      "source": "feature",
+      "id": "bb-lock-rule",
+      "screen": "pickem",
+      "turns": [
+        "How does the lock work in Bowl Blitz?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlBlitz"
+        ],
+        "must": [
+          "3"
+        ],
+        "noAsk": true
+      },
+      "note": "Dec 18: Bowl Blitz tools (bowlBlitz, bowlGames, bowlMember) and Bowl Blitz mode"
+    },
+    {
+      "source": "feature",
+      "id": "bb-opted-out",
+      "screen": "pickem",
+      "turns": [
+        "Is Jordan in Bowl Blitz?"
+      ],
+      "checks": {
+        "must": [
+          "opt"
+        ],
+        "noAsk": true
+      },
+      "note": "Dec 18: Bowl Blitz tools (bowlBlitz, bowlGames, bowlMember) and Bowl Blitz mode"
+    },
+    {
+      "source": "feature",
+      "id": "bb-window",
+      "screen": "pickem",
+      "turns": [
+        "What games are in W2?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlGames"
+        ],
+        "noAsk": true
+      },
+      "note": "Dec 18: Bowl Blitz tools (bowlBlitz, bowlGames, bowlMember) and Bowl Blitz mode"
     }
   ]
 }

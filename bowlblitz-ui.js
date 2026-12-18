@@ -881,6 +881,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   const kShort = (iso) => { try { return new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(":00", "").replace(/,/g, ""); } catch { return ""; } };
   const bbWorth = (g, p) => (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * mult(g);
   const bbPts = (g, p) => { const o = outcomeUi(p, g); if (!o) return null; const m = mult(g), b = p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3; return o === "WIN" ? (b + (p.lock && p.mode === "ATS" ? 3 : 0)) * m : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 * m : 0; };
+  // The Chief's "this week's games" while Bowl Blitz runs.
+  window.bbChiefGames = () => S.games.filter((g) => g.home && g.away).sort((x, y) => Date.parse(x.kickoff) - Date.parse(y.kickoff)).slice(0, 30).map((g) => ({ id: g.id, away: g.away, home: g.home, awayShort: shortOf(g.away), homeShort: shortOf(g.home), favorite: g.favorite, spread: Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread, status: g.status === "FINAL" ? "final" : g.status === "LIVE" ? `live ${g.clock || ""}`.trim() : `not started (${fmt(g.kickoff)}, ${g.name}, ${g.windowId})`, score: g.status === "LIVE" || g.status === "FINAL" ? `${shortOf(g.away)} ${g.awayScore}, ${shortOf(g.home)} ${g.homeScore}` : "" }));
+  // One scorer for everything outside this file too (Ask the Chief).
+  window.bbScoring = { outcome: (p, g) => outcomeUi(p, g), points: (g, p) => bbPts(g, p), worth: (g, p) => bbWorth(g, p), mult: (g) => mult(g), line: (g) => (Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread) };
   const tierOf = (v) => (typeof ptsValueTier === "function" ? ptsValueTier(v) : "");
   window.bbDrawRankSheet = async (el, who, i, list, vsOn, keep) => {
     const rows = S.st?.rows || [], row = rows.find((r) => r.manager === who);
