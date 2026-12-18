@@ -109,7 +109,13 @@ export function checkPicks(next, prev, games, cfg, now) {
     if (!w || now < Date.parse(w.opensAt)) return { error: `${g.name}: picks are not open yet` };
     if (now >= windowLockAt(games, g.windowId)) {
       const was = prev?.[id];
-      if (JSON.stringify(was || null) !== JSON.stringify(p || null)) return { error: `${w.name} picks locked at its first kickoff` };
+      // Late lock (Jake, Dec 18): after the window locks, a member with no
+      // lock in it may still add one to an ATS pick they already made, on a
+      // game not yet kicked off. The side never changes; a lock never moves.
+      const addLock = was && p && p.lock && !was.lock && p.team === was.team && p.mode === was.mode && was.mode === "ATS" && now < Date.parse(g.kickoff) && g.status !== "VOID"
+        && (cfg.lockWindows || DEFAULT_CONFIG.lockWindows).includes(g.windowId) && !Object.entries(prev || {}).some(([k, q]) => q?.lock && byId.get(k)?.windowId === g.windowId);
+      if (addLock) { out[id] = { ...was, lock: true, lockAt: now }; continue; }
+      if (JSON.stringify(was || null) !== JSON.stringify(p || null)) return { error: `${w.name} picks locked at its first kickoff${p?.lock && !was?.lock ? " (a late lock needs your own ATS pick on a game not yet started, and no lock yet this window)" : ""}` };
       continue;
     }
     if (g.status === "VOID") return { error: `${g.name} is off` };

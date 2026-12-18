@@ -288,3 +288,14 @@ test("Who has the ball: ESPN's possession, else the last play (a punt flips it)"
   assert.equal(possFromLastPlay({ type: { text: "Timeout" }, start: { team: { id: "2132" } }, end: { team: { id: "333" } } }, "2132", "333", st), "2132");
   assert.equal(possFromLastPlay(null, "2132", "333", st), null);
 });
+
+test("Late lock: after the window locks, an ATS pick on a game not started can take the window's first lock; nothing else changes", () => {
+  const after = Date.parse("2026-12-19T17:00:01Z");
+  const prev = { a: { team: "H", mode: "ATS" }, b: { team: "A", mode: "ATS" } };
+  const ok = checkPicks({ b: { team: "A", mode: "ATS", lock: true } }, prev, slate, cfg, after);
+  assert.equal(ok.picks.b.lock, true); assert.equal(ok.picks.b.team, "A");
+  assert.match(checkPicks({ b: { team: "H", mode: "ATS", lock: true } }, prev, slate, cfg, after).error, /locked/); // side change
+  assert.match(checkPicks({ a: { team: "H", mode: "ATS", lock: true } }, prev, slate, cfg, after).error, /locked/); // game a kicked off
+  assert.match(checkPicks({ b: { team: "A", mode: "ATS", lock: true } }, { ...prev, a: { team: "H", mode: "ATS", lock: true } }, slate, cfg, after).error, /locked/); // already has a lock
+  assert.match(checkPicks({ b: { team: "A", mode: "SU", lock: true } }, { ...prev, b: { team: "A", mode: "SU" } }, slate, cfg, after).error, /locked/); // SU pick
+});
