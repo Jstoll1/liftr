@@ -95,7 +95,7 @@ body.lz-on { overflow: hidden; }
 .bbed-m { margin: 6px 0 10px; font-size: 12px; color: var(--dim); }
 .bbed-w { margin-top: 14px; } .bbed-wh { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line2); } .bbed-wh span { flex: 1; font-size: 12px; color: var(--dim); }
 .bbed-wh button, .bbed-gr button, .bbed-paid button { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line2); background: var(--panel2, #1b1f2b); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
-.bbed-g { padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); } .bbed-g.void { opacity: .5; } .bbed-g.bad { background: rgba(255, 107, 122, .1); box-shadow: inset 3px 0 0 #ff6b7a; padding-left: 8px; } .bbed-g.bad .bbed-gt b::after { content: "  ⚠ pick the favourite"; color: #ff9aa5; font-size: 11px; } .bbed-gt { display: flex; flex-direction: column; } .bbed-gt small { font-size: 11px; color: var(--dim); }
+.bbed-g { padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); } .bbed-g.void { opacity: .5; } .bbed-g.bad { background: rgba(255, 107, 122, .1); box-shadow: inset 3px 0 0 #ff6b7a; padding-left: 8px; } .bbed-g.bad .bbed-gt b::after { content: "  ⚠ pick the favorite"; color: #ff9aa5; font-size: 11px; } .bbed-gt { display: flex; flex-direction: column; } .bbed-gt small { font-size: 11px; color: var(--dim); }
 .bbed-gr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; } .bbed-gr > span { flex-basis: 100%; font-weight: 600; }
 .bbed-gr label { display: flex; align-items: center; gap: 4px; color: var(--dim); } .bbed-gr input, .bbed-gr select { width: 64px; padding: 5px; border-radius: 6px; border: 1px solid var(--line2); background: var(--panel, #12151f); color: var(--text); font: inherit; font-size: 12px; } .bbed-gr select { width: auto; }
 .bbed-paid { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; } .bbed-paid button.on { border-color: var(--green); color: var(--green); }
@@ -423,7 +423,7 @@ body.pv-open .tabs { display: none; }
 .sh-r { margin-left: auto; flex: none; display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; }
 /* Time in app: the one number you scan for, in its own column on the right. */
 .tia { order: -1; display: flex; align-items: center; gap: 6px; line-height: 1; white-space: nowrap; }
-/* A small dot carries the length colour; the time itself stays plain. */
+/* A small dot carries the length color; the time itself stays plain. */
 .tia::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
 .tia b { font: 500 13px/1 var(--mono); color: var(--meta, #c9cddb); }
 .tia small { display: none; }
@@ -822,7 +822,7 @@ html, body { overflow-x: hidden; }
   .pv-row.ok .pv-st b { color: #3dfc8f; } .pv-row.seen .pv-st b { color: #ffe45e; } .pv-row.not .pv-st b { color: var(--dim); font-weight: 500; }
   .pv-st small { color: var(--dim); font-size: 11.5px; }
   .pv-note { grid-column: 2 / -1; font-size: 12.5px; color: var(--meta, #c9cddb); font-style: italic; background: none !important; padding: 0 !important; }
-  /* Visits: collapsed rows, coloured by how long and whether anything broke */
+  /* Visits: collapsed rows, colored by how long and whether anything broke */
   .sess.shut .sh { padding-bottom: 10px; }
   .sh[data-open] { cursor: pointer; }
   .sess .nm { display: flex; align-items: baseline; gap: 8px; }
@@ -1159,7 +1159,7 @@ html, body { overflow-x: hidden; }
 @media (min-width: 1024px) { .pg-bi { max-width: 1100px; } }
 
 /* ===== BI refresh: one calm, consistent system for every page =====
-   Neutral slate surfaces, one violet accent, status colours only where they
+   Neutral slate surfaces, one violet accent, status colors only where they
    mean something, sans headings in sentence case, no glows or grid. */
 :root {
   --bg: #0b0d12; --panel: #12151c; --panel2: #171b24; --line: #222734; --line2: #2c3242;
@@ -1568,7 +1568,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   // page is put away, compared with what arrives. ✓ Seen resets it now.
   const SEEN_KEY = `brochiefs_live_seen_${LEAGUE}`;
   // "Last in" as it stood on the previous visit to Live: a change since then
-  // (someone new, or the same person again later) gets a colour pop.
+  // (someone new, or the same person again later) gets a color pop.
   const LASTIN_KEY = `brochiefs_live_lastin${SFX}`;
   const lastInBase = (() => { try { return JSON.parse(store.get(LASTIN_KEY) || "null"); } catch { return null; } })();
   let seenBase = (() => { try { return JSON.parse(store.get(SEEN_KEY) || "null"); } catch { return null; } })() || { at: Date.now(), votes: null, notes: null };
@@ -2251,9 +2251,9 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const line = (k, label) => `${label}: ${grp[k].length ? grp[k].sort().join(", ") : "nobody"}`;
       const txt = [`🏈 Bowl Blitz ${W} picks lock ${when}${left > 0 ? ` (${dur0(left)} left)` : ""}`, "", ...[["in", "✅ In"], ["part", "⏳ Started, not done"], ["seen", "👀 Seen it, no picks"], ["never", "🚫 Hasn't opened it"]].filter(([k]) => grp[k].length).map(([k, l]) => line(k, l))].join("\n");
       st.bbText = txt;
-      // Line check: every game with both teams needs a favourite that is one of them (or a pick em).
+      // Line check: every game with both teams needs a favorite that is one of them (or a pick em).
       const bad = (st.bbGames || []).filter((g) => g.status !== "VOID" && g.status !== "FINAL" && g.home && g.away && (Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread) && ![g.home, g.away].includes(g.favorite));
-      const warn = bad.length ? `<div class="bbt-warn" data-slateed="1" role="button">⚠ ${bad.length} game${bad.length === 1 ? "" : "s"} with no favourite (points show wrong): ${bad.map((g) => esc(`${g.away} vs ${g.home}`)).join("; ")}. Tap to fix in the editor.</div>` : `<div class="bbt-ok">✓ Every game's favourite checks out</div>`;
+      const warn = bad.length ? `<div class="bbt-warn" data-slateed="1" role="button">⚠ ${bad.length} game${bad.length === 1 ? "" : "s"} with no favorite (points show wrong): ${bad.map((g) => esc(`${g.away} vs ${g.home}`)).join("; ")}. Tap to fix in the editor.</div>` : "";
       return `<section class="card bbt">${warn}<div class="bbt-h"><div><b>🏈 Bowl Blitz · ${esc(W)}</b><small>${left != null && left > 0 ? `locks in <em>${dur0(left)}</em> · ${esc(when)}` : "locked"}</small></div><span class="bbt-b">${navigator.share ? `<button type="button" class="cs-cp" data-bbshare="1">Share</button>` : ""}<button type="button" class="cs-cp" data-bbtext="1">${st.copied === "bbt" ? "✓ Copied" : "Copy"}</button></span></div><pre class="bbt-txt">${esc(txt)}</pre></section>`;
     };
     const cardStatus = (where) => {
@@ -2606,7 +2606,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
         ${all.length ? `<button type="button" class="cp${st.copied === "*" ? " ok" : ""}" data-copy="*" title="Copy every visit shown">${st.copied === "*" ? "✓ Copied" : `${COPY_ICON}Copy ${st.filter ? `${esc(name(st.filter))}'s` : "all"}`}</button>` : ""}</div>
       ${cards || `<div class="empty" style="margin-top:12px">${st.filter ? `No visits from ${esc(name(st.filter))} in the last 24 hours.` : "No visits in the last 24 hours yet. They show here as people use the app."}</div>`}
       ${all.length > st.shown ? `<button type="button" class="older" data-older="1">Show ${Math.min(20, all.length - st.shown)} more</button>` : ""}
-      ${cards ? `<details class="vkey"${st.keyOpen ? " open" : ""}><summary>Colour key</summary><div class="vleg"><span><i style="background:#5b5378"></i>quick look</span><span><i style="background:#7aa2ff"></i>short, under ${mnt(cutLo)}</span><span><i style="background:#3dfc8f"></i>typical, ${mnt(cutLo)} to ${mnt(cutHi)}</span><span><i style="background:#ffe45e"></i>long, ${mnt(cutHi)}+</span><span class="vavg">avg visit ${mnt(avgMs)}</span><span><i style="background:#ffb347"></i>friction</span><span><i style="background:#ff4f6d"></i>error</span></div></details>` : ""}
+      ${cards ? `<details class="vkey"${st.keyOpen ? " open" : ""}><summary>Color key</summary><div class="vleg"><span><i style="background:#5b5378"></i>quick look</span><span><i style="background:#7aa2ff"></i>short, under ${mnt(cutLo)}</span><span><i style="background:#3dfc8f"></i>typical, ${mnt(cutLo)} to ${mnt(cutHi)}</span><span><i style="background:#ffe45e"></i>long, ${mnt(cutHi)}+</span><span class="vavg">avg visit ${mnt(avgMs)}</span><span><i style="background:#ffb347"></i>friction</span><span><i style="background:#ff4f6d"></i>error</span></div></details>` : ""}
       <p class="note">A visit is live while the app is on screen and ends when it's put away, or about a minute after a phone goes quiet. Shows screens and features, never which team anyone picked. Jake isn't tracked.</p>
     </main>`;
 
@@ -3207,7 +3207,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
         const ET = (t) => new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
         const ln = (g) => { const v = Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread; if (!g.home || !g.away) return "teams TBD"; if (!Number.isFinite(v) || !v) return "pick em"; const dog = g.favorite === g.home ? g.away : g.home; return `${g.favorite} by ${Math.abs(v)} (${dog} +${Math.abs(v)})`; };
         const list = gs.filter((g) => g.windowId === w?.id).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
-        text = `🏈 Bowl Blitz · ${w?.id} ${w?.name || ""}\nLocks at the first kickoff: ${list[0] ? ET(list[0].kickoff) + " ET" : "TBD"}\n\n` + list.map((g) => `${g.name}${g.round && g.round !== "BOWL" ? ` (${g.round})` : ""}\n${g.away || "TBD"} vs ${g.home || "TBD"} · ${ln(g)} · ${ET(g.kickoff)} ET${g.network ? ` · ${g.network}` : ""}`).join("\n\n") + `\n\nFavourite to win 1 · ATS 2 · dog to win 3. CFP games ×2 (QF, SF), title ×3.`;
+        text = `🏈 Bowl Blitz · ${w?.id} ${w?.name || ""}\nLocks at the first kickoff: ${list[0] ? ET(list[0].kickoff) + " ET" : "TBD"}\n\n` + list.map((g) => `${g.name}${g.round && g.round !== "BOWL" ? ` (${g.round})` : ""}\n${g.away || "TBD"} vs ${g.home || "TBD"} · ${ln(g)} · ${ET(g.kickoff)} ET${g.network ? ` · ${g.network}` : ""}`).join("\n\n") + `\n\nFavorite to win 1 · ATS 2 · dog to win 3. CFP games ×2 (QF, SF), title ×3.`;
       } catch {} }
       if (!text) try {
         const g = await (await fetch(`${WORKER}/games?t=${Date.now()}`, { cache: "no-store" })).json();
@@ -3624,7 +3624,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   // with its ESPN loader, suggestions and the warning before a published
   // game with picks on it changes.
   const slateEd = document.getElementById("slate-ed");
-  // Bowl Blitz editor: each window's games (line, favourite, scores, VOID),
+  // Bowl Blitz editor: each window's games (line, favorite, scores, VOID),
   // freeze a window's lines, and who has paid. Admin routes on the Worker.
   const openBbEditor = async () => {
     let el = document.getElementById("bbed"); if (!el) { el = document.createElement("div"); el.id = "bbed"; el.className = "bbed"; document.body.appendChild(el); }
@@ -3980,7 +3980,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
         <span class="sg-n"><b>${esc(g.subject.name)}</b><small>${esc(g.reasons.map((r) => r.replace(/^Week \d+ /, "")).join(" · "))}</small></span>
         ${has ? `<i class="sd-badge s-${has.status.toLowerCase()}">${esc(SD_LABEL[has.status])}</i>` : `<i class="sg-box">${on ? "✓" : ""}</i>`}
       </button>`; }).join("")}</div>` : "";
-    // The Replay as the league sees it: each card in its colour with the
+    // The Replay as the league sees it: each card in its color with the
     // logo it shows today, and beside each team, render a new one.
     const TEMPLATE = new Set([99, 344, 2390, 194, 84]);
     const nowArt = (id) => TEMPLATE.has(id) ? `../assets/images/teams/${id}.webp` : `https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa/500-dark/${id}.png&w=26&h=26`;

@@ -639,7 +639,7 @@
 
     // Any published game with picks on it that this save changes: removed,
     // moved to a different slot (picks follow the slot), a new line or
-    // favourite, or the tiebreaker moved.
+    // favorite, or the tiebreaker moved.
     const changed = savedSlate.filter((sv) => pickersOf(sv).length).map((sv) => {
       const nw = games.find((x) => x.awayId === Number(sv.awayId) && x.homeId === Number(sv.homeId));
       const why = !nw ? "removed" : nw.id !== sv.id ? "moved to a different slot" : nw.spread !== sv.spread || nw.favorite !== sv.favorite ? `line changes from ${sv.favorite} -${sv.spread} to ${nw.favorite} -${nw.spread}` : !!nw.tiebreakerGame !== !!sv.tiebreakerGame ? "tiebreaker changes" : "";

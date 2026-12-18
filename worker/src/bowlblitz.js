@@ -6,7 +6,7 @@
 // three only).
 //
 // A pick is the season's shape: { team, mode: "SU" | "ATS", lock }. SU on
-// the favourite is FAV_ML (1), SU on the dog DOG_ML (3), ATS either side 2.
+// the favorite is FAV_ML (1), SU on the dog DOG_ML (3), ATS either side 2.
 
 export const BB = "bb26";
 export const K = { config: `${BB}:config`, games: `${BB}:games`, picks: (m) => `${BB}:picks:${m}`, standings: `${BB}:standings`, log: `${BB}:log` };
@@ -79,7 +79,7 @@ export function scorePick(pick, g, lock = DEFAULT_CONFIG.lock) {
 }
 
 // The pick that counts: the member's own. No pick, no points (there is no AUTO).
-// (was: or AUTO (SU favourite, no lock) once
+// (was: or AUTO (SU favorite, no lock) once
 // the game has kicked off with nothing picked.
 export function effectivePick(picks, g, now) {
   const p = picks?.[g.id];
@@ -229,7 +229,7 @@ export function standings(entries, games, cfg, now) {
 }
 
 // Win chances: plays the open games out many times. A game with teams and
-// a line: the favourite's margin ~ Normal(line, 13.5); a playoff game still
+// a line: the favorite's margin ~ Normal(line, 13.5); a playoff game still
 // waiting on teams: its teams come from the simulated bracket, coin flip.
 // Unpicked games score nothing, as they will at
 // kickoff. Also, per member, the live game (kicked off, picks public) that
@@ -299,7 +299,7 @@ export function fillCounts(entries, games, cfg) {
 }
 
 // What-if: once 6 or fewer games are left (with teams), every outcome of
-// each (favourite covers, favourite wins without covering, underdog wins;
+// each (favorite covers, favorite wins without covering, underdog wins;
 // 3^6 = 729 at most) is scored, title ticket included. Says, per player,
 // whether 1st and top 3 are still possible and in how many outcomes.
 export function whatIf(entries, games, cfg, now) {
@@ -333,7 +333,7 @@ export function whatIf(entries, games, cfg, now) {
 // What If (interactive): the member chooses a result for any game that has
 // kicked off and is not final (its picks are public); games not yet started
 // keep everyone's picks hidden, so they are left out. Outcomes: "cover"
-// (favourite covers), "win" (favourite wins, no cover), "dog" (underdog wins).
+// (favorite covers), "win" (favorite wins, no cover), "dog" (underdog wins).
 export function whatIfPick(entries, games, cfg, now, outcomes) {
   const open = games.filter((g) => g.home && g.away && g.status !== "FINAL" && g.status !== "VOID" && now >= Date.parse(g.kickoff));
   const set = new Map();
@@ -408,12 +408,12 @@ export function parseEspnPost(j) {
     // CFP ranking (99 = unranked), for working out seeds when ESPN gives none.
     const rank = (x) => { const n = Number(x.curatedRank?.current); return n > 0 && n < 99 ? n : 99; };
     const o = c.odds?.[0] || {}, det = String(o.details || "");
-    // "UGA -3.5": the favourite by abbreviation, the line as a positive number.
+    // "UGA -3.5": the favorite by abbreviation, the line as a positive number.
     const m = det.match(/^([A-Z&.' -]+?)\s*-(\d+(?:\.\d+)?)$/);
     const favAbbr = m ? m[1].trim() : null, spread = m ? Number(m[2]) : Number.isFinite(Math.abs(o.spread)) && o.spread ? Math.abs(o.spread) : null;
-    // ESPN's line can name the favourite by a different code than the team's
-    // own ("AF -7.5" for Air Force, AFA): then its favourite flags, then the
-    // sign of its home spread (negative = home favoured), then the shorter code match.
+    // ESPN's line can name the favorite by a different code than the team's
+    // own ("AF -7.5" for Air Force, AFA): then its favorite flags, then the
+    // sign of its home spread (negative = home favored), then the shorter code match.
     const ab = (x) => [x.team?.abbreviation, x.team?.shortDisplayName, x.team?.location].filter(Boolean).map((v) => String(v).toUpperCase());
     const byAbbr = favAbbr ? (ab(H).includes(favAbbr.toUpperCase()) ? team(H) : ab(A).includes(favAbbr.toUpperCase()) ? team(A) : "") : "";
     const bySign = Number.isFinite(Number(o.spread)) && Number(o.spread) ? (Number(o.spread) < 0 ? team(H) : team(A)) : "";

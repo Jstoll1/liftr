@@ -15,7 +15,7 @@
   --card-bg: rgba(12, 14, 29, 0.94);
   --card-border: rgba(150, 160, 190, 0.16); /* charcoal frame for standard cards */
   --card-border-feature: rgba(193, 60, 255, 0.55); /* featured content only */
-  /* Repeat Retro colours as tokens, so a theme swaps them in one place.
+  /* Repeat Retro colors as tokens, so a theme swaps them in one place.
      Pro only names, given Retro values so new code can use them now. */
   --arcade-gold: #ffd23f;
   --led: #ffb000;
@@ -1099,8 +1099,8 @@ html.known #scoreboard-screen.hidden { display: flex !important; }
 /* Just the number, over the logo. No pill, no fill, no notch cut out of
    the mark: a filled bubble at this size reads as a button and fights the
    logo it sits on. It is carried by a dark outline instead, so it stays
-   legible over whatever colour a team's crest happens to be. White,
-   because yellow is the standings colour on this board and a poll rank is
+   legible over whatever color a team's crest happens to be. White,
+   because yellow is the standings color on this board and a poll rank is
    not a standing. */
 .bug-mark .tm-rank {
   position: absolute;
@@ -1154,9 +1154,9 @@ html.known #scoreboard-screen.hidden { display: flex !important; }
 
 .scorebug.upcoming .bug-score { opacity: 0.3; }
 
-/* Scores are one family, not two colours: the leader is bright and the
+/* Scores are one family, not two colors: the leader is bright and the
    other recedes, so the eye reads the margin instead of decoding a
-   palette. Colour on this card means something specific: cyan is the
+   palette. Color on this card means something specific: cyan is the
    side you took, and the stake pill is the only green or pink. */
 /* A 6px glow around a 12px pixel digit does not make it glow, it fills the
    counters and softens the edges, so the leading score was the blurriest
@@ -1483,7 +1483,7 @@ html.known #scoreboard-screen.hidden { display: flex !important; }
 .scoreboard-table tr.is-me td.manager-col { background: #0f1a2a; }
 
 .scoreboard-table .ranking-lock { display: block; font-size: 8px; margin-top: 1px; }
-/* The place, in the leaderboard's own type and colour, so the grid reads
+/* The place, in the leaderboard's own type and color, so the grid reads
    as the same list rather than as a coincidentally similar one. */
 /* Set like a poll rank on a team: after the name, small, quiet, in the
    same Orbitron the college ranks use rather than the pixel face, so it
@@ -1985,10 +1985,10 @@ html.known #scoreboard-screen.hidden { display: flex !important; }
 /* One filled chip is the whole selected state: no extra glow, no
    underline, no check. */
 .pick-mini-btn.selected { border-color: var(--neon-cyan); background: rgba(5, 217, 232, .2); color: #fff; }
-/* The point colour is what the point value means: yellow pays 2, green
+/* The point color is what the point value means: yellow pays 2, green
    pays 1, pink pays 3. Selection must not wash that out, or the one chip
    you want to double-check is the one chip that stopped telling you what
-   it pays. Filled and bordered says selected; the colour keeps saying
+   it pays. Filled and bordered says selected; the color keeps saying
    what it is worth. */
 .pick-mini-btn.selected .pk-pts { font-weight: 700; }
 .pick-mini-btn:disabled { opacity: .4; cursor: default; }
@@ -2461,7 +2461,7 @@ html.known #scoreboard-screen.hidden { display: flex !important; }
 .rd-pts.hit2 { background: rgba(5, 217, 232, .18); color: var(--neon-cyan); border: 1px solid rgba(5, 217, 232, .6); }
 .rd-pts.upset { background: rgba(255, 228, 94, .25); color: var(--neon-yellow); border: 1px solid var(--neon-yellow); }
 .rd-pts.miss { background: rgba(255, 32, 121, .14); color: var(--neon-pink); border: 1px solid rgba(255, 32, 121, .5); }
-/* Same idea on the breakdown: the tier gives the colour, .lean says the
+/* Same idea on the breakdown: the tier gives the color, .lean says the
    game has not finished. */
 .rd-pts.lean { background: none; border-style: dashed; }
 .rd-summary { display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: flex-start; margin-top: 6px; padding-top: 7px; border-top: 1px solid rgba(5, 217, 232, .35); font-family: 'Press Start 2P', monospace; font-size: 6.5px; line-height: 1.6; color: var(--text-dim); }
@@ -2469,7 +2469,7 @@ html.known #scoreboard-screen.hidden { display: flex !important; }
 .rd-summary .live { color: var(--text-meta); }
 
 /* --- Picks: locked cards become scorebugs --- */
-/* Live is said by the colour and the clock inside it. A blinking pill on
+/* Live is said by the color and the clock inside it. A blinking pill on
    every locked card was noise on a screen full of them. The saving pill
    below still blinks, because that one is a transient state you want to
    notice. */
@@ -2489,7 +2489,7 @@ html.known #scoreboard-screen.hidden { display: flex !important; }
    what it pays. */
 .lr-bet { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border-radius: 999px; border: 1px solid rgba(5, 217, 232, .6); background: rgba(5, 217, 232, .12); font-family: 'Chakra Petch', system-ui, sans-serif; font-weight: 800; font-size: 12px; color: var(--neon-cyan); white-space: nowrap; }
 /* What the pick is worth, not how it went, so it stays quiet. Yellow made
-   it a third coloured thing on a card that already colours the result
+   it a third colored thing on a card that already colors the result
    sentence and the points pill. */
 .lr-bet-pts { font-family: 'Press Start 2P', monospace; font-size: 6px; color: var(--text-meta); letter-spacing: .04em; }
 .lr-score { font-family: 'Press Start 2P', monospace; font-size: 15px; color: var(--text); min-width: 34px; text-align: right; }
@@ -2569,7 +2569,7 @@ html.known #scoreboard-screen.hidden { display: flex !important; }
 .stake-dot { width: 5px; height: 5px; border-radius: 50%; flex: none; background: currentColor; }
 
 /* No dot and no pulse. The card's ring already says the game is live, so
-   the pill only has to say whether you are covering, which its colour
+   the pill only has to say whether you are covering, which its color
    does. Two live markers on one card, one of them blinking, was most of
    what made the board feel busy. */
 /* Green paid, pink did not, and the number says how much. */
@@ -2581,8 +2581,8 @@ html.known #scoreboard-screen.hidden { display: flex !important; }
    "crossed out", it reads as a broken glyph, and the pill says 0 now
    anyway. */
 .stake.miss { border-color: rgba(255, 92, 138, .5); background: rgba(255, 92, 138, .1); color: var(--neon-pink); }
-/* Still being played: same colour, dashed edge, no fill. Comes last so it
-   overrides the tier's solid border without touching its colour. */
+/* Still being played: same color, dashed edge, no fill. Comes last so it
+   overrides the tier's solid border without touching its color. */
 .stake.lean { background: none; border-style: dashed; }
 
 /* Points still in flight, beside the banked total in the score strip. */
@@ -3112,7 +3112,7 @@ body.sheet-open #admin-overlay { overflow: hidden; }
 .boner-card { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 22px 22px; width: 100%; max-width: 360px; border: 2px solid var(--neon-pink); border-radius: 14px; background: #190122; box-shadow: 0 0 40px rgba(255, 32, 121, .55), inset 0 0 30px rgba(255, 32, 121, .12); animation: boner-in .5s cubic-bezier(.2, .9, .3, 1.3) both; }
 @keyframes boner-in { from { opacity: 0; transform: scale(.6) rotate(-6deg); } to { opacity: 1; transform: none; } }
 /* The GIF carries its own motion, so nothing else moves. Its background
-   is baked in, so the card is painted the same colour and the art gets a
+   is baked in, so the card is painted the same color and the art gets a
    soft mask so no rectangle shows. */
 .boner-art { width: 280px; max-width: 100%; height: auto; -webkit-mask-image: radial-gradient(ellipse 48% 50% at 50% 52%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 48% 50% at 50% 52%, #000 62%, transparent 100%); }
 .boner-art img { display: block; width: 100%; height: auto; }
@@ -3784,7 +3784,7 @@ button.cd-chip { appearance: none; line-height: inherit; font-weight: inherit; c
 .cd-when { margin-left: 0; justify-self: end; }
 .picks-countdown .cd-game { align-self: stretch; width: 100%; }
 
-/* Prize board, arcade cabinet tiles: hatched face, big score + PTS, corner tier tag, coloured underline */
+/* Prize board, arcade cabinet tiles: hatched face, big score + PTS, corner tier tag, colored underline */
 .picks-pay { grid-template-columns: 1fr 1fr 1fr 44px; gap: 6px; padding: 0; background: none; border: 0; overflow: visible; border-radius: 0; }
 .picks-pay::after { display: none; }
 .picks-pay .pp { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; padding: 7px 8px 7px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .1); border-bottom: 3px solid currentColor; background: #0b0614 repeating-linear-gradient(135deg, rgba(255, 255, 255, .045) 0 2px, transparent 2px 7px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 2px 0 rgba(0, 0, 0, .5), 0 0 12px -6px currentColor; overflow: hidden; }
@@ -4006,7 +4006,7 @@ button.cd-chip { appearance: none; line-height: inherit; font-weight: inherit; c
 .hz-tm.picked .tm-logo { filter: none; }
 .hz-tm.picked .hz-nm { text-shadow: none; }
 
-/* Line meter v2: one wedge from SEALED to NOW carrying the move, coloured by your pick; no arrowheads, no extra row */
+/* Line meter v2: one wedge from SEALED to NOW carrying the move, colored by your pick; no arrowheads, no extra row */
 .lm-axis { margin-bottom: 36px; }
 .lm-band::after { display: none; }
 .lm-band { height: auto; top: -3px; bottom: -3px; border-radius: 2px; background: var(--neon-cyan); opacity: .9; background-blend-mode: normal; }
@@ -4043,7 +4043,7 @@ button.cd-chip { appearance: none; line-height: inherit; font-weight: inherit; c
 .lm-axis { margin-bottom: 34px; }
 .lm-read { font-size: 6.5px; line-height: 1.9; }
 
-/* Upset siren on the final: two lines, inverted colours, faster blink */
+/* Upset siren on the final: two lines, inverted colors, faster blink */
 .sim-upset { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.4; }
 .sim-upset b { font-weight: normal; font-size: 9px; letter-spacing: .08em; }
 .sim-upset i { font-style: normal; font-size: 11px; }
@@ -4515,7 +4515,7 @@ body:has(#insights-modal.gc-full:not(.hidden)) .bottom-nav { display: none; }
 .gc-row .gc-led.sc { font-size: 26px; min-width: 2ch; text-align: center; }
 .gc-row .gc-clock { padding: 5px 8px; border: 2px solid #2a1442; background: var(--ink-2); box-shadow: inset 0 0 8px rgba(0, 0, 0, .8); }
 .gc-row .gc-led.clk { font-size: 12px; }
-/* Win probability: one bar in team colours with the split marked */
+/* Win probability: one bar in team colors with the split marked */
 .gc-wp { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; max-width: 420px; width: 100%; margin: 9px auto 0; }
 .gc-wpbar { display: flex; height: 8px; border: 2px solid #ffe45e; background: var(--ink); box-shadow: 0 0 6px rgba(255, 228, 94, .3); }
 .gc-wpbar i { display: block; height: 100%; background: var(--tc); transition: width .8s steps(12); }
@@ -4611,7 +4611,7 @@ body:has(#insights-modal.gc-full:not(.hidden)) .bottom-nav { display: none; }
 .gc-sweep { position: absolute; top: 0; bottom: 0; left: -40%; width: 30%; z-index: 1; pointer-events: none; background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .09), transparent); animation: gcsweep 5.5s ease-in-out infinite; }
 @keyframes gcsweep { 0% { left: -40%; } 55%, 100% { left: 120%; } }
 .gc-cab.vs .gc-row { position: relative; z-index: 3; }
-/* logos bigger, dropped onto their colour */
+/* logos bigger, dropped onto their color */
 .gc-cab.vs .gc-t img.gc-tlogo { width: 50px; height: 50px; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .55)) drop-shadow(0 0 10px rgba(255, 255, 255, .18)); }
 .gc-cab.vs .gc-t b { font-size: 8px; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .6); }
 /* scores in dark LED plates, no blurry ghost digits */
@@ -4961,7 +4961,7 @@ body:has(#insights-modal.gc-full:not(.hidden)) .bottom-nav { display: none; }
 .rank-detail > .rd-wp:first-child { margin: 0 0 8px; padding: 2px 0 8px; border-top: 0; border-bottom: 1px solid rgba(5, 217, 232, .35); }
 .h2h-td.live-hit b, .h2h-td.live-miss b { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 14px; min-width: 20px; padding: 0 4px; border-width: 1px; line-height: 1; justify-self: center; }
 #me-pill { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
-/* Avatar editor: background colour palette. */
+/* Avatar editor: background color palette. */
 .avatar-palette { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; width: 100%; max-width: 210px; margin: 10px auto 2px; }
 .av-sw { aspect-ratio: 1; width: 100%; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .15); background: var(--c); padding: 0; cursor: pointer; }
 .av-sw.on { border-color: #fff; box-shadow: 0 0 0 2px var(--c), 0 0 10px var(--c); }
@@ -5441,7 +5441,7 @@ button.ps-seg { padding: 0; cursor: pointer; font: inherit; }
 .xp-score { font-family: 'Press Start 2P', monospace; font-size: 7px; color: #fff; letter-spacing: .04em; margin-top: 2px; }
 .xp-pts { display: none; }
 
-/* Game sheet header: the sealed line beside the favourite, same line, no extra height */
+/* Game sheet header: the sealed line beside the favorite, same line, no extra height */
 #insights-title .ins-ln { font-weight: inherit; font-size: .82em; color: var(--neon-yellow); text-shadow: 0 0 8px rgba(255, 228, 94, .55); margin-left: 2px; }
 
 /* Line meter, v2: bigger logos, a glowing rail, chunkier markers */
@@ -5464,7 +5464,7 @@ button.ps-seg { padding: 0; cursor: pointer; font: inherit; }
 .lm-band::after { display: none; }
 
 /* Line meter, tight: a quote strip (you, market, move), a slim rail, one verdict line.
-   Terminal colours kept light: amber for your number, phosphor green for the market. */
+   Terminal colors kept light: amber for your number, phosphor green for the market. */
 .lm.lm-term { --ph: #39ff6a; --ph-dim: rgba(57, 255, 106, .3); --amb: var(--led); --red: #ff3b5c;
   padding: 0 12px 8px; border: 1px solid rgba(57, 255, 106, .22); border-radius: 8px; overflow: hidden;
   background: linear-gradient(180deg, rgba(4, 23, 10, .9), rgba(1, 6, 3, .95)); box-shadow: inset 0 0 18px rgba(0, 0, 0, .7); }
@@ -5517,7 +5517,7 @@ button.ps-seg { padding: 0; cursor: pointer; font: inherit; }
 .ins-sim-vs { color: rgba(184, 216, 42, .6); }
 .ins-sim-vs img { width: 18px; height: 18px; filter: none; }
 
-/* Last five: one compact row per team, logo and score in each chip, win or loss by colour */
+/* Last five: one compact row per team, logo and score in each chip, win or loss by color */
 .ins-form { grid-template-columns: 26px minmax(0, 1fr); gap: 6px; margin-top: 4px; }
 .ins-form-t .ins-logo { width: 20px; height: 20px; }
 .ins-form-r { gap: 4px; }
@@ -5676,7 +5676,7 @@ button.ps-seg { padding: 0; cursor: pointer; font: inherit; }
 .picks-countdown .cd-label { font-size: 7px; }
 
 /* iOS home-screen apps with a short viewport (fixStandaloneGap): the home bar sits in the strip
-   below the viewport, so the nav loses its home-bar padding and the strip takes the nav's colour. */
+   below the viewport, so the nav loses its home-bar padding and the strip takes the nav's color. */
 html.vp-gap { background: rgb(10, 0, 20); }
 html.vp-gap .bottom-nav { padding-bottom: 6px; }
 html.vp-gap { --nav-h: 63px; }
@@ -7241,7 +7241,7 @@ img.wc-trophy { width: 26px; height: 26px; object-fit: contain; filter: drop-sha
    and the last rows are never hidden behind the bar. */
 .h2h-modal { z-index: 45; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
 
-/* Week replay, sleek pass: one hairline frame, a colour edge per card
+/* Week replay, sleek pass: one hairline frame, a color edge per card
    instead of a solid banner, small inline icons, quieter numbers. */
 .recap-panel:not(.hidden) { gap: 8px; padding: 12px 10px 10px; background: linear-gradient(180deg, #120827 0%, var(--ink-2) 100%); box-shadow: 0 8px 22px rgba(0, 0, 0, .45); }
 .recap-panel:not(.hidden)::before { padding: 1px; opacity: .7; }
@@ -7316,7 +7316,7 @@ img.wc-trophy { width: 26px; height: 26px; object-fit: contain; filter: drop-sha
 .rm-rank span { text-align: right; color: var(--text-meta); white-space: nowrap; }
 .rm-rank small { color: var(--text-dim); font-size: 10.5px; }
 
-/* Player card: a retro arcade player card in the player's colour. */
+/* Player card: a retro arcade player card in the player's color. */
 .plc-modal { z-index: 1400; align-items: center; padding: 14px; }
 .plc-card { position: relative; width: min(420px, 100%); max-height: calc(100vh - 28px); overflow-y: auto; display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 2px solid var(--accent);
   background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .025) 0 1px, transparent 1px 3px), linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, #0b0418) 0%, var(--ink-2) 55%);
@@ -8485,7 +8485,7 @@ i.lk.nm-lk, .rp-chip i.lk.nm-lk { width: 19px; height: 19px; top: -9px; left: -8
 .scorebug i.lk.bug-lk { border-radius: 8px; border: 0; }
 .scorebug i.lk.bug-lk::before, .scorebug i.lk.bug-lk::after { content: none; }
 
-/* Scoreboard corner: a small vector lock in the state's colour, no tile. */
+/* Scoreboard corner: a small vector lock in the state's color, no tile. */
 .scorebug i.lk.bug-lk { width: 22px; height: 22px; top: -10px; right: -10px; border-radius: 0; filter: drop-shadow(0 0 3px rgba(11, 7, 24, .95)) drop-shadow(0 0 1px rgba(11, 7, 24, 1)); }
 .scorebug i.lk.bug-lk.lk-pend { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M7%2010V7.5a5%205%200%200%201%2010%200V10%27%20fill%3D%27none%27%20stroke%3D%27%23ece8ff%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27/%3E%3Crect%20x%3D%274.5%27%20y%3D%2710%27%20width%3D%2715%27%20height%3D%2711%27%20rx%3D%272.5%27%20fill%3D%27%23ece8ff%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2714.6%27%20r%3D%271.6%27%20fill%3D%27%230b0718%27/%3E%3Crect%20x%3D%2711.2%27%20y%3D%2715%27%20width%3D%271.6%27%20height%3D%273.4%27%20rx%3D%27.8%27%20fill%3D%27%230b0718%27/%3E%3C/svg%3E") center / contain no-repeat; }
 .scorebug i.lk.bug-lk.lk-up { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M7%2010V7.5a5%205%200%200%201%2010%200V10%27%20fill%3D%27none%27%20stroke%3D%27%2339ff88%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27/%3E%3Crect%20x%3D%274.5%27%20y%3D%2710%27%20width%3D%2715%27%20height%3D%2711%27%20rx%3D%272.5%27%20fill%3D%27%2339ff88%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2714.6%27%20r%3D%271.6%27%20fill%3D%27%230b0718%27/%3E%3Crect%20x%3D%2711.2%27%20y%3D%2715%27%20width%3D%271.6%27%20height%3D%273.4%27%20rx%3D%27.8%27%20fill%3D%27%230b0718%27/%3E%3Cpath%20d%3D%27M2.2%2012.5a6%206%200%200%201%200-3M21.8%209.5a6%206%200%200%201%200%203%27%20stroke%3D%27%2339ff88%27%20stroke-width%3D%271.6%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E") center / contain no-repeat; }
@@ -8509,7 +8509,7 @@ i.lk.nm-lk, .rp-chip i.lk.nm-lk { width: 19px; height: 19px; top: -9px; left: -8
 @media (prefers-reduced-motion: reduce) { .rd-dot { animation: none; } }
 
 /* Locks everywhere: the same small vector glyph as the scoreboard card,
-   in the theme's colours, no tile. */
+   in the theme's colors, no tile. */
 i.lk.lk-pend, .pick-cell i.lk.lk-pend, i.lk.nm-lk.lk-pend { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M7%2010V7.5a5%205%200%200%201%2010%200V10%27%20fill%3D%27none%27%20stroke%3D%27%23ece8ff%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27/%3E%3Crect%20x%3D%274.5%27%20y%3D%2710%27%20width%3D%2715%27%20height%3D%2711%27%20rx%3D%272.5%27%20fill%3D%27%23ece8ff%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2714.6%27%20r%3D%271.6%27%20fill%3D%27%230b0718%27/%3E%3Crect%20x%3D%2711.2%27%20y%3D%2715%27%20width%3D%271.6%27%20height%3D%273.4%27%20rx%3D%27.8%27%20fill%3D%27%230b0718%27/%3E%3C/svg%3E") center / contain no-repeat; }
 i.lk.lk-up, .pick-cell i.lk.lk-up, i.lk.nm-lk.lk-up { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M7%2010V7.5a5%205%200%200%201%2010%200V10%27%20fill%3D%27none%27%20stroke%3D%27%2339ff88%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27/%3E%3Crect%20x%3D%274.5%27%20y%3D%2710%27%20width%3D%2715%27%20height%3D%2711%27%20rx%3D%272.5%27%20fill%3D%27%2339ff88%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2714.6%27%20r%3D%271.6%27%20fill%3D%27%230b0718%27/%3E%3Crect%20x%3D%2711.2%27%20y%3D%2715%27%20width%3D%271.6%27%20height%3D%273.4%27%20rx%3D%27.8%27%20fill%3D%27%230b0718%27/%3E%3Cpath%20d%3D%27M2.2%2012.5a6%206%200%200%201%200-3M21.8%209.5a6%206%200%200%201%200%203%27%20stroke%3D%27%2339ff88%27%20stroke-width%3D%271.6%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E") center / contain no-repeat; }
 i.lk.lk-dn, .pick-cell i.lk.lk-dn, i.lk.nm-lk.lk-dn { background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%3E%3Cpath%20d%3D%27M7%2010V7.5a5%205%200%200%201%2010%200V10%27%20fill%3D%27none%27%20stroke%3D%27%23ff3b5c%27%20stroke-width%3D%272.4%27%20stroke-linecap%3D%27round%27/%3E%3Crect%20x%3D%274.5%27%20y%3D%2710%27%20width%3D%2715%27%20height%3D%2711%27%20rx%3D%272.5%27%20fill%3D%27%23ff3b5c%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2714.6%27%20r%3D%271.6%27%20fill%3D%27%230b0718%27/%3E%3Crect%20x%3D%2711.2%27%20y%3D%2715%27%20width%3D%271.6%27%20height%3D%273.4%27%20rx%3D%27.8%27%20fill%3D%27%230b0718%27/%3E%3Cpath%20d%3D%27M2.2%2012.5a6%206%200%200%201%200-3M21.8%209.5a6%206%200%200%201%200%203%27%20stroke%3D%27%23ff3b5c%27%20stroke-width%3D%271.6%27%20fill%3D%27none%27%20stroke-linecap%3D%27round%27/%3E%3C/svg%3E") center / contain no-repeat; }
@@ -8690,7 +8690,7 @@ i.lk.rank-lk.lk-dn { background: rgba(255, 32, 121, .16); box-shadow: inset 0 0 
 .since-rows { display: flex; flex-direction: column; }
 .since-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 10px; align-items: center; column-gap: 10px; min-height: 44px; padding: 4px 0; border-top: 1px solid rgba(255, 255, 255, .06); font-size: 13px; }
 .since-row:first-child { border-top: 0; }
-/* The logo sits in a ring coloured by how the pick stands. */
+/* The logo sits in a ring colored by how the pick stands. */
 .since-row > i { position: relative; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 2px var(--text-dim); }
 .since-row.up > i { box-shadow: inset 0 0 0 2px var(--neon-green), 0 0 6px rgba(57, 255, 136, .45); }
 .since-row.dn > i { box-shadow: inset 0 0 0 2px var(--neon-pink), 0 0 6px rgba(255, 32, 121, .45); }
@@ -9193,7 +9193,7 @@ html:root .tpoll-card .tpoll-opts button[data-tv="retro"] { background: repeatin
 html:root .tpoll-card .tpoll-opts button[data-tv="retro"] span { filter: drop-shadow(0 0 6px #05d9e8) drop-shadow(0 0 2px #fff); }
 html:root .tpoll-card .tpoll-opts button[data-tv="retro"] b { color: #fff200 !important; text-shadow: 0 0 2px #fff, 0 0 8px #ff2bd6, 0 0 14px #ff2079, 1px 1px 0 rgba(5,217,232,.8) !important; }
 /* ==== RETRO: week replay (one block; see CLAUDE.md "Retro arcade rules") ====
-   Navy glass and thin purple frames; Retro corners, pixel type and colour
+   Navy glass and thin purple frames; Retro corners, pixel type and color
    with meaning. The champion hero is the one card that glows. */
 html:not(.pro) .recap-panel { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; }
 html:not(.pro) .recap-panel::before, html:not(.pro) .recap-panel::after { display: none !important; }
@@ -9299,7 +9299,7 @@ html:not(.pro) .rx-sheet .rm-rank li.p1 em { color: var(--arcade-gold) !importan
 html:not(.pro) .rx-sheet .rm-rank li.me { background: rgba(var(--neon-cyan-rgb), .14) !important; box-shadow: inset 2px 0 0 var(--neon-cyan); border-radius: 4px; }
 html:not(.pro) .synth-grid { background-image: linear-gradient(rgba(var(--neon-pink-rgb), .22) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--neon-pink-rgb), .22) 1px, transparent 1px) !important; }
 
-/* Calm colour: frames and headings neutral; bright colour only on outcomes
+/* Calm color: frames and headings neutral; bright color only on outcomes
    (right/wrong numbers, gold champion). Full labels, no truncation. */
 html:not(.pro) .recap-card.rx.hit, html:not(.pro) .recap-card.rx.miss { --rx-c: var(--card-border) !important; }
 html:not(.pro) .recap-card.rx .recap-head { color: var(--text-meta) !important; }
@@ -9481,7 +9481,7 @@ html.pro .plc-lock { background: rgba(212, 175, 55, .16); color: #d4af37; }
 /* ==== RETRO: season board (one block; see CLAUDE.md "Retro arcade rules") ====
    "VS THE LEAGUE": worst and best as bookends, a segmented meter filled up
    to you, a pixel marker with your number above it. Hairlines, no boxes.
-   Colour by standing: gold leads, green top 3, cyan middle, pink bottom 3. */
+   Color by standing: gold leads, green top 3, cyan middle, pink bottom 3. */
 /* One grid for all rows (subgrid): the label and bookend columns size to
    their widest entry across the rows, so the columns line up and every
    spare pixel goes to the meters instead of empty bands. */
@@ -10399,7 +10399,7 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 .fx-bh.b .fx-bh-id { flex-direction: row-reverse; }
 .fx-bh-id .fx-badge { width: 24px; height: 24px; flex: none; }
 .fx-bh-n { display: flex; flex-direction: column; min-width: 0; }
-.fx-bh-n b { font-size: 13px; font-weight: 700; color: #fff; } /* both owners equally bright: the side colour lives in the meter, not the name */
+.fx-bh-n b { font-size: 13px; font-weight: 700; color: #fff; } /* both owners equally bright: the side color lives in the meter, not the name */
 .fx-bh-n small { font-size: 9.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fx-bh em { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 26px; line-height: 1; margin: 9px 0 6px; color: rgba(255, 255, 255, .8); }
 .fx-bh.lead em { color: #fff; } .fx-bh.a.lead em { text-shadow: 0 0 10px rgba(var(--neon-cyan-rgb), .5); } .fx-bh.b.lead em { text-shadow: 0 0 10px rgba(var(--neon-purple-rgb), .55); }

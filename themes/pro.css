@@ -22,7 +22,7 @@ html.pro {
   --text-dim: #9aa2ae;
   --text-meta: #b9c0ca;
   --t3: #6c7480;
-  /* One accent for what you chose; status colours only mean status. */
+  /* One accent for what you chose; status colors only mean status. */
   /* Gold from the wordmark's laces: the one accent, for what you chose. */
   --acc: #d4ae68;
   --acc-ink: #f6e7c8;
@@ -40,7 +40,7 @@ html.pro {
   --card-bg: var(--s1);
   --card-border: var(--line);
   --accent: var(--acc);
-  /* Retro repeat colours, calmed. */
+  /* Retro repeat colors, calmed. */
   --arcade-gold: var(--acc);
   --led: var(--live);
   --cyan-2: #8fb8ff;
@@ -65,7 +65,7 @@ html.pro body *:not(.pro-keep *) { border-color: var(--line); }
 html.pro ::selection { background: var(--acc-soft); }
 html.pro button { -webkit-tap-highlight-color: transparent; }
 html.pro button:focus-visible, html.pro a:focus-visible, html.pro input:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-/* Blinking and pulsing for attention becomes a still colour. */
+/* Blinking and pulsing for attention becomes a still color. */
 html.pro .cd-chip.miss, html.pro [class*="blink"], html.pro [class*="pulse"] { animation: none !important; }
 
 /* ---- Header ------------------------------------------------------------ */
@@ -403,7 +403,7 @@ html.pro .ranking-place.m3 { background: #c8865a !important; }
 html.pro .ranking-place.medal::before, html.pro .ranking-place.medal::after { display: none !important; }
 
 /* Pro maps --neon-purple to a border grey, so every label that used it as
-   text colour vanished (SU 3PT pills, carets, admin links). Readable here. */
+   text color vanished (SU 3PT pills, carets, admin links). Readable here. */
 html.pro :is(.bug-caret, .ranking-caret, .pot-proj, .admin-btn.link, .admin-tb, .sg-why span) { color: var(--text-dim) !important; }
 html.pro :is(.rd-mode, .bug-pick-tag) { font-size: 10px !important; font-weight: 600 !important; border-radius: 4px !important; }
 html.pro :is(.rd-mode.su, .bug-pick-tag.su) { color: #8fb8ff !important; border: 1px solid rgba(143, 184, 255, .45) !important; }
@@ -458,7 +458,7 @@ html.pro .gc-field.crt::before, html.pro .gc-field.crt::after { opacity: .35; }
 
 /* ---- Leaderboard, Pro -----------------------------------------------
    One quiet card, fixed columns so every row and the header line up,
-   one type family with tabular numbers, colour only where it means
+   one type family with tabular numbers, color only where it means
    something (your row, live up/down, the chance bar). */
 html.pro .rankings-list { background: var(--s1) !important; border: 1px solid var(--line) !important; border-radius: var(--r) !important; padding: 2px 0 !important; overflow: hidden; }
 html.pro .rankings-list::after, html.pro .rankings-list > .ranking-row::before { display: none !important; }
@@ -479,7 +479,7 @@ html.pro .ranking-lock { font: 500 11.5px/1.25 var(--font) !important; letter-sp
 html.pro .ranking-lock .rank-max { color: var(--text-dim) !important; font-size: 11.5px !important; font-weight: 500 !important; letter-spacing: 0 !important; }
 html.pro .ranking-lock .rank-max b { color: var(--text) !important; font-weight: 600 !important; font-size: 11.5px !important; }
 html.pro .rank-nameline { display: flex !important; align-items: center !important; gap: 6px !important; }
-/* Lock: the same small icon everywhere; its state is a coloured dot, not a box. */
+/* Lock: the same small icon everywhere; its state is a colored dot, not a box. */
 html.pro .rank-lk { width: 16px !important; height: 16px !important; display: inline-flex !important; align-items: center; justify-content: center; font-size: 11px !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; position: relative; }
 html.pro .rank-lk.lk-up::after, html.pro .rank-lk.lk-hit::after { content: ""; position: absolute; right: -2px; bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--win); }
 html.pro .rank-lk.lk-dn::after, html.pro .rank-lk.lk-miss::after { content: ""; position: absolute; right: -2px; bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--loss); }
@@ -603,8 +603,8 @@ html.pro .rx-ycols .up b { color: var(--win) !important; } html.pro .rx-ycols .d
 html.pro .rx-locks i.me { color: var(--acc) !important; }
 html.pro .rx-tbl.best em { color: var(--win) !important; } html.pro .rx-tbl.worst em { color: var(--loss) !important; } html.pro .rx-tbl { background: var(--s2) !important; }
 
-/* Player card with colour: the player's own accent leads (header wash,
-   avatar ring, bars), won weeks gold, stats coloured by how good they are. */
+/* Player card with color: the player's own accent leads (header wash,
+   avatar ring, bars), won weeks gold, stats colored by how good they are. */
 html.pro .plc-card { background: linear-gradient(180deg, color-mix(in srgb, var(--pc, var(--acc)) 16%, transparent), transparent 220px), var(--s1) !important; border-color: color-mix(in srgb, var(--pc, var(--acc)) 40%, var(--line2)) !important; }
 html.pro .plc-av { background: color-mix(in srgb, var(--pc, var(--acc)) 22%, var(--s2)) !important; border: 2px solid var(--pc, var(--acc)) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--pc, var(--acc)) 15%, transparent) !important; }
 html.pro .plc-id small { color: var(--pc, var(--acc)) !important; }
@@ -629,7 +629,7 @@ html.pro .sbk-r.hi u { background: var(--win) !important; } html.pro .sbk-r.hi b
 html.pro .sbk-r.lo u { background: var(--loss) !important; } html.pro .sbk-r.lo b { color: var(--loss) !important; }
 html.pro .sbk-lg > div { background: var(--s2) !important; } html.pro .sbk-lg > div:first-child b { color: var(--acc) !important; }
 
-/* Player card: neutral surface, colour only where the data is.
+/* Player card: neutral surface, color only where the data is.
    Weekly bars by how the week went against the player's own average
    (green above, blue around, red below; gold if they won the week). */
 html.pro .modal-card.plc-card, html.pro .plc-card { background: var(--s1) !important; border-color: var(--line2) !important; }

@@ -112,7 +112,7 @@
       e.clock = Math.max(0, e.qtr * 900 - elapsed);
     });
     if (score.away === score.home) {
-      // Overtime: one field goal decides it, favourite a little likelier.
+      // Overtime: one field goal decides it, favorite a little likelier.
       const side = Math.random() < (ctx.favSide === "home" ? 0.58 : 0.42) ? "home" : "away";
       events.push({ type: "banner", text: "OVERTIME" });
       events.push(...drive(side, "fg", lu[side], score, 5, 0, 75));

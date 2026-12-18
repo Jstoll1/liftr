@@ -16,8 +16,8 @@
     if (ids.length === 4 && ids.every((id, i) => id === NAV[i])) { taps = []; openGridCard(); }
   });
 
-  // 24x10 car, side view, nose to the right. Letters map to colours:
-  // B body (manager colour), D dark body, W wheel, H helmet, . empty.
+  // 24x10 car, side view, nose to the right. Letters map to colors:
+  // B body (manager color), D dark body, W wheel, H helmet, . empty.
   const CAR = [
     "........................",
     "..........DD............",
@@ -30,7 +30,7 @@
     "..WWWW..........WWWW....",
     "...WW............WW.....",
   ];
-  // 12x10 flag on a pole. P pole, F flag colour, C checker (green flag only).
+  // 12x10 flag on a pole. P pole, F flag color, C checker (green flag only).
   const FLAG = [
     "P...........",
     "PFFFFFFFFFF.",
@@ -43,8 +43,8 @@
     "P...........",
     "P...........",
   ];
-  const px_ = (ctx, map, x, y, s, colours) => {
-    map.forEach((row, j) => [...row].forEach((ch, i) => { const c = colours[ch]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + i * s, y + j * s, s, s); } }));
+  const px_ = (ctx, map, x, y, s, colors) => {
+    map.forEach((row, j) => [...row].forEach((ch, i) => { const c = colors[ch]; if (c) { ctx.fillStyle = c; ctx.fillRect(x + i * s, y + j * s, s, s); } }));
   };
   const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); const f = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
 
@@ -61,7 +61,7 @@
 
   // The art's panels drift a few pixels off a true grid, so each one's
   // name-bar corner is found from the pixels near where it should be: the
-  // first strongly coloured pixel scanning in from the left, then up.
+  // first strongly colored pixel scanning in from the left, then up.
   const sat = (p) => Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2]);
   const bright = (p) => sat(p) > 100 && Math.max(p[0], p[1], p[2]) > 140;
   function findPanel(ctx, ex, ey) {
@@ -110,7 +110,7 @@
       // Tiebreaker in or not, and the bracket count, where the art says --:--.
       x.fillStyle = BODY; x.fillRect(k.tbx - 4, cy + 96, k.fx - k.tbx - 2, 34);
       x.textAlign = "left"; x.font = "900 24px \"Chakra Petch\", system-ui, sans-serif"; x.fillStyle = r.tb ? GO : NO; x.fillText(r.tb ? "✓" : "✗", k.tbx, cy + 113);
-      // Flag colour (all in, partial, nothing), painted over the art's red flag.
+      // Flag color (all in, partial, nothing), painted over the art's red flag.
       const fx0 = k.fx + 7, fy0 = cy + 104; x.fillStyle = BODY; x.fillRect(fx0 - 5, cy + 97, 41, 40);
       x.fillStyle = "#ddd"; x.fillRect(fx0, fy0, 3, 26); x.fillStyle = col; x.beginPath(); x.moveTo(fx0 + 3, fy0 + 1); x.lineTo(fx0 + 30, fy0 + 4); x.lineTo(fx0 + 27, fy0 + 15); x.lineTo(fx0 + 3, fy0 + 17); x.closePath(); x.fill();
     });
@@ -178,7 +178,7 @@
     ctx.fillStyle = "#ffe45e"; ctx.fillText(sub, 512, PY + 17);
 
     const BODY = "rgb(18,20,34)";
-    // Every name bar is the same crimson; read it once from panel 1 (the badges on later bars are other colours).
+    // Every name bar is the same crimson; read it once from panel 1 (the badges on later bars are other colors).
     const barPx = ctx.getImageData(BARS[0][0] + O.nameW - 6, BARS[0][1] + 8, 1, 1).data;
     rows.forEach((r, i) => {
       const [bx, by, bw] = BARS[i];
@@ -187,11 +187,11 @@
       // The right column's cards start their cells further left.
       const o = i < 5 ? O : { ...O, nameW: 140, cntR: 210, cellX: 24, cellW: 184, tbX: 128, flagX: 162 };
       const p = barPx;
-      const colour = `rgb(${p[0]},${p[1]},${p[2]})`;
+      const color = `rgb(${p[0]},${p[1]},${p[2]})`;
       const dark = (p[0] * 0.299 + p[1] * 0.587 + p[2] * 0.114) > 170;
       const fc = r.state === "go" ? "#39ff88" : r.state === "warn" ? "#ffe45e" : "#e0102a";
       // Name over the "USER N" bar.
-      ctx.fillStyle = colour; ctx.fillRect(bx + 8, by + 3, o.nameW, o.nameH - 4);
+      ctx.fillStyle = color; ctx.fillRect(bx + 8, by + 3, o.nameW, o.nameH - 4);
       let nf = 22; do { ctx.font = `italic 900 ${nf}px "Chakra Petch", system-ui, sans-serif`; } while (ctx.measureText(shown(r.name).toUpperCase()).width > o.nameW - 14 && --nf > 12); ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.fillStyle = dark ? "#111" : "#fff";
       ctx.fillText(shown(r.name).toUpperCase(), bx + 18, by + o.nameH / 2 + 1);
@@ -218,7 +218,7 @@
       ctx.fillStyle = BODY; ctx.fillRect(bx + o.tbX - 4, by + o.tbY - 13, o.flagX - o.tbX - 2, 26);
       ctx.font = "900 26px \"Chakra Petch\", system-ui, sans-serif"; ctx.textAlign = "left"; ctx.fillStyle = r.tb ? "#39ff88" : "#e0102a";
       ctx.fillText(r.tb ? "✓" : "✗", bx + o.tbX, by + o.tbY);
-      // Flag box in the state colour.
+      // Flag box in the state color.
       const fx = bx + o.flagX, fy = by + o.flagY;
       ctx.fillStyle = BODY; ctx.fillRect(fx - 6, fy - 6, o.flagW + 12, o.flagH + 12);
       ctx.strokeStyle = fc; ctx.lineWidth = 5; ctx.strokeRect(fx + 2, fy + 2, o.flagW - 4, o.flagH - 4);
@@ -273,7 +273,7 @@
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const ctx = c.getContext("2d");
     const lr = typeof lockRule === "function" ? lockRule() : null;
-    // Logos: drawn when ESPN allows it on a canvas, a coloured initial if not.
+    // Logos: drawn when ESPN allows it on a canvas, a colored initial if not.
     const ids = [...new Set(games.flatMap((g) => { const p = st.picks?.[g.id]; return p?.team ? [p.team === g.home ? g.homeId : g.awayId] : []; }))];
     const logos = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await loadImg(logoUrl(id))])));
     // Background and header.

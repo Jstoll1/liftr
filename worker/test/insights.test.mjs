@@ -6,7 +6,7 @@ import { gameNews, sideOf, extractPicks, gamePicks, picksKey, outletRank, tidyNo
 
 const game = { id: 3, away: "Coastal Carolina", home: "Georgia Southern", awayShort: "Coastal", homeShort: "GA Southern", awayId: 324, homeId: 290, favorite: "Georgia Southern", spread: 2.5, kickoff: "2099-10-03T23:00:00Z", kickoffLabel: "Sat 7:00 PM ET" };
 
-test("parseOdds reads ESPN's home-relative spread and favourite flags", () => {
+test("parseOdds reads ESPN's home-relative spread and favorite flags", () => {
   assert.deepEqual(parseOdds({ odds: [{ details: "GASO -3.5", spread: -3.5, overUnder: 55.5, homeTeamOdds: { favorite: true }, provider: { name: "ESPN BET" } }] }),
     { details: "GASO -3.5", spread: 3.5, favoriteSide: "home", overUnder: 55.5, provider: "ESPN BET" });
   assert.equal(parseOdds({ odds: [{ spread: 4 }] }).favoriteSide, "away");
@@ -31,7 +31,7 @@ test("appendLineSample keeps every change, an hourly heartbeat, and the last two
   assert.ok(!lineSampleAdded(after, appendLineSample(after, 3, { ...s, spread: 61 }, 2e12 + 1000), 3));
 });
 
-test("lineMovement is signed from the sealed favourite and names who it moved toward", () => {
+test("lineMovement is signed from the sealed favorite and names who it moved toward", () => {
   const mv = lineMovement(game, [
     { at: 1, spread: 2.5, favoriteSide: "home", overUnder: 50 },
     { at: 2, spread: 4, favoriteSide: "home", overUnder: 51 },
@@ -40,7 +40,7 @@ test("lineMovement is signed from the sealed favourite and names who it moved to
   assert.equal(mv.toward, "GA Southern");
   assert.equal(mv.nowFavorite, "GA Southern");
   assert.deepEqual(mv.series, [2.5, 4]);
-  // Flipped: the dog became the favourite by a point.
+  // Flipped: the dog became the favorite by a point.
   const flip = lineMovement(game, [{ at: 3, spread: 1, favoriteSide: "away", overUnder: null }]);
   assert.equal(flip.delta, -3.5);
   assert.equal(flip.toward, "Coastal");

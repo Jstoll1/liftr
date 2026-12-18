@@ -16,7 +16,7 @@ const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/6
 // --- Odds ---------------------------------------------------------------
 // ESPN's scoreboard carries one odds block per competition. `spread` is
 // from the home side's point of view (negative means the home team is
-// favoured), and `details` is the book's own text such as "PITT -3.5".
+// favored), and `details` is the book's own text such as "PITT -3.5".
 export function parseOdds(comp) {
   const o = comp?.odds?.[0];
   if (!o) return null;
@@ -58,8 +58,8 @@ export function lineSampleAdded(before, after, gameId) {
 }
 
 // From the sealed line to the latest sample: how far, and toward whom.
-// Spread as a signed number from the sealed favourite's side, so a move
-// toward the favourite reads positive and toward the dog negative.
+// Spread as a signed number from the sealed favorite's side, so a move
+// toward the favorite reads positive and toward the dog negative.
 export function lineMovement(game, samples) {
   if (!game || !Array.isArray(samples) || !samples.length) return null;
   const sealedFavSide = game.favorite === game.home ? "home" : "away";
