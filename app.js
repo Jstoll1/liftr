@@ -108,13 +108,13 @@ function bbScoresFirst() {
   } catch {}
   return now >= BB_FIRST_KICK;
 }
-window.BB_SRC = "bowlblitz-ui.js?v=749325629485";
+window.BB_SRC = "bowlblitz-ui.js?v=988221771412";
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
 // Admin pages run Bowl Blitz too (Jake, Dec 16: the admin tab showed the old weekly slate); Live previews (?view) keep their own.
 if (BLITZ_MODE && !/[?&]view(=|&|$)/.test(location.search)) {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=749325629485"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=988221771412"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -175,7 +175,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=749325629485"] : []), "ask-ui.js?v=101702086859", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=990259257238", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=988221771412"] : []), "ask-ui.js?v=101702086859", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=990259257238", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -7476,7 +7476,10 @@ function renderRankingRows(rows, cloudPicks, results, live) {
     const toggleRow = () => { track("ranking-expand", { event: true, d: row.name }); openRankSheet(row.name); };
     rankingsList.appendChild(div);
   });
-  rankSheet.ctx = { rows, cloudPicks, results, live, weekDone };
+  // A Bowl Blitz card left open is not swapped for the season's on a refresh.
+  rankSheet.seasonCtx = { rows, cloudPicks, results, live, weekDone };
+  if (rankSheet.ctx?.bb && rankSheet.name) return;
+  rankSheet.ctx = rankSheet.seasonCtx;
   if (rankSheet.name) drawRankSheet(true);
 }
 
@@ -7560,6 +7563,7 @@ window.openBbRankSheet = (rows, name) => { rankSheet.ctx = { bb: true, rows }; o
 function closeRankSheet() {
   const el = document.getElementById("rank-sheet");
   rankSheet.name = null;
+  if (rankSheet.ctx?.bb && rankSheet.seasonCtx) rankSheet.ctx = rankSheet.seasonCtx;
   if (!el?.classList.contains("open")) return;
   el.classList.add("closing"); document.body.classList.remove("rs-open");
   const card = el.querySelector(".rs-card"), scrim = el.querySelector(".rs-scrim");
