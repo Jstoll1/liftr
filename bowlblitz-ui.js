@@ -915,9 +915,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const g = gOf(x), p = x.pick, hid = p === undefined, fin = g.status === "FINAL" || g.status === "VOID", live = !fin && g.status === "LIVE", up = !fin && !live;
       const side = p ? (p.team === g.away ? "away" : "home") : null;
       const aS = Number.isFinite(Number(g.awayScore)) && (live || fin) ? Number(g.awayScore) : null, hS = aS === null ? null : Number(g.homeScore);
-      let pts = null, imp = `<span class="rd-pts none">–</span>`;
+      let pts = null, liveNow = null, imp = `<span class="rd-pts none">–</span>`;
       if (p && fin) { pts = x.pts ?? bbPts(g, p) ?? 0; const o = outcomeUi(p, g); if (o === "WIN") wins++; else if (o === "LOSS") losses++; imp = o === "PUSH" ? `<span class="rd-pts push">PUSH</span>` : pts > 0 ? `<span class="rd-pts ${tierOf(pts)}">+${pts}</span>` : `<span class="rd-pts miss">${pts < 0 ? "−" + Math.abs(pts) : "0"}</span>`; }
-      else if (p && live && aS !== null && (aS || hS)) { const o = outcomeUi(p, g); const w = o === "WIN" ? bbWorth(g, p) + (p.lock && p.mode === "ATS" ? 3 * mult(g) : 0) : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 * mult(g) : 0; imp = w > 0 ? `<span class="rd-pts lean ${tierOf(w)}">+${w}</span>` : `<span class="rd-pts lean miss">${w < 0 ? "−" + Math.abs(w) : "0"}</span>`; }
+      else if (p && live && aS !== null) { const o = outcomeUi(p, g); const w =  o === "WIN" ? bbWorth(g, p) + (p.lock && p.mode === "ATS" ? 3 * mult(g) : 0) : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 * mult(g) : 0; liveNow = w; imp = w > 0 ? `<span class="rd-pts lean ${tierOf(w)}">+${w}</span>` : `<span class="rd-pts lean miss">${w < 0 ? "−" + Math.abs(w) : "0"}</span>`; }
       // How much this pick matters: their chance to win if it hits / misses.
       const iv = !fin && (p || hid) ? imps[g.id] : null; let span = 0;
       if (iv) { span = iv[0] - iv[1]; const tier = g.id === topId ? "t1" : span >= 16 ? "t2" : span >= 8 ? "t3" : "t4"; const pc = (v) => (v > 0 && v < 1 ? "<1" : Math.round(v)) + "%"; imp = span < 2 ? `<span class="ps-heat t5" title="Barely moves it">—</span>` : `<span class="ps-hm ${tier}"><b class="up">${pc(iv[0])}</b><b class="dn">${pc(iv[1])}</b></span>`; }
@@ -928,7 +928,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const mine = side === "away" ? aS : hS, theirs = side === "away" ? hS : aS;
       const sc = aS === null ? "" : p ? ` <b>${mine}–${theirs}</b>` : ` <b>${aS}–${hS}</b>`;
       const opp = p ? short(p.team === g.away ? g.home : g.away) : `${short(g.away)} @ ${short(g.home)}`;
-      const sub = `${p ? `vs ${opp}` : hid ? "Pick hidden" : opp}${up ? ` · <b>${esc(kShort(g.kickoff))}</b>` : ""}${fin ? ` · <span class="ps-when"><b class="ps-fin">FINAL</b>${sc}</span>` : live ? ` · <span class="ps-when"><b class="ps-live">LIVE</b>${sc}</span>` : ""}${mult(g) > 1 ? ` · ×${mult(g)}` : ""}`;
+      const sub = `${p ? `vs ${opp}` : hid ? "Pick hidden" : opp}${up ? ` · <b>${esc(kShort(g.kickoff))}</b>` : ""}${fin ? ` · <span class="ps-when"><b class="ps-fin">FINAL</b>${sc}</span>` : live ? ` · <span class="ps-when"><b class="ps-live">LIVE</b>${sc}${g.clock ? ` · ${esc(String(g.clock).replace(/ - (\d)\w* ?Quarter| - (\d)\w*$/i, (m, a, b) => ` Q${a || b}`).replace(/^(\d+:\d+) Q(\d)$/, "Q$2 $1"))}` : ""}${liveNow != null ? ` <b class="ps-lp${liveNow > 0 ? "" : " z"}" title="Points this pick is earning right now">${liveNow > 0 ? "+" + liveNow : liveNow < 0 ? "−" + Math.abs(liveNow) : "+0"}<small>NOW</small></b>` : ""}</span>` : ""}${mult(g) > 1 ? ` · ×${mult(g)}` : ""}`;
       // VS ME: both sides, the game in the middle.
       let vsRow = "", cmp = null, vp = null;
       if (vs) {
