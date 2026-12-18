@@ -270,9 +270,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // game: registered as a guest game the sheet already knows how to draw.
   async function openInfo(id) {
     const g = S.games.find((x) => x.id === id); if (!g?.espnId || typeof openInsights !== "function") return;
-    // Everyone's pick on this game for the gamecast's room (public at kickoff).
+    // Everyone's pick on this game for the gamecast's room (public once its window locks).
     let picks = null;
-    if (started(g)) {
+    {
       const ap = S.allp?.picks; if (ap && S.allp.games?.includes(id)) picks = Object.fromEntries(Object.entries(ap).map(([m, x]) => [m, x?.[id] || null]));
       else { const j = await fetch(`${W}/bb/picks/game/${encodeURIComponent(id)}?manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).catch(() => null); picks = j?.picks || null; }
     }
@@ -684,7 +684,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
         .sort((a, b) => b.done - a.done || b.made - a.made || b.bk - a.bk || sh(a.n).localeCompare(sh(b.n)));
       const allIn = rows.filter((r) => r.done).length;
       const card = (r) => { const stat = r.done ? `<span class="pbd-st ok">ALL IN</span>` : r.made === 0 && !r.bk ? `<span class="pbd-st no">NONE</span>` : `<span class="pbd-st">${r.made < r.total ? `${r.total - r.made} LEFT` : "NO BRACKET"}</span>`; const av = typeof avatarOverrides !== "undefined" && avatarOverrides[r.n] || sh(r.n)[0]; return `<div class="pbd-c${r.n === mine ? " me" : ""}${r.done ? " done" : ""}"><span class="pbd-av" style="--accent:${typeof accentFor === "function" ? accentFor(r.n) : "var(--neon-cyan)"}">${esc(av)}</span><div class="pbd-m"><div class="pbd-top"><b>${esc(sh(r.n))}</b>${stat}</div><div class="pbd-pips" aria-label="${r.made} of ${r.total} picks">${Array.from({ length: r.total }, (_, i) => `<i class="${i < r.made ? "on" : ""}"></i>`).join("")}</div><div class="pbd-meta"><span>${r.made}/${r.total} picks</span><span class="${r.lock && r.bk ? "ok" : ""}">🔒 ${r.lock ? "✓" : "—"} · 🏆 ${r.bk ? "✓" : "—"}</span></div></div></div>`; };
-      return `${head("lb", "🏈 BOWL BLITZ", true)}<div class="rankings-list"><div class="pbd-sum"><b>${allIn}</b> of ${rows.length} all in · picks stay hidden until each kickoff</div><div class="pbd">${rows.map(card).join("")}</div></div>`;
+      return `${head("lb", "🏈 BOWL BLITZ", true)}<div class="rankings-list"><div class="pbd-sum"><b>${allIn}</b> of ${rows.length} all in · picks stay hidden until each window locks</div><div class="pbd">${rows.map(card).join("")}</div></div>`;
     }
     const pay = s.payouts || {}, top = s.rows[0]?.overall || 0;
     const liveOn = S.games.some((g) => g.status === "LIVE");
@@ -852,7 +852,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     sheet(g.name, `<p class="bbx-none">Loading…</p>`);
     const j = await fetch(`${W}/bb/picks/game/${encodeURIComponent(id)}?manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).catch(() => null);
     const head = `<div class="bbx-shg">${lgS(g.awayId, 28)}<b>${esc(shortOf(g.away))}</b><span>${g.status === "SCHEDULED" ? "at" : `${esc(g.awayScore ?? "")} – ${esc(g.homeScore ?? "")}`}</span><b>${esc(shortOf(g.home))}</b>${lgS(g.homeId, 28)}</div><p class="bbx-none">${fmt(g.kickoff)} · ×${mult(g)}${g.favorite ? ` · ${esc(shortOf(g.favorite))} −${esc(g.frozenSpread ?? g.spread ?? "")}` : ""}</p>`;
-    if (!j?.picks) return sheet(g.name, `${head}<p class="bbx-none">Everyone's picks show at kickoff.</p>`);
+    if (!j?.picks) return sheet(g.name, `${head}<p class="bbx-none">Everyone's picks show when this window locks (its first kickoff).</p>`);
     const groups = {}; for (const [m, p] of Object.entries(j.picks)) { const k = p ? pickTxt(g, p).replace(" · AUTO", "") : "No pick"; (groups[k] ||= []).push(`${esc(m)}${p?.auto ? "*" : ""}`); }
     sheet(g.name, `${head}${Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([k, ns]) => `<div class="bbx-shr"><b>${k}</b><span>${ns.join(", ")}</span></div>`).join("")}<p class="bbx-none">* AUTO: no pick, so the favorite to win.</p>`);
   }
