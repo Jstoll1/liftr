@@ -128,3 +128,7 @@ like Bowl Blitz), don't stop at what has already been noticed. Go through
 every panel, menu item, label, card and copy path in it, check each one
 against the new purpose, and report a table: each item, what it did, what
 it does now (changed, hidden, or kept and why). Ship it all in one push.
+
+## American English
+All on-screen text, messages and code comments use American spelling
+(favorite, color, center), never British (favourite, colour, centre).

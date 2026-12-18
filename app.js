@@ -94,13 +94,13 @@ const PREVIEW = /(^|\.)brochiefs-preview\.pages\.dev$/.test(location.hostname);
 // once BB_LAUNCH is true (which also lifts MEMBER_LOCK for them).
 const BB_LAUNCH = true;
 const BB_FIRST_KICK = Date.parse("2026-12-19T01:00:00Z"); // Bowl Blitz first kickoff (Indiana at BYU)
-window.BB_SRC = "bowlblitz-ui.js?v=240065193938";
+window.BB_SRC = "bowlblitz-ui.js?v=142637069539";
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
 // Admin pages run Bowl Blitz too (Jake, Dec 16: the admin tab showed the old weekly slate); Live previews (?view) keep their own.
 if (BLITZ_MODE && !/[?&]view(=|&|$)/.test(location.search)) {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=240065193938"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=142637069539"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -161,7 +161,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=240065193938"] : []), "ask-ui.js?v=578252729429", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=203403887422", "sim.js?v=374204176553", "gridcard.js?v=547191202403"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=142637069539"] : []), "ask-ui.js?v=101702086859", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=990259257238", "sim.js?v=944725822575", "gridcard.js?v=832277979431"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -416,7 +416,7 @@ const AVATAR_PALETTE = [
   "#7b5cff", "#c13cff", "#ff4fd8", "#b5179e", "#8b1e3f", "#7a4b2a",
   "#1f7a4d", "#14506e", "#2b2d6e", "#ffffff", "#9aa0b5", "#3a3a4a",
 ];
-// A player's avatar colour: their own pick if they set one, else the
+// A player's avatar color: their own pick if they set one, else the
 // roster default by position.
 // Pro uses one standard categorical palette (muted, distinct, readable on
 // dark) instead of each player's neon; a player keeps the same slot.
@@ -694,17 +694,17 @@ function espnScoreboardDates() {
 // comes from the live ESPN feed, so it is simply absent when the feed has
 // nothing to say: an unranked team gets no badge.
 // Two states, and the number carries the rest. Green paid, pink did not,
-// a dashed edge means the game has not finished. Colouring by value as
-// well, green 1, cyan 2, gold 3, meant four colours of pill scattered over
+// a dashed edge means the game has not finished. Coloring by value as
+// well, green 1, cyan 2, gold 3, meant four colors of pill scattered over
 // ten cards, and the digit beside them already said how many.
 function ptsTier(points) {
   return points > 0 ? "hit" : "miss";
 }
 
 // The breakdown is one manager's ten picks read side by side, where what
-// each was worth is the interesting part, so its chips colour by value:
+// each was worth is the interesting part, so its chips color by value:
 // 1 green, 2 cyan, 3 gold. The board does not, because ten cards of
-// four-colour pills is noise and the digit already says how many.
+// four-color pills is noise and the digit already says how many.
 function ptsValueTier(points) {
   return points >= 3 ? "upset" : points === 2 ? "hit2" : points > 0 ? "hit" : "miss";
 }
@@ -2244,7 +2244,7 @@ function openAdmin() {
   if (adminScriptLoaded) return;
   adminScriptLoaded = true;
   const tag = document.createElement("script");
-  tag.src = "admin.js?v=277472246446";
+  tag.src = "admin.js?v=430435259044";
   tag.onerror = () => { adminScriptLoaded = false; window.alert("Could not load the slate editor."); closeAdmin(); };
   document.body.appendChild(tag);
 }
@@ -2337,7 +2337,7 @@ function fixStandaloneGap() {
   // iOS will not paint fixed elements in that strip (only the page
   // background), so the nav cannot move into it. Instead the nav drops the
   // home-bar padding it no longer needs, and the strip takes the nav's
-  // colour so the two read as one bar to the screen edge.
+  // color so the two read as one bar to the screen edge.
   const on = gap > 10 && gap < 120;
   document.documentElement.style.setProperty("--vp-gap", on ? `${gap}px` : "0px");
   document.documentElement.classList.toggle("vp-gap", on);
@@ -2697,7 +2697,7 @@ function openAvatarEditor(name, accent) {
   avatarEmojiInput.focus();
 }
 
-// Background colour picker under the emoji field. null = roster default.
+// Background color picker under the emoji field. null = roster default.
 let editingColor = null;
 function renderAvatarPalette(accent) {
   let pal = document.getElementById("avatar-palette");
@@ -2716,7 +2716,7 @@ function renderAvatarPalette(accent) {
     });
   }
   const def = accentDefault(editingAvatarManager);
-  pal.innerHTML = `<button type="button" class="av-sw def${editingColor ? "" : " on"}" data-color="" style="--c:${def}" title="Default" aria-label="Default colour"></button>` +
+  pal.innerHTML = `<button type="button" class="av-sw def${editingColor ? "" : " on"}" data-color="" style="--c:${def}" title="Default" aria-label="Default color"></button>` +
     AVATAR_PALETTE.map((c) => `<button type="button" class="av-sw${editingColor === c ? " on" : ""}" data-color="${c}" style="--c:${c}" aria-label="${c}"></button>`).join("");
   avatarEditPreview.style.setProperty("--accent", editingColor || def || accent);
 }
@@ -2948,7 +2948,7 @@ function teamRowHtml(game, team, teamId, isFavorite, short, draft) {
   const isHome = teamId === game.homeId;
   // The sign gets its own fixed box. Orbitron's plus is five pixels wider
   // than its minus, which was enough to make the underdog's spread chip
-  // start five pixels left of the favourite's on the row below it.
+  // start five pixels left of the favorite's on the row below it.
   const lineHtml = `<span class="pk-line"><i class="pk-sign">${sign}</i>${game.spread}</span>`;
   const suPts = pointValue(game, team, "SU");
   const atsSelected = pickEqual(draft, { team, mode: "ATS" });
@@ -2971,7 +2971,7 @@ function teamRowHtml(game, team, teamId, isFavorite, short, draft) {
     </div>`;
 }
 
-// Underdog on top, favourite on the bottom on every card, so the eye
+// Underdog on top, favorite on the bottom on every card, so the eye
 // lands on the same row for the same kind of bet. The home side is marked
 // with an @ since the order no longer says who hosts.
 // Long team names shrink instead of breaking mid-word on a phone column.
@@ -3966,7 +3966,7 @@ function sideBoardHtml(pot, st, out, me) {
     return `<div class="ssg-h${on ? " live" : fin ? " final" : ""}"><div class="ssg-bug"><img src="${logoUrl(g.awayId)}" alt="" onerror="this.style.visibility='hidden'"><div class="ssg-sc">${score}</div><img src="${logoUrl(g.homeId)}" alt="" onerror="this.style.visibility='hidden'"></div><div class="ssb-tag">${on ? `<u></u>${esc(shortStatus(l.detail || ""))}` : fin ? "FINAL" : sideTag(g)}${String(pot.tbGame) === String(g.id) ? " · ★TB" : ""}</div></div>`;
   }).join("");
   // A pick as a small card: the team's logo, the team in bold with the
-  // bet under it, and a points badge coloured by how it stands; an
+  // bet under it, and a points badge colored by how it stands; an
   // over/under gets its own line and badge.
   const badge = (c) => `<b class="ssp-pts ${c.cls}">${c.cls === "miss" ? "✕" : c.cls === "hit" || c.cls === "live-hit" ? `+${c.ou ? SIDE_OU_PTS : c.txt.replace("+", "")}` : c.cls === "live-miss" ? "0" : c.txt}</b>`;
   const abbr = (g, team) => { const l = sideRawOf(g); const a = team === g.home ? l?.homeAbbr : l?.awayAbbr; return a || (team === g.home ? g.homeShort : g.awayShort); };
@@ -4851,11 +4851,11 @@ function renderLiveScores(live, cloudPicks) {
         const lean = !isFinal && isLive && res ? scorePick(game, myPick, res) : null;
         const pushed = res && myPick.mode === "ATS" && resultOutcome(game, res)?.push;
         // Points only. The line is already on the row beside the
-        // favourite, and the side you took is marked down its edge, so
+        // favorite, and the side you took is marked down its edge, so
         // repeating either here just makes the pill wide.
-        // Same two rules as every other pill: the colour is the point
+        // Same two rules as every other pill: the color is the point
         // value, the border says whether it is settled. Before kickoff it
-        // states the stake instead, since there is no result to colour.
+        // states the stake instead, since there is no result to color.
         let tone = "pending", face = `${worth}<span class="stake-u">PT</span>`;
         if (pts !== null) {
           tone = pushed ? "push" : ptsTier(pts);
@@ -4869,8 +4869,8 @@ function renderLiveScores(live, cloudPicks) {
           tone = `lean ${lean > 0 ? ptsTier(worth) : "miss"}`;
           face = lean > 0 ? `+${worth}` : "0";
         }
-        // Before a result the pill is coloured by the kind of pick: spread 2
-        // cyan, favourite to win 1 muted, underdog to win 3 purple.
+        // Before a result the pill is colored by the kind of pick: spread 2
+        // cyan, favorite to win 1 muted, underdog to win 3 purple.
         const kind = tone === "pending" ? (myPick.mode === "ATS" ? " t2" : isFav ? " t1" : " t3") : "";
         myPill = `<span class="stake ${tone}${kind}" title="You took ${mine} ${terms} for ${worth} pt">${face}</span>`;
       }
@@ -6198,7 +6198,7 @@ function renderSeasonH2H() {
   const r = d.rec;
   const lead = r.a === r.b ? `Level at ${r.a}-${r.b}${r.t ? `-${r.t}` : ""}` : `${esc(shown(r.a > r.b ? a : b))} leads ${Math.max(r.a, r.b)}-${Math.min(r.a, r.b)}${r.t ? `-${r.t}` : ""}`;
   // A small scoreboard: weeks across, one row per player, the week's
-  // winner lit in their side's colour, ties left plain.
+  // winner lit in their side's color, ties left plain.
   const nmA = escapeCd(shown(sh2h.a).toUpperCase()), nmB = escapeCd(shown(sh2h.b).toUpperCase());
   const weeksHtml = d.meetings.length ? `<div class="sh-board" style="--n:${d.meetings.length}">
       <span class="sh-bh"></span>${d.meetings.map((m) => `<span class="sh-bh">W${m.week}${m.live ? "•" : ""}</span>`).join("")}
@@ -6973,13 +6973,13 @@ function openWinChanceExplainer() {
       <ol class="wpx-steps">
         <li><i>1</i><div><b>LOCK WHAT'S DONE</b><span>Final games count as they ended. Live games start from the real score and clock.</span></div></li>
         <li><i>2</i><div><b>PLAY OUT THE REST</b><span>Each game is played as scoring drives: about one score per 5.4 points of the over/under still to play. 60% are touchdowns, 40% field goals.</span></div></li>
-        <li><i>3</i><div><b>FOLLOW THE MARKET</b><span>Before kickoff each score goes to the favourite a little more often, so on average the betting line holds. Once a game is live, the split is tuned until it matches ESPN's live win probability, which knows who has the ball and where.</span></div></li>
+        <li><i>3</i><div><b>FOLLOW THE MARKET</b><span>Before kickoff each score goes to the favorite a little more often, so on average the betting line holds. Once a game is live, the split is tuned until it matches ESPN's live win probability, which knows who has the ball and where.</span></div></li>
         <li><i>4</i><div><b>SCORE EVERY CARD</b><span>Your real picks and point values. Ties go to the tiebreaker; an exact tie splits the win.</span></div></li>
         <li><i>5</i><div><b>COUNT THE WINS</b><span>Finish 1st in 1,500 of 5,000 runs and you read 30%. Everyone adds up to 100%.</span></div></li>
       </ol>
       <div class="wpx-h">WHAT MOVES YOUR %</div>
       <div class="wpx-chips"><span>YOUR MAX POINTS</span><span>LIVE SCORES</span><span>TIME LEFT</span><span>THE LINE</span><span>ESPN WIN %</span><span>EVERYONE ELSE'S PICKS</span></div>
-      <div class="wpx-ex"><b>EXAMPLE</b> Favourite up 7 on a 7.5 line. With 8:00 left they cover about <em>39%</em> of the time. With 1:00 left, about <em>8%</em>: they'd need one more score.</div>
+      <div class="wpx-ex"><b>EXAMPLE</b> Favorite up 7 on a 7.5 line. With 8:00 left they cover about <em>39%</em> of the time. With 1:00 left, about <em>8%</em>: they'd need one more score.</div>
       <button type="button" class="wpx-run">▶ WATCH THE ENGINE</button>
       <div class="wpx-foot"><b>OUT</b> means no result left gets you 1st. <b>&lt;1%</b> means it can still happen, just in fewer than 50 of 5,000 runs. Tap your row on the board to see the game that matters most to you.</div>
     </div>`;
@@ -8382,7 +8382,7 @@ async function fetchTeamNews(teamId) {
     return items;
   } catch { return []; }
 }
-// Sealed line to the latest number, signed from the sealed favourite.
+// Sealed line to the latest number, signed from the sealed favorite.
 function movementFrom(game, samples) {
   if (!samples.length) return null;
   const favSide = game.favorite === game.home ? "home" : "away";
@@ -8600,7 +8600,7 @@ async function openInsights(gameId) {
   modal.classList.remove("gc-full");
   const favShort = game.favorite === game.home ? game.homeShort : game.awayShort;
   const lg = (id, cls = "") => `<img class="ins-logo ${cls}" src="${logoUrl(id)}" alt="" loading="lazy">`;
-  // The sealed line rides next to the favourite's name: "Indiana -7 at Nebraska".
+  // The sealed line rides next to the favorite's name: "Indiana -7 at Nebraska".
   const ln = (team) => team === game.favorite && Number(game.spread) ? ` <b class="ins-ln">-${esc(game.spread)}</b>` : "";
   const titleEl = modal.querySelector("#insights-title");
   titleEl.innerHTML = `${lg(game.awayId, "hd")}<span>${esc(game.awayShort)}${ln(game.away)}<i>at</i>${esc(game.homeShort)}${ln(game.home)}</span>${lg(game.homeId, "hd")}`;
@@ -9301,7 +9301,7 @@ async function openInsights(gameId) {
 
   // 2. Line: OPENED -> SEALED -> NOW, each step saying how far and toward
   // whom, then one plain sentence. Values are signed from the sealed
-  // favourite: positive means they are favoured by that much.
+  // favorite: positive means they are favored by that much.
   // The simulate pill lives in the header; clear the last one first.
   modal.querySelector(".h2h-top #ins-sim")?.remove();
   modal.classList.toggle("gc-mode", liveGame() || finalGame());
@@ -9341,7 +9341,7 @@ async function openInsights(gameId) {
       openV = isDog ? -Number(openTxt[2]) : Number(openTxt[2]);
     }
     const nowV = mv ? (mv.nowFavorite === favShort ? mv.now : -mv.now) : null;
-    // Line meter: one axis from the dog's side to the favourite's side.
+    // Line meter: one axis from the dog's side to the favorite's side.
     // Every marker is a number on that axis, so a half point is one tick
     // and the band between SEALED and NOW is the edge the market has moved.
     const favAb = abbrOf(game.favorite === game.home ? "home" : "away"), dogAb = abbrOf(game.favorite === game.home ? "away" : "home");
@@ -9360,7 +9360,7 @@ async function openInsights(gameId) {
     const pos = (v) => (((v - lo) / (hi - lo)) * 100).toFixed(1);
     const ticks = Math.round((hi - lo) * 2);
     const nowMoved = nowV !== null && nowV !== sealedV;
-    // A bigger favourite number helps whoever holds the favourite at the
+    // A bigger favorite number helps whoever holds the favorite at the
     // smaller sealed number and hurts the dog holder, and vice versa.
     const forMe = !myPick || !nowMoved ? null : (nowV > sealedV) === myFav;
     const tone = forMe === null ? "" : forMe ? " good" : " bad";
@@ -9373,7 +9373,7 @@ async function openInsights(gameId) {
     const dS = nowV === null ? 0 : Math.round(Math.abs(nowV - sealedV) * 2) / 2;
     const pts = dS === 0.5 ? "Half a point" : dS === 1 ? "1 point" : `${dS} points`;
     const myAb = myPick ? (myFav ? favAb : dogAb) : "";
-    // Win odds for your team (or the favourite) at the sealed line and now.
+    // Win odds for your team (or the favorite) at the sealed line and now.
     const cdf = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)); const d = 0.3989423 * Math.exp(-x * x / 2); const q = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - q : q; };
     const wp = (v) => Math.round(cdf((dogView ? -v : v) / 15) * 100);
     const oddsAb = myPick ? myAb : favAb;
@@ -9586,7 +9586,7 @@ async function openInsights(gameId) {
     const list = outlets.slice(0, shown), rest = outlets.slice(shown, shown + 16);
     if (all.length) {
       // The headline: which team the experts back (to win, or to cover as
-      // the dog), then how: outright wins for a dog, covers for a favourite.
+      // the dog), then how: outright wins for a dog, covers for a favorite.
       const every = all.map(callOf).filter(Boolean);
       const T = (sd) => esc(String(abbrOf(sd)).toUpperCase());
       const backs = (sd) => every.filter((c) => c.win === sd).length;
@@ -10274,7 +10274,7 @@ function renderH2H() {
   const provA = A.score + (a.fly || 0), provB = B.score + (b.fly || 0);
   const nowLine = anyLive && !allDone && (a.fly || b.fly) ? `<div class="h2x-now">If it ended now: ${provA === provB ? "level" : `${N(provA > provB ? A : B)} by ${Math.abs(provA - provB)}`} <small>(${provA}–${provB} with live points)</small></div>` : "";
   // A row: left pick, the game in the middle, right pick. The points badge
-  // says what it is in words as well as colour: earned, none, live, at stake.
+  // says what it is in words as well as color: earned, none, live, at stake.
   const BADGE = { hit: "EARNED", miss: "NO PTS", "live-hit": "LIVE", "live-miss": "LIVE", open: "AT STAKE", none: "" };
   const centre = (g) => {
     const st = statusOf(g), r = results[g.id], lv = live[g.id];
@@ -10683,7 +10683,7 @@ let renderRecap = function () {
   const cards = [];
   const chips = (w) => nameChips(Array.isArray(w) ? w : [w]);
   // Pixel art for each card's header, cut from the league's template;
-  // it hangs a little past the colour bar, the way the template draws it.
+  // it hangs a little past the color bar, the way the template draws it.
   const art = (f) => `<img class="recap-ico" src="${awardArt(`recap/${f}`)}" alt="" aria-hidden="true" decoding="async">`;
   const ICON = { target: art("crown"), skull: art("bomb"), up: art("chart"), coin: art("coin"), hash: art("flag") };
   // Art published from the Creative Studio comes first; otherwise ESPN's
@@ -12404,7 +12404,7 @@ C:\\BROCHIEFS&gt; Standing by for kickoff.exe<b class="sim-sb-cur">█</b></pre>
 
 // WHAT IF: a live standings simulator. The projected standings are the
 // product (pinned at the top); each game is a row of outcome buttons in
-// scoring terms: underdog wins, favourite wins without covering, favourite
+// scoring terms: underdog wins, favorite wins without covering, favorite
 // covers (and push on a whole-number spread). Below, your path: best and
 // worst finish over every remaining combination, what to root for, and one
 // set of results that puts you first. Before the first kickoff the others'

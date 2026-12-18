@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { whatIfPick, playerCard, whatIf, parseEspnPost, buildGames, bracketFrom, halvesOf, scorePick, checkPicks, checkTicket, scoreTicket, ticketOf, standings, payoutsFor, payoutTotal, picksForGame, effectivePick, DEFAULT_CONFIG, DEFAULT_GAMES } from "../src/bowlblitz.js";
 
-// Favourite FAV (home) by 7.5; scores set per test.
+// Favorite FAV (home) by 7.5; scores set per test.
 const game = (round, fav, dog, line = 7.5, extra = {}) => ({ id: "G", windowId: "W1", round, name: "Test", kickoff: "2026-12-19T17:00:00Z", home: "FAV", away: "DOG", favorite: "FAV", spread: line, frozenSpread: line, status: "FINAL", homeScore: fav, awayScore: dog, ...extra });
 const FAV_ML = { team: "FAV", mode: "SU" }, DOG_ML = { team: "DOG", mode: "SU" }, ATS_FAV = { team: "FAV", mode: "ATS" }, ATS_DOG = { team: "DOG", mode: "ATS" };
 const cfg = { ...DEFAULT_CONFIG, titleTicket: { ...DEFAULT_CONFIG.titleTicket, halves: { A: ["UGA", "OSU"], B: ["TEX", "ORE"] }, seeds: ["UGA", "TEX"] } };
@@ -239,7 +239,7 @@ test("Lines freeze as soon as the window is open; later ESPN moves don't change 
   assert.equal(b.find((g) => g.id === "B9").frozenSpread, 3);
 });
 
-test("Win chances: sum to 100, the leader with a locked-in edge is favoured, a live game gives a swing", async () => {
+test("Win chances: sum to 100, the leader with a locked-in edge is favored, a live game gives a swing", async () => {
   const { simulate } = await import("../src/bowlblitz.js");
   let x = 7; const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
   const g = (id, k, st = "SCHEDULED") => ({ id, windowId: "W1", round: "BOWL", name: id, kickoff: k, home: "H", away: "A", favorite: "H", spread: 3.5, frozenSpread: 3.5, status: st, homeScore: st === "FINAL" ? 40 : null, awayScore: st === "FINAL" ? 10 : null });

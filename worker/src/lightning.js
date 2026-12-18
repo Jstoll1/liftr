@@ -49,11 +49,11 @@ export function cleanBet(b) {
     return { bet: { kind, game, total, a: `Over ${total}`, b: `Under ${total}` } };
   }
   if (kind === "su") return { bet: { kind, game, a: game.awayShort, b: game.homeShort } };
-  // Spread: a favourite and a number. A pick'em (0) has no favourite.
+  // Spread: a favorite and a number. A pick'em (0) has no favorite.
   const spread = Number(b.spread);
   if (!half(spread) || spread < 0 || spread > 70) return { error: `${where}: the spread needs a number like 3.5.` };
   const favorite = spread === 0 ? null : b.favorite === game.away || b.favorite === game.home ? b.favorite : null;
-  if (spread !== 0 && !favorite) return { error: `${where}: say which team is favoured.` };
+  if (spread !== 0 && !favorite) return { error: `${where}: say which team is favored.` };
   const line = (team) => (spread === 0 ? "PK" : `${team === favorite ? "-" : "+"}${spread}`);
   return { bet: { kind, game, spread, ...(favorite ? { favorite } : {}), a: `${game.awayShort} ${line(game.away)}`, b: `${game.homeShort} ${line(game.home)}` } };
 }
@@ -202,7 +202,7 @@ export function historyRecord(night, entries, finals) {
 export function editPrompt() {
   return [
     "You edit a 'Lightning' card (one to five bets) for a friends' football pick'em: late college games or an NFL night game.",
-    "Each bet is {eventId, kind, spread, favorite, total}: kind is 'ats' (point spread: set spread as a positive half or whole number and favorite as the favoured team's full name, or spread 0 for a pick'em), 'su' (straight up winner: no line) or 'ou' (over/under: set total).",
+    "Each bet is {eventId, kind, spread, favorite, total}: kind is 'ats' (point spread: set spread as a positive half or whole number and favorite as the favored team's full name, or spread 0 for a pick'em), 'su' (straight up winner: no line) or 'ou' (over/under: set total).",
     "Only use games from the 'games' list (by eventId) and their real lines from that list unless the instruction gives a number. Never invent a game or a team.",
     "Apply the instruction to the current card and return the same number of bets as the current card (one to five) unless the instruction adds or drops some, keeping the ones the instruction does not touch. Two bets may be on the same game only if their kinds differ.",
     "Return JSON: {\"bets\": [{\"eventId\": \"...\", \"kind\": \"ats|su|ou\", \"spread\": number|null, \"favorite\": string|null, \"total\": number|null}], \"note\": \"one short sentence on what changed\"}",

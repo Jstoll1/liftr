@@ -88,7 +88,7 @@
 #bbx .bbt-f .bbt-lg { width: 34px; height: 34px; } #bbx .bbt-f b { font-size: 13px; } #bbx .bbt-f em { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--text-dim); }
 #bbx .bbt-f.on { border-color: var(--arcade-gold); box-shadow: 0 0 14px rgba(255, 210, 63, .3); } #bbx .bbt-f.on em { color: var(--arcade-gold); }
 #bbx .bbt-f.empty { justify-content: center; min-height: 74px; font-size: 11.5px; color: var(--text-dim); text-align: center; cursor: default; }
-/* Bracket: gold is the bracket's colour (weekly picks stay blue). */
+/* Bracket: gold is the bracket's color (weekly picks stay blue). */
 #bbx .bbk-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 10px; } #bbx .bbk-top b { font-size: 15px; letter-spacing: .06em; color: var(--arcade-gold); }
 #bbx .bbk-back { justify-self: start; padding: 4px 0; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; cursor: pointer; }
 #bbx .bbk-ttl { display: flex; justify-content: space-between; align-items: baseline; } #bbx .bbk-ttl b { font-size: 22px; } #bbx .bbk-ttl span { font-size: 18px; font-weight: 700; color: var(--arcade-gold); }
@@ -495,7 +495,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // your picks in gold (green/red once games are final).
   // The full bracket, laid out like the CFP's own: first-round pairs, each
   // bye team waiting in its quarterfinal, semis, the title game. Every team
-  // is a tile (white seed, logo on its colour); tap one to send it on.
+  // is a tile (white seed, logo on its color); tap one to send it on.
   // Columns run top to bottom as the official bracket does (the 4 seed's
   // pod first), and gold lines join each game to the box it feeds.
   const ORDER = [["1ST ROUND", ["g2", "g1", "g4", "g3"]], ["QUARTERS", ["q2", "q1", "q4", "q3"]], ["SEMIS", ["s1", "s2"]], ["TITLE", ["f"]]];
@@ -618,7 +618,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     return `<div class="bbx-grid"><div class="bbx-grh"><span class="bbx-k">PICK GRID · ${esc(w.id)}</span><small>locks at first kickoff</small></div><div class="bbx-gr hd"><b></b><span>PICKS</span><span>LOCK</span>${bkOpen ? "<span>BRACKET</span>" : ""}</div>${rows}</div>`;
   }
   // All picks: everyone's pick on each game of the round shown that has
-  // kicked off (a game's picks show at its kickoff), coloured hit / miss.
+  // kicked off (a game's picks show at its kickoff), colored hit / miss.
   function allPicksHtml() {
     const ap = S.allp, headH = head; if (!ap?.games?.length) return headH("ap", "📋 ALL PICKS", false);
     const wins = S.cfg?.windows || [], live = wins.find((w) => S.games.some((g) => g.windowId === w.id && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID")) || wins[wins.length - 1];
@@ -709,7 +709,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // (newest first), then what is coming up.
   function gamesBoard() {
     // The season's scorebugs, 2-up: kickoff or LIVE/FINAL, TV, both teams
-    // with logo, line on the favourite, score, and your pick's points.
+    // with logo, line on the favorite, score, and your pick's points.
     // One window at a time: the window in play (first with a game not final), or the one you tapped.
     const wins = S.cfg?.windows || [];
     const live = wins.find((w) => S.games.some((g) => g.windowId === w.id && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID")) || wins[wins.length - 1];
@@ -829,7 +829,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const head = `<div class="bbx-shg">${lgS(g.awayId, 28)}<b>${esc(shortOf(g.away))}</b><span>${g.status === "SCHEDULED" ? "at" : `${esc(g.awayScore ?? "")} – ${esc(g.homeScore ?? "")}`}</span><b>${esc(shortOf(g.home))}</b>${lgS(g.homeId, 28)}</div><p class="bbx-none">${fmt(g.kickoff)} · ×${mult(g)}${g.favorite ? ` · ${esc(shortOf(g.favorite))} −${esc(g.frozenSpread ?? g.spread ?? "")}` : ""}</p>`;
     if (!j?.picks) return sheet(g.name, `${head}<p class="bbx-none">Everyone's picks show at kickoff.</p>`);
     const groups = {}; for (const [m, p] of Object.entries(j.picks)) { const k = p ? pickTxt(g, p).replace(" · AUTO", "") : "No pick"; (groups[k] ||= []).push(`${esc(m)}${p?.auto ? "*" : ""}`); }
-    sheet(g.name, `${head}${Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([k, ns]) => `<div class="bbx-shr"><b>${k}</b><span>${ns.join(", ")}</span></div>`).join("")}<p class="bbx-none">* AUTO: no pick, so the favourite to win.</p>`);
+    sheet(g.name, `${head}${Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([k, ns]) => `<div class="bbx-shr"><b>${k}</b><span>${ns.join(", ")}</span></div>`).join("")}<p class="bbx-none">* AUTO: no pick, so the favorite to win.</p>`);
   }
   async function openPlayer(who) {
     sheet(who, `<p class="bbx-none">Loading…</p>`);

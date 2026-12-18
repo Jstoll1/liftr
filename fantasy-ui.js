@@ -19,11 +19,11 @@
   // The signed-in member as a fantasy owner: the pick'em login keeps some
   // members under another name (Conlan is Connie in the fantasy league).
   const me = () => { const n = typeof currentManager !== "undefined" ? currentManager : null; if (!n) return null; const alias = (typeof NAME_SHOWN !== "undefined" && NAME_SHOWN[n]) || n; const owners = new Set([...(data?.standings || []).map((r) => r.owner), ...Object.keys(data?.rosters || {})]); return owners.has(n) ? n : owners.has(alias) ? alias : alias; };
-  const colour = (o) => (typeof A !== "undefined" && A.colors?.[o]) || "#8b8498";
+  const color = (o) => (typeof A !== "undefined" && A.colors?.[o]) || "#8b8498";
   const nflLogo = (ab) => (ab ? `<img class="fx-nfl" src="https://a.espncdn.com/i/teamlogos/nfl/500-dark/${esc(ab.toLowerCase())}.png" alt="" loading="lazy" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=this.src.replace('/500-dark/','/500/')}else this.style.visibility='hidden'">` : "");
   // No ESPN logo: the owner's pick'em avatar (their emoji or initial on
-  // their pick'em colour), so a face is the same across both leagues.
-  const pk = (o) => ({ c: (typeof accentFor === "function" && accentFor(o)) || colour(o), t: (typeof avatarOverrides !== "undefined" && avatarOverrides?.[o]) || String(o || "?")[0] });
+  // their pick'em color), so a face is the same across both leagues.
+  const pk = (o) => ({ c: (typeof accentFor === "function" && accentFor(o)) || color(o), t: (typeof avatarOverrides !== "undefined" && avatarOverrides?.[o]) || String(o || "?")[0] });
   const ini = (o) => { const a = pk(o); return `<span class="fx-badge ini" style="--oc:${esc(a.c)}">${esc(a.t)}</span>`; };
   const badge = (t) => (t?.logo ? `<img class="fx-badge" src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.outerHTML=this.dataset.fb" data-fb="${esc(ini(t.owner))}">` : ini(t?.owner));
   const INJ = { QUESTIONABLE: "Q", DOUBTFUL: "D", OUT: "OUT", INJURY_RESERVE: "IR", SUSPENSION: "SUSP", DAY_TO_DAY: "DTD", PUP: "PUP" };
@@ -805,7 +805,7 @@
     if (odds == null || sa + sb <= 0) return "";
     const upset = (sa > sb && odds < 0.4) || (sb > sa && odds > 0.6);
     // BLOWOUT only when the score is one: the leader up 25+ and also the
-    // big favourite. A lopsided chance with a close score gets no tag.
+    // big favorite. A lopsided chance with a close score gets no tag.
     const blow = Math.abs(sa - sb) >= 25 && Math.abs(odds - 0.5) > 0.38 && (sa > sb) === (odds > 0.5);
     const t = upset ? ["UPSET ALERT", "dn"] : Math.abs(odds - 0.5) < 0.1 ? ["CLOSE WATCH", "gd"] : blow ? ["BLOWOUT", "up"] : null;
     return t ? `<span class="fx-cmk st ${t[1]}">${t[0]}</span>` : "";
@@ -853,7 +853,7 @@
     m?.addEventListener("click", (e) => { const r = e.target.closest("[data-fxtop]"); if (!r) return; m.remove(); openMu(Number(r.dataset.fxmu)); const el = [...document.querySelectorAll("#fx-mupop .fx-mr .fx-mc:not(.empty)")].find((x) => x.querySelector(".fx-mc-n b")?.textContent === short(r.dataset.fxtop)); if (el) playerCard(el); });
   };
   const openSim = () => {
-    // Every open starts on the favourites; taps from an earlier visit don't linger.
+    // Every open starts on the favorites; taps from an earlier visit don't linger.
     simPick = {};
     const line = data.stats?.playoffTeams || data.playoffTeams || 6, M = model(), seen = new Set(), games = [];
     for (const r of stand()) for (const x of M.games(r.owner)) { const k = [r.owner, x.op].sort().join("|") + "@" + x.week; if (seen.has(k)) continue; seen.add(k); games.push({ k, week: x.week, a: r.owner, b: x.op, p: x.p, done: !!x.done }); }
@@ -881,7 +881,7 @@
       const lad = `<div class="fx-road-lad" style="--n:${order.length};--line:${line}">${order.map((o, i) => `<i class="${i < line ? "in" : "out"}${o === me() ? " me" : ""}" title="${esc(o)}">${i + 1}</i>`).join("")}</div><ol class="fx-sim-seeds">${order.map((o, i) => `<li class="${i < line ? "in" : ""}${o === me() ? " me" : ""}"><i>${i + 1}</i><b>${esc(o)}</b><small>${rec(o)}</small></li>`).join("")}</ol>`;
       const weeks = [...new Set(games.map((g) => g.week))];
       const list = weeks.map((w) => `<div class="fx-sim-wk">WEEK ${esc(w)}</div>${games.filter((g) => g.week === w).map((g) => { const win = g.done ? (g.p > 0.5 ? g.a : g.b) : simPick[g.k] || (g.p >= 0.5 ? g.a : g.b); const btn = (o, pr) => `<button type="button" data-fxsim="${esc(g.k)}" data-o="${esc(o)}" class="${win === o ? "on" : ""}${o === me() ? " me" : ""}"${g.done ? " disabled" : ""}><b>${esc(o)}</b><small>${g.done ? (win === o ? "WON" : "LOST") : pct(pr)}</small></button>`; return `<div class="fx-sim-g${g.done ? " done" : ""}">${btn(g.a, g.p)}<i>vs</i>${btn(g.b, 1 - g.p)}</div>`; }).join("")}`).join("");
-      const body = document.querySelector("#fx-mupop .fx-sim"); if (body) body.innerHTML = `${head}${lad}${ties ? `<ul class="fx-sim-ties">${ties}</ul>` : ""}<p class="fx-whyn">Tap who wins. Starts on the favourite in each game (win % under each name); games already over are locked.</p>${list}<button type="button" class="fx-sim-rs" data-fxsimrs="1">RESET TO FAVOURITES</button>`;
+      const body = document.querySelector("#fx-mupop .fx-sim"); if (body) body.innerHTML = `${head}${lad}${ties ? `<ul class="fx-sim-ties">${ties}</ul>` : ""}<p class="fx-whyn">Tap who wins. Starts on the favorite in each game (win % under each name); games already over are locked.</p>${list}<button type="button" class="fx-sim-rs" data-fxsimrs="1">RESET TO FAVORITES</button>`;
     };
     pulseSheet("🎮 PLAYOFF SIMULATOR", '<div class="fx-sim"></div>');
     const m = document.getElementById("fx-mupop");
@@ -979,7 +979,7 @@
     // Win chance for a game on this week's board (live points + projections).
     const chanceOf = (g, x) => { if (g.w || !g.a || !g.b || g.week !== lv) return null; const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(g.a) && [m.away?.owner, m.home?.owner].includes(g.b)); if (!mm || !mm.away || !mm.home) return null; try { const a = outlook(mm.away), h = outlook(mm.home), pa = winP(a, h); return mm.away.owner === x ? pa : 1 - pa; } catch { return null; } };
     const fav = (g, x) => { const c = chanceOf(g, x); return c != null && c >= 0.5 ? `<small class="po-wp">${c >= 0.995 ? "99%" : `${Math.round(c * 100)}%`}</small>` : ""; };
-    // Before kickoff this week's boxes show each side's projection; once live, points and the favourite's win %.
+    // Before kickoff this week's boxes show each side's projection; once live, points and the favorite's win %.
     const projOf = (g, x) => { if (g.w || g.live || g.week !== lv || !g.a || !g.b) return null; const mm = (data.live?.matchups || []).find((m) => m.away?.owner === x || m.home?.owner === x); const t = mm && (mm.away?.owner === x ? mm.away : mm.home); if (!t) return null; try { return outlook(t).exp; } catch { return null; } };
     const row = (x, p, g) => x ? `<div class="po-r${x === o ? " me" : ""}${lead(g, x) ? " lead" : ""}${trail(g, x) ? " trail" : ""}${g.w && g.w !== x ? " out" : ""}"><i>${seedOf(x)}</i><b>${esc(x)}${fav(g, x)}</b><em>${(() => { const pj = projOf(g, x); return pj != null ? `${p ? pts(p) : ""}<small class="po-pj">proj ${pts(pj)}</small>` : p != null ? pts(p) : ""; })()}</em></div>` : `<div class="po-r tbd"><i></i><b>TBD</b><em></em></div>`;
     // A box opens its matchup when that week's games are on the board.
@@ -1027,7 +1027,7 @@
   };
 
   // League pulse: one featured storyline, the rest as compact tiles, each
-  // coloured by what it is (green lead, gold close, cyan star, pink last,
+  // colored by what it is (green lead, gold close, cyan star, pink last,
   // purple playoffs). Every tile opens its sheet or game.
   // An owner's avatar (team logo, else initials) for the live rows.
   const avOf = (o) => { let t = null; for (const m of data.live?.matchups || []) for (const x of [m.away, m.home]) if (x?.owner === o) t = x; return `<span class="fx-av">${badge(t || { owner: o, logo: data.teams?.[o]?.logo })}</span>`; };
@@ -1048,7 +1048,7 @@
     if (big && !inPO()) { const [w, l] = sc(big.home) >= sc(big.away) ? [big.home, big.away] : [big.away, big.home]; tiles.push({ tone: "up", k: "BLOWOUT WATCH", v: `${avOf(w.owner)}${esc(w.owner)} <i class="fx-vs2">vs</i> ${avOf(l.owner)}${esc(l.owner)} <em>+${pts(sc(w) - sc(l))}</em>`, s: `${pts(sc(w))} – ${pts(sc(l))}`, a: `data-fxmu="${big.id}"` }); }
     const wpOf = (m) => { const a = outlook(m.away), h = outlook(m.home); return winP(a, h); };
     const close = [...live].sort((a, b) => Math.abs(wpOf(a) - 0.5) - Math.abs(wpOf(b) - 0.5))[0];
-    if (!inPO() && close && close !== big && Math.abs(wpOf(close) - 0.5) <= 0.25) { const p0 = wpOf(close); tiles.push({ tone: "gd", k: "CLOSEST BATTLE", v: `${avOf(close.away.owner)}${esc(close.away.owner)} <i class="fx-vs2">vs</i> ${avOf(close.home.owner)}${esc(close.home.owner)} <em>${pct(Math.max(p0, 1 - p0))}</em>`, s: `${esc(p0 >= 0.5 ? close.away.owner : close.home.owner)} the slight favourite`, a: `data-fxmu="${close.id}"` }); }
+    if (!inPO() && close && close !== big && Math.abs(wpOf(close) - 0.5) <= 0.25) { const p0 = wpOf(close); tiles.push({ tone: "gd", k: "CLOSEST BATTLE", v: `${avOf(close.away.owner)}${esc(close.away.owner)} <i class="fx-vs2">vs</i> ${avOf(close.home.owner)}${esc(close.home.owner)} <em>${pct(Math.max(p0, 1 - p0))}</em>`, s: `${esc(p0 >= 0.5 ? close.away.owner : close.home.owner)} the slight favorite`, a: `data-fxmu="${close.id}"` }); }
     const all = []; for (const m of data.live?.matchups || []) for (const t of [m.away, m.home]) for (const p of t?.starters || []) all.push({ ...p, owner: t.owner, mu: m.id });
     const top3 = all.sort((a, b) => (b.pts || 0) - (a.pts || 0)).filter((p) => (p.pts || 0) > 0).slice(0, 3);
     // Top performers: the week's three best starters, each a line.
@@ -1215,7 +1215,7 @@
       // leader bright, a thin win-chance bar. Open: the full matchup.
       {
         // Yours on the left; each row shows the projected final beside the
-        // live score; the bar splits in the two owners' colours.
+        // live score; the bar splits in the two owners' colors.
         const flip = m.home?.owner === me(), A = flip ? m.home : m.away, B = flip ? m.away : m.home, pa = flip ? oh : oa, pb = flip ? oa : oh, w = wp == null ? null : flip ? 1 - wp : wp;
         // The card's state sets how loud it is: nothing scored yet stays
         // quiet, a tie stays neutral, a close one gets a little more

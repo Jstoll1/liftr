@@ -27,7 +27,7 @@ test("lightning: a night is five checked bets, labels written, the last game is 
   assert.equal(buildNight({ week: 9, bets: [{ ...five()[0], game: { ...five()[0].game, sport: "nfl" } }], buyIn: 10, closesAt: NOW + H, now: NOW }).night.bets[0].game.sport, "nfl");
   assert.match(buildNight({ week: 9, bets: [...five().slice(0, 4), five()[0]], buyIn: 10, closesAt: NOW + H, now: NOW }).error, /same bet/);
   assert.match(buildNight({ week: 9, bets: five(), buyIn: 10, closesAt: NOW - 1, now: NOW }).error, /lock time/);
-  assert.match(buildNight({ week: 9, bets: [{ ...five()[0], favorite: "Nobody" }, ...five().slice(1)], buyIn: 10, closesAt: NOW + H, now: NOW }).error, /favoured/);
+  assert.match(buildNight({ week: 9, bets: [{ ...five()[0], favorite: "Nobody" }, ...five().slice(1)], buyIn: 10, closesAt: NOW + H, now: NOW }).error, /favored/);
 });
 
 test("lightning: each kind settles from the final, pushes included", () => {

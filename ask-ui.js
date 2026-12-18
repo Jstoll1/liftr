@@ -176,7 +176,7 @@ function askSheetBtn(x) {
     const top = vs[0];
     let headline;
     if (!memo?.detail?.[who]) headline = null; // no odds yet: nothing to explain
-    else if (!ahead.length) headline = `${who} is the favourite: nobody has a better chance.`;
+    else if (!ahead.length) headline = `${who} is the favorite: nobody has a better chance.`;
     else if (top && top.of && top.samePicks / top.of >= 0.7) headline = `${who} matches ${top.member} on ${top.samePicks} of ${top.of} open picks, so ${who} can only gain on ${top.of - top.samePicks} game${top.of - top.samePicks === 1 ? "" : "s"}; ${top.member} also has more banked or more to play for.`;
     else if (top && b.max < banked(top.member).max) headline = `${who} can reach ${b.max} points at most, ${top.member} ${banked(top.member).max}: ${who} needs ${top.member}'s different picks to miss.`;
     else if (top && b.pts < banked(top.member).pts) headline = `${who} trails ${top.member} by ${banked(top.member).pts - b.pts} points already banked, with ${b.picksLeft} picks left to make it up.`;
@@ -237,7 +237,7 @@ function askSheetBtn(x) {
     return conds;
   }
   // Every way an open game can land that changes a pick: the underdog wins,
-  // the favourite wins but doesn't cover, a push, or it covers. Each band
+  // the favorite wins but doesn't cover, a push, or it covers. Each band
   // carries one sample score, checked against the real scoring.
   function bands(g) {
     const fav = g.favorite, dog = fav === g.away ? g.home : g.away, sp = Number(g.spread) || 0;
@@ -526,7 +526,7 @@ function askSheetBtn(x) {
     },
     // One time slot (the 12 PM games): every way its games can finish, and
     // everyone's points after them. Each game has three outcomes (the
-    // favourite covers, wins without covering, or loses; a push too on a
+    // favorite covers, wins without covering, or loses; a push too on a
     // whole-number spread), so a slot of up to 4 games is listed in full.
     window({ games, member } = {}) {
       const who = memberOf(member || me()); if (!who) return { error: "Who is asking?" };
@@ -565,7 +565,7 @@ function askSheetBtn(x) {
     // league (sides most of the room did not take, and what those pay), their
     // lock, their ceiling against everyone else's, and their biggest swings.
     edge({ member } = {}) {
-      // "favourite" / "leader": whoever has the best chance right now.
+      // "favorite" / "leader": whoever has the best chance right now.
       if (/^(favou?rite|leader|the favou?rite|top)$/i.test(String(member || "").trim())) { const m0 = base(); member = MANAGERS.slice().sort((a, b) => (m0?.detail?.[b]?.pct || 0) - (m0?.detail?.[a]?.pct || 0))[0]; }
       const who = memberOf(member || me()); if (!who) return { error: `No member ${member}.` };
       const hn = hiddenNote(); if (hn.picksHidden && /Everyone/.test(hn.picksHidden)) return { ...hn, oddsAvailable: false };
@@ -666,7 +666,7 @@ function askSheetBtn(x) {
     const lockGame = GAMES.find((x) => isGameLocked(x) && MANAGERS.some((n) => all[n]?.picks?.[x.id]?.lock));
     const pool = [
       "Can I still win this week?", "What's my best path to win?", "Which game matters most for me?", "Who's out right now?",
-      "Who's the favourite and why?", "Rank everyone's week from best to worst.", "What's my best possible score?", "Who's closest on the tiebreaker?", "Where do I stand vs the leader?",
+      "Who's the favorite and why?", "Rank everyone's week from best to worst.", "What's my best possible score?", "Who's closest on the tiebreaker?", "Where do I stand vs the leader?",
       leader && `How does ${leader} get stopped?`, leader && `What does ${leader} need tonight?`, rival && `Can ${rival} still catch me?`, rival && leader && `Who's in better shape, ${rival} or ${leader}?`,
       g && `If ${g.homeShort} wins, can I still win?`, g && `Who's out if ${g.awayShort} covers?`, g && `Who picked ${g.homeShort}?`,
       g && g2 && `If ${g.homeShort} and ${g2.awayShort} both cover, what are my odds?`, g && `What happens to me if ${g.favorite === g.home ? g.homeShort : g.awayShort} doesn't cover?`,
@@ -697,7 +697,7 @@ function askSheetBtn(x) {
       "Who's buying the beer this week?",
     ].filter(Boolean);
     for (const arr of [pool, snark]) for (let i = arr.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [arr[i], arr[k]] = [arr[k], arr[i]]; }
-    // Always one about beating the favourite, by name (unless that's you).
+    // Always one about beating the favorite, by name (unless that's you).
     const beat = leader && `How do I cleanly beat ${leader}?`;
     // The other two aren't about the leader too.
     const notLeader = (q) => !beat || !q.includes(leader);
