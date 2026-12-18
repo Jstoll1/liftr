@@ -93,7 +93,8 @@ export function effectivePick(picks, g, now) {
 // Each window locks as a whole when its first game kicks off; the bracket
 // when the first game of all does.
 export const windowLockAt = (games, wid) => Math.min(...games.filter((g) => g.windowId === wid && g.status !== "VOID" && g.kickoff).map((g) => Date.parse(g.kickoff)), Infinity);
-export const firstKickoff = (games, fallback) => { const t = Math.min(...games.filter((g) => g.status !== "VOID" && g.kickoff).map((g) => Date.parse(g.kickoff)), Infinity); return Number.isFinite(t) ? new Date(t).toISOString() : fallback; };
+// The bracket stays open until the first playoff game kicks off (bowls before it do not lock it).
+export const firstKickoff = (games, fallback) => { const t = Math.min(...games.filter((g) => g.status !== "VOID" && g.kickoff && g.round && g.round !== "BOWL").map((g) => Date.parse(g.kickoff)), Infinity); return Number.isFinite(t) ? new Date(t).toISOString() : fallback; };
 export function checkPicks(next, prev, games, cfg, now) {
   const byId = new Map(games.map((g) => [g.id, g]));
   const win = new Map(cfg.windows.map((w) => [w.id, w]));
@@ -547,7 +548,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     } catch { return (await KV.get(`${BB}:espn`, "json")) || []; }
   };
   if (request.method === "GET" && /^\/bb\/(config|games|standings)$/.test(url.pathname)) await sync(false);
-  // The bracket locks when the first Bowl Blitz game kicks off.
+  // The bracket locks when the first playoff game kicks off.
   cfg.titleTicket = { ...cfg.titleTicket, locksAt: firstKickoff(games, cfg.titleTicket.locksAt) };
   const path = url.pathname.slice(3); // after /bb
   const loadAll = async () => Object.fromEntries(await Promise.all(managers.map(async (m) => [m, await KV.get(K.picks(m), "json")])));

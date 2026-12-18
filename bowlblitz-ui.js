@@ -623,7 +623,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       <div class="bbx-k">YOUR PREDICTED NATIONAL CHAMPIONSHIP</div><div class="bbr-fs">${side(a)}<span>VS</span>${side(b)}</div>
       <div class="bbr-st"><span><b>${n}/11</b>picks completed</span><span><b>${pts}</b>potential points</span></div>
       <button type="button" class="bbx-save" data-bbconfirm="1"${shut ? " disabled" : ""}>${S.entry?.ticket?.confirmed ? "✓ Bracket confirmed" : "Confirm bracket"}</button>
-      <button type="button" class="bbr-edit" data-bbedit="1">Review or edit until first kickoff</button></div>`;
+      <button type="button" class="bbr-edit" data-bbedit="1">Review or edit until the first playoff kickoff</button></div>`;
   }
 
   // The pick grid: before a window locks, how full each card is (counts,
@@ -715,7 +715,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       ${sec("✖️", "Multipliers", tbl([["Bowls · first round", "×1"], ["Quarters · semis", "×2"], ["Title game", "×3"]]))}
       ${sec("🔒", "Locks", `<p>One lock in week 1 and one in week 2, on an against the spread pick. Hit: <b>+3</b>. Miss: <b>−3</b>. Both times the multiplier.</p>`)}
       ${sec("🏆", "Bracket", tbl([["Each finalist you call", `+${fp}`], ["Champion", `+${cp}`], ["Perfect bracket bonus", `+${pp}`, "all 11 bracket games right"], ["Perfect bracket total", `${fp * 2 + cp + pp}`], ["No bracket", "0"]]))}
-      ${sec("⏰", "Deadlines", `<p>The bracket locks at the first kickoff (${esc(fmt(tt.locksAt || "2026-12-19T01:00:00Z").replace(/:00/, ""))}). Each week locks when its first game kicks off. Lines freeze when a week opens.</p>`)}
+      ${sec("⏰", "Deadlines", `<p>The bracket locks at the first playoff kickoff (${esc(fmt(tt.locksAt || "2026-12-19T01:00:00Z").replace(/:00/, ""))}). Each week locks when its first game kicks off. Lines freeze when a week opens.</p>`)}
       ${sec("🤝", "Tiebreakers", `<p>Every week has one: guess the total points of that week's tightest playoff game (the title game in week 4). It sits at the bottom of the picks. A tie for a week's $100 goes to the closest guess that week. An overall tie goes to the title game guess, then the semis guess, then most playoff picks right.</p>`)}
       ${sec("👀", "Privacy", `<p>Nobody sees your picks until that game kicks off.</p>`)}
     </div>`;
@@ -1178,7 +1178,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const n = Math.max(1, r.c.of), bw = (cw0 - 56 - (n - 1) * 4) / n; for (let k = 0; k < n; k++) { x.fillStyle = k < r.c.picked ? col : C.line; x.fillRect(X + 28 + k * (bw + 4), Y + 126, bw, 14); }
       x.textAlign = "left"; font(24, 600); x.fillStyle = C.dim; x.fillText("🏆 BRACKET", X + 28, Y + 182); x.textAlign = "right"; x.fillStyle = r.br >= 11 ? C.green : C.text; x.fillText(`${r.br}/11`, X + cw0 - 28, Y + 182);
     });
-    x.textAlign = "center"; font(22, 500); x.fillStyle = C.dim; x.fillText(`Bracket locks at the first Bowl Blitz kickoff · ${new Date().toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`, Wd / 2, Hd - 40);
+    x.textAlign = "center"; font(22, 500); x.fillStyle = C.dim; x.fillText(`Bracket locks at the first playoff kickoff · ${new Date().toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`, Wd / 2, Hd - 40);
     const blob = await new Promise((ok) => cv.toBlob(ok, "image/png")); if (!blob) return;
     const file = new File([blob], `bowl-blitz-whos-in.png`, { type: "image/png" });
     try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: "Bowl Blitz: who's in" }); tk("bb-share-board"); return; } } catch (e) { if (e?.name === "AbortError") return; }
