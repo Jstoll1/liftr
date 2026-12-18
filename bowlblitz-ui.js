@@ -12,7 +12,7 @@
 .bpd-s { display: block; margin-top: 6px; font-size: 12px; color: var(--text-dim); } .bpd-in { display: flex; gap: 8px; margin-top: 10px; } .bpd-in input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--card-border); background: rgba(0, 0, 0, .25); color: var(--text); font: inherit; font-size: 18px; text-align: center; } .bpd-in button { padding: 0 18px; border-radius: 10px; border: 0; background: #ffc23d; color: #1a1300; font: inherit; font-weight: 800; }
 .bpd-sec { margin-top: 4px; } .bpd-sec.div { margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .08); } .bpd-top { display: flex; align-items: center; justify-content: space-between; margin: -4px -4px 6px 0; } .bpd-top .bpd-x { position: static; width: 28px; height: 28px; } .bpd-sec .bpd-h { margin-top: 0; } .bpd-al { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; text-align: left; } .bpd-ar { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(255, 255, 255, .06); } .bpd-ar img { width: 30px; height: 30px; object-fit: contain; } .bpd-ar span { display: flex; flex-direction: column; min-width: 0; } .bpd-ar b { font-size: 14px; } .bpd-ar small { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bpd-ar button { padding: 7px 12px; border-radius: 8px; border: 0; background: #ffc23d; color: #1a1300; font: inherit; font-size: 13px; font-weight: 800; } .bpd-ask { padding: 12px; border-radius: 10px; border: 1px solid rgba(255, 194, 61, .6); background: rgba(255, 194, 61, .08); text-align: center; } .bpd-aq { display: flex; align-items: center; justify-content: center; gap: 8px; } .bpd-aq img { width: 28px; height: 28px; object-fit: contain; } .bpd-aq b { font-size: 16px; } .bpd-ask small { display: block; margin-top: 4px; font-size: 12px; color: var(--text-dim); } .bpd-yn { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-top: 10px; } .bpd-yn button { padding: 10px; border-radius: 10px; border: 0; background: #ffc23d; color: #1a1300; font: inherit; font-size: 14px; font-weight: 800; } .bpd-yn button.no { background: none; border: 1px solid var(--card-border); color: var(--text-dim); font-weight: 600; } .bpd-go { margin-top: 10px; padding: 9px 18px; border-radius: 10px; border: 0; background: #ffc23d; color: #1a1300; font: inherit; font-weight: 800; }
 .bpd-lock { margin-top: 12px; padding: 10px; border-radius: 10px; background: rgba(255, 194, 61, .1); font-size: 13px; line-height: 1.4; text-align: left; } .bpd-later { margin-top: 12px; padding: 4px 10px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
-#bbx .tiebreaker-card { margin: 0 0 12px; padding: 10px 12px; border-style: solid; } #bbx .tiebreaker-card .tiebreaker-label { display: flex; justify-content: space-between; margin-bottom: 6px; } #bbx .tiebreaker-card .tiebreaker-label::after { display: none; } #bbx .tiebreaker-card .tiebreaker-input, #bbx .tiebreaker-card .tiebreaker-save { height: 38px !important; min-height: 0; padding-top: 0; padding-bottom: 0; } #bbx .tiebreaker-save.saved { background: rgba(var(--neon-green-rgb), .12); border-color: rgba(var(--neon-green-rgb), .4); color: var(--neon-green); } #bbx .tiebreaker-save:not(.saved):not(:disabled) { background: #ffc23d; color: #1a1300; border-color: #ffc23d; } #bbx .tb-st { font-style: normal; color: #ffc23d; } #bbx .tb-st.ok { color: var(--neon-green); } #bbx .tiebreaker-row { gap: 8px; } #bbx .tiebreaker-row .tb-game { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; } #bbx .tiebreaker-input { height: 36px; } #bbx .tiebreaker-save { height: 36px; } #bbx .game-card { margin-bottom: 0; } #bbx .games-list { display: flex; flex-direction: column; gap: 12px; } html:not(.phone) #picks-screen #bbx .games-list, html:not(.phone) #bbx .games-list { display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; } #bbx .games-list > .game-card { min-width: 0; width: 100%; box-sizing: border-box; }
+#bbx .tiebreaker-card { margin: 0 0 12px; padding: 10px 12px; border-style: solid; } #bbx .tiebreaker-card .tiebreaker-label { display: flex; justify-content: space-between; margin-bottom: 6px; } #bbx .tiebreaker-card .tiebreaker-label::after { display: none; } #bbx .tiebreaker-card .tiebreaker-input, #bbx .tiebreaker-card .tiebreaker-save { height: 38px !important; min-height: 0; padding-top: 0; padding-bottom: 0; } #bbx .tiebreaker-save.saved { background: rgba(var(--neon-green-rgb), .12); border-color: rgba(var(--neon-green-rgb), .4); color: var(--neon-green); } #bbx .tiebreaker-save:not(.saved):not(:disabled) { background: #ffc23d; color: #1a1300; border-color: #ffc23d; } #bbx .tb-st { font-style: normal; color: #ffc23d; } #bbx .tb-st.ok { color: var(--neon-green); } #bbx .tiebreaker-row { gap: 8px; } #bbx .tiebreaker-row .tb-game { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; } #bbx .tiebreaker-input { height: 36px; } #bbx .tiebreaker-save { height: 36px; } #bbx .bb-out .ranking-main { opacity: .75; } #bbx .bb-out .rank-who { color: var(--text-dim); text-decoration: line-through; text-decoration-color: #ff9a3c; text-decoration-thickness: 2px; } #bbx .bb-out-tag { margin-left: auto; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255, 154, 60, .5); color: #ff9a3c; font-size: 10px; font-weight: 800; letter-spacing: .06em; white-space: nowrap; } #bbx .game-card { margin-bottom: 0; } #bbx .games-list { display: flex; flex-direction: column; gap: 12px; } html:not(.phone) #picks-screen #bbx .games-list, html:not(.phone) #bbx .games-list { display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; } #bbx .games-list > .game-card { min-width: 0; width: 100%; box-sizing: border-box; }
 #bbx .game-meta-right em[class^="bbx-x"] { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 7px; padding: 4px 6px; border-radius: 6px; color: var(--neon-cyan); border: 1px solid rgba(var(--neon-cyan-rgb), .4); }
 #bbx .game-meta-right em.bbx-x2 { color: var(--neon-purple); border-color: var(--card-border-feature); }
 #bbx .game-meta-right em.bbx-x3 { color: var(--arcade-gold); border-color: var(--arcade-gold); }
@@ -381,7 +381,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // Every week's tiebreaker: its playoff game with the closest line (the
     // title game in W4), total combined points; locks with the week.
     const tg = tbGame(S.win), tv = S.tbs?.[S.win], tLock = winLocked(S.win) || now < Date.parse(wins.find((w) => w.id === S.win)?.opensAt || 0);
-    const tbWhy = { W1: "Breaks a tie for the week 1 $200: closest guess wins.", W2: "Breaks a tie for the week 2 $200: closest guess wins.", W3: "Breaks an overall tie after the title game total.", W4: "Breaks ties for the whole pot: closest guess wins." }[S.win] || "Closest guess wins a tie.";
+    const tbWhy = { W1: "Breaks a tie for the week 1 $140: closest guess wins.", W2: "Breaks a tie for the week 2 $140: closest guess wins.", W3: "Breaks an overall tie after the title game total.", W4: "Breaks ties for the whole pot: closest guess wins." }[S.win] || "Closest guess wins a tie.";
     const tb = `<div class="tiebreaker-card${tv == null && tg ? " tb-missing" : ""}"><span class="tiebreaker-label">TIEBREAKER &middot; TOTAL POINTS<em class="tb-st${tv != null ? " ok" : ""}">${tv != null ? `✓ ${tv}` : "not set"}</em></span><div class="tiebreaker-row"><span class="tb-game">${tg && tg.away ? `${lg(tg.awayId)}<span class="tb-tm">${esc(shortT(tg.away))}</span><span class="tb-at">@</span>${lg(tg.homeId)}<span class="tb-tm">${esc(shortT(tg.home))}</span>` : `<span class="tb-tm">${S.win === "W4" ? "Title game" : "Set once the teams are known"}</span>`}</span><input type="number" class="tiebreaker-input" inputmode="numeric" min="0" max="200" placeholder="?" value="${tv ?? ""}" data-bbtb="1"${!tg || tLock ? " disabled" : ""}><button type="button" class="tiebreaker-save${tv != null && (S.tbDraft == null || S.tbDraft === tv) ? " saved" : ""}" data-bbtbsave="1"${!tg || tLock ? " disabled" : ""}>${tv != null && (S.tbDraft == null || S.tbDraft === tv) ? "✓ SAVED" : "SAVE"}</button></div></div>`;
     // The bowl picker and ESPN status are set and hidden; ?bowls brings them back for Jake.
     const adminOn = me() === "Jake" && /[?&]bowls\b/.test(location.search);
@@ -643,15 +643,19 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const list = rows.filter((r) => money[r.manager] || won[r.manager]);
     const line = (r) => { const x = money[r.manager] || {}, tot = (x.o || 0) + Object.keys(pay.windows || {}).reduce((s, w) => s + (x[w] || 0), 0); return `<tr><td class="nm">${esc(r.manager)}</td><td>${x.o ? `$${x.o.toLocaleString("en-US")}` : "·"}</td>${Object.keys(pay.windows || {}).map((w) => `<td class="${decided(w) ? "lk" : ""}">${x[w] ? `$${x[w]}` : "·"}</td>`).join("")}<td class="tot">$${tot.toLocaleString("en-US")}</td></tr>`; };
     return `<div class="bbx-pot"><div class="bbx-poth"><span class="bbx-k">BOWL BLITZ MONEY</span><small>${any ? "if it ended now" : "once games go final"}</small></div>
-      <table><tr><th></th><th>OVERALL</th>${Object.keys(pay.windows || {}).map((w) => `<th>${w} TOP${decided(w) ? " ✓" : ""}</th>`).join("")}<th>TOTAL</th></tr>${list.length ? list.map(line).join("") : `<tr><td class="nm" colspan="5">$1,000 / $400 / $200 overall · $200 top W1 · $200 top W2</td></tr>`}</table></div>`;
+      <table><tr><th></th><th>OVERALL</th>${Object.keys(pay.windows || {}).map((w) => `<th>${w} TOP${decided(w) ? " ✓" : ""}</th>`).join("")}<th>TOTAL</th></tr>${list.length ? list.map(line).join("") : `<tr><td class="nm" colspan="5">$700 / $280 / $140 overall · $140 top W1 · $140 top W2</td></tr>`}</table></div>`;
   }
   // The season's leaderboard, Bowl Blitz numbers. Before the first kickoff
   // it is the pick board (who has picked how many, bracket in); after, the
   // ranking rows: place, name, live points, chance to win, points.
   const sh = (n) => (typeof shown === "function" ? shown(n) : n);
   const head = (k, label, open, extra = "") => `<div class="lb-head"><button type="button" class="rules-heading section-heading all-picks-toggle${open ? " open" : ""}" data-bbfold="${k}" aria-expanded="${open}">${label} <span class="all-picks-caret">▾</span></button>${extra}</div>`;
+  // Members who opted out of Bowl Blitz (Jake, Dec 18): struck through in
+  // orange at the bottom of the standings, out of the places and odds.
+  const optedOut = () => new Set(S.cfg?.optOut || ["Jordan", "Conlan", "Skills"]);
   function leaderboardHtml() {
-    const s = S.st; if (!s?.rows) return `<p class="bbx-none">Loading…</p>`;
+    const s0 = S.st; if (!s0?.rows) return `<p class="bbx-none">Loading…</p>`;
+    const OUT = optedOut(), s = { ...s0, rows: s0.rows.filter((r) => !OUT.has(r.manager)) }, outRows = s0.rows.filter((r) => OUT.has(r.manager));
     const open = S.lbOpen !== false, mine = me();
     const pre = !S.games.some((g) => g.home && g.away && started(g));
     const wi = `<button type="button" class="h2h-btn wi-btn" data-bbwhatif="1" title="Pick how the games under way end and see who wins">IF</button>`;
@@ -673,7 +677,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const sub = [!pre && r.move > 0 ? `<b class="bbx-mv up">▲${r.move}</b>` : !pre && r.move < 0 ? `<b class="bbx-mv dn">▼${-r.move}</b>` : "", r.ticket ? `bracket ${r.ticket}` : "", pay[r.manager] ? `<u>$${pay[r.manager].toLocaleString("en-US")}</u>` : "", r.alive && !r.alive.first ? (r.alive.top3 ? "top 3 only" : "out") : ""].filter(Boolean).join(" · ");
       const wp = pct == null || pre ? `<span class="ranking-dots" aria-hidden="true"></span>` : `<span class="rank-wp${pct >= 50 ? " hot" : ""}${r.alive && !r.alive.top3 ? " out" : ""}" title="Chance to finish first"><span class="rank-wp-bar"><i style="width:${Math.max(pct, pct > 0 ? 2 : 0).toFixed(1)}%"></i></span><b>${r.alive && !r.alive.top3 ? "OUT" : pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`}</b></span>`;
       return `<div class="ranking-row${i === 0 && r.overall > 0 ? " rank-1" : ""}${top > 0 && r.overall === top ? " leads" : ""}${tier ? " tier-break" : ""}${r.manager === mine ? " is-me" : ""}"><div class="ranking-main" role="button" tabindex="0" data-bbwho="${esc(r.manager)}"><span class="ranking-place${r.overall > 0 && pl.n <= 3 ? ` medal m${pl.n}` : ""}">${pl.tied ? "T" : ""}${pl.n}</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span><span class="ranking-lock">${sub}</span></span><i class="rank-live mid${r.live > 0 ? " on" : r.live < 0 ? " neg" : r.live === 0 ? " zero" : ""}">${r.live ? `${r.live > 0 ? "+" : ""}${r.live}` : "–"}</i>${wp}<span class="ranking-score">${r.overall}</span></div></div>`;
-    }).join("");
+    }).join("") + outRows.map((r) => `<div class="ranking-row bb-out"><div class="ranking-main"><span class="ranking-place">–</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span></span><span class="bb-out-tag">OPTED OUT</span></div></div>`).join("");
     return `${head("lb", "🏈 BOWL BLITZ", true, pre ? "" : wi)}<div class="rankings-list">${hd}${rows}</div><p class="bbx-none bbx-ties">Ties: closest title game total, then most playoff picks right.</p>`;
   }
   // 📋 How it works: the rules and scoring on one page, plain and short.
@@ -693,7 +697,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       ${sec("🔒", "Locks", `<p>One lock in week 1 and one in week 2, on an against the spread pick. Hit: <b>+3</b>. Miss: <b>−3</b>. Both times the multiplier.</p>`)}
       ${sec("🏆", "Bracket", tbl([["Each finalist you call", `+${fp}`], ["Champion", `+${cp}`], ["Perfect bracket bonus", `+${pp}`, "all 11 bracket games right"], ["Perfect bracket total", `${fp * 2 + cp + pp}`], ["No bracket", "0"]]))}
       ${sec("⏰", "Deadlines", `<p>The bracket locks at the first kickoff (${esc(fmt(tt.locksAt || "2026-12-19T01:00:00Z").replace(/:00/, ""))}). Each week locks when its first game kicks off. Lines freeze when a week opens.</p>`)}
-      ${sec("🤝", "Tiebreakers", `<p>Every week has one: guess the total points of that week's tightest playoff game (the title game in week 4). It sits at the bottom of the picks. A tie for a week's $200 goes to the closest guess that week. An overall tie goes to the title game guess, then the semis guess, then most playoff picks right.</p>`)}
+      ${sec("🤝", "Tiebreakers", `<p>Every week has one: guess the total points of that week's tightest playoff game (the title game in week 4). It sits at the bottom of the picks. A tie for a week's $140 goes to the closest guess that week. An overall tie goes to the title game guess, then the semis guess, then most playoff picks right.</p>`)}
       ${sec("👀", "Privacy", `<p>Nobody sees your picks until that game kicks off.</p>`)}
     </div>`;
   }
@@ -833,7 +837,114 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const groups = {}; for (const [m, p] of Object.entries(j.picks)) { const k = p ? pickTxt(g, p).replace(" · AUTO", "") : "No pick"; (groups[k] ||= []).push(`${esc(m)}${p?.auto ? "*" : ""}`); }
     sheet(g.name, `${head}${Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([k, ns]) => `<div class="bbx-shr"><b>${k}</b><span>${ns.join(", ")}</span></div>`).join("")}<p class="bbx-none">* AUTO: no pick, so the favorite to win.</p>`);
   }
-  async function openPlayer(who) {
+  // Player sheet: the season's sheet (app.js rank sheet), same header,
+  // rows, VS ME and swipe, filled with Bowl Blitz picks.
+  const pCache = {};
+  const loadP = async (who) => {
+    const c = pCache[who]; if (c && Date.now() - c.at < 20000) return c.j;
+    const j = await fetch(`${W}/bb/player?who=${encodeURIComponent(who)}&manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).catch(() => null);
+    if (j && !j.error) pCache[who] = { at: Date.now(), j }; return j;
+  };
+  function openPlayer(who) {
+    if (typeof window.openBbRankSheet !== "function") return openPlayerOld(who);
+    const out = optedOut(), list = (S.st?.rows || []).filter((r) => !out.has(r.manager)).map((r) => ({ name: r.manager }));
+    window.openBbRankSheet(list.some((r) => r.name === who) ? list : [{ name: who }], who);
+  }
+  const bbWorth = (g, p) => (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * mult(g);
+  const bbPts = (g, p) => { const o = outcomeUi(p, g); if (!o) return null; const m = mult(g), b = p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3; return o === "WIN" ? (b + (p.lock && p.mode === "ATS" ? 3 : 0)) * m : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 * m : 0; };
+  const tierOf = (v) => (typeof ptsValueTier === "function" ? ptsValueTier(v) : "");
+  window.bbDrawRankSheet = async (el, who, i, list, vsOn, keep) => {
+    const rows = S.st?.rows || [], row = rows.find((r) => r.manager === who);
+    const place = row ? 1 + rows.filter((r) => r.overall > row.overall && !optedOut().has(r.manager)).length : i + 1;
+    const tied = row && rows.some((r) => r !== row && r.overall === row.overall && !optedOut().has(r.manager));
+    const ch = row?.chance, chTxt = ch == null ? "" : ch > 0 && ch < 1 ? "<1%" : `${Math.min(99, Math.round(ch))}%`;
+    const canVs = who !== me() && me() && me() !== "Andrew" && Object.values(S.draft || {}).some((p) => p?.team);
+    const vs = canVs && vsOn;
+    const head = (sub) => `
+      <button type="button" class="rs-x" data-rs="x" aria-label="Close">✕</button>
+      <div class="rs-top rs-one">
+        <button type="button" class="rs-nav" data-rs="prev" aria-label="Previous player">‹</button>
+        <span class="ranking-place${row?.overall > 0 && place <= 3 ? ` medal m${place}` : ""}">${tied ? "T" : ""}${place}</span>
+        <span class="rs-name"><b>${esc(String(typeof shown === "function" ? shown(who) : who).toUpperCase())}</b><small>${sub} · <span class="rs-pts">${row?.overall ?? 0} PTS</span></small></span>
+        ${chTxt ? `<span class="rs-win"><b class="rs-pct${ch >= 50 ? " hot" : ""}">${chTxt}</b><small>WIN</small></span>` : ""}
+        ${canVs ? `<button type="button" class="rs-vs${vs ? " on" : ""}" data-rs="vs" aria-pressed="${vs}">VS ME</button>` : ""}
+        <button type="button" class="rs-nav" data-rs="next" aria-label="Next player">›</button>
+      </div>
+      <span class="rs-count">${i + 1} / ${list.length}</span><div class="rs-dots" aria-hidden="true">${list.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>`;
+    const body = el.querySelector(".rs-body"), top = body.scrollTop;
+    const cached = pCache[who]?.j;
+    el.querySelector(".rs-head").innerHTML = head(row?.live ? `${row.live > 0 ? "+" : ""}${row.live} LIVE` : "BOWL BLITZ");
+    if (!cached) body.innerHTML = `<p class="rs-empty" style="text-align:center;color:var(--text-dim);padding:18px 0">Loading…</p>`;
+    const j = cached || await loadP(who);
+    if (!el.classList.contains("open") && !el.classList.contains("closing") && el.dataset.bbWho && el.dataset.bbWho !== who) return;
+    el.dataset.bbWho = who;
+    if (!j || j.error) { body.innerHTML = `<p style="text-align:center;color:var(--text-dim);padding:18px 0">${esc(j?.error || "Couldn't load.")}</p>`; return; }
+    if (!cached) loadP(who); // keep it fresh for the next swipe
+    const gOf = (x) => ({ ...x, ...(S.games.find((y) => y.id === x.id) || {}), spread: x.spread });
+    let wins = 0, losses = 0;
+    const items = j.picks.map((x) => {
+      const g = gOf(x), p = x.pick, fin = g.status === "FINAL" || g.status === "VOID", live = !fin && g.status === "LIVE";
+      const side = p ? (p.team === g.away ? "away" : "home") : null;
+      const aS = Number.isFinite(Number(g.awayScore)) && (live || fin) ? Number(g.awayScore) : null, hS = aS === null ? null : Number(g.homeScore);
+      let pts = null, imp = `<span class="rd-pts none">–</span>`;
+      if (p && fin) { pts = x.pts ?? bbPts(g, p) ?? 0; const o = outcomeUi(p, g); if (o === "WIN") wins++; else if (o === "LOSS") losses++; imp = o === "PUSH" ? `<span class="rd-pts push">PUSH</span>` : pts > 0 ? `<span class="rd-pts ${tierOf(pts)}">+${pts}</span>` : `<span class="rd-pts miss">${pts < 0 ? "−" + Math.abs(pts) : "0"}</span>`; }
+      else if (p && live && aS !== null && (aS || hS)) { const o = outcomeUi(p, g); const w = o === "WIN" ? bbWorth(g, p) + (p.lock && p.mode === "ATS" ? 3 * mult(g) : 0) : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 * mult(g) : 0; imp = w > 0 ? `<span class="rd-pts lean ${tierOf(w)}">+${w}</span>` : `<span class="rd-pts lean miss">${w < 0 ? "−" + Math.abs(w) : "0"}</span>`; }
+      const terms = (q) => q.mode === "ATS" ? `${q.team === g.favorite ? "−" : "+"}${esc(g.spread ?? "")}` : "SU";
+      const short = (t) => esc(shortOf(t === g.away ? (g.awayShort || g.away) : (g.homeShort || g.home)));
+      const tid = (t) => (t === g.away ? g.awayId : g.homeId);
+      const pickHtml = !p ? `<span class="ps-hid">NO PICK</span>` : `<span class="rd-pickcard${p.lock ? " lk" : ""}"><span class="rd-pickteam">${lgS(tid(p.team), 22).replace("<img ", '<img class="rd-logo" ')}<span class="rd-team">${short(p.team)}</span></span><span class="rd-pickmeta"><span class="rd-mode ${p.mode === "ATS" ? "ats" : "su"}">${terms(p)}${p.lock ? " 🔒" : ""}<span class="rd-mode-pt">${bbWorth(g, p)}PT</span></span></span></span>`;
+      const mine = side === "away" ? aS : hS, theirs = side === "away" ? hS : aS;
+      const sc = aS === null ? "" : p ? ` <b>${mine}–${theirs}</b>` : ` <b>${aS}–${hS}</b>`;
+      const opp = p ? short(p.team === g.away ? g.home : g.away) : `${short(g.away)} @ ${short(g.home)}`;
+      const sub = `${p ? `vs ${opp}` : opp}${fin ? ` · <span class="ps-when"><b class="ps-fin">FINAL</b>${sc}</span>` : live ? ` · <span class="ps-when"><b class="ps-live">LIVE</b>${sc}</span>` : ""}${mult(g) > 1 ? ` · ×${mult(g)}` : ""}`;
+      // VS ME: both sides, the game in the middle.
+      let vsRow = "", cmp = null, vp = null;
+      if (vs) {
+        const m = S.draft?.[g.id]?.team ? S.draft[g.id] : null;
+        cmp = p && m ? (m.team !== p.team ? "diff" : m.mode === p.mode && !!m.lock === !!p.lock ? "same" : "sdiff") : p || m ? "diff" : null;
+        if (fin) vp = [p ? bbPts(g, p) || 0 : 0, m ? bbPts(g, m) || 0 : 0];
+        const stake = (q) => { if (!q) return `<b class="pts none">0</b>`; if (fin) { const v = bbPts(g, q) || 0; return `<b class="pts ${v > 0 ? "up" : v < 0 ? "dn" : "zero"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}</b>`; } return `<b class="pts">+${bbWorth(g, q)}</b>${q.lock ? `<small class="pts-lk">−${3 * mult(g)}</small>` : ""}`; };
+        const sd = (q, cls) => !q ? `<span class="h2-s ${cls} none"><span class="h2-stake">${stake(q)}</span><span class="h2-tm"><b>NO PICK</b></span></span>` : `<span class="h2-s ${cls}"><span class="h2-stake">${stake(q)}</span><span class="h2-tm">${lgS(tid(q.team), 22)}<span><b>${short(q.team)}</b><small>${q.mode === "ATS" ? terms(q) : "TO WIN"}${q.lock ? " · 🔒" : ""}</small></span></span></span>`;
+        const score = aS === null ? "" : `${aS}–${hS}`;
+        const mid = `<span class="h2-g">${live ? `<b class="live">LIVE ${score}</b>` : fin ? `<b>FINAL ${score}</b>` : `<b>${esc(fmt(g.kickoff))}</b>`}<small class="h2-mu">${esc(g.awayAbbr || shortOf(g.away))} @ ${esc(g.homeAbbr || shortOf(g.home))}</small></span>`;
+        vsRow = `<div class="h2-row ${cmp || ""}${live ? " live" : ""}${fin ? " final" : ""}" data-bbsg="${esc(g.id)}" role="button" tabindex="0">${sd(p, "them")}${mid}${sd(m, "you")}</div>`;
+      }
+      const tcell = live ? `<b class="live">LIVE</b>` : `<b>FINAL</b>`;
+      return { p, live, fin, cmp, vp, vsRow, t: Date.parse(g.kickoff) || 0, html: (first) => `<div class="ps-row ${fin ? "final" : live ? "live" : ""}${p?.lock ? " lk" : ""} go" data-bbsg="${esc(g.id)}" role="button" tabindex="0"><span class="ps-t">${first ? tcell : ""}</span><div class="ps-pick">${pickHtml}<span class="ps-sub">${sub}</span></div><div class="rd-result">${imp}</div></div>` };
+    });
+    el.querySelector(".rs-head").innerHTML = head(`${wins}-${losses}${row?.live ? ` · ${row.live > 0 ? "+" : ""}${row.live} LIVE` : ""}`);
+    let out = "";
+    if (vs) {
+      const l = items.filter((r) => r.vsRow).sort((a, b) => (b.live - a.live) || b.t - a.t);
+      const tot = l.reduce((t, r) => r.vp ? [t[0] + r.vp[0], t[1] + r.vp[1]] : t, [0, 0]);
+      const nD = l.filter((r) => r.cmp === "diff").length, nS = l.filter((r) => r.cmp === "sdiff").length;
+      out = `<div class="h2-sum"><span class="h2-sum-n"><small>${esc(who.toUpperCase())}</small><b class="${tot[0] > tot[1] ? "ahead" : ""}">${tot[0]}</b></span><span class="h2-sum-k">POINTS SO FAR</span><span class="h2-sum-n you"><small>YOU</small><b class="${tot[1] > tot[0] ? "ahead" : ""}">${tot[1]}</b></span><span class="h2-sum-d">${nD} different pick${nD === 1 ? "" : "s"} · ${nS + nD} scoring difference${nS + nD === 1 ? "" : "s"}</span></div>${l.map((r) => r.vsRow).join("") || `<p style="text-align:center;color:var(--text-dim);padding:14px 0">Picks show as each game kicks off.</p>`}`;
+    } else {
+      // Biggest swing, as all season: their pick, then the chance if it hits or misses.
+      const sw = row?.swing, sg = sw && S.games.find((g) => g.id === sw.id), sp = sg && (j.picks.find((x) => x.id === sg.id)?.pick || (who === me() ? S.draft?.[sg.id] : null));
+      if (sg) {
+        const tm = sp ? sp.team : null, img = lgS(tm ? (tm === sg.away ? sg.awayId : sg.homeId) : sg.homeId, 34).replace(/ style="[^"]*"/, "");
+        const ttl = sp ? `${esc(shortOf(tm))} ${sp.mode === "ATS" ? `${tm === sg.favorite ? "−" : "+"}${esc(Number.isFinite(sg.frozenSpread) ? sg.frozenSpread : sg.spread ?? "")}` : "to win"}${sp.lock ? " 🔒" : ""}` : `${esc(shortOf(sg.away))} @ ${esc(shortOf(sg.home))}`;
+        const sml = sp ? `vs ${esc(shortOf(tm === sg.away ? sg.home : sg.away))} · ${bbWorth(sg, sp)} PT` : esc(sg.name);
+        out += `<div class="bs" data-bbsg="${esc(sg.id)}" role="button" tabindex="0"><span class="bs-k">BIGGEST SWING</span><div class="bs-main">${img}<span class="bs-t"><b>${ttl}</b><small>${sml}</small></span><span class="bs-o"><small>IF HIT</small><b class="up">${sw.ifHit}%</b></span><span class="bs-o"><small>IF MISS</small><b class="dn">${sw.ifMiss}%</b></span></div></div>`;
+      }
+      const sec = (k, l) => l.length ? `<div class="ps-grp ${k.toLowerCase()}"><span>${k} · ${l.length}</span></div>${l.map((r, n) => r.html(n === 0)).join("")}` : "";
+      const made = items.filter((r) => r.p);
+      out += sec("LIVE", made.filter((r) => r.live).sort((a, b) => a.t - b.t)) + sec("FINAL", made.filter((r) => r.fin).sort((a, b) => b.t - a.t));
+      if (!made.length) out += `<p style="text-align:center;color:var(--text-dim);padding:14px 0">Picks show as each game kicks off.</p>`;
+      const tk = j.ticket;
+      out += `<div class="rd-tb"><span class="rd-tb-label">🏆 CFP BRACKET</span><span class="rd-tb-line">${tk ? `${lgS(S.games.find((g) => g.home === tk.champion)?.homeId || S.games.find((g) => g.away === tk.champion)?.awayId, 16)} Champ <b>${esc(shortOf(tk.champion))}</b> · Final ${esc(shortOf(tk.finalistA))} vs ${esc(shortOf(tk.finalistB))}${tk.auto ? " (AUTO)" : ""}` : "Sealed until the first CFP kickoff"}</span></div>`;
+    }
+    body.innerHTML = `<div class="ps-detail">${out}</div>`;
+    body.scrollTop = keep ? top : 0;
+    if (!el.dataset.bbWired) {
+      el.dataset.bbWired = "1";
+      el.addEventListener("click", (e) => { const r = e.target.closest("[data-bbsg]"); if (!r) return; e.stopPropagation(); if (typeof closeRankSheet === "function") closeRankSheet(); openGameTap(r.dataset.bbsg); });
+    }
+  };
+  // A game tap: the full gamecast (field and play log) when ESPN has it.
+  function openGameTap(id) { const g = S.games.find((x) => x.id === id); if (g?.espnId && typeof openInsights === "function") return openInfo(id); return openGame(id); }
+  async function openPlayerOld(who) {
     sheet(who, `<p class="bbx-none">Loading…</p>`);
     const j = await fetch(`${W}/bb/player?who=${encodeURIComponent(who)}&manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).catch(() => null);
     if (!j || j.error) return sheet(who, `<p class="bbx-none">${esc(j?.error || "Couldn't load.")}</p>`);
@@ -884,7 +995,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const t = e.target;
     const fo = t.closest("#bbx [data-bbfold]"); if (fo) { const k = fo.dataset.bbfold; tk(`bb-fold-${k}`); if (k === "lb") S.lbOpen = S.lbOpen === false; else if (k === "ap") S.apOpen = !S.apOpen; else if (k === "pot") S.potOpen = !S.potOpen; return paint(); }
     if (t.closest("[data-bbplay]")) return open();
-    const gt = t.closest("#bbx [data-bbgame]"); if (gt) { tk("bb-game", gt.dataset.bbgame); return openGame(gt.dataset.bbgame); }
+    const gt = t.closest("#bbx [data-bbgame]"); if (gt) { tk("bb-game", gt.dataset.bbgame); return openGameTap(gt.dataset.bbgame); }
     const wr = t.closest("#bbx [data-bbwho]"); if (wr) { tk(wr.classList.contains("bbx-vsb") ? "bb-vs" : "bb-player", wr.dataset.bbwho); return openPlayer(wr.dataset.bbwho); }
     if (t.closest("#bbx [data-bbwhatif]")) { tk("bb-whatif"); return openWhatIf(); }
     if (!t.closest("#bbx")) return;
@@ -1023,7 +1134,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     x.fillStyle = C.bg; x.fillRect(0, 0, Wd, Hd);
     x.textAlign = "center"; x.fillStyle = C.gold; font(30, 400, "'Press Start 2P', monospace"); x.fillText("BROCHIEFS", Wd / 2, 80);
     font(64, 900); x.fillStyle = C.text; x.fillText("🏈 BOWL BLITZ", Wd / 2, 160);
-    font(30, 600); x.fillStyle = C.dim; x.fillText(`$200 buy in · $2,000 pot · ${rows.filter((r) => r.st === "in").length} of ${rows.length} all in`, Wd / 2, 210);
+    font(30, 600); x.fillStyle = C.dim; x.fillText(`$200 buy in · $1,400 pot · ${rows.filter((r) => r.st === "in").length} of ${rows.length} all in`, Wd / 2, 210);
     font(26, 700); x.fillStyle = C.cyan; x.fillText(`${w.id} ${String(w.name || "").toUpperCase()}${firstKick ? ` · locks ${new Date(firstKick).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET` : ""}`, Wd / 2, 256);
     const cw0 = (Wd - 60 - 24) / 2;
     rows.forEach((r, i) => {

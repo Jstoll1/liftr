@@ -119,7 +119,7 @@
     x.lineJoin = "round"; x.lineWidth = 16; x.strokeStyle = "#3a1d00"; x.strokeText("$200", 0, 0); const gr = x.createLinearGradient(0, -40, 0, 40); gr.addColorStop(0, "#fff6b0"); gr.addColorStop(0.5, "#ffc83a"); gr.addColorStop(1, "#e08a00"); x.fillStyle = gr; x.fillText("$200", 0, 0); x.restore();
     // Title fixes: Bowl Blitz and the real pot, over the art's ribbon.
     x.fillStyle = "rgba(14,8,34,.94)"; x.fillRect(238, 166, 548, 48); x.strokeStyle = "#ffd21f"; x.lineWidth = 3; x.strokeRect(238, 166, 548, 48);
-    x.textAlign = "center"; x.textBaseline = "middle"; x.font = "italic 900 30px \"Chakra Petch\", system-ui, sans-serif"; x.fillStyle = "#fff"; x.fillText("BOWL BLITZ · $2,000 POT", 512, 191);
+    x.textAlign = "center"; x.textBaseline = "middle"; x.font = "italic 900 30px \"Chakra Petch\", system-ui, sans-serif"; x.fillStyle = "#fff"; x.fillText("BOWL BLITZ · $1,400 POT", 512, 191);
     const ready = rows.filter((r) => r.st === "go").length, ms = d.firstKick ? Math.max(0, d.firstKick - Date.now()) : 0, dd = Math.floor(ms / 86400000), hh = Math.floor((ms % 86400000) / 3600000), mm = Math.floor((ms % 3600000) / 60000);
     const sub = `${d.w.id} ${String(d.w.name || "").toUpperCase()} · ${ms ? `LOCKS IN ${dd ? `${dd}D ${hh}H` : hh ? `${hh}H ${mm}M` : `${mm}M`}` : "LOCKED"} · ${ready}/${rows.length} ALL IN`;
     x.font = "700 15px 'Press Start 2P', monospace"; const sw = x.measureText(sub).width + 30, PY = 1490;
