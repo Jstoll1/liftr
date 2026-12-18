@@ -411,7 +411,14 @@ export function parseEspnPost(j) {
     // "UGA -3.5": the favourite by abbreviation, the line as a positive number.
     const m = det.match(/^([A-Z&.' -]+?)\s*-(\d+(?:\.\d+)?)$/);
     const favAbbr = m ? m[1].trim() : null, spread = m ? Number(m[2]) : Number.isFinite(Math.abs(o.spread)) && o.spread ? Math.abs(o.spread) : null;
-    const fav = favAbbr ? (H.team?.abbreviation === favAbbr ? team(H) : A.team?.abbreviation === favAbbr ? team(A) : "") : o.homeTeamOdds?.favorite ? team(H) : o.awayTeamOdds?.favorite ? team(A) : "";
+    // ESPN's line can name the favourite by a different code than the team's
+    // own ("AF -7.5" for Air Force, AFA): then its favourite flags, then the
+    // sign of its home spread (negative = home favoured), then the shorter code match.
+    const ab = (x) => [x.team?.abbreviation, x.team?.shortDisplayName, x.team?.location].filter(Boolean).map((v) => String(v).toUpperCase());
+    const byAbbr = favAbbr ? (ab(H).includes(favAbbr.toUpperCase()) ? team(H) : ab(A).includes(favAbbr.toUpperCase()) ? team(A) : "") : "";
+    const bySign = Number.isFinite(Number(o.spread)) && Number(o.spread) ? (Number(o.spread) < 0 ? team(H) : team(A)) : "";
+    const byPrefix = favAbbr ? (ab(H).some((v) => v.startsWith(favAbbr.toUpperCase()) || favAbbr.toUpperCase().startsWith(v)) ? team(H) : ab(A).some((v) => v.startsWith(favAbbr.toUpperCase()) || favAbbr.toUpperCase().startsWith(v)) ? team(A) : "") : "";
+    const fav = byAbbr || (o.homeTeamOdds?.favorite ? team(H) : o.awayTeamOdds?.favorite ? team(A) : "") || bySign || byPrefix;
     const st = c.status?.type || ev.status?.type || {};
     // Season record ("11-2"): the overall line ESPN lists first.
     const rec = (x) => { const r = (x.records || []).find((y) => /overall|total/i.test(y.type || y.name || "")) || (x.records || [])[0]; return /^\d+-\d+$/.test(r?.summary || "") ? r.summary : null; };
