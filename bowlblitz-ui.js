@@ -745,10 +745,15 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const bug = (g) => {
       const live = g.status === "LIVE", fin = g.status === "FINAL", m = mult(g), ln = Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread;
       const k = new Date(g.kickoff), day = k.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" }), tm = k.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(/\s?(AM|PM)/, '<small class="ampm">$1</small>');
-      const status = fin ? "FINAL" : live ? "LIVE" : `${tm} <span class="bug-day">${day}</span>`;
+      const clk = live && g.clock ? String(g.clock).replace(/^(\d+:\d+) - (\d)\w*.*$/, "Q$2 $1").replace(/^Halftime$/i, "HALF").replace(/^End of (\d)\w* Quarter$/i, "END Q$1").toUpperCase() : "";
+      const status = fin ? "FINAL" : live ? (clk || "LIVE") : `${tm} <span class="bug-day">${day}</span>`;
       const tv = !fin && g.network ? `<span class="bug-tv">${esc(typeof shortNetwork === "function" ? shortNetwork(g.network) : g.network)}</span>` : "";
       const p = effectivePickUi(g), worth = p ? (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * m + (p.lock ? 3 * m : 0) : 0;
-      const pill = p ? `<span class="stake pending ${p.mode === "ATS" ? "t2" : p.team === g.favorite ? "t1" : "t3"}">${worth}<span class="stake-u">PT</span></span>` : "";
+      // Live, as all season: the pill leans green with what the pick earns
+      // right now, or reads 0 (−3 on a lock) while it is not covering.
+      const o = live && p && Number.isFinite(Number(g.awayScore)) ? outcomeUi(p, g) : null, lkm = p?.lock && p.mode === "ATS";
+      const tier = (v) => (typeof ptsTier === "function" ? ptsTier(v) : "t2");
+      const pill = !p ? "" : o === "WIN" ? `<span class="stake lean ${tier(worth)}">+${worth}</span>` : o ? `<span class="stake lean miss">${lkm && o === "LOSS" ? "−" + 3 * m : "0"}</span>` : `<span class="stake pending ${p.mode === "ATS" ? "t2" : p.team === g.favorite ? "t1" : "t3"}">${worth}<span class="stake-u">PT</span></span>`;
       const row = (t, id, sc, oth) => { const lead = (live || fin) && Number(sc) > Number(oth); return `<div class="bug-row${lead ? " leading" : ""}${p && p.team === t ? " mine" : ""}"><span class="bug-mark">${lg(id)}</span><span class="bug-team"><span class="tm-nm">${nm(t)}</span></span>${g.favorite === t && Number.isFinite(ln) ? `<span class="bug-fav">-${ln}</span>` : `<span class="bug-fav dog"></span>`}<span class="bug-score">${live || fin ? esc(sc ?? "–") : "–"}</span></div>`; };
       return `<div class="scorebug${live ? " is-live" : ""}${fin ? " is-final" : ""}${!live && !fin ? " upcoming pregame" : ""}" data-bbgame="${esc(g.id)}" role="button" tabindex="0"><div class="bug-head">${g.round !== "BOWL" ? `<span class="bug-gnum">×${m}</span>` : ""}${g.round !== "BOWL" ? `<span class="bbx-cfp" title="College Football Playoff">CFP</span>` : ""}<span class="bug-status">${status}</span>${tv}${pill}</div>${row(g.away, g.awayId, g.awayScore, g.homeScore)}${row(g.home, g.homeId, g.homeScore, g.awayScore)}</div>`;
     };
