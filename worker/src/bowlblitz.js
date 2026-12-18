@@ -619,7 +619,9 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       return json({ picks: p }, 200, noStore);
     }
     if (path === "/standings") {
-      const all = await loadAll(), st = standings(all, games, cfg, now);
+      // Opted-out members have no entry: not ranked, not in the money, not simulated.
+      const out = new Set(cfg.optOut || []), all = Object.fromEntries(Object.entries(await loadAll()).filter(([m]) => !out.has(m))), st = standings(all, games, cfg, now);
+      st.optedOut = [...out];
       // Movement: places gained or lost since the last game went final.
       const finals = games.filter((g) => g.status === "FINAL").length, ranks = Object.fromEntries(st.rows.map((r, i) => [r.manager, i + 1]));
       const mv = (await KV.get(`${BB}:ranks`, "json")) || {};
