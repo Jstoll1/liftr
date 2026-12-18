@@ -7427,7 +7427,7 @@ img.wc-trophy { width: 26px; height: 26px; object-fit: contain; filter: drop-sha
 #scoreboard-screen .pot-head { display: flex; align-items: center; gap: 8px; }
 #scoreboard-screen .pot-head #payouts-toggle { flex: 1 1 auto; min-width: 0; width: auto; padding-right: 2px; }
 #scoreboard-screen .pot-head #payouts-toggle { white-space: nowrap; }
-#scoreboard-screen .pot-head .h2h-btn { position: static; transform: none; flex: none; }
+#scoreboard-screen .pot-head .h2h-btn { position: static; transform: none; flex: none; margin-left: auto; }
 #scoreboard-screen .pot-head #payouts-toggle { order: 0 !important; } #scoreboard-screen .pot-head .h2h-btn { order: 1; }
 /* Week replay, tighter: less air inside and between cards. */
 .recap-panel:not(.hidden) { gap: 6px; padding: 9px 8px 8px; }
