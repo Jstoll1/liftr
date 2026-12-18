@@ -1030,11 +1030,11 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const run = async () => {
       const j = await fetch(`${W}/bb/whatif`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manager: me(), outcomes: wiPick }) }).then((r) => r.json()).catch(() => null);
       if (!j || j.error) return sheet("What If", `<p class="bbx-none">${esc(j?.error || "Couldn't load.")}</p>`);
-      if (!j.open.length) return sheet("What If", `<p class="bbx-none">What If works on games that have kicked off (their picks are public). None are on right now.</p>`);
+      if (!j.open.length) return sheet("What If", `<p class="bbx-none">What If works on games whose picks are public (their window has locked). None are left to play right now.</p>`);
       const btn = (g, o, lab) => `<button type="button" class="${wiPick[g.id] === o ? "on" : ""}" data-wig="${esc(g.id)}" data-wio="${o}">${lab}</button>`;
       const games = j.open.map((g) => { const fav = shortOf(g.favorite), dog = shortOf(g.favorite === g.home ? g.away : g.home); return `<div class="bbx-wig"><b>${esc(g.name)}</b><div>${btn(g, "cover", `${esc(fav)} covers`)}${btn(g, "win", `${esc(fav)} wins, no cover`)}${btn(g, "dog", `${esc(dog)} wins`)}</div></div>`; }).join("");
       const rows = j.rows.map((r, i) => `<li class="${r.manager === me() ? "me" : ""}"><i>${i + 1}</i><b>${esc(r.manager)}</b><span>${r.overall}</span></li>`).join("");
-      sheet("What If", `<p class="bbx-none">Tap a result for each game under way. Games not started yet stay as they are (their picks are hidden).</p>${games}<div class="bbx-k">STANDINGS IF SO</div><ol class="bbx-st">${rows}</ol>`);
+      sheet("What If", `<p class="bbx-none">Tap a result for any game still to finish. Games in a window that hasn't locked stay out (their picks are hidden).</p>${games}<div class="bbx-k">STANDINGS IF SO</div><ol class="bbx-st">${rows}</ol>`);
     };
     sheet("What If", `<p class="bbx-none">Loading…</p>`); await run();
     document.getElementById("bbx-sh")?.addEventListener("click", (e) => { const b = e.target.closest("[data-wig]"); if (!b) return; wiPick[b.dataset.wig] = wiPick[b.dataset.wig] === b.dataset.wio ? undefined : b.dataset.wio; run(); });

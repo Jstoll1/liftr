@@ -209,12 +209,15 @@ test("Window prizes: $100 to the top W1 score once W1 is all final; ties split",
   assert.equal(payoutsFor(rows, DEFAULT_CONFIG, [g("x", "W1", "LIVE")]).A, 700);
 });
 
-test("What If (interactive) only touches games that have kicked off; player card shows a locked window, hides an open one", () => {
+test("What If (interactive) touches every game whose window has locked; player card shows a locked window, hides an open one", () => {
   const g = (id, k) => ({ id, windowId: "W1", round: "BOWL", name: id, kickoff: k, home: "H", away: "A", favorite: "H", spread: 3.5, frozenSpread: 3.5, status: "SCHEDULED" });
   const games = [g("live", "2026-12-19T17:00:00Z"), g("later", "2026-12-26T17:00:00Z")];
   const entries = { Jake: { picks: { live: { team: "A", mode: "SU" }, later: { team: "A", mode: "SU" } } }, Curt: { picks: { live: { team: "H", mode: "ATS" } } } };
   const now = Date.parse("2026-12-19T18:00:00Z");
-  const w = whatIfPick(entries, games, cfg, now, { live: "dog", later: "dog" });
+  // Same window, locked: both games are open to What If.
+  assert.deepEqual(whatIfPick(entries, games, cfg, now, {}).open.map((x) => x.id), ["live", "later"]);
+  // A later window still open stays out.
+  const w = whatIfPick(entries, [games[0], { ...games[1], windowId: "W2" }], cfg, now, { live: "dog", later: "dog" });
   assert.deepEqual(w.open.map((x) => x.id), ["live"]);
   assert.equal(w.rows.find((r) => r.manager === "Jake").overall, 3); // the later game is not scored
   // Same window, locked at its first kickoff: the later pick is public too.
