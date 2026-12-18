@@ -837,7 +837,114 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const groups = {}; for (const [m, p] of Object.entries(j.picks)) { const k = p ? pickTxt(g, p).replace(" · AUTO", "") : "No pick"; (groups[k] ||= []).push(`${esc(m)}${p?.auto ? "*" : ""}`); }
     sheet(g.name, `${head}${Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([k, ns]) => `<div class="bbx-shr"><b>${k}</b><span>${ns.join(", ")}</span></div>`).join("")}<p class="bbx-none">* AUTO: no pick, so the favorite to win.</p>`);
   }
-  async function openPlayer(who) {
+  // Player sheet: the season's sheet (app.js rank sheet), same header,
+  // rows, VS ME and swipe, filled with Bowl Blitz picks.
+  const pCache = {};
+  const loadP = async (who) => {
+    const c = pCache[who]; if (c && Date.now() - c.at < 20000) return c.j;
+    const j = await fetch(`${W}/bb/player?who=${encodeURIComponent(who)}&manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).catch(() => null);
+    if (j && !j.error) pCache[who] = { at: Date.now(), j }; return j;
+  };
+  function openPlayer(who) {
+    if (typeof window.openBbRankSheet !== "function") return openPlayerOld(who);
+    const out = optedOut(), list = (S.st?.rows || []).filter((r) => !out.has(r.manager)).map((r) => ({ name: r.manager }));
+    window.openBbRankSheet(list.some((r) => r.name === who) ? list : [{ name: who }], who);
+  }
+  const bbWorth = (g, p) => (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * mult(g);
+  const bbPts = (g, p) => { const o = outcomeUi(p, g); if (!o) return null; const m = mult(g), b = p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3; return o === "WIN" ? (b + (p.lock && p.mode === "ATS" ? 3 : 0)) * m : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 * m : 0; };
+  const tierOf = (v) => (typeof ptsValueTier === "function" ? ptsValueTier(v) : "");
+  window.bbDrawRankSheet = async (el, who, i, list, vsOn, keep) => {
+    const rows = S.st?.rows || [], row = rows.find((r) => r.manager === who);
+    const place = row ? 1 + rows.filter((r) => r.overall > row.overall && !optedOut().has(r.manager)).length : i + 1;
+    const tied = row && rows.some((r) => r !== row && r.overall === row.overall && !optedOut().has(r.manager));
+    const ch = row?.chance, chTxt = ch == null ? "" : ch > 0 && ch < 1 ? "<1%" : `${Math.min(99, Math.round(ch))}%`;
+    const canVs = who !== me() && me() && me() !== "Andrew" && Object.values(S.draft || {}).some((p) => p?.team);
+    const vs = canVs && vsOn;
+    const head = (sub) => `
+      <button type="button" class="rs-x" data-rs="x" aria-label="Close">✕</button>
+      <div class="rs-top rs-one">
+        <button type="button" class="rs-nav" data-rs="prev" aria-label="Previous player">‹</button>
+        <span class="ranking-place${row?.overall > 0 && place <= 3 ? ` medal m${place}` : ""}">${tied ? "T" : ""}${place}</span>
+        <span class="rs-name"><b>${esc(String(typeof shown === "function" ? shown(who) : who).toUpperCase())}</b><small>${sub} · <span class="rs-pts">${row?.overall ?? 0} PTS</span></small></span>
+        ${chTxt ? `<span class="rs-win"><b class="rs-pct${ch >= 50 ? " hot" : ""}">${chTxt}</b><small>WIN</small></span>` : ""}
+        ${canVs ? `<button type="button" class="rs-vs${vs ? " on" : ""}" data-rs="vs" aria-pressed="${vs}">VS ME</button>` : ""}
+        <button type="button" class="rs-nav" data-rs="next" aria-label="Next player">›</button>
+      </div>
+      <span class="rs-count">${i + 1} / ${list.length}</span><div class="rs-dots" aria-hidden="true">${list.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>`;
+    const body = el.querySelector(".rs-body"), top = body.scrollTop;
+    const cached = pCache[who]?.j;
+    el.querySelector(".rs-head").innerHTML = head(row?.live ? `${row.live > 0 ? "+" : ""}${row.live} LIVE` : "BOWL BLITZ");
+    if (!cached) body.innerHTML = `<p class="rs-empty" style="text-align:center;color:var(--text-dim);padding:18px 0">Loading…</p>`;
+    const j = cached || await loadP(who);
+    if (!el.classList.contains("open") && !el.classList.contains("closing") && el.dataset.bbWho && el.dataset.bbWho !== who) return;
+    el.dataset.bbWho = who;
+    if (!j || j.error) { body.innerHTML = `<p style="text-align:center;color:var(--text-dim);padding:18px 0">${esc(j?.error || "Couldn't load.")}</p>`; return; }
+    if (!cached) loadP(who); // keep it fresh for the next swipe
+    const gOf = (x) => ({ ...x, ...(S.games.find((y) => y.id === x.id) || {}), spread: x.spread });
+    let wins = 0, losses = 0;
+    const items = j.picks.map((x) => {
+      const g = gOf(x), p = x.pick, fin = g.status === "FINAL" || g.status === "VOID", live = !fin && g.status === "LIVE";
+      const side = p ? (p.team === g.away ? "away" : "home") : null;
+      const aS = Number.isFinite(Number(g.awayScore)) && (live || fin) ? Number(g.awayScore) : null, hS = aS === null ? null : Number(g.homeScore);
+      let pts = null, imp = `<span class="rd-pts none">–</span>`;
+      if (p && fin) { pts = x.pts ?? bbPts(g, p) ?? 0; const o = outcomeUi(p, g); if (o === "WIN") wins++; else if (o === "LOSS") losses++; imp = o === "PUSH" ? `<span class="rd-pts push">PUSH</span>` : pts > 0 ? `<span class="rd-pts ${tierOf(pts)}">+${pts}</span>` : `<span class="rd-pts miss">${pts < 0 ? "−" + Math.abs(pts) : "0"}</span>`; }
+      else if (p && live && aS !== null && (aS || hS)) { const o = outcomeUi(p, g); const w = o === "WIN" ? bbWorth(g, p) + (p.lock && p.mode === "ATS" ? 3 * mult(g) : 0) : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 * mult(g) : 0; imp = w > 0 ? `<span class="rd-pts lean ${tierOf(w)}">+${w}</span>` : `<span class="rd-pts lean miss">${w < 0 ? "−" + Math.abs(w) : "0"}</span>`; }
+      const terms = (q) => q.mode === "ATS" ? `${q.team === g.favorite ? "−" : "+"}${esc(g.spread ?? "")}` : "SU";
+      const short = (t) => esc(shortOf(t === g.away ? (g.awayShort || g.away) : (g.homeShort || g.home)));
+      const tid = (t) => (t === g.away ? g.awayId : g.homeId);
+      const pickHtml = !p ? `<span class="ps-hid">NO PICK</span>` : `<span class="rd-pickcard${p.lock ? " lk" : ""}"><span class="rd-pickteam">${lgS(tid(p.team), 22).replace("<img ", '<img class="rd-logo" ')}<span class="rd-team">${short(p.team)}</span></span><span class="rd-pickmeta"><span class="rd-mode ${p.mode === "ATS" ? "ats" : "su"}">${terms(p)}${p.lock ? " 🔒" : ""}<span class="rd-mode-pt">${bbWorth(g, p)}PT</span></span></span></span>`;
+      const mine = side === "away" ? aS : hS, theirs = side === "away" ? hS : aS;
+      const sc = aS === null ? "" : p ? ` <b>${mine}–${theirs}</b>` : ` <b>${aS}–${hS}</b>`;
+      const opp = p ? short(p.team === g.away ? g.home : g.away) : `${short(g.away)} @ ${short(g.home)}`;
+      const sub = `${p ? `vs ${opp}` : opp}${fin ? ` · <span class="ps-when"><b class="ps-fin">FINAL</b>${sc}</span>` : live ? ` · <span class="ps-when"><b class="ps-live">LIVE</b>${sc}</span>` : ""}${mult(g) > 1 ? ` · ×${mult(g)}` : ""}`;
+      // VS ME: both sides, the game in the middle.
+      let vsRow = "", cmp = null, vp = null;
+      if (vs) {
+        const m = S.draft?.[g.id]?.team ? S.draft[g.id] : null;
+        cmp = p && m ? (m.team !== p.team ? "diff" : m.mode === p.mode && !!m.lock === !!p.lock ? "same" : "sdiff") : p || m ? "diff" : null;
+        if (fin) vp = [p ? bbPts(g, p) || 0 : 0, m ? bbPts(g, m) || 0 : 0];
+        const stake = (q) => { if (!q) return `<b class="pts none">0</b>`; if (fin) { const v = bbPts(g, q) || 0; return `<b class="pts ${v > 0 ? "up" : v < 0 ? "dn" : "zero"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}</b>`; } return `<b class="pts">+${bbWorth(g, q)}</b>${q.lock ? `<small class="pts-lk">−${3 * mult(g)}</small>` : ""}`; };
+        const sd = (q, cls) => !q ? `<span class="h2-s ${cls} none"><span class="h2-stake">${stake(q)}</span><span class="h2-tm"><b>NO PICK</b></span></span>` : `<span class="h2-s ${cls}"><span class="h2-stake">${stake(q)}</span><span class="h2-tm">${lgS(tid(q.team), 22)}<span><b>${short(q.team)}</b><small>${q.mode === "ATS" ? terms(q) : "TO WIN"}${q.lock ? " · 🔒" : ""}</small></span></span></span>`;
+        const score = aS === null ? "" : `${aS}–${hS}`;
+        const mid = `<span class="h2-g">${live ? `<b class="live">LIVE ${score}</b>` : fin ? `<b>FINAL ${score}</b>` : `<b>${esc(fmt(g.kickoff))}</b>`}<small class="h2-mu">${esc(g.awayAbbr || shortOf(g.away))} @ ${esc(g.homeAbbr || shortOf(g.home))}</small></span>`;
+        vsRow = `<div class="h2-row ${cmp || ""}${live ? " live" : ""}${fin ? " final" : ""}" data-bbsg="${esc(g.id)}" role="button" tabindex="0">${sd(p, "them")}${mid}${sd(m, "you")}</div>`;
+      }
+      const tcell = live ? `<b class="live">LIVE</b>` : `<b>FINAL</b>`;
+      return { p, live, fin, cmp, vp, vsRow, t: Date.parse(g.kickoff) || 0, html: (first) => `<div class="ps-row ${fin ? "final" : live ? "live" : ""}${p?.lock ? " lk" : ""} go" data-bbsg="${esc(g.id)}" role="button" tabindex="0"><span class="ps-t">${first ? tcell : ""}</span><div class="ps-pick">${pickHtml}<span class="ps-sub">${sub}</span></div><div class="rd-result">${imp}</div></div>` };
+    });
+    el.querySelector(".rs-head").innerHTML = head(`${wins}-${losses}${row?.live ? ` · ${row.live > 0 ? "+" : ""}${row.live} LIVE` : ""}`);
+    let out = "";
+    if (vs) {
+      const l = items.filter((r) => r.vsRow).sort((a, b) => (b.live - a.live) || b.t - a.t);
+      const tot = l.reduce((t, r) => r.vp ? [t[0] + r.vp[0], t[1] + r.vp[1]] : t, [0, 0]);
+      const nD = l.filter((r) => r.cmp === "diff").length, nS = l.filter((r) => r.cmp === "sdiff").length;
+      out = `<div class="h2-sum"><span class="h2-sum-n"><small>${esc(who.toUpperCase())}</small><b class="${tot[0] > tot[1] ? "ahead" : ""}">${tot[0]}</b></span><span class="h2-sum-k">POINTS SO FAR</span><span class="h2-sum-n you"><small>YOU</small><b class="${tot[1] > tot[0] ? "ahead" : ""}">${tot[1]}</b></span><span class="h2-sum-d">${nD} different pick${nD === 1 ? "" : "s"} · ${nS + nD} scoring difference${nS + nD === 1 ? "" : "s"}</span></div>${l.map((r) => r.vsRow).join("") || `<p style="text-align:center;color:var(--text-dim);padding:14px 0">Picks show as each game kicks off.</p>`}`;
+    } else {
+      // Biggest swing, as all season: their pick, then the chance if it hits or misses.
+      const sw = row?.swing, sg = sw && S.games.find((g) => g.id === sw.id), sp = sg && (j.picks.find((x) => x.id === sg.id)?.pick || (who === me() ? S.draft?.[sg.id] : null));
+      if (sg) {
+        const tm = sp ? sp.team : null, img = lgS(tm ? (tm === sg.away ? sg.awayId : sg.homeId) : sg.homeId, 34).replace(/ style="[^"]*"/, "");
+        const ttl = sp ? `${esc(shortOf(tm))} ${sp.mode === "ATS" ? `${tm === sg.favorite ? "−" : "+"}${esc(Number.isFinite(sg.frozenSpread) ? sg.frozenSpread : sg.spread ?? "")}` : "to win"}${sp.lock ? " 🔒" : ""}` : `${esc(shortOf(sg.away))} @ ${esc(shortOf(sg.home))}`;
+        const sml = sp ? `vs ${esc(shortOf(tm === sg.away ? sg.home : sg.away))} · ${bbWorth(sg, sp)} PT` : esc(sg.name);
+        out += `<div class="bs" data-bbsg="${esc(sg.id)}" role="button" tabindex="0"><span class="bs-k">BIGGEST SWING</span><div class="bs-main">${img}<span class="bs-t"><b>${ttl}</b><small>${sml}</small></span><span class="bs-o"><small>IF HIT</small><b class="up">${sw.ifHit}%</b></span><span class="bs-o"><small>IF MISS</small><b class="dn">${sw.ifMiss}%</b></span></div></div>`;
+      }
+      const sec = (k, l) => l.length ? `<div class="ps-grp ${k.toLowerCase()}"><span>${k} · ${l.length}</span></div>${l.map((r, n) => r.html(n === 0)).join("")}` : "";
+      const made = items.filter((r) => r.p);
+      out += sec("LIVE", made.filter((r) => r.live).sort((a, b) => a.t - b.t)) + sec("FINAL", made.filter((r) => r.fin).sort((a, b) => b.t - a.t));
+      if (!made.length) out += `<p style="text-align:center;color:var(--text-dim);padding:14px 0">Picks show as each game kicks off.</p>`;
+      const tk = j.ticket;
+      out += `<div class="rd-tb"><span class="rd-tb-label">🏆 CFP BRACKET</span><span class="rd-tb-line">${tk ? `${lgS(S.games.find((g) => g.home === tk.champion)?.homeId || S.games.find((g) => g.away === tk.champion)?.awayId, 16)} Champ <b>${esc(shortOf(tk.champion))}</b> · Final ${esc(shortOf(tk.finalistA))} vs ${esc(shortOf(tk.finalistB))}${tk.auto ? " (AUTO)" : ""}` : "Sealed until the first CFP kickoff"}</span></div>`;
+    }
+    body.innerHTML = `<div class="ps-detail">${out}</div>`;
+    body.scrollTop = keep ? top : 0;
+    if (!el.dataset.bbWired) {
+      el.dataset.bbWired = "1";
+      el.addEventListener("click", (e) => { const r = e.target.closest("[data-bbsg]"); if (!r) return; e.stopPropagation(); if (typeof closeRankSheet === "function") closeRankSheet(); openGameTap(r.dataset.bbsg); });
+    }
+  };
+  // A game tap: the full gamecast (field and play log) when ESPN has it.
+  function openGameTap(id) { const g = S.games.find((x) => x.id === id); if (g?.espnId && typeof openInsights === "function") return openInfo(id); return openGame(id); }
+  async function openPlayerOld(who) {
     sheet(who, `<p class="bbx-none">Loading…</p>`);
     const j = await fetch(`${W}/bb/player?who=${encodeURIComponent(who)}&manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).catch(() => null);
     if (!j || j.error) return sheet(who, `<p class="bbx-none">${esc(j?.error || "Couldn't load.")}</p>`);
@@ -888,7 +995,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const t = e.target;
     const fo = t.closest("#bbx [data-bbfold]"); if (fo) { const k = fo.dataset.bbfold; tk(`bb-fold-${k}`); if (k === "lb") S.lbOpen = S.lbOpen === false; else if (k === "ap") S.apOpen = !S.apOpen; else if (k === "pot") S.potOpen = !S.potOpen; return paint(); }
     if (t.closest("[data-bbplay]")) return open();
-    const gt = t.closest("#bbx [data-bbgame]"); if (gt) { tk("bb-game", gt.dataset.bbgame); return openGame(gt.dataset.bbgame); }
+    const gt = t.closest("#bbx [data-bbgame]"); if (gt) { tk("bb-game", gt.dataset.bbgame); return openGameTap(gt.dataset.bbgame); }
     const wr = t.closest("#bbx [data-bbwho]"); if (wr) { tk(wr.classList.contains("bbx-vsb") ? "bb-vs" : "bb-player", wr.dataset.bbwho); return openPlayer(wr.dataset.bbwho); }
     if (t.closest("#bbx [data-bbwhatif]")) { tk("bb-whatif"); return openWhatIf(); }
     if (!t.closest("#bbx")) return;
