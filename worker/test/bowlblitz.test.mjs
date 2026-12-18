@@ -43,9 +43,11 @@ test("A window locks at its first kickoff: even its later games can't change; ot
   const r = checkPicks({ b: { team: "A", mode: "SU" } }, { b: { team: "H", mode: "ATS" } }, slate, cfg, Date.parse("2026-12-19T16:59:00Z"));
   assert.equal(r.picks.b.team, "A");
 });
-test("The bracket locks at the first game of all", async () => {
+test("The bracket locks at the first playoff game; bowls before it don't lock it", async () => {
   const { firstKickoff } = await import("../src/bowlblitz.js");
-  assert.equal(firstKickoff(slate, "x"), "2026-12-19T17:00:00.000Z");
+  const mix = [{ id: "bw", round: "BOWL", kickoff: "2026-12-16T22:00:00Z" }, { id: "r1", round: "R1", kickoff: "2026-12-19T01:00:00Z" }, { id: "qf", round: "QF", kickoff: "2026-12-31T17:00:00Z" }];
+  assert.equal(firstKickoff(mix, "x"), "2026-12-19T01:00:00.000Z");
+  assert.equal(firstKickoff(mix.slice(0, 1), "x"), "x");
   assert.equal(firstKickoff([], "x"), "x");
 });
 test("Window not open yet: rejected", () => assert.match(checkPicks({ c: { team: "H", mode: "SU" } }, {}, slate, cfg, before).error, /not open/));
