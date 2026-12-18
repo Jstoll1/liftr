@@ -6079,18 +6079,13 @@ function renderPayouts() {
     ${sealed ? "" : `<div class="pot-empty">No weeks settled yet. Earnings appear once a week's last game is final.</div>`}`;
   if (BLITZ_MODE) blitzPot(panel);
 }
-// Bowl Blitz: one Pot with a Regular Season | Bowl Blitz switch. Bowl Blitz
-// shows its prize card; Regular Season the season bar and the table.
-let potSeg = "bb";
+// Bowl Blitz: the Pot is Bowl Blitz's prize card only (Jake, Dec 18: no
+// Regular Season switch); the season's bar and table stay hidden.
 function blitzPot(panel) {
   const jack = panel.querySelector(".pot-jackpot"); if (jack) jack.remove();
-  const season = [...panel.children];
-  const seg = document.createElement("div"); seg.className = "pot-seg";
-  seg.innerHTML = `<button type="button" data-potseg="season" class="${potSeg === "season" ? "on" : ""}">Regular Season</button><button type="button" data-potseg="bb" class="${potSeg === "bb" ? "on" : ""}">Bowl Blitz</button>`;
+  [...panel.children].forEach((el) => { el.hidden = true; el.style.display = "none"; });
   const bb = document.createElement("div"); bb.className = "pot-bb"; bb.innerHTML = window.bbPrizeHtml ? window.bbPrizeHtml() : "";
-  panel.prepend(seg); seg.after(bb);
-  bb.hidden = potSeg !== "bb"; season.forEach((el) => { el.hidden = potSeg !== "season"; });
-  seg.addEventListener("click", (e) => { const b = e.target.closest("[data-potseg]"); if (!b) return; potSeg = b.dataset.potseg; track("pot-seg", { event: true, d: potSeg }); renderPayouts(); });
+  panel.prepend(bb);
 }
 
 // --- Season head to head ------------------------------------------------
