@@ -10053,7 +10053,7 @@ body.rs-open #ask-fab { display: none; }
 .ps-row.first { border-top-color: var(--card-border); }
 .ps-opp { padding-left: 22px; }
 .ps-opp b { font-weight: 600; color: rgba(255, 255, 255, .6); }
-.ps-sub { padding-left: 22px; }
+.ps-sub { padding-left: 22px; } .ps-hid + .ps-sub { padding-left: 0; }
 .ps-live { font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: 6.5px; color: var(--neon-pink); margin-right: 2px; }
 .ps-row.live { margin: 0 -8px; padding-left: 8px; padding-right: 8px; }
 /* Header v4.2: one left edge (badge and CHANCE label) and one right edge

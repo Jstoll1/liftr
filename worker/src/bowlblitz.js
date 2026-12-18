@@ -234,7 +234,7 @@ export function standings(entries, games, cfg, now) {
 // a line: the favorite's margin ~ Normal(line, 13.5); a playoff game still
 // waiting on teams: its teams come from the simulated bracket, coin flip.
 // Unpicked games score nothing, as they will at
-// kickoff. Also, per member, the live game (kicked off, picks public) that
+// kickoff. Also, per member, the open game that
 // swings their chance most: their chance if their pick hits and if it misses.
 const BKW = { g1: [8, 9], g2: [5, 12], g3: [7, 10], g4: [6, 11], q1: [1, "g1"], q2: [4, "g2"], q3: [2, "g3"], q4: [3, "g4"], s1: ["q1", "q2"], s2: ["q3", "q4"], f: ["s1", "s2"] };
 const RNDW = { g: "R1", q: "QF", s: "SF", f: "NC" };
@@ -245,7 +245,8 @@ export function simulate(entries, games, cfg, now, n = 500, rnd = Math.random) {
   const open = (g) => g.status !== "FINAL" && g.status !== "VOID";
   const lineOf = (g) => Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 0;
   const finalOf = (g, m) => { const fh = (g.favorite || g.home) === g.home, mm = Math.abs(m) < 0.5 ? (m < 0 ? -0.5 : 0.5) : m; const fav = 30 + Math.max(mm, 0), dog = 30 + Math.max(-mm, 0); return { ...g, favorite: g.favorite || g.home, status: "FINAL", homeScore: fh ? fav : dog, awayScore: fh ? dog : fav }; };
-  const live = games.filter((g) => g.home && g.away && open(g) && now >= Date.parse(g.kickoff));
+  // Every undecided game with both teams: its result moves each pick on it.
+  const live = games.filter((g) => g.home && g.away && open(g));
   const win = Object.fromEntries(members.map((m) => [m, 0])), top3 = { ...win };
   const sw = Object.fromEntries(members.map((m) => [m, Object.fromEntries(live.map((g) => [g.id, { hit: 0, hitWin: 0, miss: 0, missWin: 0 }]))]));
   const later = Date.parse("2099-01-01T00:00:00Z");
@@ -280,13 +281,15 @@ export function simulate(entries, games, cfg, now, n = 500, rnd = Math.random) {
     }
   }
   const pct = (x) => Math.round((x / n) * 1000) / 10;
-  const swing = {};
+  const swing = {}, impact = {};
   for (const m of members) {
+    impact[m] = {};
+    for (const g of live) { const t = sw[m][g.id]; if (!t.hit || !t.miss) continue; impact[m][g.id] = [Math.round((t.hitWin / t.hit) * 1000) / 10, Math.round((t.missWin / t.miss) * 1000) / 10]; }
     let best = null;
     for (const g of live) { const t = sw[m][g.id]; if (!t.hit || !t.miss) continue; const a = t.hitWin / t.hit, b = t.missWin / t.miss; if (a - b < 0.02) continue; /* a hit must help: below 2 points is simulation noise */ if (!best || a - b > best.d) best = { d: a - b, id: g.id, ifHit: Math.round(a * 1000) / 10, ifMiss: Math.round(b * 1000) / 10 }; }
     if (best) swing[m] = { id: best.id, ifHit: best.ifHit, ifMiss: best.ifMiss };
   }
-  return { runs: n, win: Object.fromEntries(members.map((m) => [m, pct(win[m])])), top3: Object.fromEntries(members.map((m) => [m, pct(top3[m])])), swing };
+  return { runs: n, win: Object.fromEntries(members.map((m) => [m, pct(win[m])])), top3: Object.fromEntries(members.map((m) => [m, pct(top3[m])])), swing, impact };
 }
 
 // How full each member's card is (counts only, never which side): picks per
@@ -601,7 +604,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       // Live points: what each card has if every game on now ended at its score.
       const liveG = games.filter((g) => g.status === "LIVE" && Number.isFinite(g.homeScore) && Number.isFinite(g.awayScore));
       if (liveG.length) { const ids = new Set(liveG.map((g) => g.id)), lr = standings(all, games.map((g) => (ids.has(g.id) ? { ...g, status: "FINAL" } : g)), cfg, now).rows; for (const r of st.rows) { const x = lr.find((y) => y.manager === r.manager); r.live = x ? x.overall - r.overall : 0; } }
-      for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; }
+      for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; r.impact = sim?.impact?.[r.manager] || null; }
       return json({ ...st, fill: fillCounts(all, games, cfg), whatif: whatIf(all, games, cfg, now) }, 200, noStore);
     }
     // Every bowl on ESPN (not CFP), for choosing which count.

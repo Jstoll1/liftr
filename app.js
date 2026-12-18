@@ -24,6 +24,10 @@ window.__liveView = new URLSearchParams(location.search).get("view") || "";
 // A pick scores only if it's fully correct (SU picks need that team to
 // win outright; ATS picks need that team to cover), otherwise 0.
 
+// Bowl Blitz games in the gamecast carry their own picks and scoring
+// (game.bb, set by bowlblitz-ui.js); season games use the season's.
+function bbScore(game, pick, res) { return game?.bb ? game.bb.score(pick, res) : scorePick(game, pick, res); }
+function bbWorth(game, pick) { return game?.bb ? game.bb.worth(pick) : pickWorth(game, pick); }
 function pointValue(game, team, mode) {
   if (mode === "ATS") return 2;
   return team === game.favorite ? 1 : 3;
@@ -104,13 +108,13 @@ function bbScoresFirst() {
   } catch {}
   return now >= BB_FIRST_KICK;
 }
-window.BB_SRC = "bowlblitz-ui.js?v=590374467110";
+window.BB_SRC = "bowlblitz-ui.js?v=749325629485";
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
 // Admin pages run Bowl Blitz too (Jake, Dec 16: the admin tab showed the old weekly slate); Live previews (?view) keep their own.
 if (BLITZ_MODE && !/[?&]view(=|&|$)/.test(location.search)) {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=590374467110"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=749325629485"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -171,7 +175,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=590374467110"] : []), "ask-ui.js?v=101702086859", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=990259257238", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=749325629485"] : []), "ask-ui.js?v=101702086859", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=990259257238", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -8698,25 +8702,25 @@ async function openInsights(gameId) {
     const lineHtml = game.past ? `<div class="gc-settle"><b>${esc(`${winAb} WON BY ${by}`)}</b></div>` : `<div class="gc-settle"><b>${esc(cover)}</b>${upset}</div>`;
     // Your pick and the room.
     const cloudAll = lastGoodCloudPicks || {};
-    const pickOf = (name) => sanitizePicks(cloudAll[name]?.picks || {})[game.id] || (name === currentManager ? getManagerState(name).picks?.[game.id] : null) || null;
+    const pickOf = (name) => game.bb ? game.bb.picks[name] || null : sanitizePicks(cloudAll[name]?.picks || {})[game.id] || (name === currentManager ? getManagerState(name).picks?.[game.id] : null) || null;
     const termsOf = (pk) => pk.mode === "SU" ? "TO WIN" : `${pk.team === game.favorite ? "-" : "+"}${game.spread}`;
     const abOf = (pk) => pk.team === game.away ? A : H;
     const mine = currentManager ? pickOf(currentManager) : null;
     let mineHtml = "";
     if (mine) {
-      const pts = scorePick(game, mine, res), pushed = mine.mode === "ATS" && out?.push;
+      const pts = bbScore(game, mine, res), pushed = mine.mode === "ATS" && out?.push;
       const st = pushed ? "push" : pts > 0 ? "up" : "down";
-      const lkm = mine.lock && lockRule();
+      const lkm = mine.lock && (game.bb ? game.bb.lock : lockRule());
       mineHtml = `<div class="gc-mine ${st}${lkm ? " lk" : ""}"><span class="gc-mtag">${lkm ? "🔒 LOCK" : "YOUR PICK"}</span>${lg(mine.team === game.away ? game.awayId : game.homeId, "gc-mlogo")}<b>${esc(abOf(mine))} ${esc(termsOf(mine))}</b><span class="gc-msay"><i></i>${pushed ? "PUSH · 0 PT" : pts > 0 ? `CASHED · +${pts} PT${pts === 1 ? "" : "S"}${lkm ? " WITH THE LOCK" : ""}` : `MISSED · ${pts < 0 ? "−" + Math.abs(pts) : 0} PT${lkm && pts < 0 ? " (LOCK)" : ""}`}</span></div>`;
     }
-    const room = MANAGERS.map((name) => ({ name, pick: pickOf(name) })).filter((r) => r.pick).map((r) => { const pts = scorePick(game, r.pick, res); const pushed = r.pick.mode === "ATS" && out?.push; return { ...r, pts, state: pushed ? "push" : pts > 0 ? "up" : "down" }; });
+    const room = (game.bb?.managers || MANAGERS).map((name) => ({ name, pick: pickOf(name) })).filter((r) => r.pick).map((r) => { const pts = bbScore(game, r.pick, res); const pushed = r.pick.mode === "ATS" && out?.push; return { ...r, pts, state: pushed ? "push" : pts > 0 ? "up" : "down" }; });
     let roomHtml = "";
     if (room.length) {
       const idx = (n) => MANAGERS.indexOf(n);
-      const chip = (r) => { const accent = accentFor(r.name); const av = avatarOverrides[r.name] || shown(r.name)[0]; return `<li data-pl="${esc(r.name)}" class="gc-rc ${r.state}${r.name === currentManager ? " me" : ""}${r.pick.lock && lockRule() ? " has-lk" : ""}">${nameLk(r.pick.lock && lockRule(), game, r.pick)}<span class="pick-chip-av" style="--accent:${accent}">${av}</span><b>${esc(shown(r.name))}</b><span class="gc-rt">${lg(r.pick.team === game.away ? game.awayId : game.homeId, "gc-rlogo")}${esc(termsOf(r.pick))}</span><i class="gc-rpts">${r.state === "up" ? `+${r.pts}` : r.state === "push" ? "P" : r.pts < 0 ? "−" + Math.abs(r.pts) : "0"}</i></li>`; };
+      const chip = (r) => { const accent = accentFor(r.name); const av = avatarOverrides[r.name] || shown(r.name)[0]; return `<li data-pl="${esc(r.name)}" class="gc-rc ${r.state}${r.name === currentManager ? " me" : ""}${r.pick.lock && (game.bb ? game.bb.lock : lockRule()) ? " has-lk" : ""}">${nameLk(r.pick.lock && (game.bb ? game.bb.lock : lockRule()), game, r.pick)}<span class="pick-chip-av" style="--accent:${accent}">${av}</span><b>${esc(shown(r.name))}</b><span class="gc-rt">${lg(r.pick.team === game.away ? game.awayId : game.homeId, "gc-rlogo")}${esc(termsOf(r.pick))}</span><i class="gc-rpts">${r.state === "up" ? `+${r.pts}` : r.state === "push" ? "P" : r.pts < 0 ? "−" + Math.abs(r.pts) : "0"}</i></li>`; };
       const up = room.filter((r) => r.state === "up").sort((x, y) => y.pts - x.pts), down = room.filter((r) => r.state === "down"), push = room.filter((r) => r.state === "push");
       const col = (cls, title, list) => `<div class="gc-rcol ${cls}"><div class="gc-rh"><i></i>${title}<span>${list.length}</span></div>${list.length ? `<ul>${list.map(chip).join("")}</ul>` : `<div class="gc-rnone">Nobody</div>`}</div>`;
-      if (!guest) roomHtml = `<div class="gc-room"><div class="gc-h">THE ROOM · FINAL</div><div class="gc-rcols${roomLop(up.length, down.length)}">${col("up", "CASHED", up)}${col("down", "MISSED", down)}</div>${push.length ? col("push", "PUSH", push) : ""}</div>`;
+      if (!guest || game.bb) roomHtml = `<div class="gc-room"><div class="gc-h">THE ROOM · FINAL</div><div class="gc-rcols${roomLop(up.length, down.length)}">${col("up", "CASHED", up)}${col("down", "MISSED", down)}</div>${push.length ? col("push", "PUSH", push) : ""}</div>`;
     }
     // Top performers: this game's leaders from ESPN, one row per category.
     const lb = Array.isArray(summaryRaw?.leaders) ? summaryRaw.leaders : [];
@@ -8898,23 +8902,23 @@ async function openInsights(gameId) {
     // Your pick, called out under the HUD: the side and terms, what it is
     // worth, and whether it is cashing on this score and by how much.
     const cloudAll = lastGoodCloudPicks || {};
-    const pickOf = (name) => sanitizePicks(cloudAll[name]?.picks || {})[game.id] || (name === currentManager ? getManagerState(name).picks?.[game.id] : null) || null;
+    const pickOf = (name) => game.bb ? game.bb.picks[name] || null : sanitizePicks(cloudAll[name]?.picks || {})[game.id] || (name === currentManager ? getManagerState(name).picks?.[game.id] : null) || null;
     const mine = currentManager ? pickOf(currentManager) : null;
     let mineHtml = "";
     if (mine) {
       const mySide = mine.team === game.away ? "away" : "home";
       const fav = mine.team === game.favorite;
       const terms = mine.mode === "SU" ? "TO WIN" : `${fav ? "-" : "+"}${game.spread}`;
-      const worth = pickWorth(game, mine);
+      const worth = bbWorth(game, mine);
       const mineS = mySide === "away" ? aS : hS, oppS = mySide === "away" ? hS : aS;
       const margin = (mineS - oppS) + (mine.mode === "SU" ? 0 : (fav ? -1 : 1) * Number(game.spread));
       const res = { awayScore: aS, homeScore: hS };
       const pushed = mine.mode === "ATS" && resultOutcome(game, res)?.push;
-      const cash = pushed ? "push" : scorePick(game, mine, res) > 0 ? "up" : "down";
+      const cash = pushed ? "push" : bbScore(game, mine, res) > 0 ? "up" : "down";
       const by = Math.abs(margin) % 1 ? Math.abs(margin).toFixed(1) : String(Math.abs(margin));
-      const say = cash === "push" ? "PUSH RIGHT NOW" : cash === "up" ? (mine.mode === "SU" ? `WINNING BY ${by}` : `COVERING BY ${by}`) : (mine.mode === "SU" ? (margin === 0 ? "TIED" : `DOWN ${by}`) : (mine.lock && lockRule() ? `NEEDS ${by}` : `NEEDS ${by} MORE`));
-      const lkm = mine.lock && lockRule();
-      mineHtml = `<div class="gc-mine ${cash}${lkm ? " lk" : ""}"><span class="gc-mtag">${lkm ? "🔒 YOUR LOCK" : "YOUR PICK"}</span>${lg(mySide === "away" ? game.awayId : game.homeId, "gc-mlogo")}<b>${esc(mySide === "away" ? A : H)} ${esc(terms)}</b><span class="gc-mpts">${lkm ? `${pointValue(game, mine.team, mine.mode)}+${lockRule().hit}` : worth} PT</span><span class="gc-msay"><i></i>${esc(say)}${lkm && cash === "down" && lockRule().miss < 0 ? ` · ${String(lockRule().miss).replace("-", "−")}` : ""}</span></div>`;
+      const say = cash === "push" ? "PUSH RIGHT NOW" : cash === "up" ? (mine.mode === "SU" ? `WINNING BY ${by}` : `COVERING BY ${by}`) : (mine.mode === "SU" ? (margin === 0 ? "TIED" : `DOWN ${by}`) : (mine.lock && (game.bb ? game.bb.lock : lockRule()) ? `NEEDS ${by}` : `NEEDS ${by} MORE`));
+      const lkm = mine.lock && (game.bb ? game.bb.lock : lockRule());
+      mineHtml = `<div class="gc-mine ${cash}${lkm ? " lk" : ""}"><span class="gc-mtag">${lkm ? "🔒 YOUR LOCK" : "YOUR PICK"}</span>${lg(mySide === "away" ? game.awayId : game.homeId, "gc-mlogo")}<b>${esc(mySide === "away" ? A : H)} ${esc(terms)}</b><span class="gc-mpts">${lkm ? `${(game.bb ? game.bb.worth({ ...mine, lock: false }) : pointValue(game, mine.team, mine.mode))}+${(game.bb ? game.bb.lock : lockRule()).hit}` : worth} PT</span><span class="gc-msay"><i></i>${esc(say)}${lkm && cash === "down" && (game.bb ? game.bb.lock : lockRule()).miss < 0 ? ` · ${String((game.bb ? game.bb.lock : lockRule()).miss).replace("-", "−")}` : ""}</span></div>`;
     }
     // An NFL game opened from a fantasy player: that player, called out
     // under the score with his points so far against his projection.
@@ -9204,7 +9208,7 @@ async function openInsights(gameId) {
     // becomes "M. Heintschel pass to C. Hicks, 22 yds TOUCHDOWN".
     const cleanScore = (t) => String(t || "").replace(/\s*\([^)]*\)\s*$/, "").replace(/\s+for\s+(\d+)\s+yds?/i, ", $1 yds").replace(/,?\s*for a TD\b/i, " TOUCHDOWN").replace(/\bFG GOOD\b/i, "FIELD GOAL GOOD").replace(/\s{2,}/g, " ").trim();
     const spHtml = sp.length ? `<div class="gc-h">SCORING</div><ul class="lv-sp">${sp.slice().reverse().map((q) => { const tid = q.team?.id != null ? Number(q.team.id) : null; return `<li>${tid ? lg(tid, "lv-splogo") : ""}<span class="lv-spq">Q${q.period?.number ?? "?"} ${esc(q.clock?.displayValue || "")}</span><span class="lv-sptxt">${hiScore(esc(cleanScore(q.text || q.type?.text || "")))}</span><b class="lv-spsc">${q.awayScore ?? ""}-${q.homeScore ?? ""}</b></li>`; }).join("")}</ul>` : "";
-    const room = MANAGERS.map((name) => ({ name, pick: pickOf(name) })).filter((r) => r.pick);
+    const room = (game.bb?.managers || MANAGERS).map((name) => ({ name, pick: pickOf(name) })).filter((r) => r.pick);
     let roomHtml = "";
     if (room.length) {
       const res = { awayScore: aS, homeScore: hS };
@@ -9213,14 +9217,14 @@ async function openInsights(gameId) {
         const side = r.pick.team === game.away ? "away" : "home";
         const fav = r.pick.team === game.favorite;
         const terms = r.pick.mode === "SU" ? "WIN" : `${fav ? "-" : "+"}${game.spread}`;
-        const state = r.pick.mode === "ATS" && pushed ? "push" : scorePick(game, r.pick, res) > 0 ? "up" : "down";
-        return { ...r, side, terms, state, worth: pickWorth(game, r.pick) };
+        const state = r.pick.mode === "ATS" && pushed ? "push" : bbScore(game, r.pick, res) > 0 ? "up" : "down";
+        return { ...r, side, terms, state, worth: bbWorth(game, r.pick) };
       });
       const idx = (n) => MANAGERS.indexOf(n);
-      const chip = (r) => { const accent = accentFor(r.name); const av = avatarOverrides[r.name] || shown(r.name)[0]; return `<li data-pl="${esc(r.name)}" class="gc-rc ${r.state}${r.name === currentManager ? " me" : ""}${r.pick.lock && lockRule() ? " has-lk" : ""}">${nameLk(r.pick.lock && lockRule(), game, r.pick)}<span class="pick-chip-av" style="--accent:${accent}">${av}</span><b>${esc(shown(r.name))}</b><span class="gc-rt">${lg(r.side === "away" ? game.awayId : game.homeId, "gc-rlogo")}${esc(r.terms)}</span><i class="gc-rpts">${r.state === "up" ? `+${r.worth}` : r.state === "push" ? "P" : "0"}</i></li>`; };
+      const chip = (r) => { const accent = accentFor(r.name); const av = avatarOverrides[r.name] || shown(r.name)[0]; return `<li data-pl="${esc(r.name)}" class="gc-rc ${r.state}${r.name === currentManager ? " me" : ""}${r.pick.lock && (game.bb ? game.bb.lock : lockRule()) ? " has-lk" : ""}">${nameLk(r.pick.lock && (game.bb ? game.bb.lock : lockRule()), game, r.pick)}<span class="pick-chip-av" style="--accent:${accent}">${av}</span><b>${esc(shown(r.name))}</b><span class="gc-rt">${lg(r.side === "away" ? game.awayId : game.homeId, "gc-rlogo")}${esc(r.terms)}</span><i class="gc-rpts">${r.state === "up" ? `+${r.worth}` : r.state === "push" ? "P" : "0"}</i></li>`; };
       const up = rows.filter((r) => r.state === "up"), down = rows.filter((r) => r.state === "down"), push = rows.filter((r) => r.state === "push");
       const col = (cls, title, list) => `<div class="gc-rcol ${cls}"><div class="gc-rh"><i></i>${title}<span>${list.length}</span></div>${list.length ? `<ul>${list.map(chip).join("")}</ul>` : `<div class="gc-rnone">Nobody</div>`}</div>`;
-      if (!guest) roomHtml = `<div class="gc-room"><div class="gc-h">THE ROOM · ON THIS SCORE</div><div class="gc-rcols${roomLop(up.length, down.length)}">${col("up", "CASHING", up)}${col("down", "SWEATING", down)}</div>${push.length ? col("push", "PUSH", push) : ""}</div>`;
+      if (!guest || game.bb) roomHtml = `<div class="gc-room"><div class="gc-h">THE ROOM · ON THIS SCORE</div><div class="gc-rcols${roomLop(up.length, down.length)}">${col("up", "CASHING", up)}${col("down", "SWEATING", down)}</div>${push.length ? col("push", "PUSH", push) : ""}</div>`;
     }
     // The full game log takes the whole screen: the score and the down on
     // top as ever, then every play.
