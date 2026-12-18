@@ -353,7 +353,7 @@ export function whatIf(entries, games, cfg, now) {
 // keep everyone's picks hidden, so they are left out. Outcomes: "cover"
 // (favorite covers), "win" (favorite wins, no cover), "dog" (underdog wins).
 export function whatIfPick(entries, games, cfg, now, outcomes) {
-  const open = games.filter((g) => g.home && g.away && g.status !== "FINAL" && g.status !== "VOID" && now >= Date.parse(g.kickoff));
+  const open = games.filter((g) => g.home && g.away && g.status !== "FINAL" && g.status !== "VOID" && isPublic(games, g, now)); // every game whose picks are public (its window has locked)
   const set = new Map();
   for (const g of open) {
     const o = outcomes?.[g.id]; if (!["cover", "win", "dog"].includes(o)) continue;
