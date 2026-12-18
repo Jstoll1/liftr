@@ -24,8 +24,10 @@ export const DEFAULT_CONFIG = {
   ],
   titleTicket: { locksAt: ET("2026-12-18T20:00:00-05:00"), finalistPts: 5, championPts: 10, perfectPts: 20, halves: { A: [], B: [] }, seeds: [] },
   // Top 3 overall, plus the best score in each of the first two windows.
-  payouts: { overall: [1000, 400, 200], windows: { W1: 200, W2: 200 } },
+  // 7 entries x $200 = $1,400 (Jordan, Connie and Skills opted out, Dec 18).
+  payouts: { overall: [700, 280, 140], windows: { W1: 140, W2: 140 } },
   entryFee: 200,
+  optOut: ["Jordan", "Conlan", "Skills"],
   lock: { hit: 3, miss: -3 },
   // Locks only in the first two windows (none on the semis or the title game).
   lockWindows: ["W1", "W2"],
@@ -509,10 +511,10 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   const cfg = { ...DEFAULT_CONFIG, ...((await KV.get(K.config, "json")) || {}) };
   // The rules live in code: the stored config only keeps the bracket field,
   // the chosen bowls and who can play.
-  for (const k of ["payouts", "windows", "lock", "lockWindows", "entryFee", "tiebreakerGameId", "season", "open"]) cfg[k] = DEFAULT_CONFIG[k];
+  for (const k of ["payouts", "windows", "lock", "lockWindows", "entryFee", "optOut", "tiebreakerGameId", "season", "open"]) cfg[k] = DEFAULT_CONFIG[k];
   cfg.titleTicket = { ...cfg.titleTicket, locksAt: DEFAULT_CONFIG.titleTicket.locksAt };
   cfg.titleTicket = { ...cfg.titleTicket, finalistPts: DEFAULT_CONFIG.titleTicket.finalistPts, championPts: DEFAULT_CONFIG.titleTicket.championPts, perfectPts: DEFAULT_CONFIG.titleTicket.perfectPts }; // bracket points too
-  if (payoutTotal(cfg) !== cfg.entryFee * 10) return json({ error: "Payouts do not add up to the pot" }, 500, cors);
+  if (payoutTotal(cfg) !== cfg.entryFee * (10 - (cfg.optOut || []).length)) return json({ error: "Payouts do not add up to the pot" }, 500, cors);
   // One-time: Jake's test picks, bracket and tiebreakers cleared at launch (Dec 11).
   if (!(await KV.get(`${BB}:wiped:jake-1`))) { await KV.delete(K.picks("Jake")); await KV.put(`${BB}:wiped:jake-1`, String(now)); await KV.delete(`${BB}:sim`); await KV.delete(`${BB}:ranks`); }
   let games = (await KV.get(K.games, "json")) || DEFAULT_GAMES;
@@ -649,7 +651,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   if (path.startsWith("/admin/")) {
     if (!deps.isAdmin(env, url) && !(deps.liveOk && (await deps.liveOk(url)))) return json({ error: "Not authorized" }, 403, cors);
     const act = path.slice(7), log = (detail) => KV.get(K.log, "json").then((l) => KV.put(K.log, JSON.stringify([...(l || []), { at: now, action: act, detail }].slice(-500))));
-    if (act === "config") { const next = { ...cfg, ...(body.config || {}) }; if (payoutTotal(next) !== next.entryFee * 10) return json({ error: "Payouts must add up to the pot" }, 400, cors); await KV.put(K.config, JSON.stringify(next)); await log("config"); return json({ ok: true, config: next }, 200, noStore); }
+    if (act === "config") { const next = { ...cfg, ...(body.config || {}) }; if (payoutTotal(next) !== next.entryFee * (10 - (next.optOut || []).length)) return json({ error: "Payouts must add up to the pot" }, 400, cors); await KV.put(K.config, JSON.stringify(next)); await log("config"); return json({ ok: true, config: next }, 200, noStore); }
     if (act === "games") { if (!Array.isArray(body.games)) return json({ error: "games[] needed" }, 400, cors); await KV.put(K.games, JSON.stringify(body.games)); await log(`${body.games.length} games`); return json({ ok: true }, 200, noStore); }
     if (act === "game") {
       // One game's fields: teams, line, score, status (FINAL / VOID).
