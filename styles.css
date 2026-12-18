@@ -10113,6 +10113,11 @@ html.phone .rs-top .rs-nav { display: none; }
 #rank-sheet .rs-btns .rs-path .rd-path-play { margin-right: 4px; }
 html:not(.phone) #rank-sheet .rs-top { grid-template-columns: 22px auto minmax(0, 1fr) 22px 32px; }
 html:not(.phone) #rank-sheet .rs-top .rs-nav { display: block; }
+/* Computers: a centered pop up, not a sheet pinned to the bottom. */
+html:not(.phone) .rank-sheet { justify-content: center; padding: 24px 16px; }
+html:not(.phone) .rs-card { border-bottom: 1px solid var(--card-border); border-radius: 10px; max-height: min(760px, 100%); box-shadow: 0 16px 48px rgba(0, 0, 0, .55); }
+html:not(.phone) .rank-sheet.is-me .rs-card { border-color: var(--neon-cyan); }
+html:not(.phone) .rs-grab { display: none; }
 .bug-void, .ps-void { font-family: 'Press Start 2P', monospace; font-weight: normal; font-size: 7px; letter-spacing: .04em; color: var(--neon-orange) !important; }
 .h2x-mid[data-rdgame] { cursor: pointer; border-radius: 8px; }
 .h2x-mid[data-rdgame]:active { background: rgba(var(--neon-cyan-rgb), .12); }
