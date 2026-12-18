@@ -403,6 +403,22 @@ export function picksForGame(entries, g, now, games = null) {
 // The postseason from ESPN's scoreboard: every bowl and CFP game with teams,
 // line, score and status. CFP games fill the 11 slots by round and kickoff;
 // bowls are whichever the commissioner (Jake) picked, by ESPN id.
+// Who has the ball when ESPN leaves situation.possession out (between plays):
+// from the last play, as the season's scoreboard does (app.js possFromLastPlay).
+export function possFromLastPlay(lp, awayId, homeId, st) {
+  if (!lp || st?.state !== "in" || st?.completed) return null;
+  // A timeout names the team that called it as the "end" team, so for
+  // stoppages the "start" team, the offense, is the one with the ball.
+  const pause = /timeout|end period|end of (half|game)|two.?minute|official/i.test(String(lp.type?.text || ""));
+  const endTeam = pause ? lp.start?.team?.id : lp.end?.team?.id;
+  if (endTeam != null) return String(endTeam);
+  if (pause) return null;
+  const t = lp.team?.id != null ? String(lp.team.id) : null;
+  if (t == null) return null;
+  const flip = /punt|kickoff|interception|fumble recovery \(opp|turnover on downs|blocked (punt|field goal)|missed field goal|safety/i.test(String(lp.type?.text || ""));
+  if (!flip) return t;
+  return t === String(awayId) ? String(homeId) : t === String(homeId) ? String(awayId) : null;
+}
 export const ESPN_POST = "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&groups=80&limit=300&dates=20261213-20270131";
 const roundOf = (h) => /national championship/i.test(h) ? "NC" : /semifinal/i.test(h) ? "SF" : /quarterfinal/i.test(h) ? "QF" : /playoff.*first round|first round.*playoff|cfp first round/i.test(h) ? "R1" : null;
 export function parseEspnPost(j) {
@@ -439,7 +455,7 @@ export function parseEspnPost(j) {
       status: st.completed ? "FINAL" : st.state === "in" ? "LIVE" : /cancel|postpon/i.test(st.name || "") ? "VOID" : "SCHEDULED",
       homeScore: st.state === "pre" ? null : Number(H.score), awayScore: st.state === "pre" ? null : Number(A.score),
       clock: st.state === "in" ? String(st.shortDetail || st.detail || "").slice(0, 24) : "",
-      possession: st.state === "in" && c.situation?.possession ? String(c.situation.possession) : null, redZone: st.state === "in" && !!c.situation?.isRedZone,
+      possession: st.state === "in" ? (c.situation?.possession != null ? String(c.situation.possession) : possFromLastPlay(c.situation?.lastPlay, A.team?.id, H.team?.id, st)) : null, redZone: st.state === "in" && !!c.situation?.isRedZone,
       network: c.broadcasts?.[0]?.names?.[0] || c.geoBroadcasts?.[0]?.media?.shortName || "",
     });
   }
