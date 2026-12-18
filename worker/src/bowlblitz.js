@@ -439,6 +439,7 @@ export function parseEspnPost(j) {
       status: st.completed ? "FINAL" : st.state === "in" ? "LIVE" : /cancel|postpon/i.test(st.name || "") ? "VOID" : "SCHEDULED",
       homeScore: st.state === "pre" ? null : Number(H.score), awayScore: st.state === "pre" ? null : Number(A.score),
       clock: st.state === "in" ? String(st.shortDetail || st.detail || "").slice(0, 24) : "",
+      possession: st.state === "in" && c.situation?.possession ? String(c.situation.possession) : null, redZone: st.state === "in" && !!c.situation?.isRedZone,
       network: c.broadcasts?.[0]?.names?.[0] || c.geoBroadcasts?.[0]?.media?.shortName || "",
     });
   }
