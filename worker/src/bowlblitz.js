@@ -93,6 +93,9 @@ export function effectivePick(picks, g, now) {
 // Each window locks as a whole when its first game kicks off; the bracket
 // when the first game of all does.
 export const windowLockAt = (games, wid) => Math.min(...games.filter((g) => g.windowId === wid && g.status !== "VOID" && g.kickoff).map((g) => Date.parse(g.kickoff)), Infinity);
+// A pick is public once nobody can change it: its window has locked (the
+// window's first kickoff) or its own game has kicked off.
+export const isPublic = (games, g, now) => now >= Date.parse(g.kickoff) || (!!games && now >= windowLockAt(games, g.windowId));
 // The bracket stays open until the first playoff game kicks off (bowls before it do not lock it).
 export const firstKickoff = (games, fallback) => { const t = Math.min(...games.filter((g) => g.status !== "VOID" && g.kickoff && g.round && g.round !== "BOWL").map((g) => Date.parse(g.kickoff)), Infinity); return Number.isFinite(t) ? new Date(t).toISOString() : fallback; };
 export function checkPicks(next, prev, games, cfg, now) {
@@ -356,7 +359,7 @@ export function whatIfPick(entries, games, cfg, now, outcomes) {
 // A member's card for others to see: picks on games that have kicked off,
 // the bracket once it locks.
 export function playerCard(entry, games, cfg, now) {
-  const picks = games.filter((g) => g.home && g.away && now >= Date.parse(g.kickoff)).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)).map((g) => {
+  const picks = games.filter((g) => g.home && g.away && isPublic(games, g, now)).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)).map((g) => {
     const p = effectivePick(entry?.picks, g, now); return { id: g.id, name: g.name, away: g.away, home: g.home, awayId: g.awayId, homeId: g.homeId, favorite: g.favorite, spread: Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread, mult: multOf(g), status: g.status, pick: p, pts: g.status === "FINAL" || g.status === "VOID" ? scorePick(p, g, cfg.lock) : null };
   });
   const tk = now >= Date.parse(cfg.titleTicket.locksAt) ? ticketOf(entry, cfg) : null;
@@ -391,8 +394,8 @@ export function payoutsFor(rows, cfg, games = null) {
 export const payoutTotal = (cfg) => cfg.payouts.overall.reduce((s, x) => s + x, 0) + Object.values(cfg.payouts.windows || {}).reduce((s, x) => s + x, 0);
 
 // Another member's picks for a game only once it has kicked off.
-export function picksForGame(entries, g, now) {
-  if (now < Date.parse(g.kickoff)) return null;
+export function picksForGame(entries, g, now, games = null) {
+  if (!isPublic(games, g, now)) return null;
   return Object.fromEntries(Object.entries(entries).map(([m, e]) => [m, effectivePick(e?.picks, g, now)]));
 }
 
@@ -580,13 +583,13 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     // Everyone's picks on games that have kicked off (the all picks table).
     if (path === "/allpicks") {
       if (url.searchParams.get("manager") === "Andrew") return json({ error: "Hidden" }, 403, cors);
-      const all = await loadAll(), shown = games.filter((g) => g.home && g.away && now >= Date.parse(g.kickoff));
+      const all = await loadAll(), shown = games.filter((g) => g.home && g.away && isPublic(games, g, now));
       return json({ games: shown.map((g) => g.id), picks: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, Object.fromEntries(shown.map((g) => [g.id, effectivePick(e?.picks, g, now)]))])) }, 200, noStore);
     }
     if (path.startsWith("/picks/game/")) {
       const g = games.find((x) => x.id === decodeURIComponent(path.slice(12)));
       if (!g) return json({ error: "Unknown game" }, 404, cors);
-      const p = picksForGame(await loadAll(), g, now);
+      const p = picksForGame(await loadAll(), g, now, games);
       if (!p) return json({ error: "Picks show at kickoff" }, 403, cors);
       // Andrew never sees picks (league rule).
       if (url.searchParams.get("manager") === "Andrew") return json({ error: "Hidden" }, 403, cors);

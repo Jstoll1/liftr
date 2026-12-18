@@ -111,6 +111,10 @@ test("Others' picks hidden before kickoff", () => {
   const g = g2("a", "W1", "2026-12-19T17:00:00Z");
   assert.equal(picksForGame({ Jake: { picks: { a: FAV_ML } } }, g, before), null);
   assert.ok(picksForGame({ Jake: { picks: { a: FAV_ML } } }, g, Date.parse("2026-12-19T18:00:00Z")).Jake);
+  // Once the window has locked, a later game in it is public too (nobody can change it).
+  const w = [{ ...g, id: "a", windowId: "W1", kickoff: "2026-12-19T17:00:00Z" }, { ...g, id: "b", windowId: "W1", kickoff: "2026-12-22T17:00:00Z" }];
+  assert.equal(picksForGame({ Jake: { picks: { b: FAV_ML } } }, w[1], Date.parse("2026-12-19T16:00:00Z"), w), null);
+  assert.ok(picksForGame({ Jake: { picks: { b: FAV_ML } } }, w[1], Date.parse("2026-12-19T18:00:00Z"), w).Jake);
 });
 test("Max score with perfect picks and every lock = 151 (16 bowls, 11 CFP, locks in W1/W2 only, ticket)", () => {
   const bowls = [...Array(4)].map((_, i) => ({ ...g2(`w1b${i}`, "W1", "2026-12-19T17:00:00Z"), round: "BOWL" })).concat([...Array(12)].map((_, i) => ({ ...g2(`w2b${i}`, "W2", "2026-12-28T17:00:00Z"), round: "BOWL" })));
@@ -205,7 +209,7 @@ test("Window prizes: $100 to the top W1 score once W1 is all final; ties split",
   assert.equal(payoutsFor(rows, DEFAULT_CONFIG, [g("x", "W1", "LIVE")]).A, 700);
 });
 
-test("What If (interactive) only touches games that have kicked off; player card hides games not started", () => {
+test("What If (interactive) only touches games that have kicked off; player card shows a locked window, hides an open one", () => {
   const g = (id, k) => ({ id, windowId: "W1", round: "BOWL", name: id, kickoff: k, home: "H", away: "A", favorite: "H", spread: 3.5, frozenSpread: 3.5, status: "SCHEDULED" });
   const games = [g("live", "2026-12-19T17:00:00Z"), g("later", "2026-12-26T17:00:00Z")];
   const entries = { Jake: { picks: { live: { team: "A", mode: "SU" }, later: { team: "A", mode: "SU" } } }, Curt: { picks: { live: { team: "H", mode: "ATS" } } } };
@@ -213,7 +217,10 @@ test("What If (interactive) only touches games that have kicked off; player card
   const w = whatIfPick(entries, games, cfg, now, { live: "dog", later: "dog" });
   assert.deepEqual(w.open.map((x) => x.id), ["live"]);
   assert.equal(w.rows.find((r) => r.manager === "Jake").overall, 3); // the later game is not scored
-  const c = playerCard(entries.Jake, games, cfg, now);
+  // Same window, locked at its first kickoff: the later pick is public too.
+  assert.deepEqual(playerCard(entries.Jake, games, cfg, now).picks.map((x) => x.id), ["live", "later"]);
+  // A later window still open stays hidden.
+  const c = playerCard(entries.Jake, [games[0], { ...games[1], windowId: "W2" }], cfg, now);
   assert.deepEqual(c.picks.map((x) => x.id), ["live"]); assert.equal(c.ticket, null); // no bracket: nothing to show, scores zero assert.equal(playerCard(entries.Jake, games, cfg, Date.parse("2026-12-10T00:00:00Z")).ticket, null);
 });
 
