@@ -382,10 +382,11 @@ html.pro .ask-fab { background: var(--s2) !important; border: 1px solid var(--li
 html.pro .preview-flag { white-space: nowrap; font-size: 9px !important; }
 
 /* ---- Score cards: keep what Retro tells you at a glance ----------------
-   Your side: a gold rule and gold name (Retro's cyan bar). Your lock: the
+   Your side: a faint cyan wash across your team's row (Jake, Dec 18: the
+   gold rule read as noise; cyan means "you"). Your lock: the
    whole card framed in gold. The winner's final score in green. The card
    header stays one line: the time gives way before the network collides. */
-html.pro .bug-row.mine { border-left: 2px solid var(--acc) !important; padding-left: 6px !important; margin-left: -8px !important; }
+html.pro .bug-row.mine { border-left: 0 !important; padding-left: 6px !important; margin-left: -6px !important; margin-right: -6px !important; padding-right: 6px !important; border-radius: 6px; background: rgba(143, 184, 255, .1) !important; }
 html.pro .bug-row.mine .bug-team { color: var(--text) !important; }
 html.pro .scorebug.lk { border-color: var(--acc) !important; box-shadow: 0 0 0 1px var(--acc) !important; }
 html.pro .scorebug.is-final .bug-row.leading .bug-score { color: var(--win) !important; }
