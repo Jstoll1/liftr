@@ -6,7 +6,12 @@
   // Card extras that the season card has no rule for (kept here so this
   // build's file carries them).
   const st = document.createElement("style");
-  st.textContent = `#bbx .game-card { margin-bottom: 0; } #bbx .games-list { display: flex; flex-direction: column; gap: 12px; } html:not(.phone) #picks-screen #bbx .games-list, html:not(.phone) #bbx .games-list { display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; } #bbx .games-list > .game-card { min-width: 0; width: 100%; box-sizing: border-box; }
+  st.textContent = `#bbx .ps-need { flex: 1; min-width: 0; margin: 0 10px; font-size: 11px; font-weight: 700; color: #ffc23d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; } #bbx .ps-need.ok { color: var(--neon-green); } .bbp { position: fixed; inset: 0; z-index: 9100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, .55); } .bbp-card { position: relative; width: min(100%, 360px); padding: 18px; border-radius: 14px; background: var(--card-bg, #141a2a); border: 1px solid rgba(255, 194, 61, .55); box-shadow: 0 10px 40px rgba(0, 0, 0, .5); color: var(--text); text-align: center; }
+.bbp-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--text); } .bbp-k { display: block; font-size: 11px; font-weight: 800; letter-spacing: .06em; color: #ffc23d; }
+.bbp-h { display: block; margin-top: 10px; font-size: 18px; } .bbp-m { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 10px; } .bbp-m span { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; } .bbp-m img { width: 44px; height: 44px; object-fit: contain; } .bbp-m i { font-style: normal; font-weight: 700; font-size: 13px; } .bbp-m em { font-style: normal; color: var(--text-dim); font-size: 12px; }
+.bbp-s { display: block; margin-top: 6px; font-size: 12px; color: var(--text-dim); } .bbp-in { display: flex; gap: 8px; margin-top: 10px; } .bbp-in input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--card-border); background: rgba(0, 0, 0, .25); color: var(--text); font: inherit; font-size: 18px; text-align: center; } .bbp-in button { padding: 0 18px; border-radius: 10px; border: 0; background: #ffc23d; color: #1a1300; font: inherit; font-weight: 800; }
+.bbp-lock { margin-top: 12px; padding: 10px; border-radius: 10px; background: rgba(255, 194, 61, .1); font-size: 13px; line-height: 1.4; text-align: left; } .bbp-later { margin-top: 12px; padding: 8px 18px; border-radius: 999px; border: 1px solid var(--card-border); background: none; color: var(--text-dim); font: inherit; font-size: 13px; }
+#bbx .game-card { margin-bottom: 0; } #bbx .games-list { display: flex; flex-direction: column; gap: 12px; } html:not(.phone) #picks-screen #bbx .games-list, html:not(.phone) #bbx .games-list { display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; } #bbx .games-list > .game-card { min-width: 0; width: 100%; box-sizing: border-box; }
 #bbx .game-meta-right em[class^="bbx-x"] { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 7px; padding: 4px 6px; border-radius: 6px; color: var(--neon-cyan); border: 1px solid rgba(var(--neon-cyan-rgb), .4); }
 #bbx .game-meta-right em.bbx-x2 { color: var(--neon-purple); border-color: var(--card-border-feature); }
 #bbx .game-meta-right em.bbx-x3 { color: var(--arcade-gold); border-color: var(--arcade-gold); }
@@ -346,7 +351,13 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   function placeHtml() {
     const r = S.st?.rows || [], i = r.findIndex((x) => x.manager === me());
     const mine = r[i];
-    return `<button type="button" class="picks-standing bbx-ps" data-bbtab="standings"><span class="ps-rank">${mine && mine.overall ? ordinal(i + 1) : "—"}</span><span class="ps-score">${mine ? mine.overall : 0} PTS</span><span class="ps-right">STANDINGS ▸</span></button>`;
+    return `<button type="button" class="picks-standing bbx-ps" data-bbtab="standings"><span class="ps-rank">${mine && mine.overall ? ordinal(i + 1) : "—"}</span><span class="ps-score">${mine ? mine.overall : 0} PTS</span>${(() => {
+      // What this card still needs for the window that locks next.
+      const now = Date.now(), wins = S.cfg?.windows || [], w = wins.find((x) => !winLocked(x.id) && now >= Date.parse(x.opensAt || 0)); if (!w) return "";
+      const gs = S.games.filter((g) => g.windowId === w.id && g.home && g.away && g.status !== "VOID"), n = gs.filter((g) => S.draft[g.id]?.team).length;
+      const need = [n < gs.length && `${gs.length - n} pick${gs.length - n === 1 ? "" : "s"}`, (S.cfg?.lockWindows || ["W1", "W2"]).includes(w.id) && !gs.some((g) => S.draft[g.id]?.lock) && "lock", tbGame(w.id) && S.tbs?.[w.id] == null && "tiebreaker", !(Date.parse(S.cfg?.titleTicket?.locksAt || 0) <= now) && !(S.ticket?.finalistA && S.ticket?.finalistB && S.ticket?.champion) && "bracket"].filter(Boolean);
+      return need.length ? `<span class="ps-need">⚠ ${esc(need.join(" · "))}</span>` : `<span class="ps-need ok">✓ Card complete</span>`;
+    })()}<span class="ps-right">STANDINGS ▸</span></button>`;
   }
   const ordinal = (n) => n + (["th", "st", "nd", "rd"][((n % 100) - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
   // Weekly Picks | Bracket: one switch (bracket ✓ once saved, ! while it is
@@ -721,8 +732,26 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   }
   const effectivePickUi = (g) => { const p = S.draft[g.id]; return p && p.team ? p : null; };
 
+  // Action pending: picks are in but the window's tiebreaker or lock is not,
+  // and nothing has kicked off. A floating card with the tiebreaker game,
+  // a box to enter it, and a lock reminder. Dismiss hides it until next visit.
+  function pendingPop() {
+    const old = document.getElementById("bbx-pend");
+    const w = (S.cfg?.windows || []).find((x) => x.id === S.win), gs = S.games.filter((g) => g.windowId === S.win && g.home && g.away && g.status !== "VOID");
+    const made = gs.filter((g) => S.draft[g.id]?.team).length, tg = tbGame(S.win), needTb = !!tg && S.tbs?.[S.win] == null, needLock = (S.cfg?.lockWindows || ["W1", "W2"]).includes(S.win) && !gs.some((g) => S.draft[g.id]?.lock);
+    const show = document.getElementById("bbx") && S.tab === "picks" && w && !winLocked(S.win) && Date.now() >= Date.parse(w.opensAt || 0) && made > 0 && (needTb || needLock) && !(S.popDone || {})[S.win];
+    if (!show) { old?.remove(); return; }
+    const lg = (id) => id && typeof logoUrl === "function" ? `<img src="${logoUrl(id)}" alt="" onerror="this.style.visibility='hidden'">` : "";
+    const html = `<div class="bbp-card" role="dialog" aria-label="Action pending"><button type="button" class="bbp-x" data-bbpend="x" aria-label="Close">✕</button><span class="bbp-k">⚠ ACTION PENDING · ${esc(S.win)}</span>
+      ${needTb ? `<b class="bbp-h">Tiebreaker</b><div class="bbp-m"><span>${lg(tg.awayId)}<i>${esc(tg.away)}</i></span><em>vs</em><span>${lg(tg.homeId)}<i>${esc(tg.home)}</i></span></div><small class="bbp-s">Total combined points. Closest guess wins a tie.</small><div class="bbp-in"><input type="number" inputmode="numeric" min="0" max="200" placeholder="e.g. 51" data-bbtb="1" value="${S.tbDraft ?? ""}"><button type="button" data-bbtbsave="1">Save</button></div>` : ""}
+      ${needLock ? `<div class="bbp-lock">🔒 <b>Lock not set.</b> Tap the lock on any ATS pick: +3 if it covers, −3 if it doesn't.</div>` : ""}
+      <button type="button" class="bbp-later" data-bbpend="later">${needTb ? "Later" : "Got it"}</button></div>`;
+    let el = old; if (!el) { el = document.createElement("div"); el.id = "bbx-pend"; el.className = "bbp"; document.body.appendChild(el); el.addEventListener("click", (e) => { const d = e.target.closest("[data-bbpend]"); if (d || e.target === el) { S.popDone = { ...(S.popDone || {}), [S.win]: true }; el.remove(); tk("bb-pending-dismiss"); } if (e.target.closest("[data-bbtbsave]")) { const v = S.tbDraft; if (v != null) save({}, { tiebreaker: v, tbWindow: S.win }); } }); tk("bb-pending-shown", needTb && needLock ? "tb+lock" : needTb ? "tb" : "lock"); }
+    if (el.querySelector("input") !== document.activeElement) el.innerHTML = html;
+  }
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
+    setTimeout(pendingPop, 0);
     requestAnimationFrame(() => { const b = document.querySelector("#bbx .bbf"); if (b) b.style.transform = ""; drawLines(); drawQfLines(); applyZoom(); });
     const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : S.tab === "rules" ? rulesTab() : `${placeHtml()}${gamesBoard()}${leaderboardHtml()}${allPicksHtml()}<div id="bbx-spot"></div>`;
     // The bracket wears the same switch as Picks (Bracket lit), so it is
