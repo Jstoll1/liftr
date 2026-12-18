@@ -345,7 +345,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (done) body = body.replace(/<button class="pick-mini-btn/g, '<button disabled class="pick-mini-btn');
     const lockUsed = Object.entries(S.draft).some(([id, x]) => x?.lock && id !== g.id && S.games.find((y) => y.id === id)?.windowId === g.windowId);
     const lockOk = (S.cfg?.lockWindows || ["W1", "W2"]).includes(g.windowId);
-    const lk = p?.mode === "ATS" && !done && lockOk ? (p.lock ? `<button type="button" class="lotw-btn hdr on" data-bblock="${esc(g.id)}" title="Your lock: tap to take it off">🔒 LOCKED</button>` : lockUsed ? "" : `<button type="button" class="lotw-btn hdr" data-bblock="${esc(g.id)}" title="Lock: +${5 * m} if it hits, −${3 * m} if it misses">🔒 LOCK IT</button>`) : p?.lock ? `<span class="lotw-btn hdr on done">🔒 LOCK</span>` : "";
+    // Late lock: the window has locked but you have no lock in it, so you can
+    // still lock one of your ATS picks on a game not yet started (the Worker checks).
+    const lateOk = winLocked(g.windowId) && !started(g) && g.status !== "VOID" && lockOk && p?.mode === "ATS" && !p.lock && !lockUsed;
+    const lk = p?.mode === "ATS" && !done && lockOk ? (p.lock ? `<button type="button" class="lotw-btn hdr on" data-bblock="${esc(g.id)}" title="Your lock: tap to take it off">🔒 LOCKED</button>` : lockUsed ? "" : `<button type="button" class="lotw-btn hdr" data-bblock="${esc(g.id)}" title="Lock: +${5 * m} if it hits, −${3 * m} if it misses">🔒 LOCK IT</button>`) : p?.lock ? `<span class="lotw-btn hdr on done">🔒 LOCK</span>` : lateOk ? `<button type="button" class="lotw-btn hdr" data-bblate="${esc(g.id)}" title="Window is locked, but you can still lock this pick before kickoff: +${3 * m} if it hits, −${3 * m} if it misses. It can't be undone.">🔒 LOCK IT</button>` : "";
     const auto = done && !p && g.status !== "VOID" && winLocked(g.windowId) ? `<p class="bbx-auto">No pick · 0 pts</p>` : "";
     const res = started(g) && g.status !== "VOID" ? resultStrip(g, p || null) : "";
     return `<div class="game-card${done ? " game-locked" : ""}${p ? " game-submitted" : ""}${p?.lock ? " lotw" : ""}" data-bbid="${esc(g.id)}">${meta(lk)}${body}${auto}${res}</div>`;
@@ -1066,6 +1069,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (t.closest("#bbx [data-bbzoom]")) { tk("bb-zoom-out"); S.bkZoom = null; return applyZoom(); }
     const ttl = t.closest("#bbx .game-card[data-bbid] .bbm-t"); if (ttl) { const id = ttl.closest(".game-card").dataset.bbid, g = S.games.find((x) => String(x.id) === id); if (g?.espnId && g.home && g.away && typeof openInsights === "function") { tk("bb-info", id); return openInfo(id); } }
     const inf = t.closest("[data-bbinfo]"); if (inf) { e.stopPropagation(); tk(inf.closest(".bbf") ? "bb-bracket-info" : "bb-info", inf.dataset.bbinfo); return openInfo(inf.dataset.bbinfo); }
+    const late = t.closest("[data-bblate]"); if (late) { const id = late.dataset.bblate, p = S.draft[id], g = S.games.find((x) => x.id === id); if (!p || !g) return; if (!confirm(`Lock ${p.team} ${p.team === g.favorite ? "−" : "+"}${Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread}? It can't be undone or moved.`)) return; tk("bb-late-lock", id); p.lock = true; paint(); return save({ [id]: { team: p.team, mode: p.mode, lock: true } }); }
     const lk = t.closest("[data-bblock]"); if (lk) { const id = lk.dataset.bblock, p = S.draft[id]; if (!p) return; p.lock = !p.lock; paint(); return save({ [id]: p }); }
     if (t.closest("[data-bbbowls]")) { S.bowlsOpen = true; S.bowls = null; S.bowlPick = [...(S.cfg?.bowls || [])]; paint(); const j = await fetch(`${W}/bb/bowls?t=${Date.now()}`).then((r) => r.json()).catch(() => null); S.bowls = j?.bowls || []; S.bowlPick = (j?.chosen || S.bowlPick).map(String); return paint(); }
     if (t.closest("[data-bbbowlsx]")) { S.bowlsOpen = false; return paint(); }
