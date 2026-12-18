@@ -389,10 +389,72 @@ function askSheetBtn(x) {
     // Bowl Blitz standings, chances, prizes and card counts (no sides).
     bowlBlitz: async () => {
       try {
-        const j = await fetch(`${typeof WORKER_URL !== "undefined" ? WORKER_URL : ""}/bb/standings?t=${Date.now()}`).then((r) => r.json());
+        const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
+        const [j, c] = await Promise.all([fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()), fetch(`${W}/bb/config?t=${Date.now()}`).then((r) => r.json()).catch(() => null)]);
         if (!j?.rows) return { error: "Bowl Blitz standings didn't load." };
-        return { rows: j.rows.map((r, i) => ({ place: i + 1, member: r.manager, points: r.overall, picks: r.picks, bracket: r.ticket, windows: r.windows, chanceToWin: r.chance, chanceTop3: r.top3Chance, moved: r.move || 0, maxStillPossible: r.maxRemaining, canStillWin: r.alive?.first, canTop3: r.alive?.top3 })), prizesNow: j.payouts || {}, cards: j.fill || {}, prizes: "$1,000 / $400 / $200 overall; $200 top W1 score; $200 top W2 score" };
+        const cfg = c?.config || {}, out = new Set(cfg.optOut || ["Jordan", "Conlan", "Skills"]), rows = j.rows.filter((r) => !out.has(r.manager));
+        const pay = cfg.payouts || j.payouts || {}, total = (pay.overall || []).reduce((a, b) => a + b, 0) + Object.values(pay.windows || {}).reduce((a, b) => a + b, 0);
+        return {
+          rows: rows.map((r, i) => ({ place: 1 + rows.filter((x) => x.overall > r.overall).length, tied: rows.some((x) => x !== r && x.overall === r.overall), member: r.manager, points: r.overall, livePoints: r.live || 0, picks: r.picks, bracket: r.ticket, windows: r.windows, chanceToWin: r.chance, chanceTop3: r.top3Chance, moved: r.move || 0, maxStillPossible: r.maxRemaining, canStillWin: r.alive?.first, canTop3: r.alive?.top3 })),
+          optedOut: [...out].map((n) => (typeof shown === "function" ? shown(n) : n)),
+          prizesNow: j.payouts || {}, cards: j.fill || {},
+          prizes: `$${total.toLocaleString()} pot (${rows.length} entries x $${cfg.entryFee || 200}): ${(pay.overall || []).map((v, i) => `${["1st", "2nd", "3rd"][i]} $${v}`).join(", ")} overall; ${Object.entries(pay.windows || {}).map(([w, v]) => `$${v} top ${w} score`).join("; ")}`,
+          rules: "Scoring: ATS pick 2 pts; straight up 1 for the favorite, 3 for the underdog; times the round (bowls and first round x1, quarterfinals and semis x2, title game x3). One lock per window in W1 and W2 only, ATS only: +3 more if it hits, -3 if it misses (times the round). A push or a tie scores 0. No pick scores 0. Lines freeze 24h before a window's first kickoff; the frozen line is the one that scores. Each window locks as a whole at its first kickoff, and every pick in it goes public then. CFP bracket: +5 per correct finalist, +10 correct champion, +20 perfect bracket; it locks at the first playoff kickoff. Window prize ties go to that window's tiebreaker guess (closest total); an overall tie goes to the closest title game total, then most playoff picks right.",
+          windows: (cfg.windows || []).map((w) => ({ id: w.id, name: w.name, opens: w.opensAt })),
+          bracketLocks: cfg.titleTicket?.locksAt || null,
+        };
       } catch { return { error: "Bowl Blitz standings didn't load." }; }
+    },
+    // Bowl Blitz games: lines, status, live score and clock, and once a
+    // window locks everyone's pick with what it is doing (cashing, sweating).
+    bowlGames: async (a = {}) => {
+      try {
+        const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "", m = me();
+        const [gj, c, ap] = await Promise.all([fetch(`${W}/bb/games?t=${Date.now()}`).then((r) => r.json()), fetch(`${W}/bb/config?t=${Date.now()}`).then((r) => r.json()).catch(() => null), m && m !== "Andrew" ? fetch(`${W}/bb/allpicks?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null]);
+        const S = window.bbScoring, cfg = c?.config || {}, out = new Set(cfg.optOut || ["Jordan", "Conlan", "Skills"]);
+        const MULT = { BOWL: 1, R1: 1, QF: 2, SF: 2, NC: 3 }, mult = (g) => S?.mult?.(g) || MULT[g.round] || 1, line = (g) => (Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread);
+        const outc = (p, g) => { if (S) return S.outcome(p, g); const hs = Number(g.homeScore), as = Number(g.awayScore); if (!Number.isFinite(hs) || !Number.isFinite(as)) return null; const fh = g.favorite === g.home, mg = fh ? hs - as : as - hs, onFav = p.team === g.favorite; if (p.mode === "SU") return mg === 0 ? "PUSH" : (mg > 0) === onFav ? "WIN" : "LOSS"; const ats = mg - (Number(line(g)) || 0); return ats === 0 ? "PUSH" : (ats > 0) === onFav ? "WIN" : "LOSS"; };
+        const base = (g, p) => (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3), lk = (p) => p.lock && p.mode === "ATS";
+        const pts = (g, p) => { const o = outc(p, g); if (!o) return null; return o === "WIN" ? (base(g, p) + (lk(p) ? 3 : 0)) * mult(g) : o === "LOSS" && lk(p) ? -3 * mult(g) : 0; };
+        const et = (iso) => { try { return new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET"; } catch { return iso; } };
+        const q = String(a.game || a.team || "").toLowerCase().trim(), win = String(a.window || "").toUpperCase().trim();
+        let games = (gj?.games || []).filter((g) => g.home && g.away);
+        if (win) games = games.filter((g) => g.windowId === win);
+        if (q) games = games.filter((g) => [g.id, g.name, g.home, g.away, g.homeAbbr, g.awayAbbr].some((x) => String(x || "").toLowerCase().includes(q)));
+        if (!games.length) return { error: `No Bowl Blitz game matches ${q || win}.`, games: (gj?.games || []).filter((g) => g.home && g.away).map((g) => `${g.name}: ${g.away} at ${g.home}`) };
+        const pub = new Set(ap?.games || []);
+        return { games: games.sort((x, y) => Date.parse(x.kickoff) - Date.parse(y.kickoff)).map((g) => {
+          const fin = g.status === "FINAL", live = g.status === "LIVE", ln = line(g);
+          const pk = pub.has(g.id) ? Object.entries(ap.picks || {}).map(([n, x]) => [n, x?.[g.id]]).filter(([n, p]) => p?.team && !out.has(n)).map(([n, p]) => {
+            const o = live || fin ? outc(p, g) : null, now = live || fin ? pts(g, p) : null;
+            return { member: typeof shown === "function" ? shown(n) : n, pick: `${p.team} ${p.mode === "ATS" ? `${p.team === g.favorite ? "-" : "+"}${ln} ATS` : "to win (SU)"}`, lock: !!lk(p), worth: base(g, p) * mult(g) + (lk(p) ? 3 * mult(g) : 0), state: fin ? (o === "WIN" ? "cashed" : o === "PUSH" ? "push" : "missed") : live ? (o === "WIN" ? "cashing" : o === "PUSH" ? "even" : "sweating") : "waiting on kickoff", pointsNow: now };
+          }) : null;
+          const noPick = pk ? Object.keys(ap.picks || {}).filter((n) => !out.has(n) && !ap.picks[n]?.[g.id]?.team).map((n) => (typeof shown === "function" ? shown(n) : n)) : null;
+          return { game: g.name, id: g.id, window: g.windowId, round: g.round === "BOWL" ? "bowl" : g.round, multiplier: mult(g), kickoff: et(g.kickoff), matchup: `${g.away} at ${g.home}`, favorite: g.favorite || null, line: ln, lineFrozen: Number.isFinite(g.frozenSpread), status: fin ? "final" : live ? "live" : g.status === "VOID" ? "void" : "not started", score: live || fin ? `${g.away} ${g.awayScore}, ${g.home} ${g.homeScore}` : null, clock: live ? g.clock || null : null, ball: live && g.possession ? (String(g.possession) === String(g.homeId) ? g.home : String(g.possession) === String(g.awayId) ? g.away : null) : null, redZone: live ? !!g.redZone : undefined, picks: pk || (m === "Andrew" ? "hidden" : "hidden until this window locks"), noPick };
+        }), meaning: "line is the frozen line when lineFrozen, which is the one that scores. picks are public once the game's window has locked. state: cashing / sweating while live, cashed / missed / push at the final. pointsNow is what the pick scores at the current score (a lock that misses is negative). worth is the most the pick can score." };
+      } catch { return { error: "Bowl Blitz games didn't load." }; }
+    },
+    // One member's Bowl Blitz card: every public pick and what it scored or is
+    // scoring, their champion pick, place, chance and biggest swing.
+    bowlMember: async (a = {}) => {
+      const who = memberOf(a.member || me()); if (!who) return { error: `No member ${a.member}. Members: ${MANAGERS.join(", ")}.` };
+      try {
+        const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
+        const [pj, st, c, gj] = await Promise.all([fetch(`${W}/bb/player?who=${encodeURIComponent(who)}&manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()), fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null), fetch(`${W}/bb/config?t=${Date.now()}`).then((r) => r.json()).catch(() => null), fetch(`${W}/bb/games?t=${Date.now()}`).then((r) => r.json()).catch(() => null)]);
+        if (!pj || pj.error) return { error: pj?.error || "Couldn't load that card." };
+        const cfg = c?.config || {}, out = new Set(cfg.optOut || ["Jordan", "Conlan", "Skills"]);
+        if (out.has(who)) return { member: shown(who), optedOut: true, note: "Opted out of Bowl Blitz: no entry, no prizes." };
+        const games = gj?.games || [], byId = new Map(games.map((g) => [g.id, g])), rows = (st?.rows || []).filter((r) => !out.has(r.manager)), row = rows.find((r) => r.manager === who);
+        const S = window.bbScoring, shut = Date.now() >= Date.parse(cfg.titleTicket?.locksAt || 0);
+        const picks = pj.picks.map((x) => { const g = { ...x, ...(byId.get(x.id) || {}), spread: x.spread }, p = x.pick; if (!p) return { game: x.name, pick: "no pick", points: g.status === "FINAL" ? 0 : null };
+          const live = g.status === "LIVE", fin = g.status === "FINAL", now = live && S ? S.points(g, p) : null;
+          return { game: x.name, matchup: `${x.away} at ${x.home}`, pick: `${p.team} ${p.mode === "ATS" ? `${p.team === g.favorite ? "-" : "+"}${x.spread} ATS` : "to win (SU)"}`, lock: !!(p.lock && p.mode === "ATS"), status: fin ? "final" : live ? "live" : "not started", score: live || fin ? `${g.away} ${g.awayScore}, ${g.home} ${g.homeScore}` : null, points: x.pts, pointsNow: now }; });
+        const imp = Object.entries(row?.impact || {}).map(([id, v]) => ({ game: byId.get(id)?.name || id, ifHit: v[0], ifMiss: v[1], swing: Math.round((v[0] - v[1]) * 10) / 10 })).sort((x, y) => y.swing - x.swing).slice(0, 5);
+        const tk = pj.ticket;
+        return { member: shown(who), place: row ? 1 + rows.filter((x) => x.overall > row.overall).length : null, points: row?.overall ?? null, livePoints: row?.live || 0, chanceToWin: row?.chance ?? null, chanceTop3: row?.top3Chance ?? null, biggestSwing: row?.swing ? { game: byId.get(row.swing.id)?.name, ifHit: row.swing.ifHit, ifMiss: row.swing.ifMiss } : null, mostImportantPicks: imp,
+          champion: tk ? { champion: tk.champion, final: `${tk.finalistA} vs ${tk.finalistB}` } : shut ? "no bracket" : who === me() ? "yours is on your Bracket tab (hidden from others until the first playoff kickoff)" : "hidden until the first playoff kickoff",
+          picks, meaning: "picks lists every pick that is public (its window has locked). points is what a final pick scored; pointsNow what a live pick scores at the current score. mostImportantPicks: their chance to win the contest (percent) if that pick hits or misses, biggest swing first." };
+      } catch { return { error: "Couldn't load that card." }; }
     },
     stakes: async () => {
       const API = window.ESPN_API || "https://site.api.espn.com/apis/site/v2/sports/football/college-football";
@@ -749,6 +811,9 @@ function askSheetBtn(x) {
     const f = fins();
     // Which tab the question was asked from: on Fantasy a question with no
     // league words is a fantasy question.
+    // Bowl Blitz is the contest now: its games are "this week's games".
+    const bbg = window.BLITZ_MODE && typeof window.bbChiefGames === "function" ? window.bbChiefGames() : null;
+    if (bbg?.length) return { mode: "bowlblitz", screen: document.getElementById("history-screen")?.classList.contains("hidden") === false ? "fantasy" : "pickem", asker: me(), members: MANAGERS, games: bbg };
     return { screen: document.getElementById("history-screen")?.classList.contains("hidden") === false ? "fantasy" : "pickem", asker: me(), members: MANAGERS, games: GAMES.map((g) => { const l = latestLive[g.id], fin = f[g.id]; const sc = fin || (l?.state === "in" ? l : null); return { id: g.id, away: g.away, home: g.home, awayShort: g.awayShort, homeShort: g.homeShort, favorite: g.favorite, spread: g.spread, status: fin ? "final" : l?.state === "in" ? `live ${l.detail || ""} (kicked off ${g.kickoffLabel || ""})`.trim() : `not started (${g.kickoffLabel || ""})`, score: sc ? `${g.awayShort} ${sc.awayScore}, ${g.homeShort} ${sc.homeScore}` : "" }; }) };
   }
   async function send(q) {

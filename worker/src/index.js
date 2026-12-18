@@ -5068,7 +5068,7 @@ async function handleWeekChat(request, env, corsHeaders, url = new URL(request.u
       tools: WEEK_CHAT_TOOLS, parallel_tool_calls: true,
       // The last round must answer from what the tools already returned.
       ...(body?.final ? { tool_choice: "none" } : {}),
-      messages: [{ role: "system", content: weekChatSystem({ asker, members, games }) }, ...messages.slice(0, lastUser), { role: "system", content: routeNote(route) }, ...messages.slice(lastUser), ...(body?.final ? [{ role: "system", content: "Answer now from the tool results above; no more lookups. If something is missing, say what you could not check in one short clause." }] : [])],
+      messages: [{ role: "system", content: weekChatSystem({ asker, members, games, mode: body?.context?.mode === "bowlblitz" ? "bowlblitz" : null }) }, ...messages.slice(0, lastUser), { role: "system", content: routeNote(route) }, ...messages.slice(lastUser), ...(body?.final ? [{ role: "system", content: "Answer now from the tool results above; no more lookups. If something is missing, say what you could not check in one short clause." }] : [])],
     }),
   });
   if (!res.ok) {
