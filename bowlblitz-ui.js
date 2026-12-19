@@ -1146,28 +1146,54 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // played, run game by game in the DOS window: standings move, the win
   // chance climbs, the games they need light up.
   let prToken = 0;
-  function bbPathRun(name) {
-    const ap = S.allp; if (!ap?.games) return openWhatIf(name);
-    document.querySelector(".pr-screen")?.remove();
+  function bbPathRun(name, calcOnly) {
+    const ap = S.allp; if (!ap?.games) return calcOnly ? null : openWhatIf(name);
+    if (!calcOnly) document.querySelector(".pr-screen")?.remove();
     const OUT = optedOut(), rows0 = (S.st?.rows || []).filter((r) => !OUT.has(r.manager)), M = rows0.map((r) => r.manager);
-    if (!M.includes(name)) return;
+    if (!M.includes(name)) return null;
     const open = S.games.filter((g) => ap.games.includes(g.id) && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID").sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
     const pts = Object.fromEntries(rows0.map((r) => [r.manager, r.overall]));
     const fo = open.map((g) => wiOpts(g).filter((o) => o.k !== "push")), fpr = open.map((g, k) => fo[k].map((o) => wiProb(g, o.k))), fs = fpr.map((ps) => ps.reduce((a, b) => a + b, 0));
     const fg = open.map((g, k) => fo[k].map((o) => { const r = wiRes(g, o.k); return M.map((n) => { const p = ap.picks?.[n]?.[g.id]; return p?.team ? bbPts(r, p) || 0 : 0; }); }));
     const fi = M.indexOf(name), base = M.map((n) => pts[n]);
     const pick = (k) => { let u = Math.random() * fs[k]; for (let q = 0; q < fpr[k].length; q++) { u -= fpr[k][q]; if (u <= 0) return q; } return fpr[k].length - 1; };
-    // Chance of first with some games fixed, by odds; and the likeliest winning path.
-    const sim = (fixed, N) => { let first = 0, best = null, bestL = -Infinity; const tot = new Array(M.length), idx = new Array(open.length);
-      for (let c = 0; c < N; c++) { let L = 0; for (let k = 0; k < open.length; k++) { idx[k] = fixed.has(k) ? fixed.get(k) : pick(k); L += Math.log(fpr[k][idx[k]] / fs[k]); }
+    const combos = fo.reduce((t, o) => t * o.length, 1), exact = combos <= 60000;
+    // Chance of first with some games fixed, by odds (every combination,
+    // weighted, when there are few enough; a sample by odds past that), and
+    // the likeliest outright winning path (a tie only when no outright win).
+    const sim = (fixed, N) => { let first = 0, mass = 0, best = null, bestL = -Infinity; const tot = new Array(M.length), idx = open.map((_, k) => (fixed.has(k) ? fixed.get(k) : 0)), free = open.map((_, k) => k).filter((k) => !fixed.has(k));
+      const runs = exact ? free.reduce((t, k) => t * fo[k].length, 1) : N;
+      for (let c = 0; c < runs; c++) {
+        if (!exact) for (const k of free) idx[k] = pick(k);
+        let L = 0; for (let k = 0; k < open.length; k++) L += Math.log(fpr[k][idx[k]] / fs[k]);
+        const w = exact ? Math.exp(L) : 1; mass += w;
         for (let m = 0; m < M.length; m++) tot[m] = base[m]; for (let k = 0; k < open.length; k++) { const gk = fg[k][idx[k]]; for (let m = 0; m < M.length; m++) tot[m] += gk[m]; }
         let pl = 1, ties = 1; for (let m = 0; m < M.length; m++) { if (tot[m] > tot[fi]) pl++; else if (m !== fi && tot[m] === tot[fi]) ties++; }
-        // A tie for first counts as a share; the path shown is an outright win when one exists.
-        if (pl === 1) { first += 1 / ties; const L2 = L - (ties > 1 ? 50 : 0); if (L2 > bestL) { bestL = L2; best = idx.slice(); } } }
-      return { p: first / N, best }; };
+        if (pl === 1) { first += w / ties; const L2 = L - (ties > 1 ? 50 : 0); if (L2 > bestL) { bestL = L2; best = idx.slice(); } }
+        if (exact) for (const k of free) { idx[k]++; if (idx[k] < fo[k].length) break; idx[k] = 0; }
+      }
+      return { p: mass ? first / mass : 0, best }; };
     const start = sim(new Map(), 20000), path = start.best;
-    // A game they need: any other result there drops them out of first.
-    const need = path ? open.map((g, k) => { const tot0 = M.map((_, m) => base[m] + open.reduce((t, _g, j) => t + fg[j][path[j]][m], 0)); return fo[k].some((o, q) => { if (q === path[k]) return false; const t = tot0.map((v, m) => v - fg[k][path[k]][m] + fg[k][q][m]); return t.some((v, m) => m !== fi && v > t[fi]); }); }) : [];
+    // The games they need. A game is free only if every result in it, in any
+    // combination with the other free games, still leaves them first (alone,
+    // when the path has them alone). Greedy: the games that matter least go
+    // free first; the rest are needed.
+    const totAt = (sel) => M.map((_, m) => base[m] + open.reduce((t, _g, j) => t + fg[j][sel[j]][m], 0));
+    const t0 = path ? totAt(path) : null, outright = path ? t0.every((v, m) => m === fi || v < t0[fi]) : false;
+    const holds = (t) => t.every((v, m) => m === fi || (outright ? v < t[fi] : v <= t[fi]));
+    const need = path ? open.map(() => true) : [];
+    if (path) {
+      const spread = (k) => Math.max(...fo[k].map((_, q) => Math.abs(fg[k][q][fi] - fg[k][path[k]][fi]) + Math.max(...M.map((_, m) => m === fi ? 0 : Math.abs(fg[k][q][m] - fg[k][path[k]][m])))));
+      const order = open.map((_, k) => k).sort((x, y) => spread(x) - spread(y));
+      const freeSet = [];
+      for (const k of order) {
+        const tryS = [...freeSet, k], n = tryS.reduce((t, j) => t * fo[j].length, 1); if (n > 20000) continue;
+        const sel = path.slice(), ix = tryS.map(() => 0); let ok = true;
+        for (let c = 0; c < n && ok; c++) { tryS.forEach((j, i) => { sel[j] = ix[i]; }); if (!holds(totAt(sel))) ok = false; for (let i = 0; i < ix.length; i++) { ix[i]++; if (ix[i] < fo[tryS[i]].length) break; ix[i] = 0; } }
+        if (ok) { freeSet.push(k); need[k] = false; }
+      }
+    }
+    if (calcOnly) return { M, open: open.map((g) => g.id), keys: path ? path.map((q, k) => fo[k][q].k) : null, need, p: start.p, base: Object.fromEntries(M.map((n, m) => [n, base[m]])), exact, outright };
     const me = esc(sh(name)).toUpperCase(), token = ++prToken;
     const m = document.createElement("div"); m.className = "pr-screen"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", `Path to win for ${sh(name)}`);
     m.innerHTML = `<div class="pr-win"><div class="pr-bar"><span class="pr-grip" aria-hidden="true"></span><span class="pr-bar-t">PATH TO WIN <i>·</i> ${me}</span><button type="button" class="pr-skip">SKIP</button><button type="button" class="pr-close" aria-label="Close">✕</button></div>
@@ -1231,6 +1257,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   }
   // Ask the Chief opens a Bowl Blitz path here.
   window.bbOpenPath = (who) => bbPathRun(who);
+  window.bbPathCalc = (who) => bbPathRun(who, true);
   // Head to head, as all season: two members side by side on every public pick.
   const H2 = { a: null, b: null };
   function openH2H(a, b) {
