@@ -1753,7 +1753,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       case "bb-fold-lb": return [d === "close" ? "Folded the Bowl Blitz leaderboard" : "Opened the Bowl Blitz leaderboard", ""];
       case "bb-fold-pot": return [d === "close" ? "Closed the Bowl Blitz pot" : "Opened the Bowl Blitz pot", ""];
       case "bb-game": return ["Tapped a game", bbGame(d)];
-      case "bb-info": { const g = (st.bbGames || []).find((x) => String(x.id) === d); return g ? ["Opened game info", `${g.away} @ ${g.home}`] : ["Read a note", d ? `“${d}…”` : ""]; }
+      case "bb-info": { const g = (st.bbGames || []).find((x) => String(x.id) === d); if (g) return ["Opened game info", `${g.away} @ ${g.home}`]; if (/^Overall tie/i.test(d)) return ["Read how ties are broken", ""]; if (/lock for this window/i.test(d)) return ["Tapped their 🔒 lock", "it can't change once the window locks"]; if (/tiebreaker/i.test(d)) return ["Tapped their tiebreaker guess", ""]; return ["Read a note", d ? `“${d}…”` : ""]; }
     }
     return null;
   }
