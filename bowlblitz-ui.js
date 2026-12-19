@@ -23,10 +23,11 @@
 #bbx-sh .bk-pf { font-style: normal; font-size: 11px; }
 #bbx-sh .bk-st li.go { cursor: pointer; } #bbx-sh .bkv-back { margin: 0 0 10px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--neon-cyan); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 #bbx-sh .bkv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } #bbx-sh .bkv-c { display: flex; flex-direction: column; min-width: 0; } #bbx-sh .bkv-c small { display: block; text-align: center; font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--text-dim); margin-bottom: 6px; }
-#bbx-sh .bkv-ts { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 6px; min-height: 196px; }
+#bbx-sh .bkv-ts { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 10px; min-height: 290px; }
+#bbx-sh .bkv-g { display: flex; flex-direction: column; gap: 3px; } #bbx-sh .bkv-t.other { opacity: .5; border-color: rgba(255, 255, 255, .06); background: none; } #bbx-sh .bkv-t em.ok { font-style: normal; font-size: 10px; font-weight: 800; color: var(--neon-green); }
 #bbx-sh .bkv-t { display: flex; align-items: center; gap: 3px; height: 28px; padding: 0 5px; box-sizing: border-box; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .03); font-size: 11px; min-width: 0; }
 #bbx-sh .bkv-t i { font-style: normal; font-size: 9px; color: var(--text-dim); } #bbx-sh .bkv-t b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; } #bbx-sh .bkv-t em { font-style: normal; font-size: 10px; font-weight: 800; }
-#bbx-sh .bkv-t.hit { border-color: rgba(var(--neon-green-rgb), .55); } #bbx-sh .bkv-t.hit em { color: var(--neon-green); }
+#bbx-sh .bkv-t.pick { border-color: rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .06); } #bbx-sh .bkv-t.hit { border-color: rgba(var(--neon-green-rgb), .6); }
 #bbx-sh .bkv-t.miss { border-color: rgba(var(--neon-pink-rgb), .7); background: rgba(var(--neon-pink-rgb), .08); } #bbx-sh .bkv-t.miss img { opacity: .45; filter: grayscale(1); } #bbx-sh .bkv-t.miss b { color: var(--text-dim); text-decoration: line-through; text-decoration-color: rgba(var(--neon-pink-rgb), .8); }
 #bbx-sh .bkv-t, #bbx-sh .bk-t { position: relative; } #bbx-sh .bkv-t em.x, #bbx-sh .bk-t em.x { position: absolute; top: -6px; right: -6px; z-index: 1; box-shadow: 0 0 0 2px var(--bg2); display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--loss, var(--neon-pink)); color: #fff; font-size: 9px; font-weight: 900; line-height: 1; font-style: normal; }
 #bbx-sh .bkv-t.ch { border-color: rgba(var(--arcade-gold-rgb), .75); background: rgba(var(--arcade-gold-rgb), .1); color: var(--arcade-gold); } #bbx-sh .bkv-t.ch.miss { color: var(--text-dim); }
@@ -1147,12 +1148,19 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   function openBracketOf(who) {
     const r = S.brk?.rows?.find((x) => x.manager === who); if (!r?.ticket) return;
     const br = S.cfg?.titleTicket?.bracket || [], P = r.path || {};
-    const tile = (k) => { const p = P[k], x = p && br.find((y) => y.team === p.team); if (!x) return `<span class="bkv-t none">–</span>`; const champ = k === "f";
-      return `<span class="bkv-t ${p.fate}${champ ? " ch" : ""}" title="${esc(x.team)}: ${p.fate === "hit" ? "right" : p.fate === "miss" ? "wrong" : "still open"}">${x.id ? lgS(x.id, 16) : ""}<i>${x.seed}</i><b>${esc(abbr(x))}</b>${p.fate === "hit" ? `<em>✓</em>` : p.fate === "miss" ? `<em class="x" aria-label="missed">✕</em>` : ""}</span>`; };
-    const cols = [["1ST ROUND", ["g1", "g2", "g3", "g4"]], ["QUARTERS", ["q1", "q2", "q3", "q4"]], ["SEMIS", ["s1", "s2"]], ["TITLE", ["f"]]];
+    // Every game with both its teams, as the bracket is drawn: seeded teams in
+    // the first round, byes coming in at the quarters, later rounds filled from
+    // this member's own picks. Their pick in each game is marked (green ✓
+    // right, red ✕ wrong, plain while open); the other team is muted.
+    const seedT = (v) => br.find((y) => y.seed === v) || null, pickT = (k) => (P[k] ? br.find((y) => y.team === P[k].team) || null : null);
+    const side = (v) => (typeof v === "number" ? seedT(v) : pickT(v));
+    const tile = (k, x) => { if (!x) return `<span class="bkv-t none">–</span>`; const p = P[k], mine = p && p.team === x.team, champ = k === "f" && mine;
+      return `<span class="bkv-t${mine ? ` pick ${p.fate}` : " other"}${champ ? " ch" : ""}" title="${esc(x.team)}${mine ? `: their pick, ${p.fate === "hit" ? "right" : p.fate === "miss" ? "wrong" : "still open"}` : ""}">${x.id ? lgS(x.id, 16) : ""}<i>${x.seed}</i><b>${esc(abbr(x))}</b>${mine && p.fate === "hit" ? `<em class="ok">✓</em>` : ""}${mine && p.fate === "miss" ? `<em class="x" aria-label="missed">✕</em>` : ""}</span>`; };
+    const game = (k) => `<div class="bkv-g">${SIDES[k].map((v) => tile(k, side(v))).join("")}</div>`;
+    const cols = ORDER.map(([h, ks]) => [h, ks]);
     const hits = Object.values(P).filter((x) => x.fate === "hit").length, miss = Object.values(P).filter((x) => x.fate === "miss").length;
     sheet(`${sh(who)}'s bracket`, `<button type="button" class="bkv-back" data-bbbrk="1">‹ All brackets</button>
-      <div class="bkv">${cols.map(([h, ks]) => `<div class="bkv-c"><small>${h}</small><div class="bkv-ts">${ks.map(tile).join("")}</div></div>`).join("")}</div>
+      <div class="bkv">${cols.map(([h, ks]) => `<div class="bkv-c"><small>${h === "1ST ROUND" ? "1ST RD" : h}</small><div class="bkv-ts">${ks.map(game).join("")}</div></div>`).join("")}</div>
       <p class="bkv-sum">${r.perfect === "done" ? `<em class="bk-pf done">PERFECT</em> ` : r.perfect === "alive" ? "⭐ Still perfect · " : ""}<b>${hits}</b> right · <b>${miss}</b> wrong · ${Object.keys(P).length - hits - miss} open · <b>${r.pts}</b> pts (max ${r.max})</p>
       <p class="bbx-none">Champion <b class="bkv-gold">${esc(shortOf(r.ticket.champion))}</b>${r.champOut ? " (out)" : ""} · finalists ${esc(shortOf(r.ticket.finalistA))} and ${esc(shortOf(r.ticket.finalistB))}.</p>`);
     wireBrackets();
