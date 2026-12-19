@@ -302,6 +302,20 @@ html.pro .pr-bar-t { font-size: 12px !important; }
 html.pro .pc-win { font-size: 19px !important; margin-top: 8px !important; }
 html.pro .pc-free, html.pro .pc-tie, html.pro .pc-foot { font-size: 12.5px !important; }
 html.pro .pc-foot .pc-replay, html.pro .pc-foot button { font-size: 12px !important; padding: 5px 10px !important; }
+html.pro .pr-bar { padding: 8px 8px 6px 12px !important; }
+html.pro .pr-meter { padding: 5px 12px !important; gap: 8px !important; }
+html.pro .pr-meter-bar { height: 6px !important; }
+html.pro .pr-stand { padding: 5px 12px 6px !important; }
+html.pro .pr-term { padding: 6px 12px 12px !important; line-height: 1.2 !important; }
+html.pro .pr-line.g { padding: 4px 0 4px 6px !important; }
+html.pro .pr-gc { grid-template-columns: 34px minmax(0, 1fr) 24px !important; gap: 6px !important; }
+html.pro .pr-gl .pr-logo { width: 15px !important; height: 15px !important; }
+html.pro .pr-end { padding-top: 2px; }
+html.pro .pc-free, html.pro .pc-tie { margin-top: 6px !important; }
+html.pro .pc-foot { margin-top: 2px !important; }
+html.pro .pr-screen:not(.pc) .pr-win { max-width: 440px !important; }
+html.pro .pr-skip, html.pro .pr-more { font-size: 11px !important; padding: 3px 8px !important; line-height: 1.2 !important; min-height: 0 !important; }
+html.pro .pr-close { width: 28px !important; height: 28px !important; font-size: 12px !important; }
 html.pro .pr-line.cmd { color: var(--text-dim) !important; }
 html.pro .pr-line.dim { color: var(--t3) !important; }
 html.pro .pr-line.g, html.pro .pc-row { border-bottom-color: var(--line) !important; }
