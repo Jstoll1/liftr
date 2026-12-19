@@ -4497,6 +4497,10 @@ body:has(#insights-modal.gc-full:not(.hidden)) .bottom-nav { display: none; }
 .gc-rc.down .gc-rpts { color: rgba(255, 32, 121, .7); }
 .gc-rc.down b { color: var(--text-dim); }
 .gc-rnone { font-size: 9px; color: var(--text-dim); }
+.gc-rh img.gc-rlogo { width: 14px; height: 14px; object-fit: contain; }
+.gc-rcol.pre .gc-rh { color: var(--text); font-size: 7px; }
+.gc-rc.pre .gc-rpts { color: var(--text-dim); }
+.gc-pre > .gc-rnone { margin-top: 6px; text-align: center; }
 
 .gc-log .gc-plays li.gc-mark { justify-content: center; padding: 3px 0; }
 .gc-log .gc-plays li.gc-mark span { font-family: 'Press Start 2P', monospace; font-size: 6px; letter-spacing: .12em; color: rgba(57, 255, 136, .55); }

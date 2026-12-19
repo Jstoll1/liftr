@@ -104,13 +104,13 @@ function bbScoresFirst() {
   // Jake, Dec 18: Bowl Blitz always opens on Scores (Picks is a tap away).
   return true;
 }
-window.BB_SRC = "bowlblitz-ui.js?v=325319276114";
+window.BB_SRC = "bowlblitz-ui.js?v=984726379522";
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
 // Admin pages run Bowl Blitz too (Jake, Dec 16: the admin tab showed the old weekly slate); Live previews (?view) keep their own.
 if (BLITZ_MODE && !/[?&]view(=|&|$)/.test(location.search)) {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=325319276114"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=984726379522"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -171,7 +171,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=325319276114"] : []), "ask-ui.js?v=421968995009", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=990259257238", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=984726379522"] : []), "ask-ui.js?v=421968995009", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=990259257238", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -8616,6 +8616,19 @@ async function openInsights(gameId) {
   modal.classList.remove("gc-full");
   const favShort = game.favorite === game.home ? game.homeShort : game.awayShort;
   const lg = (id, cls = "") => `<img class="ins-logo ${cls}" src="${logoUrl(id)}" alt="" loading="lazy">`;
+  // Bowl Blitz before kickoff: who picked what, one column per team, once
+  // the window has locked (picks are public then); until then a note.
+  const bbPreRoom = () => {
+    if (!game.bb) return "";
+    const rows = (game.bb.managers || []).map((name) => ({ name, pick: game.bb.picks[name] || null })).filter((r) => r.pick?.team);
+    const others = rows.filter((r) => r.name !== currentManager).length;
+    if (!others) return `<div class="gc-room"><div class="gc-h">WHO PICKED WHAT</div><div class="gc-rnone">Everyone's picks show when this window locks (its first kickoff).</div></div>`;
+    const sp = Number.isFinite(game.frozenSpread) ? game.frozenSpread : game.spread;
+    const chip = (r) => { const accent = accentFor(r.name), av = avatarOverrides[r.name] || shown(r.name)[0], fav = r.pick.team === game.favorite, lk = r.pick.lock && r.pick.mode === "ATS"; return `<li data-pl="${esc(r.name)}" class="gc-rc pre${r.name === currentManager ? " me" : ""}${lk ? " has-lk" : ""}">${lk ? `<span class="nm-lk" title="Lock">🔒</span>` : ""}<span class="pick-chip-av" style="--accent:${accent}">${av}</span><b>${esc(shown(r.name))}</b><span class="gc-rt">${r.pick.mode === "SU" ? "WIN" : `${fav ? "-" : "+"}${esc(sp)}`}</span><i class="gc-rpts">${bbWorth(game, r.pick)}PT</i></li>`; };
+    const col = (team, id, short) => { const list = rows.filter((r) => r.pick.team === team).sort((x, y) => (y.name === currentManager) - (x.name === currentManager) || shown(x.name).localeCompare(shown(y.name))); return `<div class="gc-rcol pre">${`<div class="gc-rh">${lg(id, "gc-rlogo")}${esc(short)}<span>${list.length}</span></div>`}${list.length ? `<ul>${list.map(chip).join("")}</ul>` : `<div class="gc-rnone">Nobody</div>`}</div>`; };
+    const nA = rows.filter((r) => r.pick.team === game.away).length, nH = rows.length - nA, none = (game.bb.managers || []).filter((n) => !game.bb.picks[n]?.team).length;
+    return `<div class="gc-room gc-pre"><div class="gc-h">WHO PICKED WHAT</div><div class="gc-rcols${roomLop(nA, nH)}">${col(game.away, game.awayId, game.awayShort || game.away)}${col(game.home, game.homeId, game.homeShort || game.home)}</div>${none ? `<div class="gc-rnone">No pick: ${none}</div>` : ""}</div>`;
+  };
   // The sealed line rides next to the favorite's name: "Indiana -7 at Nebraska".
   const ln = (team) => team === game.favorite && Number(game.spread) ? ` <b class="ins-ln">-${esc(game.spread)}</b>` : "";
   const titleEl = modal.querySelector("#insights-title");
@@ -9269,6 +9282,7 @@ async function openInsights(gameId) {
   // Before kickoff: who is on which side, one column per team, one row per
   // bet. Other cards stay hidden until the game locks.
   const roomPre = (() => {
+    if (game.bb) return bbPreRoom();
     const all = lastGoodCloudPicks || {};
     const locked = isGameLocked(game);
     const chip = (n) => `<span class="rp-chip${n === currentManager ? " me" : ""}${lockOn(n, game.id, all) ? " has-lk" : ""}">${nameLk(lockOn(n, game.id, all), game, all[n]?.picks?.[game.id])}<span class="pick-chip-av" style="--accent:${accentFor(n)}">${esc(avatarOverrides[n] || shown(n)[0])}</span><span class="rp-nm">${esc(shown(n))}</span></span>`;
