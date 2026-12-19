@@ -130,7 +130,7 @@ body.lz-on { overflow: hidden; }
 .wpc-v { white-space: nowrap; color: var(--dim); text-align: right; } .wpc-v b { color: var(--text, #fff); } .wpc-v em { font-style: normal; font-size: 10.5px; margin-left: 4px; }
 .vline { margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--meta); }
 .vbs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 7px; }
-.vb { display: inline-block; box-sizing: border-box; max-width: 100%; height: 22px; line-height: 22px; font-size: 11.5px; padding: 0 8px; border-radius: 11px; background: rgba(255, 255, 255, .06); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.vb { display: inline-block; box-sizing: border-box; max-width: 100%; min-width: 0; flex: 0 1 auto; height: 22px; line-height: 22px; font-size: 11.5px; padding: 0 8px; border-radius: 11px; background: rgba(255, 255, 255, .06); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .vb.more { display: inline-block; padding: 0 8px; font-size: 11.5px; text-align: center; color: var(--cyan); background: rgba(79, 227, 240, .08); }
 .sh { flex-wrap: wrap; } .sh-vbs { flex: 0 0 100%; margin-top: 0; padding-left: 44px; box-sizing: border-box; }
 .exp-k { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
@@ -1733,6 +1733,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     const d = String(e.d ?? ""), [a, b, c, x] = d.split("|");
     switch (e.k) {
       case "bb-player": return [`Opened ${poss(d)} Bowl Blitz card`, ""];
+      case "bb-lock-tap": return ["Tapped their 🔒 lock on a scorebug", d.replace(/^Your lock: /, "")];
       case "bb-standings-jump": return ["Tapped their standing at the top of Scores", "jumped down to their row on the board"];
       case "bb-tab-rules": return ["Read the Bowl Blitz rules", "the How it works tab on Picks"];
       case "bb-tab-picks": return ["Went back to their picks", "from the How it works tab"];
@@ -1762,7 +1763,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       case "bb-fold-lb": return [d === "close" ? "Folded the Bowl Blitz leaderboard" : "Opened the Bowl Blitz leaderboard", ""];
       case "bb-fold-pot": return [d === "close" ? "Closed the Bowl Blitz pot" : "Opened the Bowl Blitz pot", ""];
       case "bb-game": return ["Tapped a game", bbGame(d)];
-      case "bb-info": { const g = (st.bbGames || []).find((x) => String(x.id) === d); if (g) return ["Opened game info", `${g.away} @ ${g.home}`]; if (/^Overall tie/i.test(d)) return ["Read how ties are broken", ""]; if (/^W\d tiebreaker:/i.test(d)) return ["Tapped the TB tag on a game", `what the ${d.slice(0, 2)} tiebreaker is`]; if (/lock for this window/i.test(d)) return ["Tapped their 🔒 lock", "it can't change once the window locks"]; if (/tiebreaker/i.test(d)) return ["Tapped their tiebreaker guess", ""]; return ["Read a note", d ? `“${d}…”` : ""]; }
+      case "bb-info": { const g = (st.bbGames || []).find((x) => String(x.id) === d); if (g) return ["Opened game info", `${g.away} @ ${g.home}`]; if (/^Overall tie/i.test(d)) return ["Read how ties are broken", ""]; if (/^W\d tiebreaker:/i.test(d)) return ["Tapped the TB tag on a scorebug", `what the ${d.slice(0, 2)} tiebreaker is`]; if (/lock for this window/i.test(d)) return ["Tapped their 🔒 lock", "it can't change once the window locks"]; if (/tiebreaker/i.test(d)) return ["Tapped their tiebreaker guess", ""]; return ["Read a note", d ? `“${d}…”` : ""]; }
     }
     return null;
   }
@@ -2582,7 +2583,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       [/^⚠/, "Something went wrong for them here: a failed tap, error or slow load."],
     ];
     const explain = (t) => { const out = []; for (const [re, f] of EXPLAIN) { const m = t.match(re); if (m) out.push(typeof f === "string" ? f : f(m)); } return out.slice(0, 3).join(" ") || "An action they took in the app."; };
-    const BADGES = [[/Saw a message from the Chief/, "💬", () => "saw your message"], [/Answered the Chief/, "✅", (d) => /thank/i.test(d) || !d ? "thanked you" : `replied: ${d}`], [/Saved a pick|Chang/, "✏️", () => "changed picks"], [/Opened a player card/, "🔍", (d) => d ? `${d}'s card` : "player card"], [/^Opened (.+?)'s? Bowl Blitz card/, "🔍", (d, a) => `${a.match(/^Opened (.+?)'s? Bowl Blitz card/)[1]}'s card`], [/^Opened the (.+) section in game info/, "📂", (d, a) => a.match(/^Opened the (.+) section/)[1]], [/^Read how ties are broken/, "📘", () => "tie rules"], [/^Closed .+ path/, null], [/Asked Chief|Asked the history/, "❓", (d) => d ? `“${d.replace(/^“|”$/g, "")}”` : "asked the Chief"], [/Path to Win/i, "▶", (d, a) => { const m = String(a).match(/^Ran (.+?)'s? Path to Win/); return m ? `${m[1]}'s path` : d ? `Path ${d}` : "Path to Win"; }], [/Compared two players/, "⚔", (d) => d ? `VS ${d}` : "head to head"], [/Opened everyone's picks/, "📋", () => "everyone's picks"], [/^(Opened a live score|Watched a game|Opened game info|Opened a finished game|Opened the game)/i, "🏈", (d) => String(d || "a game").replace(/ · .*$/, "")], [/^⚠/, "⚠", (d, a) => a.replace(/^⚠\s*/, "")]];
+    const BADGES = [[/Saw a message from the Chief/, "💬", () => "saw your message"], [/Answered the Chief/, "✅", (d) => /thank/i.test(d) || !d ? "thanked you" : `replied: ${d}`], [/Saved a pick|Chang/, "✏️", () => "changed picks"], [/Opened a player card/, "🔍", (d) => d ? `${d}'s card` : "player card"], [/^Opened (.+?)'s? Bowl Blitz card/, "🔍", (d, a) => `${a.match(/^Opened (.+?)'s? Bowl Blitz card/)[1]}'s card`], [/^Opened the (.+) section in game info/, "📂", (d, a) => a.match(/^Opened the (.+) section/)[1]], [/^Read how ties are broken/, "📘", () => "tie rules"], [/^Read the Bowl Blitz rules/, "📘", () => "rules"], [/^Opened Bowl Blitz all picks/, "📋", () => "all picks"], [/^Opened their bracket/, "🏆", () => "bracket"], [/^Opened Bowl Blitz What If/, "🔮", () => "What If"], [/^Tapped the TB tag/, "🎯", () => "TB tag"], [/^(Flipped between|Went back to|Tapped their standing|Opened the Bowl Blitz board|Closed |🧠 Opened Ask Chief)/, null], [/^Closed .+ path/, null], [/Asked Chief|Asked the history/, "❓", (d) => d ? `“${d.replace(/^“|”$/g, "")}”` : "asked the Chief"], [/Path to Win/i, "▶", (d, a) => { const m = String(a).match(/^Ran (.+?)'s? Path to Win/); return m ? `${m[1]}'s path` : d ? `Path ${d}` : "Path to Win"; }], [/Compared two players/, "⚔", (d) => d ? `VS ${d}` : "head to head"], [/Opened everyone's picks/, "📋", () => "everyone's picks"], [/^(Opened a live score|Watched a game|Opened game info|Opened a finished game|Opened the game)/i, "🏈", (d) => String(d || "a game").replace(/ · .*$/, "")], [/^⚠/, "⚠", (d, a) => a.replace(/^⚠\s*/, "")]];
     const where = (a) => a.replace(/^(Went to |Looked at (the )?|Scrolled \d+% of )/, "").replace(/^game scores$/i, "Scores").replace(/^leaderboard$/i, "Scores");
     const sumOf = (acts) => {
       const real = acts.filter((a) => !PASSIVE.test(a.a) && !/^Tapped\b/.test(a.a));
@@ -2593,7 +2594,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
         const b = BADGES.find(([re]) => re.test(a.a));
         if (b && b[1] === null) continue;
         const d = String(a.d || "").replace(/^for /, "").trim();
-        const txt = b ? `${b[1]} ${b[2](d, a.a)}` : `${a.a.replace(/^🧠 /, "")}${d ? ` · ${d}` : ""}`;
+        const txt = b ? `${b[1]} ${b[2](d, a.a)}` : a.a.replace(/^🧠 /, "");
         if (!chips.includes(txt)) chips.push(txt);
       }
       const badges = chips.slice(0, 6).map((t) => `<span class="vb">${esc(t)}</span>`).join("") + (chips.length > 6 ? `<span class="vb more">+${chips.length - 6}</span>` : "");
