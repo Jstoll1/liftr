@@ -69,3 +69,26 @@ test("playoff ratings: better seeds rate higher; the seed curve stays in range",
   assert.ok(k >= 0.3 && k <= 2, String(k));
   assert.ok(rating.get("S1") > rating.get("S4") && rating.get("S4") > rating.get("S12"));
 });
+
+import { bracketStandings } from "../src/bowlblitz.js";
+test("bracket standings: points, the most still possible, knocked-out picks", () => {
+  const cfg2 = { ...DEFAULT_CONFIG, titleTicket: { ...DEFAULT_CONFIG.titleTicket, finalistPts: 5, championPts: 10, perfectPts: 20 } };
+  const games = [
+    { id: "r1", round: "R1", home: "A", away: "B", status: "FINAL", homeScore: 10, awayScore: 20 }, // B beats A
+    { id: "nc", round: "NC", home: "", away: "", status: "SCHEDULED" },
+  ];
+  const rows = bracketStandings({
+    X: { ticket: { finalistA: "A", finalistB: "C", champion: "A" } },   // champion and a finalist out
+    Y: { ticket: { finalistA: "B", finalistB: "C", champion: "B" } },   // all alive
+    Z: {},                                                               // no bracket
+  }, games, cfg2);
+  const by = Object.fromEntries(rows.map((r) => [r.manager, r]));
+  assert.equal(by.Y.max, 5 + 5 + 10);
+  assert.equal(by.X.max, 5);
+  assert.equal(by.X.champOut, true);
+  assert.deepEqual(by.X.finalistsOut, ["A"]);
+  assert.equal(by.Z.ticket, null);
+  assert.equal(rows[0].manager, "Y");
+  assert.equal(by.Y.perfect, null); // no full path picked
+
+});
