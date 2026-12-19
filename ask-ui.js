@@ -390,8 +390,14 @@ function askSheetBtn(x) {
     bowlBlitz: async () => {
       try {
         const W = typeof WORKER_URL !== "undefined" ? WORKER_URL : "";
-        const [j, c] = await Promise.all([fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()), fetch(`${W}/bb/config?t=${Date.now()}`).then((r) => r.json()).catch(() => null)]);
+        const [j, c, gj] = await Promise.all([fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()), fetch(`${W}/bb/config?t=${Date.now()}`).then((r) => r.json()).catch(() => null), fetch(`${W}/bb/games?t=${Date.now()}`).then((r) => r.json()).catch(() => null)]);
         if (!j?.rows) return { error: "Bowl Blitz standings didn't load." };
+        // Each window's tiebreaker game (the TB tag on its scorebug): its playoff
+        // game with the closest line, the title game for W4; the total once
+        // final, and each guess once the window has locked (never before).
+        const games = gj?.games || [], lnOf = (g) => Math.abs(Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 99);
+        const tbOf = (w) => w === "W4" ? games.find((g) => g.round === "NC") : games.filter((g) => g.windowId === w && g.round && g.round !== "BOWL" && g.home && g.away && g.status !== "VOID").sort((a, b) => lnOf(a) - lnOf(b) || Date.parse(b.kickoff) - Date.parse(a.kickoff))[0];
+        const tiebreakers = (c?.config?.windows || []).map((w) => { const g = tbOf(w.id); if (!g) return { window: w.id, game: "not set yet" }; const tot = g.status === "FINAL" ? Number(g.awayScore) + Number(g.homeScore) : null; const out0 = new Set(c?.config?.optOut || ["Jordan", "Conlan", "Skills"]); const guesses = j.rows.filter((r) => !out0.has(r.manager) && r.tbGuessW?.[w.id] != null).map((r) => ({ member: typeof shown === "function" ? shown(r.manager) : r.manager, guess: r.tbGuessW[w.id], off: tot == null ? null : Math.abs(r.tbGuessW[w.id] - tot) })).sort((a, b) => (a.off ?? 0) - (b.off ?? 0)); return { window: w.id, game: `${g.away} @ ${g.home}`, status: g.status === "FINAL" ? "final" : g.status === "LIVE" ? `live ${g.awayScore}-${g.homeScore}` : "not started", finalTotal: tot, guesses: guesses.length ? guesses : "hidden until the window locks", closest: tot != null && guesses.length ? guesses.filter((x) => x.off === guesses[0].off).map((x) => x.member) : null }; });
         const cfg = c?.config || {}, out = new Set(cfg.optOut || ["Jordan", "Conlan", "Skills"]), rows = j.rows.filter((r) => !out.has(r.manager));
         const pay = cfg.payouts || j.payouts || {}, total = (pay.overall || []).reduce((a, b) => a + b, 0) + Object.values(pay.windows || {}).reduce((a, b) => a + b, 0);
         return {
@@ -402,6 +408,7 @@ function askSheetBtn(x) {
           rules: "Scoring: ATS pick 2 pts; straight up 1 for the favorite, 3 for the underdog; times the round (bowls and first round x1, quarterfinals and semis x2, title game x3). One lock per window in W1 and W2 only, ATS only: +3 more if it hits, -3 if it misses (times the round). A push or a tie scores 0. No pick scores 0. Lines freeze 24h before a window's first kickoff; the frozen line is the one that scores. Each window locks as a whole at its first kickoff, and every pick in it goes public then. CFP bracket: +5 per correct finalist, +10 correct champion, +20 perfect bracket; it locks at the first playoff kickoff. Window prize ties go to that window's tiebreaker guess (closest total); an overall tie goes to the closest title game total, then most playoff picks right.",
           windows: (cfg.windows || []).map((w) => ({ id: w.id, name: w.name, opens: w.opensAt })),
           bracketLocks: cfg.titleTicket?.locksAt || null,
+          tiebreakers,
         };
       } catch { return { error: "Bowl Blitz standings didn't load." }; }
     },

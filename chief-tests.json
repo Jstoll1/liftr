@@ -1345,6 +1345,28 @@
       },
       "regression": true,
       "note": "Dec 19: Bowl Blitz answers said 'to win the week', and the path answer named 'CFP First Round Game' twice with no teams, no picks, and a season Path link"
+    },
+    {
+      "source": "feature",
+      "id": "bb-window-tiebreaker",
+      "screen": "pickem",
+      "turns": [
+        "What was the tiebreaker this week?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlBlitz"
+        ],
+        "noAsk": true,
+        "must": [
+          "total"
+        ],
+        "mustNot": [
+          "win the week",
+          "week 1"
+        ]
+      },
+      "note": "Dec 19: Dewitt asked this after hunting Scores and Picks for the W1 tiebreaker; the answer should name the tiebreaker game, its total once final, and who guessed closest (bowlBlitz.tiebreakers)"
     }
   ]
 }
