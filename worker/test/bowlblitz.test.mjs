@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { whatIfPick, playerCard, whatIf, parseEspnPost, buildGames, bracketFrom, halvesOf, scorePick, checkPicks, checkTicket, scoreTicket, ticketOf, standings, payoutsFor, payoutTotal, picksForGame, effectivePick, DEFAULT_CONFIG, DEFAULT_GAMES } from "../src/bowlblitz.js";
+import { whatIfPick, playerCard, whatIf, parseEspnPost, buildGames, bracketFrom, halvesOf, scorePick, checkPicks, checkTicket, scoreTicket, ticketOf, standings, payoutsFor, payoutTotal, picksForGame, effectivePick, DEFAULT_CONFIG, DEFAULT_GAMES, marginDist, fracLeft } from "../src/bowlblitz.js";
 
 // Favorite FAV (home) by 7.5; scores set per test.
 const game = (round, fav, dog, line = 7.5, extra = {}) => ({ id: "G", windowId: "W1", round, name: "Test", kickoff: "2026-12-19T17:00:00Z", home: "FAV", away: "DOG", favorite: "FAV", spread: line, frozenSpread: line, status: "FINAL", homeScore: fav, awayScore: dog, ...extra });
@@ -304,4 +304,16 @@ test("Late lock (when switched on): after the window locks, an ATS pick on a gam
   assert.match(checkPicks({ a: { team: "H", mode: "ATS", lock: true } }, prev, slate, on, after).error, /locked/); // game a kicked off
   assert.match(checkPicks({ b: { team: "A", mode: "ATS", lock: true } }, { ...prev, a: { team: "H", mode: "ATS", lock: true } }, slate, on, after).error, /locked/); // already has a lock
   assert.match(checkPicks({ b: { team: "A", mode: "SU", lock: true } }, { ...prev, b: { team: "A", mode: "SU" } }, slate, on, after).error, /locked/); // SU pick
+});
+
+test("marginDist: the line before kickoff, the live score once on", () => {
+  const g = { home: "A", away: "B", favorite: "A", frozenSpread: 13.5, status: "SCHEDULED" };
+  assert.deepEqual(marginDist(g), { mu: 13.5, sd: 13.5 });
+  assert.equal(fracLeft({ clock: "12:32 - 4th" }).toFixed(3), (12.533 / 60).toFixed(3));
+  assert.equal(fracLeft({ clock: "Halftime" }), 0.5);
+  assert.equal(fracLeft({ clock: "End of 3rd" }), 0.25);
+  // Favorite up 17 with 12:32 left: centered near the lead, much narrower.
+  const d = marginDist({ ...g, status: "LIVE", homeScore: 34, awayScore: 17, clock: "12:32 - 4th" });
+  assert.ok(d.mu > 17 && d.mu < 21, String(d.mu));
+  assert.ok(d.sd < 7, String(d.sd));
 });
