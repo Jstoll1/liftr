@@ -293,7 +293,15 @@ html.pro .pr-meter-bar i { background: var(--acc) !important; }
 html.pro .pr-meter.won .pr-meter-bar i { background: var(--win) !important; }
 html.pro .pr-stand { border-color: var(--line) !important; }
 html.pro .pr-row.me { background: var(--acc-soft) !important; }
-html.pro .pr-term { font-size: 14px !important; }
+html.pro .pr-term { font-size: 13px !important; }
+/* Path to win: tighter type (Jake, Dec 19: too large). */
+html.pro .pr-row { font-size: 14px !important; }
+html.pro .pr-meter-l, html.pro .pr-stand-h { font-size: 11px !important; }
+html.pro .pr-meter-v { font-size: 15px !important; }
+html.pro .pr-bar-t { font-size: 12px !important; }
+html.pro .pc-win { font-size: 19px !important; margin-top: 8px !important; }
+html.pro .pc-free, html.pro .pc-tie, html.pro .pc-foot { font-size: 12.5px !important; }
+html.pro .pc-foot .pc-replay, html.pro .pc-foot button { font-size: 12px !important; padding: 5px 10px !important; }
 html.pro .pr-line.cmd { color: var(--text-dim) !important; }
 html.pro .pr-line.dim { color: var(--t3) !important; }
 html.pro .pr-line.g, html.pro .pc-row { border-bottom-color: var(--line) !important; }
