@@ -1303,6 +1303,48 @@
       },
       "regression": true,
       "note": "Dec 19: 'Who is in the lead' asked Fantasy or the pick'em on Scores, then '(pick'em)' answered from the regular season's week 14 standings"
+    },
+    {
+      "source": "fix",
+      "id": "bb-need",
+      "screen": "pickem",
+      "turns": [
+        "Who do I need to win?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlMember"
+        ],
+        "noAsk": true,
+        "mustNot": [
+          "the week",
+          "First Round Game"
+        ],
+        "must": [
+          "cover|to win|[+-]\\d"
+        ]
+      },
+      "regression": true,
+      "note": "Dec 19: Bowl Blitz answers said 'to win the week', and the path answer named 'CFP First Round Game' twice with no teams, no picks, and a season Path link"
+    },
+    {
+      "source": "fix",
+      "id": "bb-this-week",
+      "screen": "pickem",
+      "turns": [
+        "Who will win this week"
+      ],
+      "checks": {
+        "tools": [
+          "bowlBlitz"
+        ],
+        "noAsk": true,
+        "mustNot": [
+          "win the week"
+        ]
+      },
+      "regression": true,
+      "note": "Dec 19: Bowl Blitz answers said 'to win the week', and the path answer named 'CFP First Round Game' twice with no teams, no picks, and a season Path link"
     }
   ]
 }

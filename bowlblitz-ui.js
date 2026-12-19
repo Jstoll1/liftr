@@ -1101,6 +1101,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       if (e.target.closest("[data-wiall]")) { WI.all = !WI.all; return openWhatIf(); }
     }); m.addEventListener("change", (e) => { const s = e.target.closest("[data-wiwho]"); if (s) { WI.who = s.value; tk("bb-path", s.value); openWhatIf(); } }); }
   }
+  // Ask the Chief opens a Bowl Blitz path here.
+  window.bbOpenPath = (who) => openWhatIf(who);
   // Head to head, as all season: two members side by side on every public pick.
   const H2 = { a: null, b: null };
   function openH2H(a, b) {
