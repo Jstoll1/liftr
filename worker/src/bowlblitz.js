@@ -234,7 +234,7 @@ export function standings(entries, games, cfg, now) {
     // No bracket yet: before the lock it can still be filled (full points in play).
     const t = !tk && now < Date.parse(tt0.locksAt) ? { pts: 0, left: tt0.finalistPts * 2 + tt0.championPts + (tt0.perfectPts || 0) } : scoreTicket(tk, games, cfg);
     const tb = tbGuessOf(e, "W4");
-    return { manager: m, overall: picksPts + t.pts, picks: picksPts, ticket: t.pts, windows: w, correctCfp, maxRemaining: left + t.left, tbGuess: Number.isFinite(tb) ? tb : null, tbW: Object.fromEntries(cfg.windows.map((x) => { const v = tbGuessOf(e, x.id), t2 = tbTot(x.id); return [x.id, v == null || t2 == null ? null : Math.abs(v - t2)]; })), tbDiff: total != null && Number.isFinite(tb) ? Math.abs(tb - total) : null, paid: !!e?.paid };
+    return { manager: m, overall: picksPts + t.pts, picks: picksPts, ticket: t.pts, windows: w, correctCfp, maxRemaining: left + t.left, tbGuess: Number.isFinite(tb) ? tb : null, tbW: Object.fromEntries(cfg.windows.map((x) => { const v = tbGuessOf(e, x.id), t2 = tbTot(x.id); return [x.id, v == null || t2 == null ? null : Math.abs(v - t2)]; })), tbDiff: total != null && Number.isFinite(tb) ? Math.abs(tb - total) : null, paid: !!e?.paid, tbGuessW: Object.fromEntries(cfg.windows.map((x) => [x.id, now >= windowLockAt(games, x.id) ? tbGuessOf(e, x.id) ?? null : null])) };
   });
   rows.sort((a, b) => b.overall - a.overall || (a.tbDiff ?? 1e9) - (b.tbDiff ?? 1e9) || (a.tbW?.W3 ?? 1e9) - (b.tbW?.W3 ?? 1e9) || b.correctCfp - a.correctCfp || a.manager.localeCompare(b.manager));
   const third = rows[2]?.overall ?? -1e9, top = rows[0]?.overall ?? 0;
