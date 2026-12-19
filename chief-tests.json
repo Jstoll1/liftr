@@ -1386,6 +1386,26 @@
         ]
       },
       "note": "Dec 19: WIN% engine rebuilt (market line, sd 15.5, live clock, unmade picks from habits, playoff ratings, real tiebreakers, 3,000 seeded runs); the answer should explain it in plain words"
+    },
+    {
+      "source": "fix",
+      "id": "bb-next-round-scoring",
+      "screen": "pickem",
+      "turns": [
+        "How does scoring work next round?"
+      ],
+      "checks": {
+        "noAsk": true,
+        "must": [
+          "x2|2x|double|4"
+        ],
+        "mustNot": [
+          "40 max",
+          "\\$1,400"
+        ]
+      },
+      "regression": true,
+      "note": "Dec 19: the Chief gave the whole Bowl Blitz rules list; the next round is the CFP quarterfinals (W2, round 2), worth double: spread 4, favorite 2, underdog 6, lock +6/-6"
     }
   ]
 }
