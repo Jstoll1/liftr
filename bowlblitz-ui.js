@@ -1083,11 +1083,14 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   const wiText = (g, k) => { const o = wiOpts(g).find((x) => x.k === k); return !o ? "" : o.k === "push" ? `${shortOf(g.favorite)} push` : `${o.team} ${o.lab.toLowerCase()}`; };
   // Odds per result, the same model as the board's chance (the Worker's
   // marginDist): the favorite's final margin is normal around the line
-  // (sd 13.5) before kickoff; once live, around the lead plus the line's
+  // (sd 15.5, from the market line) before kickoff; once live, around the lead plus the line's
   // share of the time left, narrower as the clock runs.
   const ncdf = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
   const fracLeft = (g) => { const c = String(g?.clock || ""); if (/half/i.test(c)) return 0.5; if (/OT/i.test(c)) return 0.04; const q = Number((c.match(/(\d)(?:st|nd|rd|th)/i) || [])[1]); if (!q) return 1; const t = c.match(/(\d+):(\d+)/), inQ = t ? Number(t[1]) + Number(t[2]) / 60 : /end/i.test(c) ? 0 : 15; return Math.max(0.01, Math.min(1, ((4 - q) * 15 + inQ) / 60)); };
-  const marginDist = (g) => { const ln = wiLine(g), fav = g.favorite || g.home, as = Number(g.awayScore), hs = Number(g.homeScore); if (g.status !== "LIVE" || g.awayScore == null || !Number.isFinite(as) || !Number.isFinite(hs)) return { mu: ln, sd: 13.5 }; const f = fracLeft(g), lead = fav === g.home ? hs - as : as - hs; return { mu: lead + ln * f, sd: Math.max(1.5, 13.5 * Math.sqrt(f)) }; };
+  // The market line now, from the scoring favorite's side (the frozen line
+  // still decides covers); sd 15.5, as the Worker's engine (marginDist there).
+  const mktLine = (g) => { const fav = g.favorite || g.home; return Number.isFinite(g.mktSpread) && g.mktFav ? (g.mktFav === fav ? g.mktSpread : -g.mktSpread) : wiLine(g); };
+  const marginDist = (g) => { const ln = mktLine(g), fav = g.favorite || g.home, as = Number(g.awayScore), hs = Number(g.homeScore); if (g.status !== "LIVE" || g.awayScore == null || !Number.isFinite(as) || !Number.isFinite(hs)) return { mu: ln, sd: 15.5 }; const f = fracLeft(g), lead = fav === g.home ? hs - as : as - hs; return { mu: lead + ln * f, sd: Math.max(1.5, 15.5 * Math.sqrt(f)) }; };
   // Each result's chance, over the results wiOpts offers (they sum to 1).
   const wiProbs = (g) => { const os = wiOpts(g), { mu, sd } = marginDist(g), L = wiLine(g), P = (x) => ncdf((x - mu) / sd), isInt = Number.isInteger(L) && L > 0;
     const raw = os.map((o) => o.k === "aw" || o.k === "hw" ? (o.k === "hw") === ((g.favorite || g.home) === g.home) ? 1 - P(0) : P(0) : o.k === "dw" ? P(0) : o.k === "fw" ? Math.max(0, P(isInt ? L - 0.5 : L) - P(0)) : o.k === "push" ? P(L + 0.5) - P(L - 0.5) : 1 - P(isInt ? L + 0.5 : L));

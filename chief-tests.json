@@ -1367,6 +1367,25 @@
         ]
       },
       "note": "Dec 19: Dewitt asked this after hunting Scores and Picks for the W1 tiebreaker; the answer should name the tiebreaker game, its total once final, and who guessed closest (bowlBlitz.tiebreakers)"
+    },
+    {
+      "source": "feature",
+      "id": "bb-winpct-method",
+      "screen": "pickem",
+      "turns": [
+        "How is the Bowl Blitz win % calculated?"
+      ],
+      "checks": {
+        "noAsk": true,
+        "must": [
+          "simulat"
+        ],
+        "mustNot": [
+          "win the week",
+          "13.5"
+        ]
+      },
+      "note": "Dec 19: WIN% engine rebuilt (market line, sd 15.5, live clock, unmade picks from habits, playoff ratings, real tiebreakers, 3,000 seeded runs); the answer should explain it in plain words"
     }
   ]
 }

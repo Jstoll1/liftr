@@ -243,12 +243,7 @@ export function standings(entries, games, cfg, now) {
   return { computedAt: now, rows, payouts: games.some((g) => g.status === "FINAL") ? payoutsFor(rows, cfg, games) : {} };
 }
 
-// Win chances: plays the open games out many times. A game with teams and
-// a line: the favorite's margin ~ Normal(line, 13.5); a playoff game still
-// waiting on teams: its teams come from the simulated bracket, coin flip.
-// Unpicked games score nothing, as they will at
-// kickoff. Also, per member, the open game that
-// swings their chance most: their chance if their pick hits and if it misses.
+// The CFP bracket's paths (seeds and the games that feed each round).
 const BKW = { g1: [8, 9], g2: [5, 12], g3: [7, 10], g4: [6, 11], q1: [1, "g1"], q2: [4, "g2"], q3: [2, "g3"], q4: [3, "g4"], s1: ["q1", "q2"], s2: ["q3", "q4"], f: ["s1", "s2"] };
 const RNDW = { g: "R1", q: "QF", s: "SF", f: "NC" };
 // Share of the game still to play, from ESPN's short clock ("12:32 - 4th",
@@ -261,32 +256,91 @@ export function fracLeft(g) {
   const t = c.match(/(\d+):(\d+)/), inQ = t ? Number(t[1]) + Number(t[2]) / 60 : /end/i.test(c) ? 0 : 15;
   return Math.max(0.01, Math.min(1, ((4 - q) * 15 + inQ) / 60));
 }
-// The favorite's final margin as a normal: the line before kickoff (sd 13.5);
-// once live, the lead now plus the line's share of the time left, narrower
-// as the clock runs.
-export function marginDist(g) {
-  const ln = Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 0;
-  const fav = g.favorite || g.home, as = Number(g.awayScore), hs = Number(g.homeScore);
-  if (g.status !== "LIVE" || !Number.isFinite(as) || !Number.isFinite(hs) || g.awayScore == null) return { mu: ln, sd: 13.5 };
-  const f = fracLeft(g), lead = fav === g.home ? hs - as : as - hs;
-  return { mu: lead + ln * f, sd: Math.max(1.5, 13.5 * Math.sqrt(f)) };
+// The odds model. A college football final margin around the betting line
+// is close to normal with a standard deviation of about 15.5 points (Stern
+// 1991 found just under 14 for the NFL; college games scatter more, about
+// 15 to 16 for games with similar spreads: Sides & Harvill 2022). Its mean is
+// the market line as quoted now (the best estimate of the margin), while the
+// frozen line still decides covers. Live, the margin moves like Brownian
+// motion (Stern 1994): the lead now plus the line's share of the time left,
+// the spread shrinking with the square root of the time left.
+export const MARGIN_SD = 15.5;
+const frozenOf = (g) => (Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 0);
+// The market line from the scoring favorite's side (negative: the market now
+// favors the other team).
+export function marketLine(g) {
+  const fav = g.favorite || g.home;
+  if (Number.isFinite(g.mktSpread) && g.mktFav) return g.mktFav === fav ? g.mktSpread : -g.mktSpread;
+  return frozenOf(g);
 }
-export function simulate(entries, games, cfg, now, n = 500, rnd = Math.random) {
+export function marginDist(g) {
+  const ln = marketLine(g);
+  const fav = g.favorite || g.home, as = Number(g.awayScore), hs = Number(g.homeScore);
+  if (g.status !== "LIVE" || !Number.isFinite(as) || !Number.isFinite(hs) || g.awayScore == null) return { mu: ln, sd: MARGIN_SD };
+  const f = fracLeft(g), lead = fav === g.home ? hs - as : as - hs;
+  return { mu: lead + ln * f, sd: Math.max(1.5, MARGIN_SD * Math.sqrt(f)) };
+}
+// A seeded generator (mulberry32): the same inputs give the same chances,
+// so the board doesn't jitter between refreshes.
+export function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export const hashStr = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+// Playoff ratings for games whose teams or line aren't set yet: a seed curve
+// (each seed worth k points) fit to the first-round lines, with each team
+// nudged by its own line so the market's view of that team carries forward.
+// First-round games are at the higher seed's stadium (about 2.5 points).
+export function playoffRatings(games, bracket) {
+  const seedOf = new Map((bracket || []).map((x) => [x.team, x.seed])), HFA = 2.5;
+  const r1 = games.filter((g) => g.round === "R1" && g.home && g.away && seedOf.has(g.home) && seedOf.has(g.away) && Number.isFinite(marketLine(g)) && (g.favorite || g.mktFav));
+  // Home team's expected margin from the line; seed gap (away seed minus home seed, positive = home better).
+  const obs = r1.map((g) => { const fav = g.favorite || g.home, homeM = fav === g.home ? marketLine(g) : -marketLine(g); return { g, homeM, gap: seedOf.get(g.away) - seedOf.get(g.home) }; });
+  const den = obs.reduce((t, o) => t + o.gap * o.gap, 0);
+  const k = den ? Math.min(2, Math.max(0.3, obs.reduce((t, o) => t + (o.homeM - HFA) * o.gap, 0) / den)) : 0.9;
+  const rating = new Map((bracket || []).map((x) => [x.team, -k * x.seed]));
+  for (const o of obs) { const res = (o.homeM - HFA) - (rating.get(o.g.home) - rating.get(o.g.away)); rating.set(o.g.home, rating.get(o.g.home) + res / 2); rating.set(o.g.away, rating.get(o.g.away) - res / 2); }
+  return { k, rating };
+}
+
+// Win chances: plays every open game out many times and scores each run with
+// the league's own standings (picks, locks, the bracket, and every
+// tiebreaker: title game total, then the W3 guess, then playoff picks right).
+// - A game with teams: margin ~ Normal(market line, 15.5); live, as above.
+//   Totals ~ Normal(52, 14) so the tiebreaker guesses mean something.
+// - A playoff game still waiting on teams: its teams come from the simulated
+//   bracket and its line from playoffRatings (a little wider: 16.5).
+// - A pick not made yet in a window still open: drawn from that member's own
+//   habits (share of spread, favorite and underdog picks, with a league prior),
+//   a lock on one spread pick when the window allows one and they haven't
+//   used it. A game that kicked off with no pick scores nothing, as it does.
+// Also, per member, how each open game's result moves their chance.
+export function simulate(entries, games, cfg, now, n = 4000, rnd = Math.random) {
   const members = Object.keys(entries); if (!members.length) return null;
   const br = cfg.titleTicket?.bracket || [], bySeed = new Map(br.map((x) => [x.seed, x.team]));
   const norm = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   const open = (g) => g.status !== "FINAL" && g.status !== "VOID";
-  const lineOf = (g) => Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 0;
-  const finalOf = (g, m) => { const fh = (g.favorite || g.home) === g.home, mm = Math.abs(m) < 0.5 ? (m < 0 ? -0.5 : 0.5) : m; const fav = 30 + Math.max(mm, 0), dog = 30 + Math.max(-mm, 0); return { ...g, favorite: g.favorite || g.home, status: "FINAL", homeScore: fh ? fav : dog, awayScore: fh ? dog : fav }; };
-  // Every undecided game with both teams: its result moves each pick on it.
+  const TOTAL = 52, TOTAL_SD = 14;
+  const finalOf = (g, margin, total) => { let m = Math.round(margin); if (m === 0) m = rnd() < 0.5 ? 1 : -1; const tot = Math.max(Math.abs(m) + 3, Math.round(total)); const fav = Math.round((tot + Math.abs(m)) / 2), dog = fav - Math.abs(m); const favW = m > 0; const fh = (g.favorite || g.home) === g.home; const fs = favW ? fav : dog, ds = favW ? dog : fav; return { ...g, favorite: g.favorite || g.home, status: "FINAL", homeScore: fh ? fs : ds, awayScore: fh ? ds : fs }; };
+  const { rating } = playoffRatings(games, br);
+  // Pick habits: per member, how often they take the spread, the favorite
+  // straight up, or the underdog straight up (a league prior worth 4 picks).
+  const lockW = cfg.lockWindows || DEFAULT_CONFIG.lockWindows;
+  const kinds = (e) => { const c = { ats: 0, fav: 0, dog: 0 }; for (const [id, p] of Object.entries(e?.picks || {})) { const g = games.find((x) => x.id === id); if (!p?.team || !g) continue; c[p.mode === "ATS" ? "ats" : p.team === g.favorite ? "fav" : "dog"]++; } return c; };
+  const league = members.reduce((t, m) => { const c = kinds(entries[m]); return { ats: t.ats + c.ats, fav: t.fav + c.fav, dog: t.dog + c.dog }; }, { ats: 1, fav: 1, dog: 1 });
+  const lt = league.ats + league.fav + league.dog;
+  const habit = Object.fromEntries(members.map((m) => { const c = kinds(entries[m]), a = c.ats + 4 * league.ats / lt, f = c.fav + 4 * league.fav / lt, d = c.dog + 4 * league.dog / lt, t = a + f + d; return [m, [a / t, (a + f) / t]]; }));
+  const usedLock = members.filter((m) => Object.values(entries[m]?.picks || {}).some((p) => p?.lock)).length, pLock = members.length ? Math.min(0.95, Math.max(0.5, usedLock / members.length)) : 0.8;
+  // Windows still open for picks (none of its games kicked off).
+  const winOpen = new Set((cfg.windows || []).map((w) => w.id).filter((w) => now < windowLockAt(games, w)));
   const live = games.filter((g) => g.home && g.away && open(g));
   const win = Object.fromEntries(members.map((m) => [m, 0])), top3 = { ...win };
   const sw = Object.fromEntries(members.map((m) => [m, Object.fromEntries(live.map((g) => [g.id, { hit: 0, hitWin: 0, miss: 0, missWin: 0 }]))]));
   const later = Date.parse("2099-01-01T00:00:00Z");
+  const tbKey = (r) => [r.overall, -(r.tbDiff ?? 1e9), -(r.tbW?.W3 ?? 1e9), r.correctCfp].join("|");
   for (let i = 0; i < n; i++) {
     const done = new Map();
-    for (const g of games) if (g.home && g.away && open(g)) { const d = marginDist(g); done.set(g.id, finalOf(g, d.mu + d.sd * norm())); }
-    // The bracket: fill playoff games still waiting on teams.
+    for (const g of games) if (g.home && g.away && open(g)) { const d = marginDist(g); const liveTot = g.status === "LIVE" && Number.isFinite(Number(g.awayScore)) ? Number(g.awayScore) + Number(g.homeScore) : 0; const fl = g.status === "LIVE" ? fracLeft(g) : 1; done.set(g.id, finalOf(g, d.mu + d.sd * norm(), liveTot + (TOTAL - 0) * fl + TOTAL_SD * Math.sqrt(fl) * norm())); }
+    // The bracket: playoff games still waiting on teams get them from the
+    // simulated results, and a line from the playoff ratings.
     if (br.length >= 12) {
       const wins = {}, used = new Set();
       for (const k of ["g1", "g2", "g3", "g4", "q1", "q2", "q3", "q4", "s1", "s2", "f"]) {
@@ -295,21 +349,43 @@ export function simulate(entries, games, cfg, now, n = 500, rnd = Math.random) {
         let g = pool.find((x) => x.home && x.away && sides.includes(x.home) && sides.includes(x.away)) || pool.find((x) => (x.home && sides.includes(x.home)) || (x.away && sides.includes(x.away))) || pool.find((x) => !x.home && !x.away);
         if (g) used.add(g.id);
         let res = g && (done.get(g.id) || (g.status === "FINAL" ? g : null));
-        if (g && !res) { const t = { ...g, home: g.home || sides[1], away: g.away || sides[0], favorite: g.favorite || sides[1], frozenSpread: Number.isFinite(lineOf(g)) && g.home && g.away ? lineOf(g) : 0 }; res = finalOf(t, 13.5 * norm()); done.set(g.id, res); }
+        if (g && !res) {
+          const home = g.home || sides[1], away = g.away || sides[0], diff = (rating.get(home) ?? 0) - (rating.get(away) ?? 0);
+          const fav = diff >= 0 ? home : away, ln = Math.round(Math.abs(diff) * 2) / 2;
+          const t = { ...g, home, away, favorite: fav, frozenSpread: ln, spread: ln, mktFav: fav, mktSpread: ln };
+          res = finalOf(t, ln + 16.5 * norm(), TOTAL + TOTAL_SD * norm()); done.set(g.id, res);
+        }
         wins[k] = res ? (res.homeScore > res.awayScore ? res.home : res.away) : sides[rnd() < 0.5 ? 0 : 1];
       }
     }
     const gs = games.map((g) => done.get(g.id) || g);
-    const rows = standings(entries, gs, cfg, later).rows;
-    const top = rows[0].overall, third = rows[2]?.overall ?? -1e9, firsts = rows.filter((r) => r.overall === top);
+    // Picks not made yet, in windows still open: drawn from each member's habits.
+    const ent = {};
+    for (const m of members) {
+      const e = entries[m], picks = { ...(e?.picks || {}) }, h = habit[m];
+      const lockFree = new Set([...winOpen].filter((w) => lockW.includes(w) && !gs.some((g) => g.windowId === w && picks[g.id]?.lock)));
+      const atsNew = {};
+      for (const g of gs) {
+        if (!winOpen.has(g.windowId) || picks[g.id]?.team || !g.home || !g.away || g.status === "VOID") continue;
+        const u = rnd(), fav = g.favorite || g.home, dog = fav === g.home ? g.away : g.home;
+        if (u < h[0]) { picks[g.id] = { team: rnd() < 0.5 ? fav : dog, mode: "ATS" }; (atsNew[g.windowId] ||= []).push(g.id); }
+        else picks[g.id] = { team: u < h[1] ? fav : dog, mode: "SU" };
+      }
+      for (const w of lockFree) { const l = atsNew[w]; if (l?.length && rnd() < pLock) { const id = l[Math.floor(rnd() * l.length)]; picks[id] = { ...picks[id], lock: true }; } }
+      ent[m] = { ...e, picks };
+    }
+    const rows = standings(ent, gs, cfg, later).rows;
+    // First place after every tiebreaker; a dead heat on all of them splits.
+    const k0 = tbKey(rows[0]), firsts = rows.filter((r) => tbKey(r) === k0);
     for (const r of firsts) win[r.manager] += 1 / firsts.length;
+    const third = rows[2]?.overall ?? -1e9;
     for (const r of rows) if (r.overall >= third) top3[r.manager]++;
     for (const g of live) {
       const fg = done.get(g.id);
       for (const m of members) {
         const p = effectivePick(entries[m]?.picks, g, now); if (!p) continue;
-        const o = outcome(p, fg), t = sw[m][g.id], w1 = firsts.some((r) => r.manager === m);
-        if (o === "WIN") { t.hit++; if (w1) t.hitWin++; } else if (o === "LOSS") { t.miss++; if (w1) t.missWin++; }
+        const o = outcome(p, fg), t = sw[m][g.id], w1 = firsts.some((r) => r.manager === m) ? 1 / firsts.length : 0;
+        if (o === "WIN") { t.hit++; t.hitWin += w1; } else if (o === "LOSS") { t.miss++; t.missWin += w1; }
       }
     }
   }
@@ -508,6 +584,9 @@ export function buildGames(espn, prev, cfg, now) {
   const keep = (id, fresh) => {
     const p = byPrev.get(id) || {};
     const g = { ...p, ...fresh, id };
+    // The market as ESPN quotes it now (the odds engine's best guess at the
+    // margin), kept apart from the frozen line that scores the picks.
+    g.mktFav = fresh.favorite || p.mktFav || ""; g.mktSpread = Number.isFinite(fresh.spread) ? fresh.spread : Number.isFinite(p.mktSpread) ? p.mktSpread : null;
     if (Number.isFinite(p.frozenSpread)) { g.frozenSpread = p.frozenSpread; g.favorite = p.favorite || g.favorite; }
     if (p.status === "VOID" && p.voidedBy) { g.status = "VOID"; g.voidedBy = p.voidedBy; }
     return g;
@@ -651,9 +730,9 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       if (mv.finals !== finals) { mv.prev = mv.ranks || null; mv.ranks = ranks; mv.finals = finals; await KV.put(`${BB}:ranks`, JSON.stringify(mv)); }
       for (const r of st.rows) r.move = mv.prev && mv.prev[r.manager] ? mv.prev[r.manager] - ranks[r.manager] : 0;
       // Win chances: cached a minute (30 seconds while games are on).
-      const sig = JSON.stringify([finals, games.map((g) => [g.id, g.status, g.homeScore, g.awayScore, g.home, g.away]), Object.values(all).map((e) => e?.at || 0)]);
+      const sig = JSON.stringify([finals, games.map((g) => [g.id, g.status, g.homeScore, g.awayScore, g.home, g.away, g.clock || "", g.mktFav || "", g.mktSpread ?? null]), Object.values(all).map((e) => e?.at || 0)]);
       let sim = await KV.get(`${BB}:sim`, "json");
-      if (!sim || sim.sig !== sig || now - sim.at > 60e3) { let r = null; try { r = simulate(all, games, cfg, now, 300); } catch {} sim = { sig, at: now, ...(r || {}) }; await KV.put(`${BB}:sim`, JSON.stringify(sim)); }
+      if (!sim || sim.sig !== sig || now - sim.at > 60e3) { let r = null; try { r = simulate(all, games, cfg, now, 3000, seeded(hashStr(sig))); } catch {} sim = { sig, at: now, ...(r || {}) }; await KV.put(`${BB}:sim`, JSON.stringify(sim)); }
       // Live points: what each card has if every game on now ended at its score.
       const liveG = games.filter((g) => g.status === "LIVE" && Number.isFinite(g.homeScore) && Number.isFinite(g.awayScore));
       if (liveG.length) { const ids = new Set(liveG.map((g) => g.id)), lr = standings(all, games.map((g) => (ids.has(g.id) ? { ...g, status: "FINAL" } : g)), cfg, now).rows; for (const r of st.rows) { const x = lr.find((y) => y.manager === r.manager); r.live = x ? x.overall - r.overall : 0; } }
