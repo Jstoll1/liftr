@@ -116,10 +116,11 @@ export function leagueRoute(question, games = [], prev = null) {
   return { route, signals: { fantasy: fs.slice(0, 6), pickem: ks.slice(0, 6) }, inherited: !fs.length && !ks.length && !!prev };
 }
 // The line the Chief gets with each question: what the router decided.
-export function routeNote(r) {
+export function routeNote(r, bb = false) {
   const why = [r.signals.fantasy.length ? `fantasy words: ${r.signals.fantasy.join(", ")}` : "", r.signals.pickem.length ? `pick'em words: ${r.signals.pickem.join(", ")}` : "", r.inherited ? "no league words, so it follows the question before it" : ""].filter(Boolean).join("; ");
-  if (r.route === "fantasy") return `Router: this question is about the FANTASY league (${why}). Answer from archive; do not answer from the pick'em tools unless it also asks about the pick'em.`;
-  if (r.route === "pickem") return `Router: this question is about the PICK'EM (${why}). Answer from the pick'em tools; do not use archive unless it asks about fantasy.`;
+  if (r.route === "fantasy") return `Router: this question is about the FANTASY league (${why || "asked from the Fantasy screen"}). Answer from archive; do not answer from the pick'em tools unless it also asks about the pick'em.`;
+  if (r.route === "pickem" && bb) return `Router: this question is about the PICK'EM${why ? ` (${why})` : " (asked from the pick'em screen)"}, which right now means BOWL BLITZ: answer from bowlBlitz, bowlGames or bowlMember. The regular season is over; only use the season tools if it asks about the regular season.`;
+  if (r.route === "pickem") return `Router: this question is about the PICK'EM (${why || "asked from the pick'em screen"}). Answer from the pick'em tools; do not use archive unless it asks about fantasy.`;
   if (r.route === "both") return `Router: this question touches BOTH leagues (${why}). Answer the part for each league from its own tools, and label which is which.`;
   return "Router: this could be either league and nothing in it says which (the page the member is on does not decide). Ask one short question back and nothing else: 'Fantasy or the pick'em?' Call no tools first.";
 }
