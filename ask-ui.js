@@ -813,7 +813,7 @@ function askSheetBtn(x) {
     // league words is a fantasy question.
     // Bowl Blitz is the contest now: its games are "this week's games".
     const bbg = window.BLITZ_MODE && typeof window.bbChiefGames === "function" ? window.bbChiefGames() : null;
-    if (bbg?.length) return { mode: "bowlblitz", screen: document.getElementById("history-screen")?.classList.contains("hidden") === false ? "fantasy" : "pickem", asker: me(), members: MANAGERS, games: bbg };
+    if (window.BLITZ_MODE && !/[?&]view(=|&|$)/.test(location.search)) return { mode: "bowlblitz", screen: document.getElementById("history-screen")?.classList.contains("hidden") === false ? "fantasy" : "pickem", asker: me(), members: MANAGERS, games: bbg || [] };
     return { screen: document.getElementById("history-screen")?.classList.contains("hidden") === false ? "fantasy" : "pickem", asker: me(), members: MANAGERS, games: GAMES.map((g) => { const l = latestLive[g.id], fin = f[g.id]; const sc = fin || (l?.state === "in" ? l : null); return { id: g.id, away: g.away, home: g.home, awayShort: g.awayShort, homeShort: g.homeShort, favorite: g.favorite, spread: g.spread, status: fin ? "final" : l?.state === "in" ? `live ${l.detail || ""} (kicked off ${g.kickoffLabel || ""})`.trim() : `not started (${g.kickoffLabel || ""})`, score: sc ? `${g.awayShort} ${sc.awayScore}, ${g.homeShort} ${sc.homeScore}` : "" }; }) };
   }
   async function send(q) {

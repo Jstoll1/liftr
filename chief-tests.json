@@ -1263,6 +1263,46 @@
         "noAsk": true
       },
       "note": "Dec 18: Bowl Blitz tools (bowlBlitz, bowlGames, bowlMember) and Bowl Blitz mode"
+    },
+    {
+      "source": "fix",
+      "id": "bb-lead-noleague",
+      "screen": "pickem",
+      "turns": [
+        "Who is in the lead"
+      ],
+      "checks": {
+        "tools": [
+          "bowlBlitz"
+        ],
+        "noAsk": true,
+        "mustNot": [
+          "chance to win the week",
+          "Fantasy or the pick'em"
+        ]
+      },
+      "regression": true,
+      "note": "Dec 19: 'Who is in the lead' asked Fantasy or the pick'em on Scores, then '(pick'em)' answered from the regular season's week 14 standings"
+    },
+    {
+      "source": "fix",
+      "id": "bb-lead-pickem",
+      "screen": "pickem",
+      "turns": [
+        "Who is in the lead (pick'em)"
+      ],
+      "checks": {
+        "tools": [
+          "bowlBlitz"
+        ],
+        "noAsk": true,
+        "mustNot": [
+          "the week",
+          "100% chance"
+        ]
+      },
+      "regression": true,
+      "note": "Dec 19: 'Who is in the lead' asked Fantasy or the pick'em on Scores, then '(pick'em)' answered from the regular season's week 14 standings"
     }
   ]
 }

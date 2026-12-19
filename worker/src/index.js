@@ -5056,6 +5056,15 @@ async function handleWeekChat(request, env, corsHeaders, url = new URL(request.u
   // The screen decides an unclear question: Fantasy tab means fantasy, the pick'em screens mean the pick'em.
   const screen = body?.context?.screen === "fantasy" ? "fantasy" : body?.context?.screen === "pickem" ? "pickem" : null;
   const route = leagueRoute(messages[lastUser]?.content, games, prevRoute && prevRoute !== "unclear" ? prevRoute : null);
+  // No league words: the screen it was asked from decides (Dec 19: "who is in
+  // the lead" on Scores was answered with "Fantasy or the pick'em?").
+  if (route.route === "unclear" && screen) { route.route = screen; route.byScreen = true; }
+  // Bowl Blitz: the weekly pick'em tools describe the regular season's last
+  // week, so they are left out unless the question asks about the season.
+  const bbMode = body?.context?.mode === "bowlblitz";
+  const SEASON_WEEK = new Set(["window", "edge", "versus", "eliminations", "standings", "gameOdds", "chance", "endedNow", "scenarios", "needs", "picks", "tiebreaker"]);
+  const askedSeason = /regular season|this season'?s week|week \d+|last week|the season/i.test(String(messages[lastUser]?.content || ""));
+  const chatTools = bbMode && !askedSeason ? WEEK_CHAT_TOOLS.filter((t) => !SEASON_WEEK.has(t.function.name)) : WEEK_CHAT_TOOLS;
   let logId = typeof body?.logId === "string" && body.logId.startsWith(WCHAT_LOG) ? body.logId : null;
   if (messages[messages.length - 1].role === "user") {
     logId = await chatLog(env, null, { at: Date.now(), asker, sid, build, q: String(messages[messages.length - 1].content).slice(0, 500), a: null, status: "asked", tools: [], route: route.route, turn: messages.filter((x) => x.role === "user").length });
@@ -5065,10 +5074,10 @@ async function handleWeekChat(request, env, corsHeaders, url = new URL(request.u
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.OPENAI_API_KEY}` },
     body: JSON.stringify({
       model: env.OPENAI_MODEL_PLAN || "gpt-4o", temperature: 0.3, max_tokens: 500,
-      tools: WEEK_CHAT_TOOLS, parallel_tool_calls: true,
+      tools: chatTools, parallel_tool_calls: true,
       // The last round must answer from what the tools already returned.
       ...(body?.final ? { tool_choice: "none" } : {}),
-      messages: [{ role: "system", content: weekChatSystem({ asker, members, games, mode: body?.context?.mode === "bowlblitz" ? "bowlblitz" : null }) }, ...messages.slice(0, lastUser), { role: "system", content: routeNote(route) }, ...messages.slice(lastUser), ...(body?.final ? [{ role: "system", content: "Answer now from the tool results above; no more lookups. If something is missing, say what you could not check in one short clause." }] : [])],
+      messages: [{ role: "system", content: weekChatSystem({ asker, members, games, mode: body?.context?.mode === "bowlblitz" ? "bowlblitz" : null }) }, ...messages.slice(0, lastUser), { role: "system", content: routeNote(route, bbMode) }, ...messages.slice(lastUser), ...(body?.final ? [{ role: "system", content: "Answer now from the tool results above; no more lookups. If something is missing, say what you could not check in one short clause." }] : [])],
     }),
   });
   if (!res.ok) {
