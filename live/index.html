@@ -1722,6 +1722,40 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   // Event names Live has no words for: listed on Issues so a new feature
   // never shows as a raw code without anyone noticing.
   const UNLABELED = new Set();
+  // Bowl Blitz events in full: who, which game, which window, how it ended.
+  const BB_WIN = { W1: "W1 Kickoff", W2: "W2 New Year's", W3: "W3 Semis", W4: "W4 Title" };
+  const bbGame = (id) => { const g = (st.bbGames || []).find((x) => String(x.id) === String(id)); return g ? `${g.away} @ ${g.home}` : id || ""; };
+  const poss = (n) => `${name(n)}'${/s$/i.test(name(n)) ? "" : "s"}`;
+  function bbSays(e) {
+    const d = String(e.d ?? ""), [a, b, c, x] = d.split("|");
+    switch (e.k) {
+      case "bb-player": return [`Opened ${poss(d)} Bowl Blitz card`, ""];
+      case "bb-vs": return ["Compared picks with someone (Bowl Blitz VS)", d ? name(d) : ""];
+      case "bb-path": return [`Tapped PATH on ${poss(d)} card`, ""];
+      case "bb-path-run": return [`Ran ${poss(a)} Path to Win`, b ? `${b}% to finish first` : ""];
+      case "bb-path-skip": return ["Skipped to the end of the path", d ? name(d) : ""];
+      case "bb-path-replay": return ["Replayed the path", d ? name(d) : ""];
+      case "bb-path-close": return [`Closed ${poss(a)} path ${b === "swipe" ? "by swiping down" : "with ✕"}`, [c ? `after ${dur(Number(c) * 1000)}` : "", x === "mid" ? "before it finished" : x === "end" ? "after the finish" : ""].filter(Boolean).join(", ")];
+      case "bb-whatif": return ["Opened Bowl Blitz What If", ""];
+      case "bb-whatif-set": return ["Set a What If result", d];
+      case "bb-whatif-root": return ["Set a What If result from Root for", d];
+      case "bb-whatif-try": return ["Showed a winning scenario in What If", d ? `for ${name(d)}` : ""];
+      case "bb-whatif-clear": return ["Cleared What If", d ? `${d} result${d === "1" ? "" : "s"}` : ""];
+      case "bb-whatif-all": return [d === "open" ? "Showed everyone in What If" : "Showed the top 3 in What If", ""];
+      case "bb-whatif-who": return ["Switched What If's path to", d ? name(d) : ""];
+      case "bb-h2h-open": return ["Opened Bowl Blitz head to head", ""];
+      case "bb-h2h": return ["Compared two members (Bowl Blitz H2H)", d.split(" vs ").map(name).join(" vs ")];
+      case "bb-score-window": return ["Switched the Bowl Blitz scoreboard to", BB_WIN[d] || d];
+      case "bb-window": return ["Switched Bowl Blitz picks to", BB_WIN[d] || d];
+      case "bb-preview": return ["Previewed a window not open yet", BB_WIN[d] || d];
+      case "bb-fold-ap": { const [o, w] = d.split(" "); return [o === "close" ? "Closed Bowl Blitz all picks" : "Opened Bowl Blitz all picks", BB_WIN[w] || w || ""]; }
+      case "bb-fold-lb": return [d === "close" ? "Folded the Bowl Blitz leaderboard" : "Opened the Bowl Blitz leaderboard", ""];
+      case "bb-fold-pot": return [d === "close" ? "Closed the Bowl Blitz pot" : "Opened the Bowl Blitz pot", ""];
+      case "bb-game": return ["Opened who picked what", bbGame(d)];
+      case "bb-info": return ["Opened Bowl Blitz game info", /^\d+$|^[a-z]+\d/i.test(d) ? bbGame(d) : d];
+    }
+    return null;
+  }
   function says(e, feed) {
     if (e.k === "week-ask") return ["🧠 Asked Chief", e.d ? `“${e.d}”` : ""];
     if (e.k === "recap-card") return ["Opened a replay card", ({ hit: "Pick of the week", miss: "Worst pick", move: "Movement", split: "Coin flip", tb: "Tiebreaker" })[e.d] || e.d || ""];
@@ -1767,6 +1801,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       return [e.k === "path-run" ? "Ran Path to Win" : "Opened a Path to Win card", of ? `for ${name(nameFrom(of.k.slice(8)))}` : ""];
     }
     if (e.k === "hs-board") return ["Opened a high score board", ({ ats: "Best ATS", streak: "Hot Hand", dogs: "Dog Hits", lone: "Lone Wolf", fader: "Fader", tb: "TB Sniper", best: "Best Week", blanks: "No Shows", "side-bank": "Bankroll", "side-picks": "Side Picks" })[e.d] || e.d || ""];
+    if (/^bb-/.test(e.k)) { const r = bbSays(e); if (r) return r; }
     if (SAYS[e.k]) return [SAYS[e.k], /^(game-|gamecast|scorebug)/.test(e.k) ? st.games[e.d] || "" : e.k === "ranking-expand" && e.d ? name(e.d) : e.k === "chief-msg" && e.d ? (e.d === "reply" ? "replied" : "tapped Thanks Chief") : e.k === "history-ask" && e.d ? `“${e.d}”` : e.k === "h2h" && e.d ? String(e.d).split(" vs ").map(name).join(" vs ") : ""];
     if (SCREENS[e.k]) return [`Went to ${SCREENS[e.k]}`, ""];
     UNLABELED.add(e.k);

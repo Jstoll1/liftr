@@ -292,6 +292,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     {
       const ap = S.allp?.picks; if (ap && S.allp.games?.includes(id)) picks = Object.fromEntries(Object.entries(ap).map(([m, x]) => [m, x?.[id] || null]));
       else { const j = await fetch(`${W}/bb/picks/game/${encodeURIComponent(id)}?manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).catch(() => null); picks = j?.picks || null; }
+      // Not public yet: just your own pick, so the sheet can say when the rest show.
+      if (!picks && me() && S.draft?.[id]?.team) picks = { [me()]: S.draft[id] };
     }
     const out = optedOut(), m = mult(g), base = (p) => (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3);
     const bb = picks ? {
@@ -1073,6 +1075,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   const wiProb = (g, k) => wiProbs(g)[k] ?? 0;
   // The result the score shows right now (a live game), for the "now" mark.
   const wiNow = (g) => { if (g.status !== "LIVE" || g.awayScore == null) return null; const fav = g.favorite || g.home, as = Number(g.awayScore), hs = Number(g.homeScore), m = fav === g.home ? hs - as : as - hs, L = wiLine(g); if (!g.favorite) return m > 0 ? (fav === g.home ? "hw" : "aw") : m < 0 ? (fav === g.home ? "aw" : "hw") : null; return m < 0 ? "dw" : m === 0 ? null : m > L ? "fc" : m === L ? "push" : "fw"; };
+  const wiTk = (id, k) => { const g = S.games.find((x) => x.id === id); return !g ? String(id) : `${shortOf(g.away)} @ ${shortOf(g.home)}: ${k ? wiText(g, k) : "cleared"}`; };
   function openWhatIf(who) {
     if (who) { WI.who = who; WI.open = true; }
     const ap = S.allp;
@@ -1134,12 +1137,12 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const bd = m.querySelector(".bbx-shb"); if (bd && keep) bd.scrollTop = keep;
     if (!m.dataset.wiWired) { m.dataset.wiWired = "1"; m.addEventListener("click", (e) => {
       if (!m.querySelector(".bbw-st")) return;
-      const b = e.target.closest("[data-wig]"); if (b) { WI.sel[b.dataset.wig] = WI.sel[b.dataset.wig] === b.dataset.wik ? undefined : b.dataset.wik; if (!WI.sel[b.dataset.wig]) delete WI.sel[b.dataset.wig]; tk("bb-whatif-set"); return openWhatIf(); }
-      const st = e.target.closest("[data-wiset]"); if (st) { WI.sel[st.dataset.wiset] = st.dataset.wik; return openWhatIf(); }
-      if (e.target.closest("[data-witry]")) { Object.assign(WI.sel, WI.winSel || {}); return openWhatIf(); }
-      if (e.target.closest("[data-wiclear]")) { WI.sel = {}; return openWhatIf(); }
-      if (e.target.closest("[data-wiall]")) { WI.all = !WI.all; return openWhatIf(); }
-    }); m.addEventListener("change", (e) => { const s = e.target.closest("[data-wiwho]"); if (s) { WI.who = s.value; tk("bb-path", s.value); openWhatIf(); } }); }
+      const b = e.target.closest("[data-wig]"); if (b) { WI.sel[b.dataset.wig] = WI.sel[b.dataset.wig] === b.dataset.wik ? undefined : b.dataset.wik; if (!WI.sel[b.dataset.wig]) delete WI.sel[b.dataset.wig]; tk("bb-whatif-set", wiTk(b.dataset.wig, WI.sel[b.dataset.wig])); return openWhatIf(); }
+      const st = e.target.closest("[data-wiset]"); if (st) { WI.sel[st.dataset.wiset] = st.dataset.wik; tk("bb-whatif-root", wiTk(st.dataset.wiset, st.dataset.wik)); return openWhatIf(); }
+      if (e.target.closest("[data-witry]")) { Object.assign(WI.sel, WI.winSel || {}); tk("bb-whatif-try", WI.who || me()); return openWhatIf(); }
+      if (e.target.closest("[data-wiclear]")) { tk("bb-whatif-clear", Object.keys(WI.sel).length); WI.sel = {}; return openWhatIf(); }
+      if (e.target.closest("[data-wiall]")) { WI.all = !WI.all; tk("bb-whatif-all", WI.all ? "open" : "close"); return openWhatIf(); }
+    }); m.addEventListener("change", (e) => { const s = e.target.closest("[data-wiwho]"); if (s) { WI.who = s.value; tk("bb-whatif-who", s.value); openWhatIf(); } }); }
   }
   // Path to win, as all season (app.js openPathRun): the most likely way
   // this member finishes first once every game in a locked window is
@@ -1213,13 +1216,13 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     m.querySelector(".pr-more")?.addEventListener("click", (e) => { const o = SHOW < M.length; SHOW = o ? M.length : Math.min(5, M.length); m.classList.toggle("all", o); e.currentTarget.textContent = o ? "TOP 5 ▴" : "ALL ▾"; paint(); });
     const alive = () => token === prToken && document.body.contains(m), wait = (ms) => new Promise((r) => setTimeout(r, fast ? 0 : ms));
     const line = (html, cls = "") => { const d = document.createElement("div"); d.className = `pr-line ${cls}`; d.innerHTML = html; lines.appendChild(d); if (!fast) term.scrollTop = term.scrollHeight; return d; };
-    const close = () => { prToken++; m.classList.add("out"); setTimeout(() => m.remove(), 220); };
-    m.querySelector(".pr-close").addEventListener("click", close);
-    m.querySelector(".pr-skip").addEventListener("click", (e) => { fast = true; e.currentTarget.remove(); });
+    const runT0 = Date.now(), close = (how) => { tk("bb-path-close", `${name}|${how === "x" ? "x" : "swipe"}|${Math.round((Date.now() - runT0) / 1000)}|${m.classList.contains("ended") ? "end" : "mid"}`); prToken++; m.classList.add("out"); setTimeout(() => m.remove(), 220); };
+    m.querySelector(".pr-close").addEventListener("click", () => close("x"));
+    m.querySelector(".pr-skip").addEventListener("click", (e) => { fast = true; tk("bb-path-skip", name); e.currentTarget.remove(); });
     // Drag down to close, same as the season run; a short drag springs back.
-    if (typeof pullToClose === "function") { const win = m.querySelector(".pr-win"); pullToClose(win, win, close, 110); }
+    if (typeof pullToClose === "function") { const win = m.querySelector(".pr-win"); pullToClose(win, win, () => close("swipe"), 110); }
     const logo = (id) => (typeof logoUrl === "function" ? `<img class="pr-logo" src="${logoUrl(id)}" alt="" onerror="this.style.visibility='hidden'" />` : "");
-    tk("bb-path-run", name);
+    tk("bb-path-run", `${name}|${Math.round((start.p || 0) * 100)}`);
     (async () => {
       const cmd = line("", "cmd"), txt = `C:\\> PATH ${me}`; for (let k = 1; k <= txt.length && !fast; k++) { if (!alive()) return; cmd.textContent = txt.slice(0, k); await wait(28); } cmd.textContent = txt;
       const dots = line("SIMULATING", "dim"); for (let k = 0; k < 6 && alive() && !fast; k++) { dots.textContent = `SIMULATING${".".repeat(1 + (k % 3))}`; await wait(220); }
@@ -1245,7 +1248,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const top = Math.max(...Object.values(pts)), tied = M.filter((n) => pts[n] === top).length > 1, free = need.filter((x) => !x).length, oneIn = start.p > 0 ? Math.max(2, Math.round(1 / start.p)) : null;
       const foot = document.createElement("div"); foot.className = "pr-end";
       foot.innerHTML = `${free ? `<div class="pc-free">The other ${free} game${free === 1 ? "" : "s"} can go either way.</div>` : ""}${tied ? `<div class="pc-tie">Tied at ${top}: the tiebreak decides it.</div>` : ""}<div class="pc-win">${me} IN 1ST</div><div class="pc-free">After the ${open.length} game${open.length === 1 ? "" : "s"} left in ${[...new Set(open.map((g) => g.windowId))].join(" and ")}.</div><div class="pc-foot"><span>${oneIn ? (oneIn > 10000 ? "Rarer than 1 in 10,000" : `About 1 in ${oneIn.toLocaleString()}`) : ""}</span><span class="pc-btns"><button type="button" class="pc-replay">↻ Replay</button></span></div>`;
-      foot.querySelector(".pc-replay").addEventListener("click", () => bbPathRun(name));
+      foot.querySelector(".pc-replay").addEventListener("click", () => { tk("bb-path-replay", name); bbPathRun(name); });
       // The finish, as all season: everything but the games they need folds
       // away and the window closes up around the tight final path.
       const folding = [m.querySelector(".pr-meter"), m.querySelector(".pr-stand"), ...lines.querySelectorAll(".pr-line.g.free, .pr-line.cmd, .pr-line.dim")].filter(Boolean);
@@ -1300,11 +1303,11 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   document.addEventListener("toggle", (e) => { if (e.target?.classList?.contains("bbx-ap")) S.apOpen = e.target.open; }, true);
   document.addEventListener("click", async (e) => {
     const t = e.target;
-    const fo = t.closest("#bbx [data-bbfold]"); if (fo) { const k = fo.dataset.bbfold; tk(`bb-fold-${k}`); if (k === "lb") S.lbOpen = S.lbOpen === false; else if (k === "ap") S.apOpen = !S.apOpen; else if (k === "pot") S.potOpen = !S.potOpen; return paint(); }
+    const fo = t.closest("#bbx [data-bbfold]"); if (fo) { const k = fo.dataset.bbfold; if (k === "lb") S.lbOpen = S.lbOpen === false; else if (k === "ap") S.apOpen = !S.apOpen; else if (k === "pot") S.potOpen = !S.potOpen; const isOpen = k === "lb" ? S.lbOpen !== false : k === "ap" ? S.apOpen : S.potOpen; tk(`bb-fold-${k}`, `${isOpen ? "open" : "close"}${k === "ap" ? ` ${S.scoreWin || ""}`.trimEnd() : ""}`); return paint(); }
     if (t.closest("[data-bbplay]")) return open();
     const gt = t.closest("#bbx [data-bbgame]"); if (gt) { tk("bb-game", gt.dataset.bbgame); return openGameTap(gt.dataset.bbgame); }
     const wr = t.closest("#bbx [data-bbwho]"); if (wr) { tk(wr.classList.contains("bbx-vsb") ? "bb-vs" : "bb-player", wr.dataset.bbwho); return openPlayer(wr.dataset.bbwho); }
-    if (t.closest("#bbx [data-bbwhatif]")) { tk("bb-whatif"); return openWhatIf(); }
+    if (t.closest("#bbx [data-bbwhatif]")) { tk("bb-whatif", me() || ""); return openWhatIf(); }
     if (t.closest("#bbx [data-bbh2h]")) { tk("bb-h2h-open"); return openH2H(); }
     if (!t.closest("#bbx")) return;
     const info = t.closest("#bbx [data-bbinfo]"); if (info && !t.closest("input:not([disabled]), button:not([disabled])")) { tk("bb-info", info.dataset.bbinfo.slice(0, 40)); return toast(info.dataset.bbinfo); }
