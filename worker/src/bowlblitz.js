@@ -251,6 +251,26 @@ export function standings(entries, games, cfg, now) {
 // swings their chance most: their chance if their pick hits and if it misses.
 const BKW = { g1: [8, 9], g2: [5, 12], g3: [7, 10], g4: [6, 11], q1: [1, "g1"], q2: [4, "g2"], q3: [2, "g3"], q4: [3, "g4"], s1: ["q1", "q2"], s2: ["q3", "q4"], f: ["s1", "s2"] };
 const RNDW = { g: "R1", q: "QF", s: "SF", f: "NC" };
+// Share of the game still to play, from ESPN's short clock ("12:32 - 4th",
+// "Halftime", "End of 3rd", "OT"); 1 when it can't tell.
+export function fracLeft(g) {
+  const c = String(g?.clock || "");
+  if (/half/i.test(c)) return 0.5;
+  if (/OT/i.test(c)) return 0.04;
+  const q = Number((c.match(/(\d)(?:st|nd|rd|th)/i) || [])[1]); if (!q) return 1;
+  const t = c.match(/(\d+):(\d+)/), inQ = t ? Number(t[1]) + Number(t[2]) / 60 : /end/i.test(c) ? 0 : 15;
+  return Math.max(0.01, Math.min(1, ((4 - q) * 15 + inQ) / 60));
+}
+// The favorite's final margin as a normal: the line before kickoff (sd 13.5);
+// once live, the lead now plus the line's share of the time left, narrower
+// as the clock runs.
+export function marginDist(g) {
+  const ln = Number.isFinite(g.frozenSpread) ? g.frozenSpread : Number.isFinite(g.spread) ? g.spread : 0;
+  const fav = g.favorite || g.home, as = Number(g.awayScore), hs = Number(g.homeScore);
+  if (g.status !== "LIVE" || !Number.isFinite(as) || !Number.isFinite(hs) || g.awayScore == null) return { mu: ln, sd: 13.5 };
+  const f = fracLeft(g), lead = fav === g.home ? hs - as : as - hs;
+  return { mu: lead + ln * f, sd: Math.max(1.5, 13.5 * Math.sqrt(f)) };
+}
 export function simulate(entries, games, cfg, now, n = 500, rnd = Math.random) {
   const members = Object.keys(entries); if (!members.length) return null;
   const br = cfg.titleTicket?.bracket || [], bySeed = new Map(br.map((x) => [x.seed, x.team]));
@@ -265,7 +285,7 @@ export function simulate(entries, games, cfg, now, n = 500, rnd = Math.random) {
   const later = Date.parse("2099-01-01T00:00:00Z");
   for (let i = 0; i < n; i++) {
     const done = new Map();
-    for (const g of games) if (g.home && g.away && open(g)) done.set(g.id, finalOf(g, lineOf(g) + 13.5 * norm()));
+    for (const g of games) if (g.home && g.away && open(g)) { const d = marginDist(g); done.set(g.id, finalOf(g, d.mu + d.sd * norm())); }
     // The bracket: fill playoff games still waiting on teams.
     if (br.length >= 12) {
       const wins = {}, used = new Set();
