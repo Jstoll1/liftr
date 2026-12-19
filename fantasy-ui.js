@@ -951,7 +951,10 @@
     const txt = `${it.h} ${it.d || ""} ${it.s || ""}`, facts = [...(it.f || [])];
     for (const [o, list] of Object.entries(data.rosters || {})) for (const p of list || []) {
       const last = String(p.name || "").replace(/\s+(jr\.?|sr\.?|ii|iii|iv)$/i, "").split(/\s+/).pop();
-      if (!last || last.length < 3 || !new RegExp(`\\b${last.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(txt) || facts.some((y) => y.k.includes(last))) continue;
+      // The full name (or initial and last name), never the last name alone:
+      // "Taylor Swift" in a story is not D'Andre Swift.
+      const rx = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), first = String(p.name || "").split(/\s+/)[0] || "";
+      if (!last || last.length < 3 || !new RegExp(`\\b(${rx(first)}|${rx(first[0] || "")}\\.)\\s+${rx(last)}\\b`, "i").test(txt) || facts.some((y) => y.k.includes(last))) continue;
       facts.push({ k: `${p.name} (${p.pos || p.slot || ""})`, v: `${o}'s · ${pts(p.season)} season · ${pts(p.avg)} a game` });
       if (!owners.includes(o)) owners.push(o);
       if (facts.length >= 5) break;
