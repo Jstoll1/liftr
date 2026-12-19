@@ -1187,7 +1187,13 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const foot = document.createElement("div"); foot.className = "pr-end";
       foot.innerHTML = `${free ? `<div class="pc-free">The other ${free} game${free === 1 ? "" : "s"} can go either way.</div>` : ""}${tied ? `<div class="pc-tie">Tied at ${top}: the tiebreak decides it.</div>` : ""}<div class="pc-win">${me} IN 1ST</div><div class="pc-free">After the ${open.length} game${open.length === 1 ? "" : "s"} left in ${[...new Set(open.map((g) => g.windowId))].join(" and ")}.</div><div class="pc-foot"><span>${oneIn ? (oneIn > 10000 ? "Rarer than 1 in 10,000" : `About 1 in ${oneIn.toLocaleString()}`) : ""}</span><span class="pc-btns"><button type="button" class="pc-replay">↻ Replay</button></span></div>`;
       foot.querySelector(".pc-replay").addEventListener("click", () => bbPathRun(name));
-      lines.appendChild(foot); term.scrollTop = term.scrollHeight;
+      // The finish, as all season: everything but the games they need folds
+      // away and the window closes up around the tight final path.
+      const folding = [m.querySelector(".pr-meter"), m.querySelector(".pr-stand"), ...lines.querySelectorAll(".pr-line.g.free, .pr-line.cmd, .pr-line.dim")].filter(Boolean);
+      if (!fast && !matchMedia("(prefers-reduced-motion: reduce)").matches) { folding.forEach((el) => { el.style.transition = "opacity .35s ease, max-height .45s ease"; el.style.overflow = "hidden"; el.style.maxHeight = `${el.offsetHeight}px`; }); await wait(30); folding.forEach((el) => { el.style.opacity = "0"; el.style.maxHeight = "0px"; }); await wait(480); }
+      if (!alive()) return;
+      folding.forEach((el) => el.remove());
+      lines.appendChild(foot); m.classList.add("ended"); term.scrollTop = 0;
     })();
   }
   // Ask the Chief opens a Bowl Blitz path here.
