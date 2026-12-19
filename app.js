@@ -8591,7 +8591,7 @@ let insForm = null;
 const insFolds = new Set();
 const foldOpen = (k) => `<details class="ins-fold" data-fold="${k}"${insFolds.has(k) ? " open" : ""}><summary class="ins-h ins-fold-h">`;
 const foldSum = (t) => `<span class="ins-fold-sum">${t}</span><i class="ins-fold-car" aria-hidden="true">▾</i>`;
-document.addEventListener("toggle", (e) => { const f = e.target; if (f?.classList?.contains("ins-fold")) { if (f.open) { insFolds.add(f.dataset.fold); noteUse("fold-open", f.dataset.fold); } else insFolds.delete(f.dataset.fold); } }, true);
+document.addEventListener("toggle", (e) => { const f = e.target; if (f?.classList?.contains("ins-fold")) { if (f.open) { if (!insFolds.has(f.dataset.fold)) noteUse("fold-open", f.dataset.fold); /* a redraw of an open section is not a tap */ insFolds.add(f.dataset.fold); } else insFolds.delete(f.dataset.fold); } }, true);
 document.addEventListener("click", (e) => {
   const fc = e.target.closest?.(".ins-fchip[data-fi]");
   if (fc && insForm) { const ev = insForm.form?.[fc.dataset.fside]?.[Number(fc.dataset.fi)]; if (ev) return openPastGame(insForm.game, fc.dataset.fside, ev); }
