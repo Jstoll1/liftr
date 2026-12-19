@@ -5101,7 +5101,7 @@ async function handleWeekChat(request, env, corsHeaders, url = new URL(request.u
 // and the round ahead (all-time head to head, title history, seeds).
 // Playoff Drama, rewritten on the schedule (a page load's background time
 // is too short for the news reads and the long answer).
-const DRAMA_V = 13;
+const DRAMA_V = 14;
 async function dramaJob(env, force = false) {
   if (!env.OPENAI_API_KEY || !env.LIFTR_KV) return null;
   const cur = await env.LIFTR_KV.get(CURRENT_KEY, "json");
@@ -5181,6 +5181,10 @@ async function playoffDrama(env, cur, origin = "") {
   // and box score lines, then big injuries, then starters and big names.
   const JUICY = /retire|retirement|instagram|\big\b|ig live|social media|nsfw|viral|tweet|posted|cryptic|arrest|suspend|fine[ds]?\b|feud|rant|blast|beef|trade|holdout|benched|demoted|cut\b|released|personal|family|grandmother|controvers|apolog|rumor/i;
   const BIG = /ruled out|out for (the )?season|\bout\b|doubtful|questionable|ir\b|injured reserve|torn|surgery|concussion|returns?|activated/i;
+  // Player profile and landing pages are not news ("Khalil Shakir - NFL News,
+  // Rumors, & Updates - FOX Sports" read as a juicy rumor, Dec 19): drop them.
+  const JUNK = /news,? rumors|rumors,? (&|and) updates|news (&|and) updates|latest news|player (page|profile)|\bprofile\b|\bbio\b|career stats|stats,? (height|news)|height|game log|depth chart|contract (details|info)|fantasy (football )?(news|outlook|projections|rankings|profile)|\bstats$|- stats|news, stats/i;
+  for (let i = wire.length - 1; i >= 0; i--) if (JUNK.test(wire[i].headline || "")) wire.splice(i, 1);
   for (const x of wire) x.score = (JUICY.test(`${x.headline} ${x.note}`) ? 100 : 0) + (BIG.test(`${x.headline} ${x.note}`) ? 30 : 0) + (x.starter ? 10 : 0) + Math.min(10, (x.season || 0) / 30) + (/via /.test(x.note || "") ? 5 : 0);
   wire.sort((a, b) => b.score - a.score || b.at - a.at);
   const champs = Object.entries(HISTORY.seasons || {}).map(([y, s]) => `${y}: ${s.champion} (runner-up ${s.runnerUp})`);
@@ -5209,7 +5213,7 @@ async function playoffDrama(env, cur, origin = "") {
   // The biggest news can't be skipped: if no story names the top news
   // player, it leads as breaking news on its own.
   const topNews = wire.filter((x) => after.has(x.owner) && x.score >= 100)[0] || wire.filter((x) => after.has(x.owner) && x.score >= 30)[0];
-  if (topNews) { const last = String(topNews.player).split(/\s+/).pop(); if (!items.some((x) => new RegExp(`\\b${last}\\b`, "i").test(`${x.h} ${x.d} ${x.s}`))) { items = items.filter((x) => x.o[0] !== topNews.owner); items.unshift({ e: "🚨", h: `Big news for Team ${topNews.owner}`, d: String(topNews.headline).replace(/\s+-\s+[^-]+$/, "").slice(0, 160), s: `${topNews.headline}${topNews.note ? ` (${topNews.note})` : ""}. ${topNews.player} is on ${topNews.owner}'s roster heading into the next round.`, f: [{ k: topNews.player, v: topNews.starter ? "Starter" : "Bench" }], o: [topNews.owner] }); } }
+  if (topNews) { const last = String(topNews.player).split(/\s+/).pop(); if (!items.some((x) => new RegExp(`\\b${last}\\b`, "i").test(`${x.h} ${x.d} ${x.s}`))) { items = items.filter((x) => x.o[0] !== topNews.owner); items.unshift({ e: "🚨", h: String(topNews.headline).replace(/\s+-\s+[^-]+$/, "").slice(0, 90), d: `${topNews.player}, ${topNews.starter ? "a starter" : "on the bench"} for ${topNews.owner}`, s: `${String(topNews.headline).replace(/\s+-\s+[^-]+$/, "")}${topNews.note ? ` (${topNews.note})` : ""}. ${topNews.player} is ${topNews.starter ? "in" : "on the bench for"} ${topNews.owner}'s lineup this round.`, f: [{ k: topNews.player, v: topNews.starter ? "Starter" : "Bench" }], o: [topNews.owner] }); } }
   // Only teams still alive: a story naming an eliminated owner is dropped.
   const out = (cur.standings || []).map((r) => r.owner).filter((o) => !after.has(o));
   items = items.filter((x) => !x.o.some((o) => out.includes(o)) && !out.some((o) => new RegExp(`\\b${o}\\b`, "i").test(`${x.h} ${x.d}`)));
