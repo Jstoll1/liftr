@@ -588,6 +588,13 @@
       "at": 1797635651000,
       "commit": "92dea223",
       "note": "A locked tiebreaker shows 🔒 and says what was saved instead of a dead input"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".bb-sub “BOWL BLITZ",
+      "at": 1797685494000,
+      "commit": "4bec282a",
+      "note": "The points line on a Bowl Blitz card taps to a points breakdown; Andrew's card shows each member's numbers instead of a bare Hidden"
     }
   ]
 }
