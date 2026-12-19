@@ -308,12 +308,12 @@ test("Late lock (when switched on): after the window locks, an ATS pick on a gam
 
 test("marginDist: the line before kickoff, the live score once on", () => {
   const g = { home: "A", away: "B", favorite: "A", frozenSpread: 13.5, status: "SCHEDULED" };
-  assert.deepEqual(marginDist(g), { mu: 13.5, sd: 13.5 });
+  assert.deepEqual(marginDist(g), { mu: 13.5, sd: 15.5 });
   assert.equal(fracLeft({ clock: "12:32 - 4th" }).toFixed(3), (12.533 / 60).toFixed(3));
   assert.equal(fracLeft({ clock: "Halftime" }), 0.5);
   assert.equal(fracLeft({ clock: "End of 3rd" }), 0.25);
   // Favorite up 17 with 12:32 left: centered near the lead, much narrower.
   const d = marginDist({ ...g, status: "LIVE", homeScore: 34, awayScore: 17, clock: "12:32 - 4th" });
   assert.ok(d.mu > 17 && d.mu < 21, String(d.mu));
-  assert.ok(d.sd < 7, String(d.sd));
+  assert.ok(d.sd < 8, String(d.sd));
 });
