@@ -214,7 +214,9 @@ export function bracketStandings(entries, games, cfg) {
     const inFinal = nc?.home && nc?.away ? [nc.home, nc.away] : null;
     const alive = (team) => (inFinal ? inFinal.includes(team) : !out(team));
     const left = ncDone ? 0 : (inFinal ? 0 : [t.finalistA, t.finalistB].filter(alive).length * tt.finalistPts) + (alive(t.champion) ? tt.championPts : 0) + (fates.length === 11 && !fates.includes("miss") ? tt.perfectPts || 0 : 0);
-    return { manager: m, ticket: { finalistA: t.finalistA, finalistB: t.finalistB, champion: t.champion }, pts: s.pts, max: s.pts + left, hits: fates.filter((f) => f === "hit").length, misses: fates.filter((f) => f === "miss").length, open: fates.filter((f) => f === "open").length, champOut: !alive(t.champion), finalistsOut: [t.finalistA, t.finalistB].filter((x) => !alive(x)),
+    // Each path pick and its fate, by slot (g1-g4, q1-q4, s1, s2, f), for the full bracket view.
+    const keyed = Object.fromEntries(Object.entries(t.path || {}).filter(([, v]) => v).map(([k, v]) => [k, { team: v, fate: pathFates({ [k]: v }, games)[0] }]));
+    return { manager: m, ticket: { finalistA: t.finalistA, finalistB: t.finalistB, champion: t.champion }, path: keyed, pts: s.pts, max: s.pts + left, hits: fates.filter((f) => f === "hit").length, misses: fates.filter((f) => f === "miss").length, open: fates.filter((f) => f === "open").length, champOut: !alive(t.champion), finalistsOut: [t.finalistA, t.finalistB].filter((x) => !alive(x)),
       // Perfect: all eleven path picks made and none missed so far (done once all hit).
       perfect: fates.length === 11 && !fates.includes("miss") ? (fates.every((f) => f === "hit") ? "done" : "alive") : null };
   });
