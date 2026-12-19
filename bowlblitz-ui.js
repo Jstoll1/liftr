@@ -1062,19 +1062,25 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const totals = (sel) => Object.fromEntries(M.map((n) => [n, base[n] + open.reduce((t, g) => t + (sel[g.id] ? gain[g.id][sel[g.id]][n] : 0), 0)]));
     const placeOf = (tot) => Object.fromEntries(M.map((n) => [n, 1 + M.filter((x) => tot[x] > tot[n]).length]));
     const nowP = placeOf(base), proj = totals(WI.sel), projP = placeOf(proj);
-    // The path: every combination of the games not set (sampled past 200k).
-    const free = open.filter((g) => !WI.sel[g.id]), combos = free.reduce((t, g) => t * wiOpts(g).length, 1), N = Math.min(combos, 200000), sample = combos > 200000;
-    let best = 99, worst = 0, firsts = 0, winSel = null; const stat = {}; free.forEach((g) => { stat[g.id] = {}; wiOpts(g).forEach((o) => { stat[g.id][o.k] = { n: 0, first: 0 }; }); });
-    const idx = free.map(() => 0);
+    // The path: every combination of the games not set (a random sample past
+    // 40k, so a phone never stalls). Flat arrays, no objects in the loop.
+    const free = open.filter((g) => !WI.sel[g.id]), combos = free.reduce((t, g) => t * wiOpts(g).length, 1), sample = combos > 40000, N = sample ? 30000 : combos;
+    const fi = M.indexOf(focus), fixed = M.map((n) => proj[n]);
+    const fo = free.map((g) => wiOpts(g)), fg = free.map((g, k) => fo[k].map((o) => M.map((n) => gain[g.id][o.k][n] || 0)));
+    const sn = free.map((g, k) => fo[k].map(() => 0)), sf = free.map((g, k) => fo[k].map(() => 0));
+    let best = 99, worst = 0, firsts = 0, winIdx = null; const idx = free.map(() => 0), tot = new Array(M.length);
     for (let c = 0; c < N; c++) {
-      if (sample) free.forEach((g, i) => { idx[i] = Math.floor(Math.random() * wiOpts(g).length); });
-      const sel = { ...WI.sel }; free.forEach((g, i) => { sel[g.id] = wiOpts(g)[idx[i]].k; });
-      const tot = totals(sel), pl = 1 + M.filter((x) => tot[x] > tot[focus]).length;
-      best = Math.min(best, pl); worst = Math.max(worst, pl);
-      free.forEach((g) => { const s = stat[g.id][sel[g.id]]; s.n++; if (pl === 1) s.first++; });
-      if (pl === 1) { firsts++; if (!winSel) winSel = sel; }
-      if (!sample) for (let i = 0; i < idx.length; i++) { idx[i]++; if (idx[i] < wiOpts(free[i]).length) break; idx[i] = 0; }
+      if (sample) for (let k = 0; k < idx.length; k++) idx[k] = Math.floor(Math.random() * fo[k].length);
+      for (let m = 0; m < M.length; m++) tot[m] = fixed[m];
+      for (let k = 0; k < idx.length; k++) { const gk = fg[k][idx[k]]; for (let m = 0; m < M.length; m++) tot[m] += gk[m]; }
+      let pl = 1; for (let m = 0; m < M.length; m++) if (tot[m] > tot[fi]) pl++;
+      if (pl < best) best = pl; if (pl > worst) worst = pl;
+      for (let k = 0; k < idx.length; k++) { sn[k][idx[k]]++; if (pl === 1) sf[k][idx[k]]++; }
+      if (pl === 1) { firsts++; if (!winIdx) winIdx = idx.slice(); }
+      if (!sample) for (let k = 0; k < idx.length; k++) { idx[k]++; if (idx[k] < fo[k].length) break; idx[k] = 0; }
     }
+    const winSel = winIdx ? Object.fromEntries(free.map((g, k) => [g.id, fo[k][winIdx[k]].k])) : null;
+    const stat = Object.fromEntries(free.map((g, k) => [g.id, Object.fromEntries(fo[k].map((o, q) => [o.k, { n: sn[k][q], first: sf[k][q] }]))]));
     const pct = (x) => `${x > 0 && x < 0.01 ? "<1" : Math.round(x * 100)}%`, ord = (p) => `${p}${p % 100 >= 11 && p % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][p % 10] || "th"}`;
     const tips = free.map((g) => { const os = wiOpts(g).filter((o) => o.k !== "push").map((o) => ({ k: o.k, rate: stat[g.id][o.k].n ? stat[g.id][o.k].first / stat[g.id][o.k].n : 0 })); const b = os.reduce((x, y) => (y.rate > x.rate ? y : x)), w = os.reduce((x, y) => (y.rate < x.rate ? y : x)); return { g, b, swing: b.rate - w.rate }; }).filter((t) => t.swing > 0.001).sort((x, y) => y.swing - x.swing).slice(0, 5);
     const nm = (n) => esc(sh(n)), isMe = focus === me();
