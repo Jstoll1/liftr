@@ -335,16 +335,16 @@ const app = {
       const inj = null;
       const players = await Promise.all(roster.slice(0, 20).map(async (p) => {
         if (!p.id) return { ...p, news: [] };
-        const key = `fxnews5:${p.id}`;
+        const key = `fxnews6:${p.id}`;
         let hit = debug ? null : await env.LIFTR_KV.get(key, "json");
         if (!hit) {
           const dbg = [];
           const get = async (src) => { try { const r = await fetch(src, { signal: AbortSignal.timeout(5000) }); dbg.push(`${new URL(src).pathname.split("/").slice(-3).join("/")} ${r.status}`); return r.ok ? await r.json() : null; } catch (e) { dbg.push(`${src.slice(0, 60)} ${String(e?.message || e).slice(0, 40)}`); return null; } };
-          // A story counts when ESPN tags the player, or names him (last
-          // name) in its headline or summary; the general feed's team
+          // A story counts when ESPN tags the player, or names him in full
+          // (first and last name) in its headline or summary; the general feed's team
           // stories that name neither are left out.
           const last = String(p.name || "").replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i, "").split(/\s+/).pop().toLowerCase();
-          const mine = (x) => (x.categories || []).some((c) => String(c.athleteId ?? c.athlete?.id ?? "") === String(p.id)) || (last.length > 2 && `${x.headline || ""} ${x.description || ""}`.toLowerCase().includes(last));
+          const mine = (x) => (x.categories || []).some((c) => String(c.athleteId ?? c.athlete?.id ?? "") === String(p.id)) || namesPlayer(`${x.headline || ""} ${x.description || ""}`, p.name); // tagged, or named in full: a shared last name alone is someone else (Taylor Swift is not D'Andre Swift)
           let news = [];
           if (Number(p.id) > 0) for (const src of [`https://site.api.espn.com/apis/fantasy/v2/games/ffl/news/players?limit=10&playerId=${encodeURIComponent(p.id)}`, `https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?athletes=${encodeURIComponent(p.id)}&limit=10`]) {
             const j = await get(src); const list = j?.feed || j?.articles || [];
@@ -5110,7 +5110,7 @@ async function handleWeekChat(request, env, corsHeaders, url = new URL(request.u
 // and the round ahead (all-time head to head, title history, seeds).
 // Playoff Drama, rewritten on the schedule (a page load's background time
 // is too short for the news reads and the long answer).
-const DRAMA_V = 17;
+const DRAMA_V = 18;
 async function dramaJob(env, force = false) {
   if (!env.OPENAI_API_KEY || !env.LIFTR_KV) return null;
   const cur = await env.LIFTR_KV.get(CURRENT_KEY, "json");
@@ -5125,13 +5125,23 @@ async function dramaJob(env, force = false) {
 
 // One player's recent ESPN stories (tagged or naming him), cached 20 minutes
 // under the Roster Wire's key so both share the reads.
+// Does this text name the player, first and last name both (any apostrophe
+// or dash: D'Andre, D’Andre, DAndre, or an initial)? A shared last name
+// alone does not count.
+function namesPlayer(text, name) {
+  const norm = (t) => ` ${String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’‘'`.]/g, "").replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const parts = norm(String(name || "").replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i, "")).trim().split(" ");
+  if (parts.length < 2) return false;
+  const t = norm(text), first = parts[0], last = parts.slice(1).join(" ");
+  return t.includes(` ${first} ${last} `) || t.includes(` ${first[0]} ${last} `);
+}
 async function playerNews(env, p) {
   if (!p?.id || !(Number(p.id) > 0)) return [];
-  const key = `fxnews5:${p.id}`;
+  const key = `fxnews6:${p.id}`;
   const hit = env.LIFTR_KV ? await env.LIFTR_KV.get(key, "json").catch(() => null) : null;
   if (hit) return hit.news || [];
   const last = String(p.name || "").replace(/\s+(Jr\.?|Sr\.?|II|III|IV)$/i, "").split(/\s+/).pop().toLowerCase();
-  const mine = (x) => (x.categories || []).some((c) => String(c.athleteId ?? c.athlete?.id ?? "") === String(p.id)) || (last.length > 2 && `${x.headline || ""} ${x.description || ""}`.toLowerCase().includes(last));
+  const mine = (x) => (x.categories || []).some((c) => String(c.athleteId ?? c.athlete?.id ?? "") === String(p.id)) || namesPlayer(`${x.headline || ""} ${x.description || ""}`, p.name); // tagged, or named in full: a shared last name alone is someone else (Taylor Swift is not D'Andre Swift)
   let news = [];
   for (const src of [`https://site.api.espn.com/apis/fantasy/v2/games/ffl/news/players?limit=10&playerId=${encodeURIComponent(p.id)}`, `https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?athletes=${encodeURIComponent(p.id)}&limit=10`]) {
     let j = null; try { const r = await fetch(src, { signal: AbortSignal.timeout(5000) }); j = r.ok ? await r.json() : null; } catch {}
@@ -5148,7 +5158,7 @@ async function playerNews(env, p) {
 // video on IG Live"). Titles and links only; cached 30 minutes.
 async function playerBuzz(env, p) {
   const name = String(p?.name || "").trim(); if (!name || /D\/ST/.test(name)) return [];
-  const key = `fxbuzz1:${name.toLowerCase()}`;
+  const key = `fxbuzz2:${name.toLowerCase()}`;
   const hit = env.LIFTR_KV ? await env.LIFTR_KV.get(key, "json").catch(() => null) : null;
   if (hit) return hit;
   let items = [];
@@ -5158,7 +5168,7 @@ async function playerBuzz(env, p) {
     const tag = (blk, t) => (blk.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)) || [])[1] || "";
     const un = (x) => x.replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
     const last = name.split(/\s+/).pop().toLowerCase();
-    items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => ({ headline: un(tag(m[1], "title")).slice(0, 200), source: un(tag(m[1], "source")).slice(0, 60), link: un(tag(m[1], "link")).slice(0, 400), at: Date.parse(un(tag(m[1], "pubDate"))) || null })).filter((x) => x.headline.toLowerCase().includes(last)).slice(0, 4);
+    items = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => ({ headline: un(tag(m[1], "title")).slice(0, 200), source: un(tag(m[1], "source")).slice(0, 60), link: un(tag(m[1], "link")).slice(0, 400), at: Date.parse(un(tag(m[1], "pubDate"))) || null })).filter((x) => namesPlayer(x.headline, name)).slice(0, 4);
   } catch {}
   try { await env.LIFTR_KV?.put(key, JSON.stringify(items), { expirationTtl: 1800 }); } catch {}
   return items;
