@@ -1733,6 +1733,12 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     const d = String(e.d ?? ""), [a, b, c, x] = d.split("|");
     switch (e.k) {
       case "bb-player": return [`Opened ${poss(d)} Bowl Blitz card`, ""];
+      case "bb-standings-jump": return ["Tapped their standing at the top of Scores", "jumped down to their row on the board"];
+      case "bb-tab-rules": return ["Read the Bowl Blitz rules", "the How it works tab on Picks"];
+      case "bb-tab-picks": return ["Went back to their picks", "from the How it works tab"];
+      case "bb-tab-ticket": return ["Opened their bracket", "the bracket tab on Picks"];
+      case "bb-picks": return ["Opened Bowl Blitz picks", ""];
+      case "bb-scores": return ["Opened the Bowl Blitz board", ""];
       case "bb-sub": return [`Tapped the points line on ${poss(d)} card`, "showed the points breakdown"];
       case "bb-vs": return ["Compared picks with someone (Bowl Blitz VS)", d ? name(d) : ""];
       case "bb-path": return [`Tapped PATH on ${poss(d)} card`, ""];
@@ -1859,7 +1865,9 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       || (x.k === "ins-tap" && /^close$/i.test(String(x.d || "")))
       || (x.k === "tap" && /#insights-close$| › Close$/.test(String(x.d || "")))
       || (x.k === "visit-end" && (Number(String(x.d || "").split("|")[1]) || 0) < 3 && !(Number(String(x.d || "").split("|")[4]) || 0))
-      || (x.k === "bb-scores" && near(x, (y) => y.k === "scoreboard" && y.at <= x.at, 4000))
+      || x.k === "bb-scores" || x.k === "bb-picks" /* in Bowl Blitz season every Scores and Picks visit is Bowl Blitz: "Went to" says it */
+      || (x.k === "bb-info" && /^bb|^\w+\d/.test(String(x.d || "")) && near(x, (y) => /^(game-info|game-final|gamecast)$/.test(y.k) && y.at >= x.at, 3000))
+      || (x.k === "tap" && /^ask-sheet › Ask$/.test(String(x.d || "")) && near(x, (y) => y.k === "week-ask", 30000))
       || (x.k === "bb-path" && near(x, (y) => y.k === "bb-path-run" && y.at >= x.at, 4000))
       || (x.k === "bb-game" && near(x, (y) => /^(game-info|game-final|gamecast)$/.test(y.k), 3000));
     for (const e of feed.filter((x) => !/^path-of-/.test(x.k) && !dupTap(x) && !noise(x)).slice().reverse()) {
@@ -1875,6 +1883,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       if (e.k === "out") { s.end = e.at; s.done = true; delete open[e.n]; continue; }
       if (e.k === "visit-end") s.vend = { at: e.at, ms: (Number(String(e.d || "").split("|")[1]) || 0) * 1000 };
       const last = s.acts[s.acts.length - 1];
+      if (e.k === "depth") { const [sc, pct] = String(e.d || "").split(":"), nm = `Went to ${SCREEN_NAME[sc] || SCREENS[sc] || sc}`, op = [...s.acts].reverse().find((x) => x.a === nm && x.scroll == null); if (op) { const p = Number(pct) || 0; op.scroll = p; op.d = [op.d, p >= 95 ? "scrolled to the bottom" : p < 5 ? "didn't scroll" : `scrolled ${p}% down`].filter(Boolean).join(" · "); s.end = Math.max(s.end, e.at); continue; } }
       if (e.k === "sheet-time") { const [id, sec] = String(e.d || "").split(":"); const op = [...s.acts].reverse().find((x) => x.sheet === id && !x.secs); if (op && Number(sec) >= 0) { op.secs = Number(sec); op.d = [op.d, `${dur(Number(sec) * 1000)} on it`].filter(Boolean).join(" · "); s.end = e.at; continue; } }
       const [a, d] = says(e, feed);
       if (last && last.a === a && last.d === d) { last.x++; last.ids.push(evId(e)); } else s.acts.push({ at: e.at, a, d, x: 1, ids: [evId(e)], go: null, sheet: /^(game-info|game-final|gamecast|bb-info|team-tap|status-tap)$/.test(e.k) ? "insights-modal" : null });
@@ -1925,7 +1934,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
         out.push({ at: run[0].at, a: `Flipped between ${screens[0]} and ${screens[1]}`, d: `${run.length} switches · ${screens.map((sc) => `${sc} ${dur(t(sc))}`).join(", ")}`, x: 1, ids: run.flatMap((x) => x.ids), go: run[run.length - 1].go, dur: run.reduce((n, x) => n + x.dur, 0) });
         i = j; continue;
       }
-      for (const x of run) { if (x.dur >= 5000) x.d = [x.d, dur(x.dur)].filter(Boolean).join(" · "); out.push(x); }
+      for (const x of run) { if (x.dur >= 5000) x.d = [x.d, `${dur(x.dur)} before the next tap`].filter(Boolean).join(" · "); out.push(x); }
       if (j === i) { out.push(acts[i]); i++; } else i = j;
     }
     return out;
