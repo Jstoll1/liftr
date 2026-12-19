@@ -129,8 +129,10 @@ body.lz-on { overflow: hidden; }
 .wpc-key i.pr, .wpc-key i.ac { position: static; }
 .wpc-v { white-space: nowrap; color: var(--dim); text-align: right; } .wpc-v b { color: var(--text, #fff); } .wpc-v em { font-style: normal; font-size: 10.5px; margin-left: 4px; }
 .vline { margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--meta); }
-.vbs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.vb { font-size: 11px; padding: 2px 7px; border-radius: 10px; background: rgba(255, 255, 255, .06); color: var(--text); white-space: nowrap; }
+.vbs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 7px; }
+.vb { display: inline-block; box-sizing: border-box; max-width: 100%; height: 22px; line-height: 22px; font-size: 11.5px; padding: 0 8px; border-radius: 11px; background: rgba(255, 255, 255, .06); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.vb.more { display: inline-block; padding: 0 8px; font-size: 11.5px; text-align: center; color: var(--cyan); background: rgba(79, 227, 240, .08); }
+.sh { flex-wrap: wrap; } .sh-vbs { flex: 0 0 100%; margin-top: 0; padding-left: 44px; box-sizing: border-box; }
 .exp-k { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
 .exp-k > div { padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line); min-width: 0; }
 .exp-k em { display: block; font: 700 9.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); font-style: normal; }
@@ -446,8 +448,9 @@ body.pv-open .tabs { display: none; }
 .acts li .exp { grid-column: 1 / -1; font-size: 13px; line-height: 1.4; color: var(--text-dim, #9aa); background: rgba(79, 227, 240, .06); border-radius: 6px; padding: 6px 8px; }
 .acts li + li { border-top: 1px solid rgba(255, 255, 255, .04); }
 .acts time { color: var(--dim); font: 12px var(--mono); padding-top: 2px; }
-.acts em { font-style: normal; color: var(--cyan); }
-.acts .x { color: var(--dim); font-size: 12.5px; }
+.acts li > span { line-height: 1.35; }
+.acts em { display: block; margin-top: 2px; font-style: normal; font-size: 12.5px; color: rgba(79, 227, 240, .85); }
+.acts .x { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; background: rgba(255, 255, 255, .06); color: var(--dim); font: 11px/18px var(--mono); vertical-align: 1px; }
 .acts li.new { animation: flash 2.4s ease-out; }
 @keyframes flash { 0%, 30% { background: rgba(61, 252, 143, .14); } }
 .acts .quiet { color: var(--dim); font-size: 13px; }
@@ -978,7 +981,7 @@ html, body { overflow-x: hidden; }
   .sess .who { flex: 1; min-width: 0; }
   .sess .meta { margin-top: 2px; font-size: 12.5px; }
   .sess .vsum { margin-top: 6px; }
-  .sh-r { align-self: center; }
+  .sh-r { align-self: flex-start; padding-top: 2px; }
   .sess { margin-bottom: 8px; }
   .acts { padding: 0 12px 8px 14px; }
   .vd { padding: 2px 6px; font-size: 11.5px; }
@@ -2570,7 +2573,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       [/^⚠/, "Something went wrong for them here: a failed tap, error or slow load."],
     ];
     const explain = (t) => { const out = []; for (const [re, f] of EXPLAIN) { const m = t.match(re); if (m) out.push(typeof f === "string" ? f : f(m)); } return out.slice(0, 3).join(" ") || "An action they took in the app."; };
-    const BADGES = [[/Saw a message from the Chief/, "💬", () => "saw your message"], [/Answered the Chief/, "✅", (d) => /thank/i.test(d) || !d ? "thanked you" : `replied: ${d}`], [/Saved a pick|Chang/, "✏️", () => "changed picks"], [/Opened a player card/, "🔍", (d) => d ? `${d}'s card` : "player card"], [/Asked Chief|Asked the history/, "❓", (d) => d ? `“${d.replace(/^“|”$/g, "")}”` : "asked the Chief"], [/Path to Win/i, "▶", (d, a) => { const m = String(a).match(/^Ran (.+?)'s? Path to Win/); return m ? `${m[1]}'s path` : d ? `Path ${d}` : "Path to Win"; }], [/Compared two players/, "⚔", (d) => d ? `VS ${d}` : "head to head"], [/Opened everyone's picks/, "📋", () => "everyone's picks"], [/^(Opened a live score|Watched a game|Opened game info|Opened a finished game|Opened the game)/i, "🏈", (d) => String(d || "a game").replace(/ · .*$/, "")], [/^⚠/, "⚠", (d, a) => a.replace(/^⚠\s*/, "")]];
+    const BADGES = [[/Saw a message from the Chief/, "💬", () => "saw your message"], [/Answered the Chief/, "✅", (d) => /thank/i.test(d) || !d ? "thanked you" : `replied: ${d}`], [/Saved a pick|Chang/, "✏️", () => "changed picks"], [/Opened a player card/, "🔍", (d) => d ? `${d}'s card` : "player card"], [/^Opened (.+?)'s? Bowl Blitz card/, "🔍", (d, a) => `${a.match(/^Opened (.+?)'s? Bowl Blitz card/)[1]}'s card`], [/^Opened the (.+) section in game info/, "📂", (d, a) => a.match(/^Opened the (.+) section/)[1]], [/^Read how ties are broken/, "📘", () => "tie rules"], [/^Closed .+ path/, null], [/Asked Chief|Asked the history/, "❓", (d) => d ? `“${d.replace(/^“|”$/g, "")}”` : "asked the Chief"], [/Path to Win/i, "▶", (d, a) => { const m = String(a).match(/^Ran (.+?)'s? Path to Win/); return m ? `${m[1]}'s path` : d ? `Path ${d}` : "Path to Win"; }], [/Compared two players/, "⚔", (d) => d ? `VS ${d}` : "head to head"], [/Opened everyone's picks/, "📋", () => "everyone's picks"], [/^(Opened a live score|Watched a game|Opened game info|Opened a finished game|Opened the game)/i, "🏈", (d) => String(d || "a game").replace(/ · .*$/, "")], [/^⚠/, "⚠", (d, a) => a.replace(/^⚠\s*/, "")]];
     const where = (a) => a.replace(/^(Went to |Looked at (the )?|Scrolled \d+% of )/, "").replace(/^game scores$/i, "Scores").replace(/^leaderboard$/i, "Scores");
     const sumOf = (acts) => {
       const real = acts.filter((a) => !PASSIVE.test(a.a) && !/^Tapped\b/.test(a.a));
@@ -2579,6 +2582,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const chips = [];
       for (const a of real) {
         const b = BADGES.find(([re]) => re.test(a.a));
+        if (b && b[1] === null) continue;
         const d = String(a.d || "").replace(/^for /, "").trim();
         const txt = b ? `${b[1]} ${b[2](d, a.a)}` : `${a.a.replace(/^🧠 /, "")}${d ? ` · ${d}` : ""}`;
         if (!chips.includes(txt)) chips.push(txt);
@@ -2603,8 +2607,8 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const meta = `${hm(s.start)}${s.live ? "" : s.done || s.end > s.start ? ` to ${hm(s.end)}` : ""}${s.live && people[s.n]?.screen && SCREENS[people[s.n].screen] ? ` · on ${SCREENS[people[s.n].screen]}` : ""}`;
       const fresh = s.acts.some((a) => a.ids.some((x) => st.fresh.has(x))) || st.fresh.has(`${s.n}|${s.start}|in`);
       return `<div class="sess t-${tier}${issues.length ? errs.length ? " bad" : " warn" : ""}${open ? " open" : " shut"}${s.live ? " live" : ""}${st.fresh.has(`${s.n}|${s.start}|in`) ? " fresh" : ""}${st.focus === id ? " focus" : ""}" data-v="${esc(id)}">
-        <div class="sh" data-open="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}">${av(s.n, "lg", s.live)}<div class="who"><div class="nm"><span class="nmt">${esc(name(s.n))}</span>${!s.live && s.end > seenBase.at ? `<i class="newb">NEW</i>` : ""}</div><div class="meta num">${esc(meta)}</div>${(() => { const sm = sumOf(s.acts); return `${sm.line ? `<div class="vline">${esc(sm.line)}</div>` : ""}${sm.badges ? `<div class="vbs">${sm.badges}</div>` : ""}`; })()}</div><div class="sh-r">${s.live ? `<span class="badge num" data-since="${s.since}">${clock(now - s.since)}</span>` : `<span class="tia num"><b>${esc(dur(ms))}</b><small>in app</small></span>`}<i class="vcar">${open ? "Close ▴" : "Open ▾"}</i>${open ? `<button type="button" class="cp${st.copied === id ? " ok" : ""}" data-copy="${esc(id)}" aria-label="Copy ${esc(name(s.n))}'s visit" title="Copy this visit">${st.copied === id ? "✓ Copied" : COPY_ICON}</button>` : ""}</div></div>
-        ${s.acts.length && open ? `<ul class="acts">${acts.map((a) => { const pid = `${s.n}|${a.at}`; return `<li class="${a.ids.some((x) => st.fresh.has(x)) && fresh ? "new" : ""}${/^⚠/.test(a.a) ? " iss" : ""}${a.go ? " go" : ""}${st.pv?.id === pid ? " on" : ""}" data-pid="${esc(pid)}" data-ex="${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}"${a.go ? ` data-go="${esc(a.go)}" data-pid="${esc(pid)}" data-who="${esc(s.n)}" data-at="${a.at}" data-what="${esc(a.a + (a.d ? ` ${a.d}` : ""))}" tabindex="0" role="button"` : ""}><time class="num">${esc(hm(a.at))}</time><span>${esc(a.a)}${a.d ? ` <em>${esc(a.d)}</em>` : ""}${a.x > 1 ? ` <span class="x">×${a.x}</span>` : ""}${a.go ? `<i class="peek" aria-hidden="true">▸</i>` : ""}</span>${EXO.has(pid) ? `<div class="exp">${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}</div>` : ""}</li>`; }).join("")}</ul>` : ""}
+        <div class="sh" data-open="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}">${av(s.n, "lg", s.live)}<div class="who"><div class="nm"><span class="nmt">${esc(name(s.n))}</span>${!s.live && s.end > seenBase.at ? `<i class="newb">NEW</i>` : ""}</div><div class="meta num">${esc(meta)}</div>${(() => { const sm = sumOf(s.acts); return `${sm.line ? `<div class="vline">${esc(sm.line)}</div>` : ""}`; })()}</div><div class="sh-r">${s.live ? `<span class="badge num" data-since="${s.since}">${clock(now - s.since)}</span>` : `<span class="tia num"><b>${esc(dur(ms))}</b><small>in app</small></span>`}<i class="vcar">${open ? "Close ▴" : "Open ▾"}</i>${open ? `<button type="button" class="cp${st.copied === id ? " ok" : ""}" data-copy="${esc(id)}" aria-label="Copy ${esc(name(s.n))}'s visit" title="Copy this visit">${st.copied === id ? "✓ Copied" : COPY_ICON}</button>` : ""}</div>${(() => { const sm = sumOf(s.acts); return sm.badges ? `<div class="vbs sh-vbs">${sm.badges}</div>` : ""; })()}</div>
+        ${s.acts.length && open ? `<ul class="acts">${acts.map((a) => { const pid = `${s.n}|${a.at}`; return `<li class="${a.ids.some((x) => st.fresh.has(x)) && fresh ? "new" : ""}${/^⚠/.test(a.a) ? " iss" : ""}${a.go ? " go" : ""}${st.pv?.id === pid ? " on" : ""}" data-pid="${esc(pid)}" data-ex="${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}"${a.go ? ` data-go="${esc(a.go)}" data-pid="${esc(pid)}" data-who="${esc(s.n)}" data-at="${a.at}" data-what="${esc(a.a + (a.d ? ` ${a.d}` : ""))}" tabindex="0" role="button"` : ""}><time class="num">${esc(hm(a.at))}</time><span>${esc(a.a)}${a.d || a.x > 1 ? `<em>${esc([a.d, a.x > 1 ? `${a.x} times` : ""].filter(Boolean).join(" · "))}</em>` : ""}${a.go ? `<i class="peek" aria-hidden="true">▸</i>` : ""}</span>${EXO.has(pid) ? `<div class="exp">${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}</div>` : ""}</li>`; }).join("")}</ul>` : ""}
       </div>`;
     };
     // Inside a group: one line per visit (time, device, length, what it
@@ -2617,7 +2621,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const sm = sumOf(s.acts), chipsHtml = sm.badges && sm.badges.trim() ? sm.badges : "";
       return `<div class="gv${open ? " open" : ""}${issues.length ? " warn" : ""}" data-v="${esc(id)}">
         <div class="gv-h" data-open="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"><time class="num">${esc(hm(s.start))}</time><span class="gv-d num">${esc(dur(ms))}${s.app ? ` · ${s.app === "home" ? "app" : "web"}` : ""}</span><span class="gv-w">${chipsHtml ? `<span class="gv-chips">${chipsHtml}</span>` : esc(sm.line || (issues[0] ? issues[0].a.replace(/^⚠\s*/, "") : `${s.acts.length} action${s.acts.length === 1 ? "" : "s"}`))}${issues.length ? ` <b class="iss">⚠ ${issues.length}</b>` : ""}</span>${open ? `<button type="button" class="gv-cp${st.copied === id ? " ok" : ""}" data-copy="${esc(id)}" title="Copy this visit">${st.copied === id ? "✓" : COPY_ICON}</button>` : ""}<i class="gv-car">${open ? "▴" : "▾"}</i></div>
-        ${open ? `<ul class="acts">${s.acts.map((a) => { const pid = `${s.n}|${a.at}`; return `<li class="${/^⚠/.test(a.a) ? "iss" : ""}${a.go ? " go" : ""}${st.pv?.id === pid ? " on" : ""}" data-pid="${esc(pid)}" data-ex="${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}"${a.go ? ` data-go="${esc(a.go)}" data-pid="${esc(pid)}" data-who="${esc(s.n)}" data-at="${a.at}" data-what="${esc(a.a + (a.d ? ` ${a.d}` : ""))}" tabindex="0" role="button"` : ""}><time class="num">${esc(hm(a.at))}</time><span>${esc(a.a)}${a.d ? ` <em>${esc(a.d)}</em>` : ""}${a.x > 1 ? ` <span class="x">×${a.x}</span>` : ""}${a.go ? `<i class="peek" aria-hidden="true">▸</i>` : ""}</span>${EXO.has(pid) ? `<div class="exp">${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}</div>` : ""}</li>`; }).join("")}</ul>` : ""}
+        ${open ? `<ul class="acts">${s.acts.map((a) => { const pid = `${s.n}|${a.at}`; return `<li class="${/^⚠/.test(a.a) ? "iss" : ""}${a.go ? " go" : ""}${st.pv?.id === pid ? " on" : ""}" data-pid="${esc(pid)}" data-ex="${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}"${a.go ? ` data-go="${esc(a.go)}" data-pid="${esc(pid)}" data-who="${esc(s.n)}" data-at="${a.at}" data-what="${esc(a.a + (a.d ? ` ${a.d}` : ""))}" tabindex="0" role="button"` : ""}><time class="num">${esc(hm(a.at))}</time><span>${esc(a.a)}${a.d || a.x > 1 ? `<em>${esc([a.d, a.x > 1 ? `${a.x} times` : ""].filter(Boolean).join(" · "))}</em>` : ""}${a.go ? `<i class="peek" aria-hidden="true">▸</i>` : ""}</span>${EXO.has(pid) ? `<div class="exp">${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}</div>` : ""}</li>`; }).join("")}</ul>` : ""}
       </div>`;
     };
     const rowsOf = (list) => {
