@@ -1020,7 +1020,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     body.scrollTop = keep ? top : 0;
     if (!el.dataset.bbWired) {
       el.dataset.bbWired = "1";
-      el.addEventListener("click", (e) => { const pb = e.target.closest("[data-bbpath]"); if (pb) { e.stopPropagation(); if (typeof closeRankSheet === "function") closeRankSheet(); tk("bb-path", pb.dataset.bbpath); return openWhatIf(pb.dataset.bbpath); } const r = e.target.closest("[data-bbsg]"); if (!r) return; e.stopPropagation(); if (typeof closeRankSheet === "function") closeRankSheet(); openGameTap(r.dataset.bbsg); });
+      el.addEventListener("click", (e) => { const pb = e.target.closest("[data-bbpath]"); if (pb) { e.stopPropagation(); if (typeof closeRankSheet === "function") closeRankSheet(); tk("bb-path", pb.dataset.bbpath); return bbPathRun(pb.dataset.bbpath); } const r = e.target.closest("[data-bbsg]"); if (!r) return; e.stopPropagation(); if (typeof closeRankSheet === "function") closeRankSheet(); openGameTap(r.dataset.bbsg); });
     }
   };
   // A game tap: the full gamecast (field and play log) when ESPN has it.
@@ -1107,8 +1107,91 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       if (e.target.closest("[data-wiall]")) { WI.all = !WI.all; return openWhatIf(); }
     }); m.addEventListener("change", (e) => { const s = e.target.closest("[data-wiwho]"); if (s) { WI.who = s.value; tk("bb-path", s.value); openWhatIf(); } }); }
   }
+  // Path to win, as all season (app.js openPathRun): the most likely way
+  // this member finishes first once every game in a locked window is
+  // played, run game by game in the DOS window: standings move, the win
+  // chance climbs, the games they need light up.
+  const ncdf = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
+  // Rough odds per result: the final margin is normal around the line (sd 13.5).
+  const wiProb = (g, k) => { const sp = wiLine(g), dw = ncdf(-sp / 13.5); if (k === "dw") return dw; if (k === "fc") return 0.5; if (k === "fw") return Math.max(0.01, 0.5 - dw); if (k === "push") return 0.02; return 0.5; };
+  let prToken = 0;
+  function bbPathRun(name) {
+    const ap = S.allp; if (!ap?.games) return openWhatIf(name);
+    document.querySelector(".pr-screen")?.remove();
+    const OUT = optedOut(), rows0 = (S.st?.rows || []).filter((r) => !OUT.has(r.manager)), M = rows0.map((r) => r.manager);
+    if (!M.includes(name)) return;
+    const open = S.games.filter((g) => ap.games.includes(g.id) && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID").sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+    const pts = Object.fromEntries(rows0.map((r) => [r.manager, r.overall]));
+    const fo = open.map((g) => wiOpts(g).filter((o) => o.k !== "push")), fpr = open.map((g, k) => fo[k].map((o) => wiProb(g, o.k))), fs = fpr.map((ps) => ps.reduce((a, b) => a + b, 0));
+    const fg = open.map((g, k) => fo[k].map((o) => { const r = wiRes(g, o.k); return M.map((n) => { const p = ap.picks?.[n]?.[g.id]; return p?.team ? bbPts(r, p) || 0 : 0; }); }));
+    const fi = M.indexOf(name), base = M.map((n) => pts[n]);
+    const pick = (k) => { let u = Math.random() * fs[k]; for (let q = 0; q < fpr[k].length; q++) { u -= fpr[k][q]; if (u <= 0) return q; } return fpr[k].length - 1; };
+    // Chance of first with some games fixed, by odds; and the likeliest winning path.
+    const sim = (fixed, N) => { let first = 0, best = null, bestL = -Infinity; const tot = new Array(M.length), idx = new Array(open.length);
+      for (let c = 0; c < N; c++) { let L = 0; for (let k = 0; k < open.length; k++) { idx[k] = fixed.has(k) ? fixed.get(k) : pick(k); L += Math.log(fpr[k][idx[k]] / fs[k]); }
+        for (let m = 0; m < M.length; m++) tot[m] = base[m]; for (let k = 0; k < open.length; k++) { const gk = fg[k][idx[k]]; for (let m = 0; m < M.length; m++) tot[m] += gk[m]; }
+        let pl = 1, ties = 1; for (let m = 0; m < M.length; m++) { if (tot[m] > tot[fi]) pl++; else if (m !== fi && tot[m] === tot[fi]) ties++; }
+        // A tie for first counts as a share; the path shown is an outright win when one exists.
+        if (pl === 1) { first += 1 / ties; const L2 = L - (ties > 1 ? 50 : 0); if (L2 > bestL) { bestL = L2; best = idx.slice(); } } }
+      return { p: first / N, best }; };
+    const start = sim(new Map(), 20000), path = start.best;
+    // A game they need: any other result there drops them out of first.
+    const need = path ? open.map((g, k) => { const tot0 = M.map((_, m) => base[m] + open.reduce((t, _g, j) => t + fg[j][path[j]][m], 0)); return fo[k].some((o, q) => { if (q === path[k]) return false; const t = tot0.map((v, m) => v - fg[k][path[k]][m] + fg[k][q][m]); return t.some((v, m) => m !== fi && v > t[fi]); }); }) : [];
+    const me = esc(sh(name)).toUpperCase(), token = ++prToken;
+    const m = document.createElement("div"); m.className = "pr-screen"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", `Path to win for ${sh(name)}`);
+    m.innerHTML = `<div class="pr-win"><div class="pr-bar"><span class="pr-grip" aria-hidden="true"></span><span class="pr-bar-t">PATH TO WIN <i>·</i> ${me}</span><button type="button" class="pr-skip">SKIP</button><button type="button" class="pr-close" aria-label="Close">✕</button></div>
+      <div class="pr-meter"><span class="pr-meter-l">WIN CHANCE</span><span class="pr-meter-bar"><i></i></span><b class="pr-meter-v">--</b></div>
+      <div class="pr-stand"><div class="pr-stand-h"><span>#</span><span>STANDINGS</span>${M.length > 5 ? `<button type="button" class="pr-more" aria-expanded="false">ALL ▾</button>` : ""}<span>PTS</span></div><ol class="pr-board"></ol></div>
+      <div class="pr-term"><div class="pr-lines"></div><span class="pr-cursor">█</span></div></div>`;
+    document.body.appendChild(m);
+    const board = m.querySelector(".pr-board"), lines = m.querySelector(".pr-lines"), term = m.querySelector(".pr-term"), ROW = 24; let SHOW = Math.min(5, M.length), fast = false;
+    const rowsEl = Object.fromEntries(M.map((n) => { const li = document.createElement("li"); li.className = `pr-row${n === name ? " me" : ""}`; li.innerHTML = `<span class="pr-rk"></span><span class="pr-nm">${esc(sh(n).toUpperCase())}</span><span class="pr-gain"></span><span class="pr-pt"></span>`; board.appendChild(li); return [n, li]; }));
+    const pad = (v) => (typeof pts2 === "function" ? pts2(v) : String(v));
+    const paint = (gains = {}) => { const order = [...M].sort((a, b) => pts[b] - pts[a] || (a === name ? -1 : b === name ? 1 : 0)), at = order.indexOf(name), shown = at < SHOW ? order.slice(0, SHOW) : [...order.slice(0, SHOW - 1), name]; board.style.height = `${SHOW * ROW}px`;
+      order.forEach((n) => { const li = rowsEl[n], rank = 1 + order.findIndex((x) => pts[x] === pts[n]), tied = order.filter((x) => pts[x] === pts[n]).length > 1; li.querySelector(".pr-rk").textContent = `${tied ? "T" : ""}${rank}`; li.querySelector(".pr-pt").textContent = pad(pts[n]); li.querySelector(".pr-gain").textContent = gains[n] ? `${gains[n] > 0 ? "+" : ""}${gains[n]}` : ""; li.classList.remove("gained"); if (gains[n] > 0) { void li.offsetWidth; li.classList.add("gained"); } const slot = shown.indexOf(n); li.classList.toggle("off", slot < 0); li.style.transform = `translateY(${(slot < 0 ? SHOW : slot) * ROW}px)`; }); };
+    paint();
+    const bar = m.querySelector(".pr-meter-bar i"), val = m.querySelector(".pr-meter-v"), pctT = (v) => (v >= 0.995 ? "99%+" : v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
+    const meter = (v, done) => { bar.style.width = `${Math.max(2, Math.min(100, v * 100)).toFixed(1)}%`; m.querySelector(".pr-meter").classList.toggle("won", !!done); val.textContent = done ? "1ST" : pctT(v); };
+    meter(start.p);
+    m.querySelector(".pr-more")?.addEventListener("click", (e) => { const o = SHOW < M.length; SHOW = o ? M.length : Math.min(5, M.length); m.classList.toggle("all", o); e.currentTarget.textContent = o ? "TOP 5 ▴" : "ALL ▾"; paint(); });
+    const alive = () => token === prToken && document.body.contains(m), wait = (ms) => new Promise((r) => setTimeout(r, fast ? 0 : ms));
+    const line = (html, cls = "") => { const d = document.createElement("div"); d.className = `pr-line ${cls}`; d.innerHTML = html; lines.appendChild(d); if (!fast) term.scrollTop = term.scrollHeight; return d; };
+    const close = () => { prToken++; m.classList.add("out"); setTimeout(() => m.remove(), 220); };
+    m.querySelector(".pr-close").addEventListener("click", close);
+    m.querySelector(".pr-skip").addEventListener("click", (e) => { fast = true; e.currentTarget.remove(); });
+    const logo = (id) => (typeof logoUrl === "function" ? `<img class="pr-logo" src="${logoUrl(id)}" alt="" onerror="this.style.visibility='hidden'" />` : "");
+    tk("bb-path-run", name);
+    (async () => {
+      const cmd = line("", "cmd"), txt = `C:\\> PATH ${me}`; for (let k = 1; k <= txt.length && !fast; k++) { if (!alive()) return; cmd.textContent = txt.slice(0, k); await wait(28); } cmd.textContent = txt;
+      const dots = line("SIMULATING", "dim"); for (let k = 0; k < 6 && alive() && !fast; k++) { dots.textContent = `SIMULATING${".".repeat(1 + (k % 3))}`; await wait(220); }
+      if (!alive()) return;
+      if (!path) { dots.textContent = "SIMULATING..."; line(`No path left: ${esc(sh(name))} can't finish first after the games left in locked windows.`, "bad"); m.querySelector(".pr-skip")?.remove(); return; }
+      dots.textContent = `SIMULATING ${open.length} GAME${open.length === 1 ? "" : "S"}...`;
+      const queue = open.map((g) => line(`<span class="pr-gc"><span class="pr-gl">${logo(g.awayId)}${logo(g.homeId)}</span><span class="pr-gt">${esc(shortOf(g.away))} @ ${esc(shortOf(g.home))}</span><span class="pr-gp"></span></span>`, "g queued"));
+      await wait(400); const fixed = new Map();
+      for (let k = 0; k < open.length; k++) {
+        if (!alive()) return;
+        const g = open[k], q = path[k], o = fo[k][q], gains = {}; M.forEach((n, mi) => { if (fg[k][q][mi]) gains[n] = fg[k][q][mi]; });
+        const mine = gains[name] || 0;
+        queue[k].className = `pr-line g ${need[k] ? "need" : "free"}${fast ? "" : " typing"}`;
+        queue[k].innerHTML = `<span class="pr-gc"><span class="pr-gl">${logo(g.awayId)}${logo(g.homeId)}</span><span class="pr-gt">${esc(wiText(g, o.k))}${g.status === "LIVE" ? ` <em class="pr-live">LIVE ${g.awayScore}–${g.homeScore}</em>` : ""}</span><span class="pr-gp${mine > 0 ? " up" : mine < 0 ? " dn" : ""}">${mine > 0 ? `+${mine}` : mine < 0 ? mine : need[k] ? "NEEDED" : ""}</span></span>`;
+        if (!fast) { term.scrollTop = Math.max(0, queue[k].offsetTop - term.clientHeight + queue[k].offsetHeight + 60); await wait(450); queue[k].classList.remove("typing"); }
+        for (const n in gains) pts[n] += gains[n];
+        fixed.set(k, q); const last = k === open.length - 1;
+        meter(last ? 1 : sim(fixed, 2500).p, last); paint(fast ? {} : gains);
+        await wait(need[k] ? 320 : 160);
+      }
+      if (!alive()) return;
+      m.querySelector(".pr-skip")?.remove(); m.querySelector(".pr-cursor")?.remove();
+      const top = Math.max(...Object.values(pts)), tied = M.filter((n) => pts[n] === top).length > 1, free = need.filter((x) => !x).length, oneIn = start.p > 0 ? Math.max(2, Math.round(1 / start.p)) : null;
+      const foot = document.createElement("div"); foot.className = "pr-end";
+      foot.innerHTML = `${free ? `<div class="pc-free">The other ${free} game${free === 1 ? "" : "s"} can go either way.</div>` : ""}${tied ? `<div class="pc-tie">Tied at ${top}: the tiebreak decides it.</div>` : ""}<div class="pc-win">${me} IN 1ST</div><div class="pc-free">After the ${open.length} game${open.length === 1 ? "" : "s"} left in ${[...new Set(open.map((g) => g.windowId))].join(" and ")}.</div><div class="pc-foot"><span>${oneIn ? (oneIn > 10000 ? "Rarer than 1 in 10,000" : `About 1 in ${oneIn.toLocaleString()}`) : ""}</span><span class="pc-btns"><button type="button" class="pc-replay">↻ Replay</button></span></div>`;
+      foot.querySelector(".pc-replay").addEventListener("click", () => bbPathRun(name));
+      lines.appendChild(foot); term.scrollTop = term.scrollHeight;
+    })();
+  }
   // Ask the Chief opens a Bowl Blitz path here.
-  window.bbOpenPath = (who) => openWhatIf(who);
+  window.bbOpenPath = (who) => bbPathRun(who);
   // Head to head, as all season: two members side by side on every public pick.
   const H2 = { a: null, b: null };
   function openH2H(a, b) {
