@@ -1159,6 +1159,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const close = () => { prToken++; m.classList.add("out"); setTimeout(() => m.remove(), 220); };
     m.querySelector(".pr-close").addEventListener("click", close);
     m.querySelector(".pr-skip").addEventListener("click", (e) => { fast = true; e.currentTarget.remove(); });
+    // Drag down to close, same as the season run; a short drag springs back.
+    if (typeof pullToClose === "function") { const win = m.querySelector(".pr-win"); pullToClose(win, win, close, 110); }
     const logo = (id) => (typeof logoUrl === "function" ? `<img class="pr-logo" src="${logoUrl(id)}" alt="" onerror="this.style.visibility='hidden'" />` : "");
     tk("bb-path-run", name);
     (async () => {
