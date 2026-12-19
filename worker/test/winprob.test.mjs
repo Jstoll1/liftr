@@ -90,5 +90,7 @@ test("bracket standings: points, the most still possible, knocked-out picks", ()
   assert.equal(by.Z.ticket, null);
   assert.equal(rows[0].manager, "Y");
   assert.equal(by.Y.perfect, null); // no full path picked
+  const P = bracketStandings({ W: { ticket: { finalistA: "B", finalistB: "C", champion: "B", path: { g1: "B", g2: "A" } } } }, [{ id: "r1", round: "R1", home: "A", away: "B", status: "FINAL", homeScore: 10, awayScore: 20 }], cfg2)[0].path;
+  assert.deepEqual(P, { g1: { team: "B", fate: "hit" }, g2: { team: "A", fate: "miss" } });
 
 });
