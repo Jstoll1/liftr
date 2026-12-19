@@ -1730,6 +1730,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     const d = String(e.d ?? ""), [a, b, c, x] = d.split("|");
     switch (e.k) {
       case "bb-player": return [`Opened ${poss(d)} Bowl Blitz card`, ""];
+      case "bb-sub": return [`Tapped the points line on ${poss(d)} card`, "showed the points breakdown"];
       case "bb-vs": return ["Compared picks with someone (Bowl Blitz VS)", d ? name(d) : ""];
       case "bb-path": return [`Tapped PATH on ${poss(d)} card`, ""];
       case "bb-path-run": return [`Ran ${poss(a)} Path to Win`, b ? `${b}% to finish first` : ""];
