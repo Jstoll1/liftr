@@ -199,6 +199,29 @@ export function scoreTicket(t, games, cfg) {
   return { pts, left };
 }
 
+// Bracket standings: each member's bracket with its points so far, the most it
+// can still score (a finalist or champion already knocked out counts for
+// nothing; the perfect bonus only while no pick has missed), and the fates of
+// its eleven path picks. Ranked by points, then the most still possible.
+export function bracketStandings(entries, games, cfg) {
+  const tt = cfg.titleTicket, fin = games.filter((g) => g.round && g.round !== "BOWL" && g.status === "FINAL" && g.home && g.away);
+  const out = (team) => fin.some((g) => (g.home === team || g.away === team) && (g.homeScore > g.awayScore ? g.away : g.home) === team);
+  const nc = games.find((g) => g.round === "NC"), ncDone = nc?.status === "FINAL";
+  const rows = Object.entries(entries).map(([m, e]) => {
+    const t = ticketOf(e, cfg);
+    if (!t) return { manager: m, ticket: null, pts: 0, max: 0, hits: 0, misses: 0, open: 0 };
+    const s = scoreTicket(t, games, cfg), fates = pathFates(t.path, games);
+    const inFinal = nc?.home && nc?.away ? [nc.home, nc.away] : null;
+    const alive = (team) => (inFinal ? inFinal.includes(team) : !out(team));
+    const left = ncDone ? 0 : (inFinal ? 0 : [t.finalistA, t.finalistB].filter(alive).length * tt.finalistPts) + (alive(t.champion) ? tt.championPts : 0) + (fates.length === 11 && !fates.includes("miss") ? tt.perfectPts || 0 : 0);
+    return { manager: m, ticket: { finalistA: t.finalistA, finalistB: t.finalistB, champion: t.champion }, pts: s.pts, max: s.pts + left, hits: fates.filter((f) => f === "hit").length, misses: fates.filter((f) => f === "miss").length, open: fates.filter((f) => f === "open").length, champOut: !alive(t.champion), finalistsOut: [t.finalistA, t.finalistB].filter((x) => !alive(x)),
+      // Perfect: all eleven path picks made and none missed so far (done once all hit).
+      perfect: fates.length === 11 && !fates.includes("miss") ? (fates.every((f) => f === "hit") ? "done" : "alive") : null };
+  });
+  rows.sort((a, b) => b.pts - a.pts || b.max - a.max || b.hits - a.hits || a.manager.localeCompare(b.manager));
+  return rows;
+}
+
 // Standings: overall (picks + ticket), each window, CFP picks right, most
 // still possible and alive flags; ties broken by the title game total, then
 // CFP picks right, then shared.
@@ -710,6 +733,15 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       if (url.searchParams.get("manager") === "Andrew") return json({ error: "Hidden" }, 403, cors);
       const all = await loadAll(), shown = games.filter((g) => g.home && g.away && isPublic(games, g, now));
       return json({ games: shown.map((g) => g.id), picks: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, Object.fromEntries(shown.map((g) => [g.id, effectivePick(e?.picks, g, now)]))])) }, 200, noStore);
+    }
+    // Everyone's bracket and its standing, once brackets lock (the first
+    // playoff kickoff). Andrew never sees picks (league rule).
+    if (path === "/brackets") {
+      if (url.searchParams.get("manager") === "Andrew") return json({ error: "Hidden" }, 403, cors);
+      const locks = Date.parse(firstKickoff(games, cfg.titleTicket.locksAt));
+      if (now < locks) return json({ locked: false, locksAt: new Date(locks).toISOString() }, 200, noStore);
+      const out = new Set(cfg.optOut || []), all = Object.fromEntries(Object.entries(await loadAll()).filter(([m]) => !out.has(m)));
+      return json({ locked: true, rows: bracketStandings(all, games, cfg), scoring: { finalist: cfg.titleTicket.finalistPts, champion: cfg.titleTicket.championPts, perfect: cfg.titleTicket.perfectPts || 0 } }, 200, noStore);
     }
     if (path.startsWith("/picks/game/")) {
       const g = games.find((x) => x.id === decodeURIComponent(path.slice(12)));
