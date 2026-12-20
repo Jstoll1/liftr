@@ -64,7 +64,19 @@
 #bbx .bbx-st2.w b, #bbx .bbx-st2.w i { color: var(--text); } #bbx .bbx-sr .bbx-st2:not(.w) b { color: var(--text); }
 #bbx .bbx-sl { width: 24px; height: 24px; object-fit: contain; flex: none; }
 #bbx .bbx-sr > small { font-size: 11.5px; color: var(--text-dim); }
-#bbx .bbx-cd, #bbx .bbx-ps, #bbx .bbx-bar { margin-bottom: 12px; } #bbx .bbx-ps { display: flex; width: 100%; } #bbx .bbx-ps .ps-right { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-dim); }
+#bbx .bbx-cd, #bbx .bbx-ps, #bbx .bbx-bar, #bbx .bbx-tk { margin-bottom: 12px; }
+#bbx .bbx-tk { display: flex; align-items: stretch; height: 40px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--card-bg); overflow: hidden; }
+#bbx .tk-vp { position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent); user-select: none; -webkit-user-select: none; }
+#bbx .tk-track { position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; will-change: transform; }
+#bbx .tk-set { display: inline-flex; align-items: center; }
+#bbx .tk-i { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 4px; }
+#bbx .tk-i i { font-style: normal; font-family: "Press Start 2P", monospace; font-size: 8px; letter-spacing: .04em; opacity: .75; }
+#bbx .tk-i b { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#bbx .tk-i.you { color: var(--neon-cyan); } #bbx .tk-i.you.neg b { color: var(--neon-pink); }
+#bbx .tk-i.live { color: var(--neon-cyan); } #bbx .tk-i.up { color: var(--neon-green); } #bbx .tk-i.down { color: var(--neon-pink); } #bbx .tk-i.gold { color: var(--arcade-gold); }
+#bbx .tk-sep { padding: 0 10px; font-size: 7px; color: rgba(var(--neon-purple-rgb), .7); }
+#bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); box-shadow: inset 0 0 0 1px rgba(var(--neon-cyan-rgb), .15); }
+#bbx .tk-go { flex: none; display: flex; align-items: center; padding: 0 12px; border: 0; border-left: 1px solid var(--card-border); background: none; color: var(--text-dim); font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .02em; cursor: pointer; } #bbx .bbx-ps { display: flex; width: 100%; } #bbx .bbx-ps .ps-right { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-dim); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 #bbx .bbx-bl img { width: 30px; height: 30px; object-fit: contain; } #bbx .bbx-bl span { flex: 1; } #bbx .bbx-bl b { color: var(--text); font-weight: 600; } #bbx .bbx-bl em { font-style: normal; white-space: nowrap; color: var(--text-dim); }
 #bbx .bbx-bl.due { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--arcade-gold); } #bbx .bbx-bl.due b, #bbx .bbx-bl.due em { color: var(--arcade-gold); }
@@ -422,17 +434,83 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const lg = (id) => id && typeof logoUrl === "function" ? `<img class="cd-logo" src="${logoUrl(id)}" alt="" loading="lazy">` : "";
     return `<div class="picks-countdown bbx-cd${ms < 3600e3 ? " soon" : ""}"><span class="cd-top"><span class="cd-left"><span class="cd-label"><u></u>${next.id === first?.id ? "FIRST UP" : "NEXT UP"}<span class="cd-match">${lg(next.awayId)}<span>${esc(shortT(next.away))} <i>at</i> ${esc(shortT(next.home))}</span>${lg(next.homeId)}</span></span><span class="cd-cells">${cells}</span></span><span class="cd-card"><em>YOUR CARD</em><span class="cd-riding"><b>${riding}</b><i>PTS<br>RIDING</i></span><span class="cd-status">${(() => { const w = (S.cfg?.windows || []).find((x) => x.id === gs[0]?.windowId); return w && Date.now() < Date.parse(w.opensAt || 0) ? `<span class="cd-chip soon">Opens ${esc(new Date(w.opensAt).toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" }))}</span>` : chip(picked === open.length, `${picked}/${open.length}`); })()}</span></span></span></div>`;
   }
+  // The ticker: the signed-in member's Bowl Blitz at a glance (place and
+  // points, win chance, the gap to the lead, this week's record, what the
+  // open window still needs and when it locks, the bracket), scrolling. Tap
+  // to stop or start it; flick it and it coasts, then picks up its pace.
+  // STANDINGS stays put on the right.
   function placeHtml() {
-    const r = S.st?.rows || [], i = r.findIndex((x) => x.manager === me());
-    const mine = r[i];
-    return `<button type="button" class="picks-standing bbx-ps" data-bbtab="standings"><span class="ps-rank">${mine && mine.overall ? ordinal(i + 1) : "—"}</span><span class="ps-score">${mine ? mine.overall : 0} PTS</span>${(() => {
-      // What this card still needs for the window that locks next.
-      const now = Date.now(), wins = S.cfg?.windows || [], w = wins.find((x) => !winLocked(x.id) && now >= Date.parse(x.opensAt || 0)); if (!w) return "";
+    const r = S.st?.rows || [], i = r.findIndex((x) => x.manager === me()), mine = r[i], now = Date.now();
+    const it = (cls, k, v) => `<span class="tk-i ${cls}">${k ? `<i>${k}</i>` : ""}<b>${v}</b></span>`;
+    const pts = (v) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v)}`, items = [];
+    if (mine) {
+      const tied = r.filter((x) => x.overall === mine.overall).length > 1, place = 1 + r.filter((x) => x.overall > mine.overall).length;
+      items.push(it("you", tied ? `T${place}` : ordinal(place).toUpperCase(), `${mine.overall < 0 ? "−" : ""}${Math.abs(mine.overall)} PTS`).replace('class="tk-i you"', `class="tk-i you${mine.overall < 0 ? " neg" : ""}"`));
+      if (mine.chance != null) items.push(it("live", "WIN", `${mine.chance >= 99.5 ? "99%+" : mine.chance > 0 && mine.chance < 1 ? "<1%" : `${Math.round(mine.chance)}%`}`));
+      // The lead: how far ahead, tied, or how far back.
+      const top = Math.max(...r.map((x) => x.overall)), leaders = r.filter((x) => x.overall === top), next = Math.max(...r.filter((x) => x.overall < top).map((x) => x.overall), -Infinity);
+      if (mine.overall === top) items.push(leaders.length > 1 ? it("gold", "TIED FOR 1ST", `with ${leaders.filter((x) => x.manager !== me()).map((x) => esc(sh(x.manager))).join(", ")}`) : it("gold", "1ST BY", `${Number.isFinite(next) ? top - next : 0}`));
+      else items.push(it("gold", "LEADER", `${leaders.map((x) => esc(sh(x.manager))).join(", ")} ${top} · you're ${top - mine.overall} back`));
+      // This week's record, while it's being played.
+      const lw = (S.cfg?.windows || []).find((w) => winLocked(w.id) && S.games.some((g) => g.windowId === w.id && g.status !== "FINAL" && g.status !== "VOID")), rec = lw && mine.rec?.[lw.id];
+      if (rec) items.push(it(rec[0] >= rec[1] ? "up" : "down", lw.id, `${rec[0]}–${rec[1]}`));
+    }
+    // The window open for picks: how full the card is, what's missing, and the lock clock.
+    const w = (S.cfg?.windows || []).find((x) => !winLocked(x.id) && now >= Date.parse(x.opensAt || 0));
+    if (w) {
       const gs = S.games.filter((g) => g.windowId === w.id && g.home && g.away && g.status !== "VOID"), n = gs.filter((g) => S.draft[g.id]?.team).length;
-      const need = [n < gs.length && `${gs.length - n} pick${gs.length - n === 1 ? "" : "s"}`, (S.cfg?.lockWindows || ["W1", "W2"]).includes(w.id) && !gs.some((g) => S.draft[g.id]?.lock) && "lock", tbGame(w.id) && S.tbs?.[w.id] == null && "tiebreaker", !(Date.parse(S.cfg?.titleTicket?.locksAt || 0) <= now) && !(S.ticket?.finalistA && S.ticket?.finalistB && S.ticket?.champion) && "bracket"].filter(Boolean);
-      return need.length ? `<span class="ps-need">⚠ ${esc(need.join(" · "))}</span>` : `<span class="ps-need ok">✓ Card complete</span>`;
-    })()}<span class="ps-right">STANDINGS ▸</span></button>`;
+      const lockAt = Math.min(...gs.map((g) => Date.parse(g.kickoff)).filter(Number.isFinite)), left = lockAt - now, d = Math.floor(left / 864e5), h = Math.floor((left % 864e5) / 36e5), mm = Math.floor((left % 36e5) / 6e4);
+      if (me()) items.push(it(n === gs.length ? "up" : "gold", `${w.id} PICKS`, `${n}/${gs.length}`));
+      if (Number.isFinite(left) && left > 0) items.push(it(left < 864e5 ? "down" : "live", `${w.id} LOCKS IN`, d ? `${d}D ${h}H` : h ? `${h}H ${mm}M` : `${mm}M`));
+      if (me() && (S.cfg?.lockWindows || ["W1", "W2"]).includes(w.id) && !gs.some((g) => S.draft[g.id]?.lock)) items.push(it("down", "🔒 LOCK", "not set"));
+      if (me() && tbGame(w.id) && S.tbs?.[w.id] == null) items.push(it("down", "TIEBREAKER", "not set"));
+    }
+    // The bracket: points so far and whether the champion is still alive.
+    if (mine && Date.parse(S.cfg?.titleTicket?.locksAt || 0) <= now) {
+      const ch = S.ticket?.champion || S.entry?.ticket?.champion, out = ch && S.games.some((g) => g.status === "FINAL" && g.round && g.round !== "BOWL" && (g.home === ch || g.away === ch) && (g.homeScore > g.awayScore ? g.away : g.home) === ch);
+      items.push(it("gold", "🏆 BRACKET", `${mine.ticket || 0} PTS${ch ? ` · ${esc(shortOf(ch))} ${out ? "out" : "alive"}` : ""}`).replace('class="tk-i gold"', `class="tk-i ${out ? "down" : "gold"}"`));
+    }
+    if (!items.length) items.push(it("live", "BOWL BLITZ", "standings, picks and the bracket"));
+    const set = items.join('<span class="tk-sep" aria-hidden="true">◆</span>') + '<span class="tk-sep" aria-hidden="true">◆</span>';
+    return `<div class="bbx-tk${S.tkPaused ? " paused" : ""}" role="marquee" aria-label="Your Bowl Blitz"><div class="tk-vp"><div class="tk-track" style="transform:translateX(${Math.round(S.tkX || 0)}px)"><span class="tk-set">${set}</span><span class="tk-set" aria-hidden="true">${set}</span></div></div><button type="button" class="tk-go" data-bbtab="standings">STANDINGS ▸</button></div>`;
   }
+  // One animation loop for the ticker: drifts left, coasts after a flick,
+  // wraps around; stops while paused, hidden or off screen.
+  const TK = { v: 0, drag: null, last: 0, raf: 0 };
+  const tkSpeed = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : -34);
+  function tkLoop(t) {
+    TK.raf = 0; const el = document.querySelector("#bbx .bbx-tk .tk-track"); if (!el || document.hidden) return;
+    const dt = Math.min(0.05, (t - (TK.last || t)) / 1000); TK.last = t;
+    const W = el.firstElementChild?.offsetWidth || 0;
+    if (!TK.drag) {
+      const base = S.tkPaused ? 0 : tkSpeed();
+      // A flick coasts and slows to the cruising pace (or to a stop when paused).
+      if (Math.abs(TK.v - base) > 2) TK.v = base + (TK.v - base) * Math.pow(0.06, dt); else TK.v = base;
+      S.tkX = (S.tkX || 0) + TK.v * dt;
+    }
+    if (W) { while (S.tkX <= -W) S.tkX += W; while (S.tkX > 0) S.tkX -= W; }
+    el.style.transform = `translateX(${S.tkX}px)`;
+    if (TK.v !== 0 || TK.drag || (!S.tkPaused && tkSpeed())) TK.raf = requestAnimationFrame(tkLoop);
+  }
+  const tkKick = () => { if (!TK.raf) { TK.last = 0; TK.raf = requestAnimationFrame(tkLoop); } };
+  document.addEventListener("pointerdown", (e) => {
+    const vp = e.target.closest?.("#bbx .bbx-tk .tk-vp"); if (!vp) return;
+    TK.drag = { x0: e.clientX, x: e.clientX, t: performance.now(), sx: S.tkX || 0, moved: false, id: e.pointerId, hist: [] };
+  });
+  document.addEventListener("pointermove", (e) => {
+    const d = TK.drag; if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x0; if (Math.abs(dx) > 6) d.moved = true;
+    if (d.moved) { S.tkX = d.sx + dx; d.hist.push([performance.now(), e.clientX]); if (d.hist.length > 6) d.hist.shift(); tkKick(); }
+  });
+  const tkUp = (e) => {
+    const d = TK.drag; if (!d || e.pointerId !== d.id) return; TK.drag = null;
+    if (!d.moved) { S.tkPaused = !S.tkPaused; document.querySelector("#bbx .bbx-tk")?.classList.toggle("paused", S.tkPaused); tk("bb-ticker", S.tkPaused ? "pause" : "play"); TK.v = S.tkPaused ? 0 : tkSpeed(); tkKick(); return; }
+    // Flick: the speed over the last few moves, capped.
+    const h = d.hist, a = h[0], b = h[h.length - 1]; TK.v = a && b && b[0] > a[0] ? Math.max(-2400, Math.min(2400, ((b[1] - a[1]) / (b[0] - a[0])) * 1000)) : 0;
+    tk("bb-ticker", "flick"); tkKick();
+  };
+  document.addEventListener("pointerup", tkUp); document.addEventListener("pointercancel", tkUp);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) tkKick(); });
   const ordinal = (n) => n + (["th", "st", "nd", "rd"][((n % 100) - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
   // Weekly Picks | Bracket: one switch (bracket ✓ once saved, ! while it is
   // due), and on Picks one line saying where your bracket stands.
@@ -889,6 +967,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   }
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
+    setTimeout(tkKick, 0);
     // The countdown tick repaints once when the window locks (its first
     // kickoff), so the pick buttons lock in place without a refresh.
     S.lockedAtPaint = winLocked(S.win);
