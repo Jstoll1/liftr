@@ -1835,13 +1835,22 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   };
   setInterval(() => wdSend(false), 10 * 60000);
   addEventListener("visibilitychange", () => { if (document.hidden) wdSend(true); });
+  // The board is judged only once it has had a fair chance to refresh: two
+  // and a half minutes after the phone wakes, a sheet closes or the board
+  // opens (a phone asleep overnight read as "not refreshed in 417 min").
+  const WDR = { at: Date.now() + 150e3 };
+  const wdSettle = () => { WDR.at = Date.now() + 150e3; };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { wdSettle(); bbPoll(); } });
   setInterval(async () => {
-    if (document.hidden || !document.getElementById("bbx")) return;
+    if (document.hidden || !document.getElementById("bbx") || document.getElementById("bbx-sh")) return wdSettle();
+    if (Date.now() < WDR.at) return;
     const on = S.games.filter((g) => g.espnId && (g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3)));
     if (!on.length) { WD.miss = {}; return; }
     const age = Date.now() - (S.loadedAt || Date.now());
     if (age > 120e3 && !document.getElementById("bbx-sh")) { WS.stuck++; wdNote(`Bowl Blitz board: not refreshed in ${Math.round(age / 60e3)} min`); }
-    const sync = S.espn?.at ? Date.now() - S.espn.at : 0;
+    // How old the Worker's ESPN copy was when this board last fetched it
+    // (the board's own age is the check above).
+    const sync = S.espn?.at && S.loadedAt ? S.loadedAt - S.espn.at : 0;
     if (sync > 5 * 60e3) wdNote(`Bowl Blitz board: the Worker's ESPN data is ${Math.round(sync / 60e3)} min old`);
     if (++WD.n % 2) return;
     try {
@@ -1859,12 +1868,15 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     } catch {}
   }, 60000);
   // Live: while a game is on, scores and standings refresh every 20 seconds.
-  setInterval(async () => {
-    if (document.hidden || !document.getElementById("bbx") || S.polling) return;
+  // A refresh that hangs (an iPhone after a network change) is given up on
+  // after a minute, so the board never stays frozen behind it.
+  async function bbPoll() {
+    if (document.hidden || !document.getElementById("bbx") || (S.polling && Date.now() - (S.pollAt || 0) < 60e3)) return;
     const on = S.games.some((g) => g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3));
     if (!on || document.getElementById("bbx-sh")) return;
-    S.polling = true; try { const keep = { draft: S.draft, tb: S.tb, bk: S.bk, bkStage: S.bkStage, bkEditing: S.bkEditing }; await load(); Object.assign(S, keep); S.loadedAt = Date.now(); paint(); } finally { S.polling = false; }
-  }, 20000);
+    S.polling = true; S.pollAt = Date.now(); try { const keep = { draft: S.draft, tb: S.tb, bk: S.bk, bkStage: S.bkStage, bkEditing: S.bkEditing }; await load(); Object.assign(S, keep); S.loadedAt = Date.now(); paint(); } finally { S.polling = false; }
+  }
+  setInterval(bbPoll, 20000);
   // The season Pot carries the Bowl Blitz money table under its jackpot line.
   // The Bowl Blitz prize card inside the season Pot: the whole pot, what is
   // still in play, and Overall / Week 1 / Week 2 with who leads or won each.

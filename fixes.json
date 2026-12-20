@@ -595,6 +595,20 @@
       "at": 1797685494000,
       "commit": "4bec282a",
       "note": "The points line on a Bowl Blitz card taps to a points breakdown; Andrew's card shows each member's numbers instead of a bare Hidden"
+    },
+    {
+      "k": "stale-data",
+      "match": "not refreshed in",
+      "at": 1797796762000,
+      "commit": "4510ad11",
+      "note": "Watchdog waits 2.5 min after the phone wakes or a sheet closes, refreshes on wake, and gives up on a hung refresh after 60s"
+    },
+    {
+      "k": "stale-data",
+      "match": "the Worker's ESPN data is",
+      "at": 1797796762000,
+      "commit": "4510ad11",
+      "note": "Worker ESPN age measured at the board's fetch, not from the phone's old copy; Cloudflare 5-minute Score watch added"
     }
   ]
 }

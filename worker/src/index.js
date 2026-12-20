@@ -32,6 +32,13 @@ import { ROAST_SYSTEM, cleanRoastStats } from "./roast.js";
 
 const app = {
   async scheduled(event, env, ctx) {
+    // Every 5 minutes: Bowl Blitz's Score watch (GitHub ran its 10-minute
+    // schedule 3 times in 16 hours on Dec 20). The health check itself,
+    // logged as a Cloudflare check; nothing else runs on this schedule.
+    if (event.cron === WATCH_CRON) {
+      ctx.waitUntil(app.fetch(new Request("https://worker.internal/bb/health?src=cf"), env, ctx).then((r) => console.log("score watch", r.status)).catch((e) => console.error("score watch", e)));
+      return;
+    }
     // Monday: seal the week. Every other schedule (every two hours Tuesday
     // to Friday, hourly on Saturday) samples the lines for every game
     // still open.
@@ -3131,6 +3138,7 @@ async function handleReactions(request, env, corsHeaders, url) {
 
 // --- Insights ---------------------------------------------------------
 const SEAL_CRON = "0 10 * * 1";
+const WATCH_CRON = "*/5 * * * *";
 // Game news is fetched ahead of anyone asking: every game that has not
 // finished (kicks off later, or kicked off in the last four hours), one at a
 // time, so the first person to open a game finds it saved instead of waiting
