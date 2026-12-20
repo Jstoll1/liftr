@@ -1745,8 +1745,10 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   const BB_WIN = { W1: "W1 Kickoff", W2: "W2 New Year's", W3: "W3 Semis", W4: "W4 Title" };
   const bbGame = (id) => { const g = (st.bbGames || []).find((x) => String(x.id) === String(id)); return g ? `${g.away} @ ${g.home}` : id || ""; };
   const poss = (n) => `${name(n)}'${/s$/i.test(name(n)) ? "" : "s"}`;
+  // Path to Win's tab, as the app shows it ("full" is the older OVERALL tag).
+  const bbPathTab = (v) => (/^W\d$/.test(v || "") ? `${v} PRIZE` : v === "ALL" || v === "full" ? "OVERALL" : "");
   function bbSays(e) {
-    const d = String(e.d ?? ""), [a, b, c, x] = d.split("|");
+    const d = String(e.d ?? ""), parts = d.split("|"), [a, b, c, x] = parts;
     switch (e.k) {
       case "bb-player": return [`Opened ${poss(d)} Bowl Blitz card`, ""];
       case "bb-lock-tap": return ["Tapped their 🔒 lock on a scorebug", d.replace(/^Your lock: /, "")];
@@ -1761,10 +1763,12 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       case "bb-sub": return [`Tapped the points line on ${poss(d)} card`, "showed the points breakdown"];
       case "bb-vs": return ["Compared picks with someone (Bowl Blitz VS)", d ? name(d) : ""];
       case "bb-path": return [`Tapped PATH on ${poss(d)} card`, ""];
-      case "bb-path-run": return [`Ran ${poss(a)} Path to Win`, b ? `${b}% to finish first` : ""];
-      case "bb-path-skip": return ["Skipped to the end of the path", d ? name(d) : ""];
-      case "bb-path-replay": return ["Replayed the path", d ? name(d) : ""];
-      case "bb-path-close": return [`Closed ${poss(a)} path ${b === "swipe" ? "by swiping down" : "with ✕"}`, [c ? `after ${dur(Number(c) * 1000)}` : "", x === "mid" ? "before it finished" : x === "end" ? "after the finish" : ""].filter(Boolean).join(", ")];
+      // Path to Win events carry the tab: W1 / W2 (a week's prize) or ALL (overall).
+      case "bb-path-run": { const sc = c || "", st = parts[3] || "", tab = bbPathTab(sc); return [`Ran ${poss(a)} ${tab ? `${tab} ` : ""}Path to Win`, st === "hidden" ? `${sc} picks still hidden, so no path yet` : st === "final" ? `${sc} already final` : st === "nopath" ? "no way left to win it" : /^\d+$/.test(b || "") ? `${b}% to ${/^W\d$/.test(sc) ? `win ${sc}` : "finish first"}` : ""]; }
+      case "bb-path-scope": return [`Switched ${poss(a)} Path to Win to ${bbPathTab(b) || b}`, ""];
+      case "bb-path-skip": return [`Skipped to the end of ${a ? `${poss(a)} ` : "the "}${bbPathTab(b) ? `${bbPathTab(b)} ` : ""}path`, ""];
+      case "bb-path-replay": return [`Replayed ${a ? `${poss(a)} ` : "the "}${bbPathTab(b) ? `${bbPathTab(b)} ` : ""}path`, ""];
+      case "bb-path-close": return [`Closed ${poss(a)} ${bbPathTab(parts[4]) ? `${bbPathTab(parts[4])} ` : ""}path ${b === "swipe" ? "by swiping down" : "with ✕"}`, [c ? `after ${dur(Number(c) * 1000)}` : "", x === "mid" ? "before it finished" : x === "end" ? "after the finish" : ""].filter(Boolean).join(", ")];
       case "bb-whatif": return ["Opened Bowl Blitz What If", ""];
       case "bb-whatif-set": return ["Set a What If result", d];
       case "bb-whatif-root": return ["Set a What If result from Root for", d];
@@ -1889,6 +1893,8 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       || (x.k === "bb-info" && /^bb|^\w+\d/.test(String(x.d || "")) && near(x, (y) => /^(game-info|game-final|gamecast)$/.test(y.k) && y.at >= x.at, 3000))
       || (x.k === "tap" && /^ask-sheet › Ask$/.test(String(x.d || "")) && near(x, (y) => y.k === "week-ask", 30000))
       || (x.k === "bb-path" && near(x, (y) => y.k === "bb-path-run" && y.at >= x.at, 4000))
+      // A tab switch on Path to Win starts a run, which names the tab: show the run.
+      || (x.k === "bb-path-scope" && near(x, (y) => y.k === "bb-path-run" && y.at >= x.at, 4000))
       || (x.k === "bb-game" && near(x, (y) => /^(game-info|game-final|gamecast)$/.test(y.k), 3000));
     for (const e of feed.filter((x) => !/^path-of-/.test(x.k) && !dupTap(x) && !noise(x)).slice().reverse()) {
       let s = open[e.n];

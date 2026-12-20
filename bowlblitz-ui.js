@@ -1289,9 +1289,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     m.querySelector(".pr-more")?.addEventListener("click", (e) => { const o = SHOW < M.length; SHOW = o ? M.length : Math.min(5, M.length); m.classList.toggle("all", o); e.currentTarget.textContent = o ? "TOP 5 ▴" : "ALL ▾"; paint(); });
     const alive = () => token === prToken && document.body.contains(m), wait = (ms) => new Promise((r) => setTimeout(r, fast ? 0 : ms));
     const line = (html, cls = "") => { const d = document.createElement("div"); d.className = `pr-line ${cls}`; d.innerHTML = html; lines.appendChild(d); if (!fast) term.scrollTop = term.scrollHeight; return d; };
-    const runT0 = Date.now(), close = (how) => { tk("bb-path-close", `${name}|${how === "x" ? "x" : "swipe"}|${Math.round((Date.now() - runT0) / 1000)}|${m.classList.contains("ended") ? "end" : "mid"}`); prToken++; m.classList.add("out"); setTimeout(() => m.remove(), 220); };
+    const runT0 = Date.now(), close = (how) => { tk("bb-path-close", `${name}|${how === "x" ? "x" : "swipe"}|${Math.round((Date.now() - runT0) / 1000)}|${m.classList.contains("ended") ? "end" : "mid"}|${scope || ""}`); prToken++; m.classList.add("out"); setTimeout(() => m.remove(), 220); };
     m.querySelector(".pr-close").addEventListener("click", () => close("x"));
-    m.querySelector(".pr-skip").addEventListener("click", (e) => { fast = true; tk("bb-path-skip", name); e.currentTarget.remove(); });
+    m.querySelector(".pr-skip").addEventListener("click", (e) => { fast = true; tk("bb-path-skip", `${name}|${scope || ""}`); e.currentTarget.remove(); });
     // Drag down to close, same as the season run; a short drag springs back.
     if (typeof pullToClose === "function") { const win = m.querySelector(".pr-win"); pullToClose(win, win, () => close("swipe"), 110); }
     const logo = (id) => (typeof logoUrl === "function" ? `<img class="pr-logo" src="${logoUrl(id)}" alt="" onerror="this.style.visibility='hidden'" />` : "");
@@ -1320,7 +1320,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       m.querySelector(".pr-skip")?.remove(); m.querySelector(".pr-meter")?.remove(); m.querySelector(".pr-cursor")?.remove(); if (!winLocked(wk)) m.querySelector(".pr-stand")?.remove();
       const L = S.games.filter((g) => g.windowId === wk && g.status !== "VOID" && g.kickoff).map((g) => g.kickoff).sort()[0], top = Math.max(...Object.values(pts0)), who = M.filter((n) => pts0[n] === top);
       line(!winLocked(wk) ? `${esc(wk)} picks stay hidden until ${esc(wk)} locks at its first kickoff${L ? ` (${esc(fmt(L))})` : ""}. Its path opens then.` : `${esc(wk)} is final: ${who.map((n) => esc(sh(n))).join(" and ")} on top with ${top}${who.length > 1 ? ` (the ${esc(wk)} tiebreaker decides it)` : ""}.`, "dim");
-      tk("bb-path-run", `${name}|${wk}|${!winLocked(wk) ? "hidden" : "final"}`); return null;
+      tk("bb-path-run", `${name}||${wk}|${!winLocked(wk) ? "hidden" : "final"}`); return null;
     }
     // The whole contest (the Worker's engine: windows still hidden, the
     // bracket, the rounds to come) when it has a path on file.
@@ -1371,7 +1371,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     }
     if (calcOnly) return { M, open: open.map((g) => g.id), keys: path ? path.map((q, k) => fo[k][q].k) : null, need, p: start.p, base: Object.fromEntries(M.map((n, m) => [n, base[m]])), exact, outright };
     const { m, line, meter, paint, alive, wait, lines, term, logo, me, fast: isFast } = prShell(name, M, pts, start.p, scope); let fast = false; m.querySelector(".pr-skip").addEventListener("click", () => { fast = true; });
-    tk("bb-path-run", `${name}|${Math.round((start.p || 0) * 100)}|${scope || ""}`);
+    tk("bb-path-run", `${name}|${Math.round((start.p || 0) * 100)}|${scope || ""}|${path ? "" : "nopath"}`);
     (async () => {
       const cmd = line("", "cmd"), txt = `C:\\> PATH ${me}`; for (let k = 1; k <= txt.length && !fast; k++) { if (!alive()) return; cmd.textContent = txt.slice(0, k); await wait(28); } cmd.textContent = txt;
       const dots = line("SIMULATING", "dim"); for (let k = 0; k < 6 && alive() && !fast; k++) { dots.textContent = `SIMULATING${".".repeat(1 + (k % 3))}`; await wait(220); }
@@ -1397,7 +1397,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const top = Math.max(...Object.values(pts)), tied = M.filter((n) => pts[n] === top).length > 1, free = need.filter((x) => !x).length, oneIn = start.p > 0 ? Math.max(2, Math.round(1 / start.p)) : null;
       const foot = document.createElement("div"); foot.className = "pr-end";
       foot.innerHTML = `${free ? `<div class="pc-free">The other ${free} game${free === 1 ? "" : "s"} can go either way.</div>` : ""}${tied ? `<div class="pc-tie">Tied at ${top}: ${wk ? `the ${esc(wk)} tiebreaker guess` : "the tiebreak"} decides it.</div>` : ""}<div class="pc-win">${me} ${wk ? `WINS ${esc(wk)}` : "IN 1ST"}</div><div class="pc-free">After the ${open.length} game${open.length === 1 ? "" : "s"} left in ${[...new Set(open.map((g) => g.windowId))].join(" and ")}.</div><div class="pc-foot"><span>${oneIn ? (oneIn > 10000 ? "Rarer than 1 in 10,000" : `About 1 in ${oneIn.toLocaleString()}`) : ""}</span><span class="pc-btns"><button type="button" class="pc-replay">↻ Replay</button></span></div>`;
-      foot.querySelector(".pc-replay").addEventListener("click", () => { tk("bb-path-replay", name); bbPathRun(name, false, scope); });
+      foot.querySelector(".pc-replay").addEventListener("click", () => { tk("bb-path-replay", `${name}|${scope || ""}`); bbPathRun(name, false, scope); });
       // The finish, as all season: everything but the games they need folds
       // away and the window closes up around the tight final path.
       const folding = [m.querySelector(".pr-meter"), m.querySelector(".pr-stand"), ...lines.querySelectorAll(".pr-line.g.free, .pr-line.cmd, .pr-line.dim")].filter(Boolean);
@@ -1455,7 +1455,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const ap = S.allp || {}, sh0 = prShell(name, M, pts, FP?.p || 0, scope), { m, line, meter, paint, alive, wait, lines, term, logo, me: ME } = sh0, fast = sh0.fast;
     const nm = esc(sh(name)), BR = S.cfg?.titleTicket?.bracket || [], tid = (t) => BR.find((x) => x.team === t)?.id, RD = { q: "QUARTERFINAL", s: "SEMIFINAL", f: "TITLE GAME" };
     const brP = S.brk?.rows ? Promise.resolve(S.brk) : fetch(`${W}/bb/brackets?manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).then((j) => (j?.rows ? (S.brk = j) : null)).catch(() => null);
-    tk("bb-path-run", `${name}|${Math.round((FP?.p || 0) * 100)}|full`);
+    tk("bb-path-run", `${name}|${Math.round((FP?.p || 0) * 100)}|ALL|${FP?.steps?.length ? "" : "nopath"}`);
     (async () => {
       const cmd = line("", "cmd"), txt = `C:\\> PATH ${ME}`; for (let k = 1; k <= txt.length && !fast(); k++) { if (!alive()) return; cmd.textContent = txt.slice(0, k); await wait(28); } cmd.textContent = txt;
       const dots = line("SIMULATING", "dim"); for (let k = 0; k < 6 && alive() && !fast(); k++) { dots.textContent = `SIMULATING${".".repeat(1 + (k % 3))}`; await wait(220); }
@@ -1501,7 +1501,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const ws = [...new Set(steps.map((x) => x.w || G(x.id)?.windowId).filter(Boolean))].sort();
       const foot = document.createElement("div"); foot.className = "pr-end";
       foot.innerHTML = `${free ? `<div class="pc-free">The other ${free} result${free === 1 ? "" : "s"} can go either way.</div>` : ""}${tied ? `<div class="pc-tie">Tied at ${top}: the tiebreak decides it.</div>` : ""}<div class="pc-win">${ME} IN 1ST</div><div class="pc-free">After everything left: ${ws.join(", ")} and the bracket.</div><div class="pc-foot"><span>${oneIn ? (oneIn > 10000 ? "Rarer than 1 in 10,000" : `About 1 in ${oneIn.toLocaleString()}`) : ""}</span><span class="pc-btns"><button type="button" class="pc-replay">↻ Replay</button></span></div>`;
-      foot.querySelector(".pc-replay").addEventListener("click", () => { tk("bb-path-replay", name); bbPathRun(name, false, scope); });
+      foot.querySelector(".pc-replay").addEventListener("click", () => { tk("bb-path-replay", `${name}|${scope || ""}`); bbPathRun(name, false, scope); });
       const folding = [m.querySelector(".pr-meter"), m.querySelector(".pr-stand"), ...lines.querySelectorAll(".pr-line.g.free, .pr-line.cmd, .pr-line.dim")].filter(Boolean);
       if (!fast() && !matchMedia("(prefers-reduced-motion: reduce)").matches) { folding.forEach((el) => { el.style.transition = "opacity .35s ease, max-height .45s ease"; el.style.overflow = "hidden"; el.style.maxHeight = `${el.offsetHeight}px`; }); await wait(30); folding.forEach((el) => { el.style.opacity = "0"; el.style.maxHeight = "0px"; }); await wait(480); }
       if (!alive()) return;
