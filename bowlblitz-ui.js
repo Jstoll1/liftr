@@ -1513,13 +1513,24 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // and (every other minute) each game on now matches ESPN itself. Anything
   // off goes to Live's health log as "stale-data", so nobody has to spot it.
   const WD = { miss: {}, n: 0 };
-  const wdNote = (d) => { try { if (typeof opsEvent === "function") opsEvent("stale-data", d); } catch {} };
+  // Every check is counted, passed or not, and sent as one summary every 10
+  // minutes (and when the app is put away) for Live's check log.
+  const WS = (window.__bbWatch ||= { board: 0, sheet: 0, behind: 0, stuck: 0, games: new Set(), problems: new Set(), since: Date.now() });
+  const wdNote = (d) => { WS.problems.add(String(d).replace(/^Bowl Blitz /, "").slice(0, 60)); try { if (typeof opsEvent === "function") opsEvent("stale-data", d); } catch {} };
+  const wdSend = (beacon) => {
+    if (!me() || !(WS.board + WS.sheet + WS.stuck)) return;
+    const body = JSON.stringify({ manager: me(), board: WS.board, sheet: WS.sheet, behind: WS.behind, stuck: WS.stuck, games: [...WS.games], problems: [...WS.problems], mins: Math.round((Date.now() - WS.since) / 60000) });
+    Object.assign(WS, { board: 0, sheet: 0, behind: 0, stuck: 0, games: new Set(), problems: new Set(), since: Date.now() });
+    try { if (beacon && navigator.sendBeacon) navigator.sendBeacon(`${W}/bb/watch`, new Blob([body], { type: "text/plain" })); else fetch(`${W}/bb/watch`, { method: "POST", headers: { "Content-Type": "text/plain" }, body }).catch(() => {}); } catch {}
+  };
+  setInterval(() => wdSend(false), 10 * 60000);
+  addEventListener("visibilitychange", () => { if (document.hidden) wdSend(true); });
   setInterval(async () => {
     if (document.hidden || !document.getElementById("bbx")) return;
     const on = S.games.filter((g) => g.espnId && (g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3)));
     if (!on.length) { WD.miss = {}; return; }
     const age = Date.now() - (S.loadedAt || Date.now());
-    if (age > 150e3 && !document.getElementById("bbx-sh")) wdNote(`Bowl Blitz board: not refreshed in ${Math.round(age / 60e3)} min`);
+    if (age > 150e3 && !document.getElementById("bbx-sh")) { WS.stuck++; wdNote(`Bowl Blitz board: not refreshed in ${Math.round(age / 60e3)} min`); }
     const sync = S.espn?.at ? Date.now() - S.espn.at : 0;
     if (sync > 5 * 60e3) wdNote(`Bowl Blitz board: the Worker's ESPN data is ${Math.round(sync / 60e3)} min old`);
     if (++WD.n % 2) return;
@@ -1531,7 +1542,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
         const e = evs.get(String(g.espnId)); if (!e) continue;
         const c = e.competitions?.[0], st = c?.status?.type?.state, sc = (ha) => Number(c?.competitors?.find((x) => x.homeAway === ha)?.score);
         const behind = (st === "post" && g.status !== "FINAL") || (st === "in" && (sc("away") !== Number(g.awayScore) || sc("home") !== Number(g.homeScore)));
-        WD.miss[g.id] = behind ? (WD.miss[g.id] || 0) + 1 : 0;
+        WD.miss[g.id] = behind ? (WD.miss[g.id] || 0) + 1 : 0; WS.board++; WS.games.add(`${shortOf(g.away)} @ ${shortOf(g.home)}`); if (WD.miss[g.id] >= 2) WS.behind++;
         // Twice in a row (two minutes apart) is stuck, not a refresh in flight.
         if (WD.miss[g.id] >= 2) wdNote(`Bowl Blitz board behind ESPN: ${shortOf(g.away)} @ ${shortOf(g.home)}`);
       }
