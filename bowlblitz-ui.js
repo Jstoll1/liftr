@@ -1508,6 +1508,35 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (!S.cfg || Date.now() - (S.loadedAt || 0) > 60000) { await load(); S.loadedAt = Date.now(); paint(); }
     clearInterval(S.tick); S.tick = setInterval(() => { const cd = document.querySelector("#bbx .bbx-cd"); if (!cd) return; const h = countdownHtml(S.games.filter((g) => g.windowId === S.win)); if (h) cd.outerHTML = h; }, 1000);
   }
+  // Score watchdog: while a game is on and the board is on screen, check
+  // every minute that the board refreshed, the Worker's ESPN sync is fresh,
+  // and (every other minute) each game on now matches ESPN itself. Anything
+  // off goes to Live's health log as "stale-data", so nobody has to spot it.
+  const WD = { miss: {}, n: 0 };
+  const wdNote = (d) => { try { if (typeof opsEvent === "function") opsEvent("stale-data", d); } catch {} };
+  setInterval(async () => {
+    if (document.hidden || !document.getElementById("bbx")) return;
+    const on = S.games.filter((g) => g.espnId && (g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3)));
+    if (!on.length) { WD.miss = {}; return; }
+    const age = Date.now() - (S.loadedAt || Date.now());
+    if (age > 150e3 && !document.getElementById("bbx-sh")) wdNote(`Bowl Blitz board: not refreshed in ${Math.round(age / 60e3)} min`);
+    const sync = S.espn?.at ? Date.now() - S.espn.at : 0;
+    if (sync > 5 * 60e3) wdNote(`Bowl Blitz board: the Worker's ESPN data is ${Math.round(sync / 60e3)} min old`);
+    if (++WD.n % 2) return;
+    try {
+      const days = [...new Set(on.map((g) => new Date(g.kickoff).toLocaleDateString("en-CA", { timeZone: "America/New_York" }).replace(/-/g, "")))];
+      const got = await Promise.all(days.map((d) => fetch(`https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates=${d}&groups=80&limit=300&t=${Date.now()}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+      const evs = new Map(got.flatMap((j) => j?.events || []).map((e) => [String(e.id), e]));
+      for (const g of on) {
+        const e = evs.get(String(g.espnId)); if (!e) continue;
+        const c = e.competitions?.[0], st = c?.status?.type?.state, sc = (ha) => Number(c?.competitors?.find((x) => x.homeAway === ha)?.score);
+        const behind = (st === "post" && g.status !== "FINAL") || (st === "in" && (sc("away") !== Number(g.awayScore) || sc("home") !== Number(g.homeScore)));
+        WD.miss[g.id] = behind ? (WD.miss[g.id] || 0) + 1 : 0;
+        // Twice in a row (two minutes apart) is stuck, not a refresh in flight.
+        if (WD.miss[g.id] >= 2) wdNote(`Bowl Blitz board behind ESPN: ${shortOf(g.away)} @ ${shortOf(g.home)}`);
+      }
+    } catch {}
+  }, 60000);
   // Live: while a game is on, scores and standings refresh every 30 seconds.
   setInterval(async () => {
     if (document.hidden || !document.getElementById("bbx") || S.polling) return;

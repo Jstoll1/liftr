@@ -1,0 +1,28 @@
+# Score watch: every 10 minutes during the bowls and the CFP, ask the
+# Worker whether every Bowl Blitz game on now matches ESPN and its ESPN sync
+# is fresh (/bb/health). A stale score fails the run, and GitHub emails the
+# repo owner, so nobody has to spot it on a phone. The app's own watchdog
+# logs the same problems to Live's health log.
+# Public game data only (teams, scores, status); no member data, no secrets.
+name: Score watch
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check Bowl Blitz scores against ESPN
+        run: |
+          # Only while the contest runs (Dec 1 to Jan 31).
+          md=$(date -u +%m%d)
+          if [ "$md" -gt 0131 ] && [ "$md" -lt 1201 ]; then echo "Off season"; exit 0; fi
+          code=$(curl -sS --max-time 40 -o /tmp/h.json -w "%{http_code}" "https://liftr-ai.jhs797.workers.dev/bb/health")
+          echo "HTTP $code"
+          jq -r '"games on: \(.on) · ESPN sync \(.syncAgeSec)s old", (.problems[]? | "STALE: " + .)' /tmp/h.json || cat /tmp/h.json | head -c 2000
+          if [ "$code" = "503" ]; then exit 1; fi
+          if [ "$code" != "200" ]; then echo "Health check unreachable"; exit 1; fi

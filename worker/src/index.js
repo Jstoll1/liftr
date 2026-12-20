@@ -93,7 +93,7 @@ const app = {
     }
     // Bowl Blitz (postseason pick'em): everything under /bb/, its own bb26: keys.
     if (url.pathname.startsWith("/bb/")) {
-      return handleBowlBlitz(request, env, corsHeaders, url, { json, tokenOwner, authMode, isAdmin, managers: PICKS_MANAGERS, liveOk: async (u) => isAdmin(env, u) || isSlateAdmin(env, u) || (await deviceTokenOk(env.ARCHIVE_LOG_KEY, u.searchParams.get("device"), Date.now())) });
+      return handleBowlBlitz(request, env, corsHeaders, url, { json, tokenOwner, authMode, isAdmin, managers: PICKS_MANAGERS, note: (k, d) => opsNote(k, d, { src: "worker" }), flush: () => opsFlush(env), liveOk: async (u) => isAdmin(env, u) || isSlateAdmin(env, u) || (await deviceTokenOk(env.ARCHIVE_LOG_KEY, u.searchParams.get("device"), Date.now())) });
     }
     if (url.pathname === "/poll") {
       return handlePoll(request, env, corsHeaders, url);
@@ -735,7 +735,7 @@ async function opsRead(env, closed = null) {
     return { ...rest, id, ...(c ? { closed: c } : {}) };
   });
 }
-const OPS_KINDS = ["route-fail", "cron-fail", "upstream-fail", "upstream-slow", "worker-fail", "worker-slow", "espn-fail", "espn-slow", "slow-load", "js-error"];
+const OPS_KINDS = ["route-fail", "cron-fail", "upstream-fail", "upstream-slow", "worker-fail", "worker-slow", "espn-fail", "espn-slow", "slow-load", "js-error", "stale-data"];
 let opsQ = [], opsSeen = new Map();
 function opsNote(k, d, extra = {}) {
   const key = `${k}|${d}`, now = Date.now();
