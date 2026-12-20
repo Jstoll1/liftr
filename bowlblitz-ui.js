@@ -88,6 +88,7 @@ html:not(.phone) #bbx .tk-tag { padding-left: 12px; }
    amber needs you, gold the leader and your bracket. */
 #bbx .tk-i.live { color: var(--neon-cyan); } #bbx .tk-i.up { color: var(--neon-green); } #bbx .tk-i.down { color: var(--neon-pink); } #bbx .tk-i.due { color: var(--neon-yellow); } #bbx .tk-i.lead, #bbx .tk-i.brk { color: var(--arcade-gold); }
 #bbx [data-tkgo] { cursor: pointer; } #bbx .tk-i[data-tkgo] { border-radius: 4px; } #bbx .tk-i[data-tkgo]:active, #bbx .tk-tag[data-tkgo]:active { background: rgba(255, 255, 255, .08); }
+#bbx .tk-i b s { text-decoration: none; opacity: .55; font-weight: 400; margin: 0 2px; } #bbx .tk-i b .tk-w { color: var(--neon-green); }
 #bbx .tk-sep { width: 1px; height: 10px; margin: 0 11px; background: rgba(255, 255, 255, .14); }
 #bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); } #bbx .bbx-tk.paused .tk-tag { border-right-color: var(--neon-cyan); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
@@ -494,6 +495,12 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const chId = (S.cfg?.titleTicket?.bracket || []).find((x) => x.team === ch)?.id;
       items.push(it("brk", "🏆 BRACKET", `${mine.ticket || 0} PTS${ch ? ` · ${chId && typeof logoUrl === "function" ? `<img class="tk-lg" src="${logoUrl(chId)}" alt="" onerror="this.remove()">` : ""}${esc(shortOf(ch))} ${out ? "out" : "alive"}` : ""}`, "brackets").replace('class="tk-i brk"', `class="tk-i ${out ? "down" : "brk"}"`));
     }
+    // Fantasy's playoff games this week (the winners bracket), live:
+    // "Jake 112.4 v 98.1 Curt", the leader's side in green.
+    for (const m of (S.fx?.live?.matchups || []).filter((x) => x.tier === "WINNERS_BRACKET" && x.away?.owner && x.home?.owner)) {
+      const a = Number(m.away.points) || 0, h = Number(m.home.points) || 0, f = (v) => v.toFixed(1), nm = (o, win) => `<span class="${win ? "tk-w" : ""}">${esc(sh(o))}</span>`;
+      items.push(it("live", m.final ? "FANTASY FINAL" : "FANTASY PLAYOFF", `${nm(m.away.owner, a > h)} ${f(a)} <s>v</s> ${f(h)} ${nm(m.home.owner, h > a)}`, "fantasy"));
+    }
     if (!items.length) items.push(it("live", "BOWL BLITZ", "standings, picks and the bracket"));
     const set = items.join('<span class="tk-sep" aria-hidden="true"></span>') + '<span class="tk-sep" aria-hidden="true"></span>';
     return `<div class="bbx-tk${S.tkPaused ? " paused" : ""}" role="marquee" aria-label="Your Bowl Blitz">${S.tkTag || `<span class="tk-tag"><b>BOWL BLITZ</b></span>`}<div class="tk-vp"><div class="tk-track" style="transform:translateX(${Math.round(S.tkX || 0)}px)"><span class="tk-set">${set}</span><span class="tk-set" aria-hidden="true">${set}</span></div></div></div>`;
@@ -519,6 +526,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // What a ticker item opens: standings, your Path to Win, the round on the
   // scoreboard, a game, the picks for a window, the lock and tiebreaker
   // pop-up, the bracket standings.
+  // Fantasy's live scores for the ticker: the Worker's minute cache, fetched
+  // with the board and again each minute while Bowl Blitz is on screen.
+  async function loadFx() { try { const r = await fetch(`${W}/fantasy?live=1&t=${Math.floor(Date.now() / 60000)}`); if (r.ok) { const j = await r.json(); const was = JSON.stringify(S.fx?.live?.matchups || null); S.fx = { live: j.live || null }; if (JSON.stringify(S.fx.live?.matchups || null) !== was && document.getElementById("bbx")) paint(); } } catch {} }
+  setTimeout(loadFx, 1500); setInterval(() => { if (!document.hidden && document.getElementById("bbx")) loadFx(); }, 60000);
   function tkAct(go) {
     const [k, v] = String(go || "").split(":"); tk("bb-ticker-go", go);
     // Move the app to the page that holds it, so the bottom nav follows.
@@ -531,6 +542,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (k === "picks") { S.tab = "picks"; S.win = v; paint(); return setTimeout(() => document.querySelector("#bbx .games-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }
     if (k === "pend") { S.tab = "picks"; S.win = v; S.pendForce = v; S.popDone = { ...(S.popDone || {}), [v]: false }; return paint(); }
     if (k === "brackets") return openBrackets();
+    if (k === "fantasy" && typeof showHistory === "function") return showHistory();
   }
   document.addEventListener("click", (e) => { const g = e.target.closest?.("#bbx .tk-tag[data-tkgo]"); if (g) tkAct(g.dataset.tkgo); });
   document.addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const g = e.target.closest?.("#bbx [data-tkgo]"); if (g) { e.preventDefault(); tkAct(g.dataset.tkgo); } });
