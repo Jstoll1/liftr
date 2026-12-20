@@ -1774,6 +1774,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       case "bb-h2h-open": return ["Opened Bowl Blitz head to head", ""];
       case "bb-h2h": return ["Compared two members (Bowl Blitz H2H)", d.split(" vs ").map(name).join(" vs ")];
       case "bb-score-window": return ["Switched the Bowl Blitz scoreboard to", BB_WIN[d] || d];
+      case "bb-score-swipe": return ["Swiped the Bowl Blitz scoreboard to", BB_WIN[d] || d];
       case "bb-window": return ["Switched Bowl Blitz picks to", BB_WIN[d] || d];
       case "bb-preview": return ["Previewed a window not open yet", BB_WIN[d] || d];
       case "bb-fold-ap": { const [o, w] = d.split(" "); return [o === "close" ? "Closed Bowl Blitz all picks" : "Opened Bowl Blitz all picks", BB_WIN[w] || w || ""]; }
