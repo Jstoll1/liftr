@@ -65,7 +65,8 @@
 #bbx .bbx-sl { width: 24px; height: 24px; object-fit: contain; flex: none; }
 #bbx .bbx-sr > small { font-size: 11.5px; color: var(--text-dim); }
 #bbx .bbx-cd, #bbx .bbx-ps, #bbx .bbx-bar { margin-bottom: 12px; } #bbx .bbx-tk { margin-bottom: 10px; }
-#bbx .bbx-tk { position: relative; display: flex; align-items: stretch; height: 26px; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border); background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .07), transparent 45%), rgba(0, 0, 0, .25); overflow: hidden; }
+/* Pinned under the app header (its height in --bb-hdr) so it's always in view. */
+#bbx .bbx-tk { position: sticky; top: var(--bb-hdr, 0px); z-index: 30; display: flex; align-items: stretch; height: 26px; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border); background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .07), transparent 45%), var(--bg, #0a0a1a); overflow: hidden; }
 /* Desktop: a card in the column. Phone: edge to edge, flush with the screen. */
 html:not(.phone) #bbx .bbx-tk { border: 1px solid var(--card-border); border-radius: 10px; }
 html.phone #bbx .bbx-tk { margin-left: -16px; margin-right: -16px; } /* the screen's 16px gutter, so it runs edge to edge (beside the notch in landscape) */
@@ -86,7 +87,7 @@ html:not(.phone) #bbx .tk-tag { padding-left: 12px; }
 /* Color with meaning: cyan you / info, green right, pink wrong or lost,
    amber needs you, gold the leader and your bracket. */
 #bbx .tk-i.live { color: var(--neon-cyan); } #bbx .tk-i.up { color: var(--neon-green); } #bbx .tk-i.down { color: var(--neon-pink); } #bbx .tk-i.due { color: var(--neon-yellow); } #bbx .tk-i.lead, #bbx .tk-i.brk { color: var(--arcade-gold); }
-#bbx [data-tkgo] { cursor: pointer; border-radius: 4px; } #bbx .tk-i[data-tkgo]:active, #bbx .tk-tag[data-tkgo]:active { background: rgba(255, 255, 255, .08); }
+#bbx [data-tkgo] { cursor: pointer; } #bbx .tk-i[data-tkgo] { border-radius: 4px; } #bbx .tk-i[data-tkgo]:active, #bbx .tk-tag[data-tkgo]:active { background: rgba(255, 255, 255, .08); }
 #bbx .tk-sep { width: 1px; height: 10px; margin: 0 11px; background: rgba(255, 255, 255, .14); }
 #bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); } #bbx .bbx-tk.paused .tk-tag { border-right-color: var(--neon-cyan); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
@@ -1012,6 +1013,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
     setTimeout(tkKick, 0);
+    // The ticker sticks just under the app header, whatever its height (the notch).
+    try { const h = document.querySelector(".home-header"); const hs = h && getComputedStyle(h); document.documentElement.style.setProperty("--bb-hdr", `${h && /sticky|fixed/.test(hs.position) && h.closest("#app-scroll") ? h.offsetHeight : 0}px`); } catch {}
     // The countdown tick repaints once when the window locks (its first
     // kickoff), so the pick buttons lock in place without a refresh.
     S.lockedAtPaint = winLocked(S.win);
