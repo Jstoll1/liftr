@@ -71,8 +71,9 @@
 html:not(.phone) #bbx .bbx-tk { border: 1px solid var(--card-border); border-radius: 10px; }
 html.phone #bbx .bbx-tk { margin-left: -16px; margin-right: -16px; } /* the screen's 16px gutter, so it runs edge to edge (beside the notch in landscape) */
 /* The pinned tag: your place and points stay put while the rest goes by. */
-#bbx .tk-tag { flex: none; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 16px; background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .16), rgba(var(--neon-cyan-rgb), .06)); border-right: 1px solid rgba(var(--neon-cyan-rgb), .35); color: var(--neon-cyan); white-space: nowrap; }
-html:not(.phone) #bbx .tk-tag { padding-left: 12px; }
+#bbx .tk-tag { flex: none; z-index: 1; display: flex; align-items: center; gap: 5px; padding: 0 8px 0 12px; background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .16), rgba(var(--neon-cyan-rgb), .06)); border-right: 1px solid rgba(var(--neon-cyan-rgb), .35); color: var(--neon-cyan); white-space: nowrap; }
+html:not(.phone) #bbx .tk-tag { padding-left: 10px; }
+#bbx .tk-tag small { margin-left: 2px; font-size: 8px; font-weight: 600; opacity: .7; letter-spacing: .02em; }
 #bbx .tk-tag b { font-family: "Press Start 2P", monospace; font-size: 8px; font-weight: 400; letter-spacing: .02em; line-height: 1; padding-top: 1px; }
 #bbx .tk-tag span { font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
 #bbx .tk-tag.neg span { color: var(--neon-pink); }
@@ -89,6 +90,7 @@ html:not(.phone) #bbx .tk-tag { padding-left: 12px; }
 #bbx .tk-i.live { color: var(--neon-cyan); } #bbx .tk-i.up { color: var(--neon-green); } #bbx .tk-i.down { color: var(--neon-pink); } #bbx .tk-i.due { color: var(--neon-yellow); } #bbx .tk-i.lead, #bbx .tk-i.brk { color: var(--arcade-gold); }
 #bbx [data-tkgo] { cursor: pointer; } #bbx .tk-i[data-tkgo] { border-radius: 4px; } #bbx .tk-i[data-tkgo]:active, #bbx .tk-tag[data-tkgo]:active { background: rgba(255, 255, 255, .08); }
 #bbx .tk-i b s { text-decoration: none; opacity: .55; font-weight: 400; margin: 0 2px; } #bbx .tk-i b .tk-w { color: var(--neon-green); }
+#bbx .game-card .tm-rk.off { right: auto; left: calc(100% + 1px); bottom: -5px; }
 #bbx .tk-sep { width: 1px; height: 10px; margin: 0 11px; background: rgba(255, 255, 255, .14); }
 #bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); } #bbx .bbx-tk.paused .tk-tag { border-right-color: var(--neon-cyan); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
@@ -459,7 +461,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const pts = (v) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v)}`, items = [];
     if (mine) {
       const tied = r.filter((x) => x.overall === mine.overall).length > 1, place = 1 + r.filter((x) => x.overall > mine.overall).length;
-      S.tkTag = `<span class="tk-tag${mine.overall < 0 ? " neg" : ""}" data-tkgo="standings" role="button" tabindex="0"><b>${tied ? `T${place}` : ordinal(place).toUpperCase()}</b><span>${mine.overall < 0 ? "−" : ""}${Math.abs(mine.overall)} PTS</span></span>`;
+      S.tkTag = `<span class="tk-tag${mine.overall < 0 ? " neg" : ""}" data-tkgo="standings" role="button" tabindex="0"><b>${tied ? `T${place}` : ordinal(place).toUpperCase()}</b><span>${mine.overall < 0 ? "−" : ""}${Math.abs(mine.overall)}<small>PTS</small></span></span>`;
       if (mine.chance != null) items.push(it("live", "WIN", `${mine.chance >= 99.5 ? "99%+" : mine.chance > 0 && mine.chance < 1 ? "<1%" : `${Math.round(mine.chance)}%`}`, "path"));
       // The lead: how far ahead, tied, or how far back.
       const top = Math.max(...r.map((x) => x.overall)), leaders = r.filter((x) => x.overall === top), next = Math.max(...r.filter((x) => x.overall < top).map((x) => x.overall), -Infinity);
@@ -596,7 +598,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const add = adminOn ? `<button type="button" class="bbx-add" data-bbbowls="1">＋ Choose bowls (${(S.cfg?.bowls || []).length} in)</button>` : "";
     const ei = S.espn, info = adminOn ? `<p class="bbx-none bbx-ei">ESPN: ${ei ? `${ei.events} games · ${ei.cfpTeams}/${ei.cfp} playoff games with teams · ${new Date(ei.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}${ei.ok && !ei.ok.every(Boolean) ? " · a feed failed" : ""}` : "not reached yet"}</p>` : "";
     const wNow = wins.find((w) => w.id === S.win), soon = wNow && now < Date.parse(wNow.opensAt) ? `<p class="bbx-soon">👀 Preview · ${esc(wNow.id)} picks open ${esc(fmt(wNow.opensAt).replace(/:00/, ""))}</p>` : "";
-    return `${countdownHtml(gs)}${placeHtml()}${bracketBar()}<div class="bbx-ws">${chips}</div>${soon}${tb}<div class="games-list">${gs.map(gameCard).join("") || `<p class="bbx-none">No games in this window yet.</p>`}</div>${add}${info}`;
+    return `${placeHtml()}${countdownHtml(gs)}${bracketBar()}<div class="bbx-ws">${chips}</div>${soon}${tb}<div class="games-list">${gs.map(gameCard).join("") || `<p class="bbx-none">No games in this window yet.</p>`}</div>${add}${info}`;
   }
 
   // The Title Ticket as the CFP bracket: each half's pods (the bye seed
@@ -1025,6 +1027,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
     setTimeout(tkKick, 0);
+    // A rank badge that lands on its logo moves just off its bottom-right corner.
+    setTimeout(() => { for (const b of document.querySelectorAll("#bbx .game-card .tm-rk")) { const img = b.parentElement?.querySelector("img"); if (!img) continue; b.classList.remove("off"); const a = b.getBoundingClientRect(), r = img.getBoundingClientRect(); const ox = Math.min(a.right, r.right) - Math.max(a.left, r.left), oy = Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top); if (ox > 3 && oy > 3) b.classList.add("off"); } }, 60);
     // The ticker sticks just under the app header, whatever its height (the notch).
     try { const h = document.querySelector(".home-header"); const hs = h && getComputedStyle(h); document.documentElement.style.setProperty("--bb-hdr", `${h && /sticky|fixed/.test(hs.position) && h.closest("#app-scroll") ? h.offsetHeight : 0}px`); } catch {}
     // The countdown tick repaints once when the window locks (its first
@@ -1035,7 +1039,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : S.tab === "rules" ? rulesTab() : `${placeHtml()}${gamesBoard()}${leaderboardHtml()}${allPicksHtml()}${bracketsHead()}<div id="bbx-spot"></div>`;
     // The bracket wears the same switch as Picks (Bracket lit), so it is
     // plainly one of the two views; round by round keeps its Full bracket way back.
-    const back = S.tab === "ticket" || S.tab === "rules" ? `${countdownHtml(S.games.filter((g) => g.windowId === S.win))}${placeHtml()}${bracketSwitch()}${S.tab === "ticket" && S.bkSteps ? `<div class="bbk-top"><span></span><b>🏆 ROUND BY ROUND</b><button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button></div>` : ""}` : "";
+    const back = S.tab === "ticket" || S.tab === "rules" ? `${placeHtml()}${countdownHtml(S.games.filter((g) => g.windowId === S.win))}${bracketSwitch()}${S.tab === "ticket" && S.bkSteps ? `<div class="bbk-top"><span></span><b>🏆 ROUND BY ROUND</b><button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button></div>` : ""}` : "";
     // A repaint keeps your place: the page holds its scroll (and its height
     // while the logos reload) so a pick change never jumps you.
     const sc = document.getElementById("app-scroll") || document.scrollingElement, y = sc ? sc.scrollTop : 0, bd = el.querySelector(".bbx-body");
