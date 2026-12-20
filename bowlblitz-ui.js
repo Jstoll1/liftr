@@ -86,6 +86,7 @@ html:not(.phone) #bbx .tk-tag { padding-left: 12px; }
 /* Color with meaning: cyan you / info, green right, pink wrong or lost,
    amber needs you, gold the leader and your bracket. */
 #bbx .tk-i.live { color: var(--neon-cyan); } #bbx .tk-i.up { color: var(--neon-green); } #bbx .tk-i.down { color: var(--neon-pink); } #bbx .tk-i.due { color: var(--neon-yellow); } #bbx .tk-i.lead, #bbx .tk-i.brk { color: var(--arcade-gold); }
+#bbx [data-tkgo] { cursor: pointer; border-radius: 4px; } #bbx .tk-i[data-tkgo]:active, #bbx .tk-tag[data-tkgo]:active { background: rgba(255, 255, 255, .08); }
 #bbx .tk-sep { width: 1px; height: 10px; margin: 0 11px; background: rgba(255, 255, 255, .14); }
 #bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); } #bbx .bbx-tk.paused .tk-tag { border-right-color: var(--neon-cyan); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
@@ -451,19 +452,20 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // to stop or start it; flick it and it coasts, then picks up its pace.
   function placeHtml() {
     const r = S.st?.rows || [], i = r.findIndex((x) => x.manager === me()), mine = r[i], now = Date.now(); S.tkTag = "";
-    const it = (cls, k, v) => `<span class="tk-i ${cls}">${k ? `<i>${k}</i>` : ""}<b>${v}</b></span>`;
+    // Each item opens what it's about (data-tkgo, see tkAct).
+    const it = (cls, k, v, go) => `<span class="tk-i ${cls}"${go ? ` data-tkgo="${esc(go)}" role="button" tabindex="0"` : ""}>${k ? `<i>${k}</i>` : ""}<b>${v}</b></span>`;
     const pts = (v) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v)}`, items = [];
     if (mine) {
       const tied = r.filter((x) => x.overall === mine.overall).length > 1, place = 1 + r.filter((x) => x.overall > mine.overall).length;
-      S.tkTag = `<span class="tk-tag${mine.overall < 0 ? " neg" : ""}"><b>${tied ? `T${place}` : ordinal(place).toUpperCase()}</b><span>${mine.overall < 0 ? "−" : ""}${Math.abs(mine.overall)} PTS</span></span>`;
-      if (mine.chance != null) items.push(it("live", "WIN", `${mine.chance >= 99.5 ? "99%+" : mine.chance > 0 && mine.chance < 1 ? "<1%" : `${Math.round(mine.chance)}%`}`));
+      S.tkTag = `<span class="tk-tag${mine.overall < 0 ? " neg" : ""}" data-tkgo="standings" role="button" tabindex="0"><b>${tied ? `T${place}` : ordinal(place).toUpperCase()}</b><span>${mine.overall < 0 ? "−" : ""}${Math.abs(mine.overall)} PTS</span></span>`;
+      if (mine.chance != null) items.push(it("live", "WIN", `${mine.chance >= 99.5 ? "99%+" : mine.chance > 0 && mine.chance < 1 ? "<1%" : `${Math.round(mine.chance)}%`}`, "path"));
       // The lead: how far ahead, tied, or how far back.
       const top = Math.max(...r.map((x) => x.overall)), leaders = r.filter((x) => x.overall === top), next = Math.max(...r.filter((x) => x.overall < top).map((x) => x.overall), -Infinity);
-      if (mine.overall === top) items.push(leaders.length > 1 ? it("lead", "TIED FOR 1ST", `with ${leaders.filter((x) => x.manager !== me()).map((x) => esc(sh(x.manager))).join(", ")}`) : it("lead", "1ST BY", `${Number.isFinite(next) ? top - next : 0}`));
-      else items.push(it("lead", "LEADER", `${leaders.map((x) => esc(sh(x.manager))).join(", ")} ${top} · you're ${top - mine.overall} back`));
+      if (mine.overall === top) items.push(leaders.length > 1 ? it("lead", "TIED FOR 1ST", `with ${leaders.filter((x) => x.manager !== me()).map((x) => esc(sh(x.manager))).join(", ")}`, "standings") : it("lead", "1ST BY", `${Number.isFinite(next) ? top - next : 0}`, "standings"));
+      else items.push(it("lead", "LEADER", `${leaders.map((x) => esc(sh(x.manager))).join(", ")} ${top} · you're ${top - mine.overall} back`, "standings"));
       // This week's record, while it's being played.
       const lw = (S.cfg?.windows || []).find((w) => winLocked(w.id) && S.games.some((g) => g.windowId === w.id && g.status !== "FINAL" && g.status !== "VOID")), rec = lw && mine.rec?.[lw.id];
-      if (rec) items.push(it(rec[0] >= rec[1] ? "up" : "down", lw.id, `${rec[0]}–${rec[1]}`));
+      if (rec) items.push(it(rec[0] >= rec[1] ? "up" : "down", lw.id, `${rec[0]}–${rec[1]}`, `score:${lw.id}`));
       // Best and worst pick so far: a spread pick against the line, a winner
       // pick by the final margin ("Iowa +4 · missed by 17").
       const myP = S.entry?.picks || {}, done = S.games.filter((g) => g.status === "FINAL" && myP[g.id]?.team).map((g) => {
@@ -472,24 +474,24 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       }).filter((x) => x.by !== 0);
       const lab = (x) => `${typeof logoUrl === "function" ? `<img class="tk-lg" src="${logoUrl(x.p.team === x.g.home ? x.g.homeId : x.g.awayId)}" alt="" onerror="this.remove()">` : ""}${esc(shortOf(x.p.team))} ${x.p.mode === "ATS" ? `${x.fav ? "−" : "+"}${x.L}` : "to win"}`;
       const worst = done.filter((x) => x.by < 0).sort((a, b) => a.by - b.by)[0], best = done.filter((x) => x.by > 0).sort((a, b) => b.by - a.by)[0];
-      if (best) items.push(it("up", "BEST PICK", `${lab(best)} · ${best.p.mode === "ATS" ? "covered" : "won"} by ${best.by}`));
-      if (worst) items.push(it("down", "WORST PICK", `${lab(worst)} · ${worst.p.mode === "ATS" ? "missed" : "lost"} by ${-worst.by}`));
+      if (best) items.push(it("up", "BEST PICK", `${lab(best)} · ${best.p.mode === "ATS" ? "covered" : "won"} by ${best.by}`, `game:${best.g.id}`));
+      if (worst) items.push(it("down", "WORST PICK", `${lab(worst)} · ${worst.p.mode === "ATS" ? "missed" : "lost"} by ${-worst.by}`, `game:${worst.g.id}`));
     }
     // The window open for picks: how full the card is, what's missing, and the lock clock.
     const w = (S.cfg?.windows || []).find((x) => !winLocked(x.id) && now >= Date.parse(x.opensAt || 0));
     if (w) {
       const gs = S.games.filter((g) => g.windowId === w.id && g.home && g.away && g.status !== "VOID"), n = gs.filter((g) => S.draft[g.id]?.team).length;
       const lockAt = Math.min(...gs.map((g) => Date.parse(g.kickoff)).filter(Number.isFinite)), left = lockAt - now, d = Math.floor(left / 864e5), h = Math.floor((left % 864e5) / 36e5), mm = Math.floor((left % 36e5) / 6e4);
-      if (me()) items.push(it(n === gs.length ? "up" : "due", `${w.id} PICKS`, `${n}/${gs.length}`));
-      if (Number.isFinite(left) && left > 0) items.push(it(left < 864e5 ? "due" : "live", `${w.id} LOCKS IN`, d ? `${d}D ${h}H` : h ? `${h}H ${mm}M` : `${mm}M`));
-      if (me() && (S.cfg?.lockWindows || ["W1", "W2"]).includes(w.id) && !gs.some((g) => S.draft[g.id]?.lock)) items.push(it("due", `${w.id} 🔒 LOCK`, "not set"));
-      if (me() && tbGame(w.id) && S.tbs?.[w.id] == null) items.push(it("due", `${w.id} TIEBREAKER`, "not set"));
+      if (me()) items.push(it(n === gs.length ? "up" : "due", `${w.id} PICKS`, `${n}/${gs.length}`, `picks:${w.id}`));
+      if (Number.isFinite(left) && left > 0) items.push(it(left < 864e5 ? "due" : "live", `${w.id} LOCKS IN`, d ? `${d}D ${h}H` : h ? `${h}H ${mm}M` : `${mm}M`, `picks:${w.id}`));
+      if (me() && (S.cfg?.lockWindows || ["W1", "W2"]).includes(w.id) && !gs.some((g) => S.draft[g.id]?.lock)) items.push(it("due", `${w.id} 🔒 LOCK`, "not set", `pend:${w.id}`));
+      if (me() && tbGame(w.id) && S.tbs?.[w.id] == null) items.push(it("due", `${w.id} TIEBREAKER`, "not set", `pend:${w.id}`));
     }
     // The bracket: points so far and whether the champion is still alive.
     if (mine && Date.parse(S.cfg?.titleTicket?.locksAt || 0) <= now) {
       const ch = S.ticket?.champion || S.entry?.ticket?.champion, out = ch && S.games.some((g) => g.status === "FINAL" && g.round && g.round !== "BOWL" && (g.home === ch || g.away === ch) && (g.homeScore > g.awayScore ? g.away : g.home) === ch);
       const chId = (S.cfg?.titleTicket?.bracket || []).find((x) => x.team === ch)?.id;
-      items.push(it("brk", "🏆 BRACKET", `${mine.ticket || 0} PTS${ch ? ` · ${chId && typeof logoUrl === "function" ? `<img class="tk-lg" src="${logoUrl(chId)}" alt="" onerror="this.remove()">` : ""}${esc(shortOf(ch))} ${out ? "out" : "alive"}` : ""}`).replace('class="tk-i brk"', `class="tk-i ${out ? "down" : "brk"}"`));
+      items.push(it("brk", "🏆 BRACKET", `${mine.ticket || 0} PTS${ch ? ` · ${chId && typeof logoUrl === "function" ? `<img class="tk-lg" src="${logoUrl(chId)}" alt="" onerror="this.remove()">` : ""}${esc(shortOf(ch))} ${out ? "out" : "alive"}` : ""}`, "brackets").replace('class="tk-i brk"', `class="tk-i ${out ? "down" : "brk"}"`));
     }
     if (!items.length) items.push(it("live", "BOWL BLITZ", "standings, picks and the bracket"));
     const set = items.join('<span class="tk-sep" aria-hidden="true"></span>') + '<span class="tk-sep" aria-hidden="true"></span>';
@@ -513,10 +515,28 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     el.style.transform = `translateX(${S.tkX}px)`;
     if (TK.v !== 0 || TK.drag || (!S.tkPaused && tkSpeed())) TK.raf = requestAnimationFrame(tkLoop);
   }
+  // What a ticker item opens: standings, your Path to Win, the round on the
+  // scoreboard, a game, the picks for a window, the lock and tiebreaker
+  // pop-up, the bracket standings.
+  function tkAct(go) {
+    const [k, v] = String(go || "").split(":"); tk("bb-ticker-go", go);
+    // Move the app to the page that holds it, so the bottom nav follows.
+    const toPicks = () => { if (S.where !== "picks" && typeof showPicksScreen === "function") showPicksScreen(); }, toScores = () => { if (S.where !== "scores" && typeof showScoreboard === "function") showScoreboard(); };
+    if (k === "standings" || k === "score") toScores(); if (k === "picks" || k === "pend") toPicks();
+    if (k === "standings") { S.tab = "standings"; paint(); return document.querySelector("#bbx .bbx-st, #bbx .rankings-list")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    if (k === "path") return bbPathRun(me(), false, "ALL");
+    if (k === "score") { S.tab = "standings"; S.scoreWin = v; return paint(); }
+    if (k === "game") return openGameTap(v);
+    if (k === "picks") { S.tab = "picks"; S.win = v; paint(); return setTimeout(() => document.querySelector("#bbx .games-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }
+    if (k === "pend") { S.tab = "picks"; S.win = v; S.pendForce = v; S.popDone = { ...(S.popDone || {}), [v]: false }; return paint(); }
+    if (k === "brackets") return openBrackets();
+  }
+  document.addEventListener("click", (e) => { const g = e.target.closest?.("#bbx .tk-tag[data-tkgo]"); if (g) tkAct(g.dataset.tkgo); });
+  document.addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; const g = e.target.closest?.("#bbx [data-tkgo]"); if (g) { e.preventDefault(); tkAct(g.dataset.tkgo); } });
   const tkKick = () => { if (!TK.raf) { TK.last = 0; TK.raf = requestAnimationFrame(tkLoop); } };
   document.addEventListener("pointerdown", (e) => {
     const vp = e.target.closest?.("#bbx .bbx-tk .tk-vp"); if (!vp) return;
-    TK.drag = { x0: e.clientX, x: e.clientX, t: performance.now(), sx: S.tkX || 0, moved: false, id: e.pointerId, hist: [] };
+    TK.drag = { x0: e.clientX, x: e.clientX, t: performance.now(), sx: S.tkX || 0, moved: false, id: e.pointerId, hist: [], go: e.target.closest?.("[data-tkgo]") || null };
   });
   document.addEventListener("pointermove", (e) => {
     const d = TK.drag; if (!d || e.pointerId !== d.id) return;
@@ -525,6 +545,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   });
   const tkUp = (e) => {
     const d = TK.drag; if (!d || e.pointerId !== d.id) return; TK.drag = null;
+    // A tap on an item opens it; a tap between items stops or starts the ticker.
+    const go = !d.moved && (d.go || document.elementFromPoint(e.clientX, e.clientY)?.closest?.("#bbx [data-tkgo]"));
+    if (go) return tkAct(go.dataset.tkgo);
     if (!d.moved) { S.tkPaused = !S.tkPaused; document.querySelector("#bbx .bbx-tk")?.classList.toggle("paused", S.tkPaused); tk("bb-ticker", S.tkPaused ? "pause" : "play"); TK.v = S.tkPaused ? 0 : tkSpeed(); tkKick(); return; }
     // Flick: the speed over the last few moves, capped.
     const h = d.hist, a = h[0], b = h[h.length - 1]; TK.v = a && b && b[0] > a[0] ? Math.max(-2400, Math.min(2400, ((b[1] - a[1]) / (b[0] - a[0])) * 1000)) : 0;
@@ -972,7 +995,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // Late lock: the window has locked, but with no lock in it you can still
     // lock an ATS pick on a game not yet started, so the pop-up offers it.
     const late = !!S.cfg?.lateLock && winLocked(S.win) && needLock && gs.some((g) => S.draft[g.id]?.mode === "ATS" && !started(g));
-    const show = document.getElementById("bbx") && S.tab === "picks" && w && (!winLocked(S.win) || late) && Date.now() >= Date.parse(w.opensAt || 0) && made > 0 && (needTb || needLock) && !(S.popDone || {})[S.win];
+    const show = document.getElementById("bbx") && S.tab === "picks" && w && (!winLocked(S.win) || late) && Date.now() >= Date.parse(w.opensAt || 0) && (made > 0 || S.pendForce === S.win) && (needTb || needLock) && (S.pendForce === S.win || !(S.popDone || {})[S.win]);
     if (late) needTb = false;
     if (!show) { old?.remove(); return; }
     const lg = (id) => id && typeof logoUrl === "function" ? `<img src="${logoUrl(id)}" alt="" onerror="this.style.visibility='hidden'">` : "";
@@ -983,7 +1006,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       <button type="button" class="bpd-later" data-bbpend="later">Later</button></div>`;
     let el = old; if (!el) { el = document.createElement("div"); el.id = "bbx-pend"; el.className = "bpd"; document.body.appendChild(el); el.addEventListener("click", (e) => { const d = e.target.closest("[data-bbpend]"); const ask = e.target.closest("[data-bblockask]"); if (ask) { S.lockAsk = ask.dataset.bblockask; return pendingPop(); }
       if (e.target.closest("[data-bblockno]")) { S.lockAsk = null; return pendingPop(); }
-      const yes = e.target.closest("[data-bblockyes]"); if (yes) { const id = yes.dataset.bblockyes, p0 = S.draft[id]; if (!p0) return; const ch = {}; for (const [k, x] of Object.entries(S.draft)) if (x?.lock && k !== id && S.games.find((g) => g.id === k)?.windowId === S.win) { x.lock = false; ch[k] = x; } p0.lock = true; ch[id] = p0; S.lockAsk = null; tk("bb-pending-lock", S.games.find((g) => g.id === id)?.windowId || ""); paint(); save(ch); return; } if (d || e.target === el) { if (d?.dataset.bbpend === "go") setTimeout(() => document.querySelector("#bbx .games-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); S.popDone = { ...(S.popDone || {}), [S.win]: true }; el.remove(); tk("bb-pending-dismiss"); } if (e.target.closest("[data-bbtbsave]")) { const v = S.tbDraft; if (v != null) save({}, { tiebreaker: v, tbWindow: S.win }); } }); tk("bb-pending-shown", needTb && needLock ? "tb+lock" : needTb ? "tb" : "lock"); }
+      const yes = e.target.closest("[data-bblockyes]"); if (yes) { const id = yes.dataset.bblockyes, p0 = S.draft[id]; if (!p0) return; const ch = {}; for (const [k, x] of Object.entries(S.draft)) if (x?.lock && k !== id && S.games.find((g) => g.id === k)?.windowId === S.win) { x.lock = false; ch[k] = x; } p0.lock = true; ch[id] = p0; S.lockAsk = null; tk("bb-pending-lock", S.games.find((g) => g.id === id)?.windowId || ""); paint(); save(ch); return; } if (d || e.target === el) { if (d?.dataset.bbpend === "go") setTimeout(() => document.querySelector("#bbx .games-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); S.popDone = { ...(S.popDone || {}), [S.win]: true }; S.pendForce = null; el.remove(); tk("bb-pending-dismiss"); } if (e.target.closest("[data-bbtbsave]")) { const v = S.tbDraft; if (v != null) save({}, { tiebreaker: v, tbWindow: S.win }); } }); tk("bb-pending-shown", needTb && needLock ? "tb+lock" : needTb ? "tb" : "lock"); }
     if (el.querySelector("input") !== document.activeElement) el.innerHTML = html;
   }
   function paint() {
