@@ -699,7 +699,12 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       const br = bracketFrom(espn);
       if (br.length >= 12 && JSON.stringify(br) !== JSON.stringify(cfg.titleTicket.bracket || [])) { cfg.titleTicket = { ...cfg.titleTicket, bracket: br, seeds: br.slice(0, 2).map((x) => x.team) }; await KV.put(K.config, JSON.stringify(cfg)); }
       return espn;
-    } catch { return (await KV.get(`${BB}:espn`, "json")) || []; }
+    } catch (err) {
+      // A failed sync used to be silent: log it for Live's health log once a
+      // game is on (old data is what members are looking at).
+      if (onNow) { deps.note?.("espn-fail", `Bowl Blitz ESPN sync failed: ${String(err?.message || err).slice(0, 60)}; data ${Math.round((now - (meta.at || 0)) / 60000)} min old`); await deps.flush?.(); }
+      return (await KV.get(`${BB}:espn`, "json")) || [];
+    }
   };
   if (request.method === "GET" && /^\/bb\/(config|games|standings)$/.test(url.pathname)) await sync(false);
   // The bracket locks when the first playoff game kicks off.
@@ -722,6 +727,31 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       return json({ fill: fillCounts(all, games, cfg), paid: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, !!e?.paid])), lastSave: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, e?.at || null])), events: ((await KV.get(`${BB}:events`, "json")) || []).slice(-60), espn: await KV.get(`${BB}:espn-info`, "json"), open: !!cfg.open, games: games.length, questions: ((await KV.get(`${BB}:questions`, "json")) || []).slice(-30).reverse() }, 200, noStore);
     }
     if (path === "/config") return json({ config: cfg, now }, 200, noStore);
+    // Score freshness, for a monitor (the GitHub score watch, or a Cloudflare
+    // Health Check): 200 when every game on now matches ESPN and the sync is
+    // fresh, 503 with the problems when not. Public game data only.
+    if (path === "/health") {
+      const at = ((await KV.get(`${BB}:espn-at`, "json")) || {}).at || 0, age = now - at;
+      const on = games.filter((g) => g.espnId && (g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && now >= Date.parse(g.kickoff) && now - Date.parse(g.kickoff) < 6 * 3600e3)));
+      const problems = [];
+      if (on.length && age > 4 * 60e3) problems.push(`ESPN sync ${Math.round(age / 60e3)} min old with ${on.length} game${on.length === 1 ? "" : "s"} on`);
+      if (on.length) {
+        const H = { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" } };
+        const days = [...new Set(on.map((g) => new Date(g.kickoff).toLocaleDateString("en-CA", { timeZone: "America/New_York" }).replace(/-/g, "")))];
+        const got = await Promise.all(days.map((d) => fetch(`https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates=${d}&groups=80&limit=300`, H).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+        const evs = new Map(got.flatMap((j) => j?.events || []).map((e) => [String(e.id), e]));
+        for (const g of on) {
+          const e = evs.get(String(g.espnId)); if (!e) continue;
+          const c = e.competitions?.[0], st = c?.status?.type?.state, sc = (ha) => Number(c?.competitors?.find((x) => x.homeAway === ha)?.score);
+          const ours = `${g.awayScore ?? "-"}-${g.homeScore ?? "-"} ${g.status}`, theirs = `${sc("away")}-${sc("home")} ${st}`;
+          const behind = (st === "post" && g.status !== "FINAL") || (st === "in" && (g.status !== "LIVE" || sc("away") !== Number(g.awayScore) || sc("home") !== Number(g.homeScore)));
+          // A score a few seconds old is normal: only a sync over 2 minutes old counts.
+          if (behind && age > 2 * 60e3) problems.push(`${g.away} @ ${g.home}: ours ${ours}, ESPN ${theirs}`);
+        }
+      }
+      if (problems.length) { for (const p of problems) deps.note?.("stale-data", `Bowl Blitz scores: ${p}`); await deps.flush?.(); }
+      return json({ ok: !problems.length, on: on.length, syncAgeSec: Math.round(age / 1000), problems }, problems.length ? 503 : 200, noStore);
+    }
     if (path === "/games") { const w = url.searchParams.get("window"); return json({ games: w ? games.filter((g) => g.windowId === w) : games, espn: await KV.get(`${BB}:espn-info`, "json"), now }, 200, noStore); }
     if (path === "/picks/me") { const m = url.searchParams.get("manager"); if (!managers.includes(m)) return json({ error: "Who?" }, 400, cors); return json({ entry: (await KV.get(K.picks(m), "json")) || {}, now }, 200, noStore); }
     if (path === "/player") {

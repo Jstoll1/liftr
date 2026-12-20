@@ -53,6 +53,14 @@ When Jake says "check Live", run it, fix what it lists, and add the
 `liftr-ai.jhs797.workers.dev` allowed by its network policy. Never run it in
 a GitHub Action and never commit its output.
 
+## Score watch
+Stale scores are caught, not spotted: the app's watchdog (board vs ESPN,
+the Worker's ESPN sync age, an open game sheet vs ESPN's game page) logs
+"stale-data" to Live's health log, and the Score watch Action calls the
+Worker's `/bb/health` every 10 minutes and fails (GitHub emails Jake) when a
+game on now doesn't match ESPN. A pasted "Stale scores" health line gets a
+`fixes.json` entry with `"k": "stale-data"` like any other.
+
 ## Retro arcade rules
 Retro is the base look (`styles.css`; Pro overrides in `themes/pro.css`).
 One look everywhere, a clean arcade, not a funhouse:
