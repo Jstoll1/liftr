@@ -291,7 +291,7 @@ html.pro .pr-grip { background: var(--line2) !important; }
 html.pro .pr-meter { background: var(--s2) !important; border-color: var(--line) !important; }
 html.pro .pr-meter-bar i { background: var(--acc) !important; }
 html.pro .pr-plan { padding-left: 40px !important; color: var(--t3) !important; font-size: 12.5px !important; } html.pro .pr-plan.best { color: var(--t2) !important; }
-html.pro #bbx .tk-i i { font-family: inherit !important; font-size: 10px !important; font-weight: 600 !important; letter-spacing: .04em !important; }
+html.pro #bbx .tk-i i { font-family: inherit !important; font-size: 9px !important; font-weight: 600 !important; letter-spacing: .05em !important; }
 /* The ticker in Pro: gray labels; gold only for you and your bracket, the
    status colors only for status (Pro maps Retro's pink to gold, so each
    meaning is set here). */
@@ -305,7 +305,7 @@ html.pro #bbx .tk-i.live b { color: #8fb8ff; }
 html.pro #bbx .tk-sep { background: var(--line2) !important; }
 html.pro #bbx .bbx-tk { background: var(--s1) !important; }
 html.pro #bbx .tk-tag { background: var(--acc-soft) !important; border-right-color: rgba(212, 174, 104, .35) !important; color: var(--acc) !important; }
-html.pro #bbx .tk-tag b { font-family: inherit !important; font-size: 12.5px !important; font-weight: 700 !important; padding-top: 0 !important; }
+html.pro #bbx .tk-tag b { font-family: inherit !important; font-size: 11px !important; font-weight: 700 !important; padding-top: 0 !important; }
 html.pro #bbx .tk-tag.neg span { color: var(--loss) !important; }
 html.pro .pr-scope { background: var(--s2) !important; border-color: var(--line) !important; }
 html.pro .pr-scope button { font-family: inherit !important; font-size: 11px !important; font-weight: 600 !important; color: var(--t3) !important; border-color: var(--line) !important; }

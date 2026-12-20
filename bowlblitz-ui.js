@@ -64,29 +64,29 @@
 #bbx .bbx-st2.w b, #bbx .bbx-st2.w i { color: var(--text); } #bbx .bbx-sr .bbx-st2:not(.w) b { color: var(--text); }
 #bbx .bbx-sl { width: 24px; height: 24px; object-fit: contain; flex: none; }
 #bbx .bbx-sr > small { font-size: 11.5px; color: var(--text-dim); }
-#bbx .bbx-cd, #bbx .bbx-ps, #bbx .bbx-bar, #bbx .bbx-tk { margin-bottom: 12px; }
-#bbx .bbx-tk { position: relative; display: flex; align-items: stretch; height: 34px; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border); background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .07), transparent 45%), rgba(0, 0, 0, .25); overflow: hidden; }
+#bbx .bbx-cd, #bbx .bbx-ps, #bbx .bbx-bar { margin-bottom: 12px; } #bbx .bbx-tk { margin-bottom: 10px; }
+#bbx .bbx-tk { position: relative; display: flex; align-items: stretch; height: 26px; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border); background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .07), transparent 45%), rgba(0, 0, 0, .25); overflow: hidden; }
 /* Desktop: a card in the column. Phone: edge to edge, flush with the screen. */
 html:not(.phone) #bbx .bbx-tk { border: 1px solid var(--card-border); border-radius: 10px; }
 html.phone #bbx .bbx-tk { margin-left: -16px; margin-right: -16px; } /* the screen's 16px gutter, so it runs edge to edge (beside the notch in landscape) */
 /* The pinned tag: your place and points stay put while the rest goes by. */
-#bbx .tk-tag { flex: none; z-index: 1; display: flex; align-items: center; gap: 7px; padding: 0 12px 0 16px; background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .16), rgba(var(--neon-cyan-rgb), .06)); border-right: 1px solid rgba(var(--neon-cyan-rgb), .35); color: var(--neon-cyan); white-space: nowrap; }
+#bbx .tk-tag { flex: none; z-index: 1; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 16px; background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .16), rgba(var(--neon-cyan-rgb), .06)); border-right: 1px solid rgba(var(--neon-cyan-rgb), .35); color: var(--neon-cyan); white-space: nowrap; }
 html:not(.phone) #bbx .tk-tag { padding-left: 12px; }
-#bbx .tk-tag b { font-family: "Press Start 2P", monospace; font-size: 11px; font-weight: 400; letter-spacing: .02em; line-height: 1; padding-top: 2px; }
-#bbx .tk-tag span { font-size: 12.5px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
+#bbx .tk-tag b { font-family: "Press Start 2P", monospace; font-size: 8px; font-weight: 400; letter-spacing: .02em; line-height: 1; padding-top: 1px; }
+#bbx .tk-tag span { font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
 #bbx .tk-tag.neg span { color: var(--neon-pink); }
 #bbx .tk-vp { position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); user-select: none; -webkit-user-select: none; }
 #bbx .tk-track { position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; will-change: transform; }
 #bbx .tk-set { display: inline-flex; align-items: center; }
-#bbx .tk-i { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 4px; }
-#bbx .tk-i i { font-style: normal; font-family: "Press Start 2P", monospace; font-size: 8px; letter-spacing: .04em; opacity: .75; }
-#bbx .tk-lg { width: 15px; height: 15px; object-fit: contain; margin-right: 4px; vertical-align: -2px; }
-#bbx .tk-i b { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#bbx .tk-i { display: inline-flex; align-items: baseline; gap: 5px; padding: 0 2px; }
+#bbx .tk-i i { font-style: normal; font-family: "Press Start 2P", monospace; font-size: 7px; letter-spacing: .04em; opacity: .75; }
+#bbx .tk-lg { width: 12px; height: 12px; object-fit: contain; margin-right: 3px; vertical-align: -1px; }
+#bbx .tk-i b { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #bbx .tk-i.you { color: var(--neon-cyan); } #bbx .tk-i.you.neg b { color: var(--neon-pink); }
 /* Color with meaning: cyan you / info, green right, pink wrong or lost,
    amber needs you, gold the leader and your bracket. */
 #bbx .tk-i.live { color: var(--neon-cyan); } #bbx .tk-i.up { color: var(--neon-green); } #bbx .tk-i.down { color: var(--neon-pink); } #bbx .tk-i.due { color: var(--neon-yellow); } #bbx .tk-i.lead, #bbx .tk-i.brk { color: var(--arcade-gold); }
-#bbx .tk-sep { width: 1px; height: 14px; margin: 0 14px; background: rgba(255, 255, 255, .14); }
+#bbx .tk-sep { width: 1px; height: 10px; margin: 0 11px; background: rgba(255, 255, 255, .14); }
 #bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); } #bbx .bbx-tk.paused .tk-tag { border-right-color: var(--neon-cyan); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 #bbx .bbx-bl img { width: 30px; height: 30px; object-fit: contain; } #bbx .bbx-bl span { flex: 1; } #bbx .bbx-bl b { color: var(--text); font-weight: 600; } #bbx .bbx-bl em { font-style: normal; white-space: nowrap; color: var(--text-dim); }
