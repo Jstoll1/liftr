@@ -303,6 +303,7 @@ html.pro #bbx .tk-i.up b { color: var(--win); }
 html.pro #bbx .tk-i.due b { color: var(--live); }
 html.pro #bbx .tk-i.live b { color: #8fb8ff; }
 html.pro #bbx .tk-sep { background: var(--line2) !important; }
+html.pro #bbx .tk-i b .tk-w { color: var(--win); }
 html.pro #bbx .bbx-tk { background: var(--s1) !important; }
 html.pro #bbx .tk-tag { background: var(--acc-soft) !important; border-right-color: rgba(212, 174, 104, .35) !important; color: var(--acc) !important; }
 html.pro #bbx .tk-tag b { font-family: inherit !important; font-size: 11px !important; font-weight: 700 !important; padding-top: 0 !important; }

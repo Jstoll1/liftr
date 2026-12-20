@@ -397,6 +397,12 @@ const app = {
         try { await pullCurrentSeason(env, MATCHUPS.espnOwners, { force: true }); cur = await env.LIFTR_KV.get(CURRENT_KEY, "json"); } catch {}
       }
       if (!cur) return json({ error: "No fantasy season yet" }, 503, corsHeaders);
+      // ?live=1: just this week's scoreboard (owners, points, bracket, final),
+      // for the Bowl Blitz ticker's fantasy playoff scores.
+      if (url.searchParams.get("live") === "1") {
+        const side = (t) => (t ? { owner: t.owner, points: t.points } : null);
+        return json({ live: cur.live ? { week: cur.live.week, matchups: (cur.live.matchups || []).map((m) => ({ away: side(m.away), home: side(m.home), tier: m.tier || null, final: !!m.final })) } : null }, 200, corsHeaders);
+      }
       // The Chief's take on the week just finished: written once per week.
       // v2: the first takes mixed a season total up with a week's score. v3: harder roast.
       // Playoff drama: once per playoff week played, the Chief's tabloid headlines.
