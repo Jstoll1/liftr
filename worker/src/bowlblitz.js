@@ -727,6 +727,22 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       return json({ fill: fillCounts(all, games, cfg), paid: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, !!e?.paid])), lastSave: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, e?.at || null])), events: ((await KV.get(`${BB}:events`, "json")) || []).slice(-60), espn: await KV.get(`${BB}:espn-info`, "json"), open: !!cfg.open, games: games.length, questions: ((await KV.get(`${BB}:questions`, "json")) || []).slice(-30).reverse() }, 200, noStore);
     }
     if (path === "/config") return json({ config: cfg, now }, 200, noStore);
+    // The watchdog's check log: every check, passed or not (the last 300),
+    // for Live's Score watch page. One KV write per entry.
+    const watchLog = async (e) => { try { const L = (await KV.get(`${BB}:watchlog`, "json")) || []; L.unshift({ at: now, ...e }); await KV.put(`${BB}:watchlog`, JSON.stringify(L.slice(0, 300))); } catch {} };
+    if (path === "/watchlog") {
+      if (!deps.liveOk || !(await deps.liveOk(url))) return json({ error: "Not authorized" }, 403, cors);
+      return json({ log: (await KV.get(`${BB}:watchlog`, "json")) || [] }, 200, noStore);
+    }
+    // A phone's watchdog summary (every 10 minutes while a game is on): how
+    // many checks it ran and what it found. Members only; counts and games.
+    if (path === "/watch" && request.method === "POST") {
+      const b = await request.json().catch(() => null);
+      if (!b || !managers.includes(b.manager)) return json({ error: "Who?" }, 400, cors);
+      const n = (v) => Math.max(0, Math.min(999, Number(v) || 0)), names = (a) => (Array.isArray(a) ? a.slice(0, 8).map((x) => String(x).slice(0, 60)) : []);
+      await watchLog({ src: "app", who: b.manager, ok: !n(b.behind) && !n(b.stuck), board: n(b.board), sheet: n(b.sheet), behind: n(b.behind), stuck: n(b.stuck), games: names(b.games), problems: names(b.problems), mins: n(b.mins) });
+      return json({ ok: true }, 200, noStore);
+    }
     // Score freshness, for a monitor (the GitHub score watch, or a Cloudflare
     // Health Check): 200 when every game on now matches ESPN and the sync is
     // fresh, 503 with the problems when not. Public game data only.
@@ -750,6 +766,8 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
         }
       }
       if (problems.length) { for (const p of problems) deps.note?.("stale-data", `Bowl Blitz scores: ${p}`); await deps.flush?.(); }
+      const src = String(url.searchParams.get("src") || "check").replace(/[^a-z]/g, "").slice(0, 10);
+      if (src !== "live") await watchLog({ src, ok: !problems.length, on: on.length, sync: Math.round(age / 1000), games: on.map((g) => `${g.away} @ ${g.home}`).slice(0, 8), problems: problems.slice(0, 8) });
       return json({ ok: !problems.length, on: on.length, syncAgeSec: Math.round(age / 1000), problems }, problems.length ? 503 : 200, noStore);
     }
     if (path === "/games") { const w = url.searchParams.get("window"); return json({ games: w ? games.filter((g) => g.windowId === w) : games, espn: await KV.get(`${BB}:espn-info`, "json"), now }, 200, noStore); }

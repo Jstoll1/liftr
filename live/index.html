@@ -138,6 +138,10 @@ body.lz-on { overflow: hidden; }
 .sw-k, .sw-g, .sw-r { list-style: none; margin: 0; padding: 0; } .sw-k li, .sw-g li { display: grid; grid-template-columns: minmax(0, 1fr) 34px 34px; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .sw-g li { grid-template-columns: minmax(0, 1fr) 34px; }
 .sw-k li span { display: grid; gap: 2px; } .sw-k li small { color: var(--meta); font-size: 12px; } .sw-k em, .sw-g em { font-style: normal; text-align: right; font-weight: 700; } .sw-k em.dim { color: var(--dim); font-weight: 500; } .sw-k li.hot em:not(.dim) { color: #ff8a8a; }
 .sw-r li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; } .sw-r time { color: var(--dim); font: 12px var(--mono); padding-top: 2px; } .sw-r small { display: block; color: var(--meta); font-size: 12px; } .sw-r li.closed span { opacity: .5; text-decoration: line-through; }
+.sw .ph .sw-f { margin-left: auto; } .sw-l { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; }
+.sw-l li { display: grid; grid-template-columns: 64px 18px minmax(0, 1fr); gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13.5px; align-items: start; }
+.sw-l time { color: var(--dim); font: 12px var(--mono); padding-top: 2px; } .sw-l i { font-style: normal; font-weight: 800; text-align: center; } .sw-l li.ok i { color: #3dfc8f; } .sw-l li.bad i { color: #ff5d5d; }
+.sw-l small { display: block; color: var(--meta); font-size: 12px; } .sw-l em { display: block; margin-top: 2px; font-style: normal; color: #ff8a8a; font-size: 12px; }
 .sw-none, .sw-how { margin: 6px 0 0; color: var(--meta); font-size: 13px; line-height: 1.45; } .sw-how a { color: var(--cyan); }
 .vline { margin-top: 4px; font-size: 13px; line-height: 1.35; color: var(--meta); }
 .vbs { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 7px; }
@@ -2960,6 +2964,18 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     ];
     const watchKind = (r) => (WATCH_KINDS.find(([, , re]) => re.test(r.d || "")) || [])[0] || null;
     const watchRows = () => (st.ops || []).filter((r) => (r.k === "stale-data" || r.k === "espn-fail") && watchKind(r)).sort((x, y) => y.at - x.at);
+    // The check log: every watchdog check, passed or not, newest first.
+    const watchLogHtml = () => {
+      const L = st.wlog || [], f = st.wlogF || "all", now = Date.now();
+      const rows = L.filter((e) => f === "all" || (f === "pass" ? e.ok : !e.ok));
+      const day = L.filter((e) => now - e.at < 86400000), pass = day.filter((e) => e.ok).length;
+      const src = (e) => e.src === "app" ? `📱 ${esc(name(e.who || ""))}'s watchdog` : e.src === "gh" ? "🤖 GitHub Score watch" : e.src === "cf" ? "☁️ Cloudflare check" : "🧭 Health check";
+      const det = (e) => e.src === "app"
+        ? [`${e.board ? `${e.board} board check${e.board === 1 ? "" : "s"}` : ""}${e.board && e.sheet ? ", " : ""}${e.sheet ? `${e.sheet} game sheet check${e.sheet === 1 ? "" : "s"}` : ""}${e.mins ? ` over ${e.mins} min` : ""}`, (e.games || []).join(", ")].filter(Boolean).join(" · ")
+        : `${e.on ? `${e.on} game${e.on === 1 ? "" : "s"} on` : "no games on"} · ESPN sync ${e.sync < 90 ? `${e.sync}s` : `${Math.round(e.sync / 60)} min`} old${(e.games || []).length ? ` · ${e.games.join(", ")}` : ""}`;
+      const li = rows.slice(0, 60).map((e) => `<li class="${e.ok ? "ok" : "bad"}"><time class="num">${now - e.at < 86400000 ? hm(e.at) : new Date(e.at).toLocaleDateString([], { month: "short", day: "numeric" })}</time><i aria-label="${e.ok ? "passed" : "stale"}">${e.ok ? "✓" : "✕"}</i><span><b>${src(e)}</b><small>${esc(det(e))}</small>${!e.ok && (e.problems || []).length ? `<em>${e.problems.map((x) => esc(String(x).charAt(0).toUpperCase() + String(x).slice(1))).join("<br>")}</em>` : ""}</span></li>`).join("");
+      return `<section class="panel sw"><div class="ph"><h2>Check log</h2><span class="sub">${day.length ? `${pass}/${day.length} passed · 24h` : "no checks in 24h"}</span><span class="seg sw-f" role="group" aria-label="Show">${[["all", "All"], ["pass", "Passed"], ["fail", "Failed"]].map(([k, l]) => `<button type="button" class="${f === k ? "on" : ""}" data-wlogf="${k}">${l}</button>`).join("")}</span></div>${rows.length ? `<ul class="sw-l">${li}</ul>` : `<p class="sw-none">${L.length ? "Nothing in this filter." : "No checks logged yet. GitHub's Score watch logs one every 10 minutes; phones send theirs while a game is on."}</p>`}</section>`;
+    };
     const watchCard = () => { const rows = watchRows(), open = rows.filter((r) => !r.closed && Date.now() - r.at < 86400000); return `<button type="button" class="sw-card${open.length ? " hot" : ""}" data-page="watch"><b>🛡 Score watch</b><span>${open.length ? `${open.length} stale score report${open.length === 1 ? "" : "s"} · 24h` : rows.length ? `all clear · ${rows.length} in 7 days` : "all clear"}</span><i>›</i></button>`; };
     const watchPage = () => {
       const rows = watchRows(), now = Date.now(), d1 = rows.filter((r) => now - r.at < 86400000), open = d1.filter((r) => !r.closed);
@@ -2974,6 +2990,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const recent = rows.slice(0, 25).map((r) => `<li class="${r.closed ? "closed" : ""}"><time class="num">${now - r.at < 86400000 ? hm(r.at) : new Date(r.at).toLocaleDateString([], { month: "short", day: "numeric" })}</time><span>${esc((WATCH_KINDS.find(([k]) => k === watchKind(r)) || [, "Stale scores"])[1])}<small>${esc(String(r.d).replace(/^Bowl Blitz (board behind ESPN|scores|board|ESPN sync failed): ?|^Game sheet behind ESPN: /, "").replace(/^the /, "") || "")}${r.d ? " · " : ""}${r.src === "worker" ? "Worker" : r.n ? esc(name(r.n)) : "app"}${r.closed ? " · fixed" : ""}</small></span></li>`).join("");
       return `<div class="pg-bar"><h1>🛡 Score watch</h1><button type="button" class="sw-back" data-page="issues">‹ Issues</button></div>
         <section class="panel sw">${status}</section>
+        ${watchLogHtml()}
         <section class="panel sw"><div class="sw-stats">${stat(open.length, "open · 24h")}${stat(d1.length, "reports · 24h")}${stat(rows.length, "reports · 7 days")}${stat(games.size, "games affected")}${stat(who.size, "members saw it")}${stat(rows[0] ? ago(rows[0].at) : "—", "last report")}</div></section>
         <section class="panel sw"><div class="ph"><h2>By check</h2><span class="sub">24h · 7 days</span></div><ul class="sw-k">${kinds}</ul></section>
         ${games.size ? `<section class="panel sw"><div class="ph"><h2>Games</h2><span class="sub">reports · 7 days</span></div><ul class="sw-g">${[...games].sort((a, b) => b[1] - a[1]).map(([g, n]) => `<li><span>${esc(g)}</span><em class="num">${n}</em></li>`).join("")}</ul></section>` : ""}
@@ -3116,6 +3133,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     if (vfb) { st.vf = vfb.dataset.vf === "all" ? null : vfb.dataset.vf; st.sig = ""; render(); return; }
     const bf = e.target.closest("[data-bif]");
     if (bf) { st.biFilter = bf.dataset.bif; st.sig = ""; render(); return; }
+    const wf = e.target.closest("[data-wlogf]"); if (wf) { st.wlogF = wf.dataset.wlogf; st.sig = ""; render(); return; }
     const pb = e.target.closest("[data-page]");
     if (pb) { goPage(pb.dataset.page); return; }
     if (e.target.closest("[data-seenall]")) { seenBase = snapSeen(); saveSeen(); st.sig = ""; render(); return; }
@@ -4060,8 +4078,10 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   async function loadWatch() {
     if (st.page !== "watch" || (st.bbhAt && Date.now() - st.bbhAt < 55e3) || loadWatch.busy) return;
     loadWatch.busy = true;
-    try { const r = await fetch(`${WORKER}/bb/health?t=${Date.now()}`, { cache: "no-store" }); const j = await r.json().catch(() => null); st.bbh = j && typeof j.ok === "boolean" ? j : { err: `HTTP ${r.status}` }; }
+    try { const r = await fetch(`${WORKER}/bb/health?src=live&t=${Date.now()}`, { cache: "no-store" }); const j = await r.json().catch(() => null); st.bbh = j && typeof j.ok === "boolean" ? j : { err: `HTTP ${r.status}` }; }
     catch (e) { st.bbh = { err: String(e?.message || e).slice(0, 60) }; }
+    // Every check, passed or not (GitHub's Score watch runs and each phone's watchdog summary).
+    try { const r = await fetch(`${WORKER}/bb/watchlog?${auth()}&t=${Date.now()}`, { cache: "no-store" }); const j = r.ok ? await r.json() : null; if (Array.isArray(j?.log)) st.wlog = j.log; } catch {}
     st.bbhAt = Date.now(); loadWatch.busy = false; if (st.page === "watch") { st.sig = ""; render(); }
   }
   setInterval(() => { if (!document.hidden) loadWatch(); }, 15000);
