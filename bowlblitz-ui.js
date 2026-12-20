@@ -268,6 +268,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
 
   async function load() {
     const m = me();
+    // Every call at once: one round trip, not two (standings and all picks
+    // used to wait for the first three).
+    const stP = Promise.all([fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null), m && m !== "Andrew" ? fetch(`${W}/bb/allpicks?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null]);
     const [c, g, e] = await Promise.all([
       fetch(`${W}/bb/config?t=${Date.now()}`).then((r) => r.json()).catch(() => null),
       fetch(`${W}/bb/games?t=${Date.now()}`).then((r) => r.json()).catch(() => null),
@@ -280,7 +283,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     try { localStorage.setItem("bb_kicks", JSON.stringify(S.games.map((x) => [Date.parse(x.kickoff) || 0, x.status === "LIVE" ? 1 : x.status === "FINAL" || x.status === "VOID" ? 2 : 0]))); } catch {}
     // First load after opening the app on Picks while a game is live: go to Scores.
     if (!S.bootDone) { S.bootDone = true; if (S.where === "picks" && performance.now() < 15000 && S.games.some((x) => x.status === "LIVE") && typeof showScoreboard === "function") setTimeout(() => showScoreboard(), 0); }
-    [S.st, S.allp] = await Promise.all([fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null), m && m !== "Andrew" ? fetch(`${W}/bb/allpicks?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null]);
+    [S.st, S.allp] = await stP;
     // The season Pot's jackpot line shows the Bowl Blitz pot: $2,000 less
     // the prizes already decided (a window's $200 once its games are final).
     try { const pay = S.cfg?.payouts || { overall: [], windows: {} }, total = (pay.overall || []).reduce((a, b) => a + b, 0) + Object.values(pay.windows || {}).reduce((a, b) => a + b, 0); const paid = Object.entries(pay.windows || {}).reduce((a, [w, v]) => { const g = S.games.filter((x) => x.windowId === w && x.home && x.away); return a + (g.length && g.every((x) => x.status === "FINAL" || x.status === "VOID") ? v : 0); }, 0) + (S.games.find((g) => g.round === "NC")?.status === "FINAL" ? (pay.overall || []).reduce((a, b) => a + b, 0) : 0); window.BB_POT = { total: total || 2000, left: (total || 2000) - paid }; if (typeof renderPayouts === "function") renderPayouts(); } catch {}
@@ -1533,7 +1536,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const on = S.games.filter((g) => g.espnId && (g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3)));
     if (!on.length) { WD.miss = {}; return; }
     const age = Date.now() - (S.loadedAt || Date.now());
-    if (age > 150e3 && !document.getElementById("bbx-sh")) { WS.stuck++; wdNote(`Bowl Blitz board: not refreshed in ${Math.round(age / 60e3)} min`); }
+    if (age > 120e3 && !document.getElementById("bbx-sh")) { WS.stuck++; wdNote(`Bowl Blitz board: not refreshed in ${Math.round(age / 60e3)} min`); }
     const sync = S.espn?.at ? Date.now() - S.espn.at : 0;
     if (sync > 5 * 60e3) wdNote(`Bowl Blitz board: the Worker's ESPN data is ${Math.round(sync / 60e3)} min old`);
     if (++WD.n % 2) return;
@@ -1551,13 +1554,13 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       }
     } catch {}
   }, 60000);
-  // Live: while a game is on, scores and standings refresh every 30 seconds.
+  // Live: while a game is on, scores and standings refresh every 20 seconds.
   setInterval(async () => {
     if (document.hidden || !document.getElementById("bbx") || S.polling) return;
     const on = S.games.some((g) => g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3));
     if (!on || document.getElementById("bbx-sh")) return;
     S.polling = true; try { const keep = { draft: S.draft, tb: S.tb, bk: S.bk, bkStage: S.bkStage, bkEditing: S.bkEditing }; await load(); Object.assign(S, keep); S.loadedAt = Date.now(); paint(); } finally { S.polling = false; }
-  }, 30000);
+  }, 20000);
   // The season Pot carries the Bowl Blitz money table under its jackpot line.
   // The Bowl Blitz prize card inside the season Pot: the whole pot, what is
   // still in play, and Overall / Week 1 / Week 2 with who leads or won each.

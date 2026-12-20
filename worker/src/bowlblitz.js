@@ -664,6 +664,7 @@ export function bracketFrom(espn) {
 
 // ---- HTTP -----------------------------------------------------------------
 // deps: { json, tokenOwner, authMode, isAdmin, managers }
+let bbSyncing = 0, bbSimming = 0; // this instance's background ESPN refresh and win-chance run
 export async function handleBowlBlitz(request, env, cors, url, deps) {
   const { json, managers } = deps, KV = env.LIFTR_KV, now = Date.now();
   if (!KV) return json({ error: "Sync not configured" }, 500, cors);
@@ -681,14 +682,14 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   // ESPN: refreshed at most every 5 minutes, on any read (no commissioner step).
   const sync = async (force) => {
     const meta = (await KV.get(`${BB}:espn-at`, "json")) || {};
-    // Every 5 minutes, every 30 seconds while a game is on.
+    // Every 5 minutes, every 20 seconds while a game is on.
     const onNow = games.some((g) => g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && now >= Date.parse(g.kickoff) && now - Date.parse(g.kickoff) < 6 * 3600e3));
-    if (!force && now - (meta.at || 0) < (onNow ? 30e3 : 5 * 60e3)) return (await KV.get(`${BB}:espn`, "json")) || [];
+    if (!force && now - (meta.at || 0) < (onNow ? 20e3 : 5 * 60e3)) return (await KV.get(`${BB}:espn`, "json")) || [];
     try {
       // ESPN answers a Worker only with a browser's headers (as the rest of
       // the Worker's ESPN calls send). Bowl week first, the date range too;
       // merged by event id.
-      const H = { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" }, cf: { cacheTtl: 60 } };
+      const H = { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" }, cf: { cacheTtl: 15 } }; // short: a 60-second edge copy left scores up to a minute behind
       const urls = ["https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3&week=1&groups=80&limit=300", ESPN_POST];
       const got = await Promise.all(urls.map((u) => fetch(u, H).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
       const seen = new Map(); for (const j of got) for (const e of parseEspnPost(j)) seen.set(e.espnId, e);
@@ -708,7 +709,19 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       return (await KV.get(`${BB}:espn`, "json")) || [];
     }
   };
-  if (request.method === "GET" && /^\/bb\/(config|games|standings)$/.test(url.pathname)) await sync(false);
+  // A read never waits on ESPN when there is data to serve: the refresh runs
+  // after the response (claimed first, so parallel reads don't each fetch).
+  if (request.method === "GET" && /^\/bb\/(config|games|standings)$/.test(url.pathname)) {
+    const meta = (await KV.get(`${BB}:espn-at`, "json")) || {};
+    const onNow = games.some((g) => g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && now >= Date.parse(g.kickoff) && now - Date.parse(g.kickoff) < 6 * 3600e3));
+    const due = now - (meta.at || 0) >= (onNow ? 20e3 : 5 * 60e3), fresh = now - (meta.claim || 0) > 25e3;
+    if (due && fresh && now - bbSyncing > 25e3) {
+      // In this Worker instance first (parallel reads land together), then in
+      // KV for the others.
+      if (deps.waitUntil && meta.at) { bbSyncing = now; await KV.put(`${BB}:espn-at`, JSON.stringify({ ...meta, claim: now })); deps.waitUntil(sync(true).finally(() => { bbSyncing = 0; })); }
+      else await sync(false);
+    }
+  }
   // The bracket locks when the first playoff game kicks off.
   cfg.titleTicket = { ...cfg.titleTicket, locksAt: firstKickoff(games, cfg.titleTicket.locksAt) };
   const path = url.pathname.slice(3); // after /bb
@@ -816,7 +829,14 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       // Win chances: cached a minute (30 seconds while games are on).
       const sig = JSON.stringify([finals, games.map((g) => [g.id, g.status, g.homeScore, g.awayScore, g.home, g.away, g.clock || "", g.mktFav || "", g.mktSpread ?? null]), Object.values(all).map((e) => e?.at || 0)]);
       let sim = await KV.get(`${BB}:sim`, "json");
-      if (!sim || sim.sig !== sig || now - sim.at > 60e3) { let r = null; try { r = simulate(all, games, cfg, now, 3000, seeded(hashStr(sig))); } catch {} sim = { sig, at: now, ...(r || {}) }; await KV.put(`${BB}:sim`, JSON.stringify(sim)); }
+      // Win chances: served from the last run at once; a new run (3,000
+      // simulations, about half a second) happens after the response when the
+      // board changed. Only the very first run makes a request wait.
+      const runSim = async () => { let r = null; try { r = simulate(all, games, cfg, now, 3000, seeded(hashStr(sig))); } catch {} const out = { sig, at: now, ...(r || {}) }; await KV.put(`${BB}:sim`, JSON.stringify(out)); return out; };
+      if (!sim?.win) sim = await runSim();
+      else if ((sim.sig !== sig || now - sim.at > 60e3) && now - (sim.claim || 0) > 20e3 && now - bbSimming > 20e3) {
+        if (deps.waitUntil) { bbSimming = now; await KV.put(`${BB}:sim`, JSON.stringify({ ...sim, claim: now })); deps.waitUntil(runSim().finally(() => { bbSimming = 0; })); } else sim = await runSim();
+      }
       // Live points: what each card has if every game on now ended at its score.
       const liveG = games.filter((g) => g.status === "LIVE" && Number.isFinite(g.homeScore) && Number.isFinite(g.awayScore));
       if (liveG.length) { const ids = new Set(liveG.map((g) => g.id)), lr = standings(all, games.map((g) => (ids.has(g.id) ? { ...g, status: "FINAL" } : g)), cfg, now).rows; for (const r of st.rows) { const x = lr.find((y) => y.manager === r.manager); r.live = x ? x.overall - r.overall : 0; } }
