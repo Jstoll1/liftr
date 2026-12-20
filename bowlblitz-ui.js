@@ -71,13 +71,13 @@
 html:not(.phone) #bbx .bbx-tk { border: 1px solid var(--card-border); border-radius: 10px; }
 html.phone #bbx .bbx-tk { margin-left: -16px; margin-right: -16px; } /* the screen's 16px gutter, so it runs edge to edge (beside the notch in landscape) */
 /* The pinned tag: your place and points stay put while the rest goes by. */
-#bbx .tk-tag { flex: none; z-index: 1; display: flex; align-items: center; gap: 5px; padding: 0 8px 0 12px; background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .16), rgba(var(--neon-cyan-rgb), .06)); border-right: 1px solid rgba(var(--neon-cyan-rgb), .35); color: var(--neon-cyan); white-space: nowrap; }
-html:not(.phone) #bbx .tk-tag { padding-left: 10px; }
-#bbx .tk-tag small { margin-left: 2px; font-size: 8px; font-weight: 600; opacity: .7; letter-spacing: .02em; }
+#bbx .tk-tag { flex: none; z-index: 1; display: flex; align-items: center; gap: 4px; padding: 0 6px 0 8px; background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .16), rgba(var(--neon-cyan-rgb), .06)); border-right: 1px solid rgba(var(--neon-cyan-rgb), .35); color: var(--neon-cyan); white-space: nowrap; }
+html:not(.phone) #bbx .tk-tag { padding-left: 8px; }
+#bbx .tk-tag small { margin-left: 1px; font-size: 8px; font-weight: 600; opacity: .7; letter-spacing: .02em; }
 #bbx .tk-tag b { font-family: "Press Start 2P", monospace; font-size: 8px; font-weight: 400; letter-spacing: .02em; line-height: 1; padding-top: 1px; }
 #bbx .tk-tag span { font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
 #bbx .tk-tag.neg span { color: var(--neon-pink); }
-#bbx .tk-vp { position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); user-select: none; -webkit-user-select: none; }
+#bbx .tk-vp { position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 6px, #000 calc(100% - 14px), transparent); user-select: none; -webkit-user-select: none; }
 #bbx .tk-track { position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; will-change: transform; }
 #bbx .tk-set { display: inline-flex; align-items: center; }
 #bbx .tk-i { display: inline-flex; align-items: baseline; gap: 5px; padding: 0 2px; }
