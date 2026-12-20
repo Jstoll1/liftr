@@ -10679,6 +10679,8 @@ document.addEventListener("click", async (e) => {
 // keeps showing on each visit until answered.
 let chiefMsgBusy = false;
 async function maybeChiefMsg() {
+  // No pop-ups right now (Jake, Dec 20): Chief messages wait too.
+  if (window.NO_POPUPS) return;
   if (chiefMsgBusy || document.getElementById("chief-msg") || document.getElementById("theme-poll")) return;
   const me = loadMe();
   if (!me || !MANAGERS.includes(me) || !WORKER_URL || PREVIEW || window.__liveView || window.__adminEntry || document.hidden) return;
