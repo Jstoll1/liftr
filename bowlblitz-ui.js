@@ -1407,6 +1407,46 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       lines.appendChild(foot); m.classList.add("ended"); term.scrollTop = 0;
     })();
   }
+  // Forecast for a window whose picks aren't public or made yet: one kind of
+  // pick on every game left (spread picks, underdogs or favorites), how many
+  // must hit for T or more points, and the chance by the market odds; the
+  // best odds first, then underdogs. Their own picks already made count when
+  // it's their own path.
+  function bbPlan(name, w, T) {
+    const own = name === me() ? S.entry?.picks || {} : {}, lockW = (S.cfg?.lockWindows || ["W1", "W2"]).includes(w);
+    const gs = S.games.filter((g) => g.windowId === w && g.status !== "VOID" && g.status !== "FINAL");
+    if (!gs.length || T == null) return null;
+    const pr = (g) => { const mu = g.home && g.away ? mktLine(g) : 3, L = g.home && g.away ? wiLine(g) : 3; const pf = 1 - ncdf(-mu / 15.5), pa = Math.max(1 - ncdf((L - mu) / 15.5), ncdf((L - mu) / 15.5)); return { F: pf, D: 1 - pf, A: pa }; };
+    const PTS = { F: [1, 0], D: [3, 0], A: [2, 0], L: [5, -3] };
+    const fixed = [], free = [];
+    let lockUsed = false;
+    for (const g of gs) { const p = own[g.id], m = mult(g), q = pr(g); if (p?.team) { const k = p.lock ? "L" : p.mode === "ATS" ? "A" : p.team === g.favorite ? "F" : "D"; if (p.lock) lockUsed = true; fixed.push({ k, m, p: k === "L" ? q.A : q[k] }); } else free.push({ g, m, q }); }
+    // Chance of T or more from a list of picks: the points distribution, pick by pick.
+    const chance = (list) => { let d = new Map([[0, 1]]); for (const x of list) { const [h, l] = PTS[x.k], n = new Map(); for (const [v, pv] of d) { n.set(v + h * x.m, (n.get(v + h * x.m) || 0) + pv * x.p); n.set(v + l * x.m, (n.get(v + l * x.m) || 0) + pv * (1 - x.p)); } d = n; } let t = 0; for (const [v, pv] of d) if (v >= T) t += pv; return t; };
+    // One kind of pick on every game left (spread picks may carry the lock):
+    // how many must hit to reach T (the biggest multipliers first), and the
+    // chance of getting there by the odds.
+    const recipe = (k) => {
+      const lock = k === "A" && lockW && !lockUsed && free.length > 0;
+      const list = [...fixed, ...free.map((f, i) => ({ k: lock && i === 0 ? "L" : k, m: f.m, p: f.q[k] }))];
+      // Their own picks so far count at what they're likely to score.
+      const ownPts = fixed.reduce((t, x) => t + x.m * (PTS[x.k][0] * x.p + PTS[x.k][1] * (1 - x.p)), 0);
+      const mine = list.slice(fixed.length).map((x) => [PTS[x.k][0] * x.m, PTS[x.k][1] * x.m]).sort((a, b) => b[0] - a[0]);
+      let got = Math.round(ownPts) + mine.reduce((t, x) => t + x[1], 0), hit = 0;
+      for (const [h, l] of mine) { if (got >= T) break; got += h - l; hit++; }
+      return { k, lock, hit: got >= T ? hit : null, of: free.length, p: chance(list) };
+    };
+    const R0 = free.length ? ["A", "D", "F"].map(recipe).filter((r) => r.hit != null) : [];
+    const pct = (p) => `${Math.max(1, Math.round(p * 100))}%`;
+    if (!R0.length) return free.length ? null : { own: fixed.length, lines: [{ t: "All picks in", p: pct(chance(fixed)) }] };
+    R0.sort((a, b) => b.p - a.p);
+    // "Underdogs on all 6: 4 must hit", "Spread on both + lock: both must cover".
+    const say = (r) => { const n = r.of, on = n === 1 ? "the last game" : n === 2 ? "both" : `all ${n}`, h = r.hit === n ? (n === 1 ? "it" : n === 2 ? "both" : "all") : r.hit;
+      return r.k === "A" ? `Spread on ${on}${r.lock ? " + lock" : ""}: ${h} must cover` : r.k === "D" ? `Underdogs on ${on}: ${h} must hit` : `Favorites on ${on}: ${h} must win`; };
+    // The best odds, then underdogs (or the next best when underdogs are best).
+    const alt = R0.find((r) => r !== R0[0] && r.k === "D") || R0[1];
+    return { own: fixed.length, lines: [{ t: say(R0[0]), p: pct(R0[0].p) }, ...(alt ? [{ t: `or ${say(alt).charAt(0).toLowerCase()}${say(alt).slice(1)}`, p: pct(alt.p) }] : [])] };
+  }
   // Path to win for all of Bowl Blitz, from the Worker's simulations: the
   // games left whose picks are public, each window's points from picks still
   // hidden, and the bracket round by round, in time order. Needed steps light
@@ -1437,7 +1477,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
           html = row(`${logo(g.awayId)}${logo(g.homeId)}`, `${esc(wiText(g, st.v))}${g.status === "LIVE" ? ` <em class="pr-live">LIVE ${g.awayScore}–${g.homeScore}</em>` : ""}`, mine ? `${mine > 0 ? "+" : ""}${mine}` : st.need ? "NEEDED" : "", mine < 0 ? " dn" : mine > 0 ? " up" : "");
         } else if (st.t === "win") {
           M.forEach((n) => { if (st.pts?.[n]) gains[n] = st.pts[n]; });
-          html = row(`<span class="pr-wk">${esc(st.w)}</span>`, st.need ? `${nm} scores ${st.min}+ on ${esc(st.w)} picks <small class="pr-gm">(usual ${st.typ})</small>` : `${esc(st.w)} picks <small class="pr-gm">(usual ${st.typ})</small>`, `+${st.v || 0}`, st.v ? " up" : " zero");
+          // A needed window gets the forecast: which picks, and how many must hit.
+          const pl = st.need ? bbPlan(name, st.w, st.min) : null, pick = pl ? `${pl.own ? `<span class="pr-plan">With ${name === me() ? "your" : `${esc(sh(name))}'s`} ${pl.own} pick${pl.own === 1 ? "" : "s"} so far, on the rest:</span>` : ""}${pl.lines.map((x, i) => `<span class="pr-plan pr-pl${i ? "" : " best"}"><span>${esc(x.t)}</span><b>${esc(x.p)}</b></span>`).join("")}` : "";
+          html = row(`<span class="pr-wk">${esc(st.w)}</span>`, st.need ? `${nm} needs ${st.min}+ from ${esc(st.w)} picks <small class="pr-gm">(usual ${st.typ})</small>` : `${esc(st.w)} picks <small class="pr-gm">(usual ${st.typ})</small>`, `+${st.v || 0}`, st.v ? " up" : " zero") + pick;
         } else {
           const hit = myBk[st.k]?.team === st.v;
           html = row(logo(tid(st.v)), `${esc(shortOf(st.v))} wins the ${RD[st.k[0]].toLowerCase()}`, hit ? "✓ BRACKET" : st.need ? "NEEDED" : "", hit ? " up" : "");

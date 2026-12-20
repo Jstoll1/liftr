@@ -130,6 +130,7 @@ body.lz-on { overflow: hidden; }
 .wpc-v { white-space: nowrap; color: var(--dim); text-align: right; } .wpc-v b { color: var(--text, #fff); } .wpc-v em { font-style: normal; font-size: 10.5px; margin-left: 4px; }
 .sw-card { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel, rgba(255, 255, 255, .03)); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .sw-card b { font-size: 14px; } .sw-card span { color: var(--meta); font-size: 13px; } .sw-card i { margin-left: auto; font-style: normal; color: var(--dim); } .sw-card.hot { border-color: rgba(255, 93, 93, .55); } .sw-card.hot span { color: #ff8a8a; }
+.pg-bar .sw-copy { margin-left: auto; color: var(--text); } .pg-bar .sw-copy.ok { color: var(--green, #39ff88); border-color: currentColor; } .pg-bar .sw-copy + .sw-back { margin-left: 0; }
 .pg-bar .sw-back { margin-left: auto; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--cyan); font: inherit; font-size: 13px; cursor: pointer; }
 .sw { padding: 14px; } .sw-st { display: flex; align-items: center; gap: 12px; } .sw-st span { display: grid; gap: 3px; } .sw-st b { font-size: 16px; } .sw-st small { color: var(--meta); font-size: 12.5px; }
 .sw-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--dim); } .sw-st.ok .sw-dot { background: #3dfc8f; box-shadow: 0 0 10px rgba(61, 252, 143, .6); } .sw-st.bad .sw-dot { background: #ff5d5d; box-shadow: 0 0 10px rgba(255, 93, 93, .6); }
@@ -2978,6 +2979,22 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       return `<section class="panel sw"><div class="ph"><h2>Check log</h2><span class="sub">${day.length ? `${pass}/${day.length} passed · 24h` : "no checks in 24h"}</span><span class="seg sw-f" role="group" aria-label="Show">${[["all", "All"], ["pass", "Passed"], ["fail", "Failed"]].map(([k, l]) => `<button type="button" class="${f === k ? "on" : ""}" data-wlogf="${k}">${l}</button>`).join("")}</span></div>${rows.length ? `<ul class="sw-l">${li}</ul>` : `<p class="sw-none">${L.length ? "Nothing in this filter." : "No checks logged yet. GitHub's Score watch logs one every 10 minutes; phones send theirs while a game is on."}</p>`}</section>`;
     };
     const watchCard = () => { const rows = watchRows(), open = rows.filter((r) => !r.closed && Date.now() - r.at < 86400000); return `<button type="button" class="sw-card${open.length ? " hot" : ""}" data-page="watch"><b>🛡 Score watch</b><span>${open.length ? `${open.length} stale score report${open.length === 1 ? "" : "s"} · 24h` : rows.length ? `all clear · ${rows.length} in 7 days` : "all clear"}</span><i>›</i></button>`; };
+    // The report to paste to Claude: status now, the last 24h of checks (every
+    // failure with what it found) and every stale score report in 7 days.
+    const watchReport = () => {
+      const h = st.bbh, now = Date.now(), L = (st.wlog || []).filter((e) => now - e.at < 86400000), rows = watchRows();
+      const t = (at) => new Date(at).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      const who = (e) => e.src === "app" ? `${name(e.who || "")}'s phone` : e.src === "gh" ? "GitHub Score watch" : e.src === "cf" ? "Cloudflare check" : "Health check";
+      const out = [`Brochiefs Score watch report (${t(now)} ET)`,
+        `Now: ${!h ? "not checked yet" : h.err ? `health check unreachable (${h.err})` : `${h.ok ? (h.on ? "all scores fresh" : "no games on") : "STALE"}, ${h.on} game${h.on === 1 ? "" : "s"} on, ESPN sync ${h.syncAgeSec}s old`}`,
+        ...(h?.problems || []).map((x) => `  - ${x}`),
+        `Checks, 24h: ${L.filter((e) => e.ok).length}/${L.length} passed`];
+      const bad = L.filter((e) => !e.ok);
+      if (bad.length) out.push("Failed checks:", ...bad.slice(0, 20).map((e) => `  ${t(e.at)} · ${who(e)}: ${(e.problems || []).join("; ") || "stale"}`));
+      out.push(`Stale score reports, 7 days: ${rows.length}${rows.length ? ` (${rows.filter((r) => !r.closed).length} open)` : ""}`);
+      out.push(...rows.slice(0, 25).map((r) => `  ${t(r.at)} · ${(WATCH_KINDS.find(([k]) => k === watchKind(r)) || [, "Stale scores"])[1]} · ${r.d}${r.src === "worker" ? " · Worker" : r.n ? ` · ${name(r.n)}` : ""}${r.closed ? " · fixed" : ""}`));
+      return out.join("\n");
+    };
     const watchPage = () => {
       const rows = watchRows(), now = Date.now(), d1 = rows.filter((r) => now - r.at < 86400000), open = d1.filter((r) => !r.closed);
       const h = st.bbh, hAge = st.bbhAt ? Math.round((now - st.bbhAt) / 1000) : null;
@@ -2989,7 +3006,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const stat = (n, l) => `<span><b class="num">${n}</b><small>${l}</small></span>`;
       const kinds = WATCH_KINDS.map(([k, l, , why]) => { const a = rows.filter((r) => watchKind(r) === k), b = a.filter((r) => now - r.at < 86400000); return `<li class="${b.length ? "hot" : ""}"><span><b>${l}</b><small>${why}</small></span><em class="num">${b.length}</em><em class="num dim">${a.length}</em></li>`; }).join("");
       const recent = rows.slice(0, 25).map((r) => `<li class="${r.closed ? "closed" : ""}"><time class="num">${now - r.at < 86400000 ? hm(r.at) : new Date(r.at).toLocaleDateString([], { month: "short", day: "numeric" })}</time><span>${esc((WATCH_KINDS.find(([k]) => k === watchKind(r)) || [, "Stale scores"])[1])}<small>${esc(String(r.d).replace(/^Bowl Blitz (board behind ESPN|scores|board|ESPN sync failed): ?|^Game sheet behind ESPN: /, "").replace(/^the /, "") || "")}${r.d ? " · " : ""}${r.src === "worker" ? "Worker" : r.n ? esc(name(r.n)) : "app"}${r.closed ? " · fixed" : ""}</small></span></li>`).join("");
-      return `<div class="pg-bar"><h1>🛡 Score watch</h1><button type="button" class="sw-back" data-page="issues">‹ Issues</button></div>
+      return `<div class="pg-bar"><h1>🛡 Score watch</h1><button type="button" class="sw-back sw-copy${st.swCopied ? " ok" : ""}" data-swcopy="1">${st.swCopied ? "✓ Copied" : "Copy report"}</button><button type="button" class="sw-back" data-page="issues">‹ Issues</button></div>
         <section class="panel sw">${status}</section>
         ${watchLogHtml()}
         <section class="panel sw"><div class="sw-stats">${stat(open.length, "open · 24h")}${stat(d1.length, "reports · 24h")}${stat(rows.length, "reports · 7 days")}${stat(games.size, "games affected")}${stat(who.size, "members saw it")}${stat(rows[0] ? ago(rows[0].at) : "—", "last report")}</div></section>
@@ -3134,6 +3151,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     if (vfb) { st.vf = vfb.dataset.vf === "all" ? null : vfb.dataset.vf; st.sig = ""; render(); return; }
     const bf = e.target.closest("[data-bif]");
     if (bf) { st.biFilter = bf.dataset.bif; st.sig = ""; render(); return; }
+    if (e.target.closest("[data-swcopy]")) { copyText(watchReport()).then((ok) => { if (!ok) return; st.swCopied = true; st.sig = ""; render(); setTimeout(() => { st.swCopied = false; st.sig = ""; render(); }, 2000); }); return; }
     const wf = e.target.closest("[data-wlogf]"); if (wf) { st.wlogF = wf.dataset.wlogf; st.sig = ""; render(); return; }
     const pb = e.target.closest("[data-page]");
     if (pb) { goPage(pb.dataset.page); return; }
