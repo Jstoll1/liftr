@@ -2039,6 +2039,9 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       document.getElementById("err-home")?.addEventListener("click", () => { st.page = "home"; st.vsort = null; st.vf = null; store.set(`brochiefs_live_page${SFX}`, "home"); st.sig = ""; render(); });
     }
   }
+  // Score watch's Copy report, set by the page each render: the button's tap
+  // handler lives outside renderPage, so it reaches the report through here.
+  let watchReportFn = null;
   function renderPage() {
     if (st.gated) return;
     if (st.view === "studio") { st.sig = ""; return; }
@@ -3004,6 +3007,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       out.push(...rows.slice(0, 25).map((r) => `  ${t(r.at)} · ${(WATCH_KINDS.find(([k]) => k === watchKind(r)) || [, "Stale scores"])[1]} · ${r.d}${r.src === "worker" ? " · Worker" : r.n ? ` · ${name(r.n)}` : ""}${r.closed ? " · fixed" : ""}`));
       return out.join("\n");
     };
+    watchReportFn = watchReport;
     const watchPage = () => {
       const rows = watchRows(), now = Date.now(), d1 = rows.filter((r) => now - r.at < 86400000), open = d1.filter((r) => !r.closed);
       const h = st.bbh, hAge = st.bbhAt ? Math.round((now - st.bbhAt) / 1000) : null;
@@ -3160,7 +3164,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     if (vfb) { st.vf = vfb.dataset.vf === "all" ? null : vfb.dataset.vf; st.sig = ""; render(); return; }
     const bf = e.target.closest("[data-bif]");
     if (bf) { st.biFilter = bf.dataset.bif; st.sig = ""; render(); return; }
-    if (e.target.closest("[data-swcopy]")) { copyText(watchReport()).then((ok) => { if (!ok) return; st.swCopied = true; st.sig = ""; render(); setTimeout(() => { st.swCopied = false; st.sig = ""; render(); }, 2000); }); return; }
+    if (e.target.closest("[data-swcopy]")) { if (!watchReportFn) return; copyText(watchReportFn()).then((ok) => { if (!ok) return; st.swCopied = true; st.sig = ""; render(); setTimeout(() => { st.swCopied = false; st.sig = ""; render(); }, 2000); }); return; }
     const wf = e.target.closest("[data-wlogf]"); if (wf) { st.wlogF = wf.dataset.wlogf; st.sig = ""; render(); return; }
     const pb = e.target.closest("[data-page]");
     if (pb) { goPage(pb.dataset.page); return; }
