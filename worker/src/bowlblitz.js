@@ -366,7 +366,14 @@ export function simulate(entries, games, cfg, now, n = 4000, rnd = Math.random) 
   const sw = Object.fromEntries(members.map((m) => [m, Object.fromEntries(live.map((g) => [g.id, { hit: 0, hitWin: 0, miss: 0, missWin: 0 }]))]));
   const later = Date.parse("2099-01-01T00:00:00Z");
   const tbKey = (r) => [r.overall, -(r.tbDiff ?? 1e9), -(r.tbW?.W3 ?? 1e9), r.correctCfp].join("|");
+  // Path to win, for the whole contest: every run keeps the results of the
+  // games whose picks are public, the bracket's winners, each member's points
+  // still to come in each window whose picks are hidden, and who finished first.
+  const pub = live.filter((g) => isPublic(games, g, now)), hidW = [...winOpen], mIx = new Map(members.map((m, i) => [m, i]));
+  const nowRows = standings(entries, games, cfg, now).rows, curW = Object.fromEntries(nowRows.map((r) => [r.manager, r.windows || {}])), curT = Object.fromEntries(nowRows.map((r) => [r.manager, r.ticket || 0]));
+  const R = [], slotG = {};
   for (let i = 0; i < n; i++) {
+    const bkw = {};
     const done = new Map();
     for (const g of games) if (g.home && g.away && open(g)) { const d = marginDist(g); const liveTot = g.status === "LIVE" && Number.isFinite(Number(g.awayScore)) ? Number(g.awayScore) + Number(g.homeScore) : 0; const fl = g.status === "LIVE" ? fracLeft(g) : 1; done.set(g.id, finalOf(g, d.mu + d.sd * norm(), liveTot + (TOTAL - 0) * fl + TOTAL_SD * Math.sqrt(fl) * norm())); }
     // The bracket: playoff games still waiting on teams get them from the
@@ -386,7 +393,9 @@ export function simulate(entries, games, cfg, now, n = 4000, rnd = Math.random) 
           res = finalOf(t, ln + 16.5 * norm(), TOTAL + TOTAL_SD * norm()); done.set(g.id, res);
         }
         wins[k] = res ? (res.homeScore > res.awayScore ? res.home : res.away) : sides[rnd() < 0.5 ? 0 : 1];
+        if (g && !slotG[k]) slotG[k] = g.id;
       }
+      Object.assign(bkw, wins);
     }
     const gs = games.map((g) => done.get(g.id) || g);
     // Picks not made yet, in windows still open: drawn from each member's habits.
@@ -408,6 +417,9 @@ export function simulate(entries, games, cfg, now, n = 4000, rnd = Math.random) 
     // First place after every tiebreaker; a dead heat on all of them splits.
     const k0 = tbKey(rows[0]), firsts = rows.filter((r) => tbKey(r) === k0);
     for (const r of firsts) win[r.manager] += 1 / firsts.length;
+    { const f = new Float32Array(members.length); for (const r of firsts) f[mIx.get(r.manager)] = 1 / firsts.length;
+      const byM = new Map(rows.map((r) => [r.manager, r]));
+      R.push({ f, bk: bkw, cat: pub.map((g) => resultKey(g, done.get(g.id))), wp: members.map((m) => hidW.map((w) => (byM.get(m)?.windows?.[w] || 0) - (curW[m]?.[w] || 0))), ov: members.map((m) => byM.get(m)?.overall ?? 0), tp: members.map((m) => byM.get(m)?.ticket ?? 0) }); }
     const third = rows[2]?.overall ?? -1e9;
     for (const r of rows) if (r.overall >= third) top3[r.manager]++;
     for (const g of live) {
@@ -428,7 +440,73 @@ export function simulate(entries, games, cfg, now, n = 4000, rnd = Math.random) 
     for (const g of live) { const t = sw[m][g.id]; if (!t.hit || !t.miss) continue; const a = t.hitWin / t.hit, b = t.missWin / t.miss; if (a - b < 0.02) continue; /* a hit must help: below 2 points is simulation noise */ if (!best || a - b > best.d) best = { d: a - b, id: g.id, ifHit: Math.round(a * 1000) / 10, ifMiss: Math.round(b * 1000) / 10 }; }
     if (best) swing[m] = { id: best.id, ifHit: best.ifHit, ifMiss: best.ifMiss };
   }
-  return { runs: n, win: Object.fromEntries(members.map((m) => [m, pct(win[m])])), top3: Object.fromEntries(members.map((m) => [m, pct(top3[m])])), swing, impact };
+  const paths = pathsFrom(R, members, { pub, hidW, slotG, games, curT });
+  return { runs: n, paths, win: Object.fromEntries(members.map((m) => [m, pct(win[m])])), top3: Object.fromEntries(members.map((m) => [m, pct(top3[m])])), swing, impact };
+}
+
+// A game's result as What If and Path to win name it: the underdog wins
+// (dw), the favorite wins without covering (fw), covers (fc) or pushes;
+// aw / hw when there is no line.
+export function resultKey(g, r) {
+  if (!r) return null;
+  const fav = g.favorite, ln = Number(Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread) || 0;
+  if (!fav) return r.homeScore > r.awayScore ? "hw" : "aw";
+  const m = fav === r.home ? r.homeScore - r.awayScore : r.awayScore - r.homeScore;
+  return m < 0 ? "dw" : m > ln ? "fc" : m === ln ? "push" : "fw";
+}
+// Each member's likeliest way to finish first, from the runs they won.
+// - Needed: greedily, the result that most raises their chance of first
+//   (a public game's result, a bracket winner, or points from a window's
+//   hidden picks: at least what they score in half their wins), while enough
+//   won runs remain to trust it.
+// - The story: one real run they won that meets every need and agrees most
+//   with their other wins, so the bracket and the scores all fit together.
+// - Chance of first after each step in time order (needs only), and every
+//   member's points from each hidden window and the bracket in that run.
+export function pathsFrom(R, members, { pub, hidW, slotG, games, curT = {} }) {
+  const at = (id) => Date.parse(games.find((g) => g.id === id)?.kickoff || "2099-01-01T00:00:00Z");
+  const varies = (k) => R.some((r) => r.bk[k] !== R[0]?.bk[k]);
+  const tmpl = [
+    ...pub.map((g, j) => ({ t: "game", id: g.id, j, at: Date.parse(g.kickoff), o: 0 })),
+    ...hidW.map((w, j) => ({ t: "win", w, j, at: windowLockAt(games, w), o: 1 })),
+    ...Object.keys(BKW).filter((k) => R.length && R[0].bk[k] && varies(k)).map((k) => ({ t: "slot", k, at: at(slotG[k]), o: 2 + "gqsf".indexOf(k[0]) })),
+  ].sort((a, b) => a.at - b.at || a.o - b.o || String(a.k || "").localeCompare(String(b.k || "")));
+  const wMed = (vals) => { const v = vals.filter(([, w]) => w > 0).sort((a, b) => a[0] - b[0]), tot = v.reduce((t, x) => t + x[1], 0); let c = 0; for (const [x, w] of v) { c += w; if (c >= tot / 2) return x; } return 0; };
+  const out = {};
+  members.forEach((m, mi) => {
+    const won = R.reduce((t, r) => t + r.f[mi], 0); if (!won) { out[m] = null; return; }
+    const val = (s, r) => (s.t === "game" ? r.cat[s.j] : s.t === "slot" ? r.bk[s.k] : r.wp[mi][s.j]);
+    const meets = (s, c, r) => (s.t === "win" ? val(s, r) >= c : val(s, r) === c);
+    const wOf = (rs) => rs.reduce((t, r) => t + r.f[mi], 0);
+    // The likeliest value of a step among the wins left (a points floor for a window).
+    const cand = (s, WC) => { if (s.t === "win") return wMed(WC.map((r) => [val(s, r), r.f[mi]])); const t = new Map(); for (const r of WC) t.set(val(s, r), (t.get(val(s, r)) || 0) + r.f[mi]); return [...t].sort((a, b) => b[1] - a[1])[0]?.[0]; };
+    let C = R; const need = new Map();
+    for (;;) {
+      const WC = C.filter((r) => r.f[mi] > 0), base = wOf(WC) / C.length; let best = null;
+      for (const s of tmpl) {
+        if (need.has(s)) continue;
+        const c = cand(s, WC); if (c == null) continue;
+        const C2 = C.filter((r) => meets(s, c, r)), W2 = C2.filter((r) => r.f[mi] > 0); if (W2.length < 25) continue;
+        const lift = wOf(W2) / C2.length / (base || 1);
+        if (lift >= 1.15 && (!best || lift > best.lift)) best = { s, c, C2, lift };
+      }
+      if (!best) break;
+      need.set(best.s, best.c); C = best.C2;
+    }
+    // The story run: meets every need, agrees most with the rest of their wins.
+    const WC = C.filter((r) => r.f[mi] > 0), share = new Map();
+    for (const s of tmpl) { const t = new Map(); for (const r of WC) t.set(val(s, r), (t.get(val(s, r)) || 0) + r.f[mi]); share.set(s, t); }
+    const tw = wOf(WC) || 1, fit = (r) => tmpl.reduce((t, s) => t + (s.t === "win" ? 0 : (share.get(s).get(val(s, r)) || 0) / tw), 0);
+    const story = WC.reduce((b, r) => { const f = fit(r); return !b || f > b.f ? { r, f } : b; }, null).r;
+    let D = R; const steps = [];
+    for (const s of tmpl) {
+      const isNeed = need.has(s); if (isNeed) D = D.filter((r) => meets(s, need.get(s), r));
+      const v = val(s, story), sh = (share.get(s).get(v) || 0) / tw;
+      steps.push({ t: s.t, ...(s.t === "game" ? { id: s.id } : s.t === "slot" ? { k: s.k, id: slotG[s.k] || null } : { w: s.w, min: isNeed ? need.get(s) : null, typ: wMed(R.map((r) => [val(s, r), 1])), pts: Object.fromEntries(members.map((x, xi) => [x, story.wp[xi][s.j]])) }), v, need: isNeed, share: Math.round(sh * 100) / 100, pw: Math.round((D.length ? wOf(D) / D.length : 0) * 1000) / 1000 });
+    }
+    out[m] = { p: Math.round((won / R.length) * 1000) / 1000, steps, bracket: Object.fromEntries(members.map((x, xi) => [x, story.tp[xi] - (curT[x] || 0)])), final: Object.fromEntries(members.map((x, xi) => [x, story.ov[xi]])) };
+  });
+  return out;
 }
 
 // How full each member's card is (counts only, never which side): picks per
@@ -845,7 +923,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       // Live points: what each card has if every game on now ended at its score.
       const liveG = games.filter((g) => g.status === "LIVE" && Number.isFinite(g.homeScore) && Number.isFinite(g.awayScore));
       if (liveG.length) { const ids = new Set(liveG.map((g) => g.id)), lr = standings(all, games.map((g) => (ids.has(g.id) ? { ...g, status: "FINAL" } : g)), cfg, now).rows; for (const r of st.rows) { const x = lr.find((y) => y.manager === r.manager); r.live = x ? x.overall - r.overall : 0; } }
-      for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; r.impact = sim?.impact?.[r.manager] || null; }
+      for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; r.impact = sim?.impact?.[r.manager] || null; r.path = sim?.paths?.[r.manager] ?? null; }
       return json({ ...st, fill: fillCounts(all, games, cfg), whatif: whatIf(all, games, cfg, now) }, 200, noStore);
     }
     // Every bowl on ESPN (not CFP), for choosing which count.
