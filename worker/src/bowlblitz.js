@@ -104,6 +104,21 @@ export const windowLockAt = (games, wid) => Math.min(...games.filter((g) => g.wi
 export const isPublic = (games, g, now) => now >= kicked(g) || (!!games && now >= windowLockAt(games, g.windowId));
 // The bracket stays open until the first playoff game kicks off (bowls before it do not lock it).
 export const firstKickoff = (games, fallback) => { const t = Math.min(...games.filter((g) => g.status !== "VOID" && g.kickoff && g.round && g.round !== "BOWL").map((g) => Date.parse(g.kickoff)), Infinity); return Number.isFinite(t) ? new Date(t).toISOString() : fallback; };
+// A member's entry with nothing anyone could not see yet: picks only on games
+// whose window has locked (or that kicked off), each window's tiebreaker
+// guess only once it has locked, the bracket only once brackets lock.
+export function maskEntry(e, games, cfg, now) {
+  const byId = new Map(games.map((g) => [g.id, g])), out = { ...(e || {}), masked: true };
+  out.picks = Object.fromEntries(Object.entries(e?.picks || {}).filter(([id]) => byId.has(id) && isPublic(games, byId.get(id), now)));
+  out.tbs = Object.fromEntries(Object.entries(e?.tbs || {}).filter(([w]) => now >= windowLockAt(games, w)));
+  if (!(now >= windowLockAt(games, "W4"))) delete out.tiebreaker;
+  if (!(now >= Date.parse(firstKickoff(games, cfg.titleTicket?.locksAt)))) delete out.ticket;
+  return out;
+}
+// Win chances and paths never read a pick nobody can see yet: picks in a
+// window that hasn't locked count as not made (drawn from habits like any
+// pick not made), so no number hints at one.
+export const publicEntries = (entries, games, now) => Object.fromEntries(Object.entries(entries || {}).map(([m, e]) => [m, { ...(e || {}), picks: Object.fromEntries(Object.entries(e?.picks || {}).filter(([id]) => { const g = games.find((x) => x.id === id); return g && isPublic(games, g, now); })) }]));
 export function checkPicks(next, prev, games, cfg, now) {
   const byId = new Map(games.map((g) => [g.id, g]));
   const win = new Map(cfg.windows.map((w) => [w.id, w]));
@@ -343,8 +358,8 @@ export function playoffRatings(games, bracket) {
 //   a lock on one spread pick when the window allows one and they haven't
 //   used it. A game that kicked off with no pick scores nothing, as it does.
 // Also, per member, how each open game's result moves their chance.
-export function simulate(entries, games, cfg, now, n = 4000, rnd = Math.random) {
-  const members = Object.keys(entries); if (!members.length) return null;
+export function simulate(entries0, games, cfg, now, n = 4000, rnd = Math.random) {
+  const entries = publicEntries(entries0, games, now), members = Object.keys(entries); if (!members.length) return null;
   const br = cfg.titleTicket?.bracket || [], bySeed = new Map(br.map((x) => [x.seed, x.team]));
   const norm = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
   const open = (g) => g.status !== "FINAL" && g.status !== "VOID";
@@ -809,6 +824,11 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   cfg.titleTicket = { ...cfg.titleTicket, locksAt: firstKickoff(games, cfg.titleTicket.locksAt) };
   const path = url.pathname.slice(3); // after /bb
   const loadAll = async () => Object.fromEntries(await Promise.all(managers.map(async (m) => [m, await KV.get(K.picks(m), "json")])));
+  const owns = async (m, token) => {
+    if (token && deps.tokenOwner && (await deps.tokenOwner(env, token)) === m) return true;
+    if ((await deps.authMode(env)) === "on") return false;
+    return deps.isClaimed ? !(await deps.isClaimed(m)) : false;
+  };
   const who = async (body) => {
     const m = body?.manager;
     if (!managers.includes(m)) return null;
@@ -869,7 +889,10 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       return json({ ok: !problems.length, on: on.length, syncAgeSec: Math.round(age / 1000), problems }, problems.length ? 503 : 200, noStore);
     }
     if (path === "/games") { const w = url.searchParams.get("window"); return json({ games: w ? games.filter((g) => g.windowId === w) : games, espn: await KV.get(`${BB}:espn-info`, "json"), now }, 200, noStore); }
-    if (path === "/picks/me") { const m = url.searchParams.get("manager"); if (!managers.includes(m)) return json({ error: "Who?" }, 400, cors); return json({ entry: (await KV.get(K.picks(m), "json")) || {}, now }, 200, noStore); }
+    // Your own entry. Picks nobody can see yet (a window not locked, the
+    // bracket before it locks) come back only to their owner, proved by
+    // their sign-in token; a name never claimed has no token to prove.
+    if (path === "/picks/me") { const m = url.searchParams.get("manager"); if (!managers.includes(m)) return json({ error: "Who?" }, 400, cors); const e = (await KV.get(K.picks(m), "json")) || {}; return json({ entry: (await owns(m, url.searchParams.get("token"))) ? e : maskEntry(e, games, cfg, now), now }, 200, noStore); }
     if (path === "/player") {
       const who = url.searchParams.get("who");
       if (!managers.includes(who)) return json({ error: "Who?" }, 400, cors);
@@ -924,7 +947,9 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       const liveG = games.filter((g) => g.status === "LIVE" && Number.isFinite(g.homeScore) && Number.isFinite(g.awayScore));
       if (liveG.length) { const ids = new Set(liveG.map((g) => g.id)), lr = standings(all, games.map((g) => (ids.has(g.id) ? { ...g, status: "FINAL" } : g)), cfg, now).rows; for (const r of st.rows) { const x = lr.find((y) => y.manager === r.manager); r.live = x ? x.overall - r.overall : 0; } }
       for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; r.impact = sim?.impact?.[r.manager] || null; r.path = sim?.paths?.[r.manager] ?? null; }
-      return json({ ...st, fill: fillCounts(all, games, cfg), whatif: whatIf(all, games, cfg, now) }, 200, noStore);
+      // The what-if check runs only once every game left has public picks.
+      const leftHidden = games.some((g) => g.home && g.away && g.status !== "FINAL" && g.status !== "VOID" && !isPublic(games, g, now));
+      return json({ ...st, fill: fillCounts(all, games, cfg), whatif: leftHidden ? null : whatIf(all, games, cfg, now) }, 200, noStore);
     }
     // Every bowl on ESPN (not CFP), for choosing which count.
     if (path === "/bowls") { const espn = await sync(false); return json({ bowls: espn.filter((e) => !e.round).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff)), chosen: cfg.bowls || [] }, 200, noStore); }
@@ -967,7 +992,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     entry.at = now;
     await KV.put(K.picks(m), JSON.stringify(entry));
     await note(m, path === "/picks" ? "picks" : "bracket", path === "/picks" ? `${Object.keys(body.picks || {}).length} pick(s)` : `${Object.values(entry.ticket?.path || {}).filter(Boolean).length}/11`);
-    return json({ ok: true, entry }, 200, noStore);
+    return json({ ok: true, entry: (await owns(m, body?.token)) ? entry : maskEntry(entry, games, cfg, now) }, 200, noStore);
   }
 
   if (path.startsWith("/admin/")) {

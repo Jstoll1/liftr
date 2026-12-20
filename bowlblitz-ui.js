@@ -71,9 +71,12 @@
 #bbx .tk-set { display: inline-flex; align-items: center; }
 #bbx .tk-i { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 4px; }
 #bbx .tk-i i { font-style: normal; font-family: "Press Start 2P", monospace; font-size: 8px; letter-spacing: .04em; opacity: .75; }
+#bbx .tk-lg { width: 15px; height: 15px; object-fit: contain; margin-right: 4px; vertical-align: -2px; }
 #bbx .tk-i b { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #bbx .tk-i.you { color: var(--neon-cyan); } #bbx .tk-i.you.neg b { color: var(--neon-pink); }
-#bbx .tk-i.live { color: var(--neon-cyan); } #bbx .tk-i.up { color: var(--neon-green); } #bbx .tk-i.down { color: var(--neon-pink); } #bbx .tk-i.gold { color: var(--arcade-gold); }
+/* Color with meaning: cyan you / info, green right, pink wrong or lost,
+   amber needs you, gold the leader and your bracket. */
+#bbx .tk-i.live { color: var(--neon-cyan); } #bbx .tk-i.up { color: var(--neon-green); } #bbx .tk-i.down { color: var(--neon-pink); } #bbx .tk-i.due { color: var(--neon-yellow); } #bbx .tk-i.lead, #bbx .tk-i.brk { color: var(--arcade-gold); }
 #bbx .tk-sep { padding: 0 10px; font-size: 7px; color: rgba(var(--neon-purple-rgb), .7); }
 #bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); box-shadow: inset 0 0 0 1px rgba(var(--neon-cyan-rgb), .15); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
@@ -290,7 +293,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const [c, g, e] = await Promise.all([
       fetch(`${W}/bb/config?t=${Date.now()}`).then((r) => r.json()).catch(() => null),
       fetch(`${W}/bb/games?t=${Date.now()}`).then((r) => r.json()).catch(() => null),
-      m ? fetch(`${W}/bb/picks/me?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null,
+      m ? fetch(`${W}/bb/picks/me?manager=${encodeURIComponent(m)}${typeof loadAuth === "function" && loadAuth()?.manager === m ? `&token=${encodeURIComponent(loadAuth().token)}` : ""}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null,
     ]);
     S.cfg = c?.config || null; S.games = g?.games || []; S.espn = g?.espn || null; S.entry = e?.entry || {};
     // An open gamecast for a Bowl Blitz game keeps its score and clock current.
@@ -447,26 +450,37 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       if (mine.chance != null) items.push(it("live", "WIN", `${mine.chance >= 99.5 ? "99%+" : mine.chance > 0 && mine.chance < 1 ? "<1%" : `${Math.round(mine.chance)}%`}`));
       // The lead: how far ahead, tied, or how far back.
       const top = Math.max(...r.map((x) => x.overall)), leaders = r.filter((x) => x.overall === top), next = Math.max(...r.filter((x) => x.overall < top).map((x) => x.overall), -Infinity);
-      if (mine.overall === top) items.push(leaders.length > 1 ? it("gold", "TIED FOR 1ST", `with ${leaders.filter((x) => x.manager !== me()).map((x) => esc(sh(x.manager))).join(", ")}`) : it("gold", "1ST BY", `${Number.isFinite(next) ? top - next : 0}`));
-      else items.push(it("gold", "LEADER", `${leaders.map((x) => esc(sh(x.manager))).join(", ")} ${top} · you're ${top - mine.overall} back`));
+      if (mine.overall === top) items.push(leaders.length > 1 ? it("lead", "TIED FOR 1ST", `with ${leaders.filter((x) => x.manager !== me()).map((x) => esc(sh(x.manager))).join(", ")}`) : it("lead", "1ST BY", `${Number.isFinite(next) ? top - next : 0}`));
+      else items.push(it("lead", "LEADER", `${leaders.map((x) => esc(sh(x.manager))).join(", ")} ${top} · you're ${top - mine.overall} back`));
       // This week's record, while it's being played.
       const lw = (S.cfg?.windows || []).find((w) => winLocked(w.id) && S.games.some((g) => g.windowId === w.id && g.status !== "FINAL" && g.status !== "VOID")), rec = lw && mine.rec?.[lw.id];
       if (rec) items.push(it(rec[0] >= rec[1] ? "up" : "down", lw.id, `${rec[0]}–${rec[1]}`));
+      // Best and worst pick so far: a spread pick against the line, a winner
+      // pick by the final margin ("Iowa +4 · missed by 17").
+      const myP = S.entry?.picks || {}, done = S.games.filter((g) => g.status === "FINAL" && myP[g.id]?.team).map((g) => {
+        const p = myP[g.id], hs = Number(g.homeScore), as = Number(g.awayScore), mg = p.team === g.home ? hs - as : as - hs, L = wiLine(g), fav = p.team === g.favorite;
+        return { g, p, L, fav, by: p.mode === "ATS" ? (fav ? mg - L : mg + L) : mg };
+      }).filter((x) => x.by !== 0);
+      const lab = (x) => `${typeof logoUrl === "function" ? `<img class="tk-lg" src="${logoUrl(x.p.team === x.g.home ? x.g.homeId : x.g.awayId)}" alt="" onerror="this.remove()">` : ""}${esc(shortOf(x.p.team))} ${x.p.mode === "ATS" ? `${x.fav ? "−" : "+"}${x.L}` : "to win"}`;
+      const worst = done.filter((x) => x.by < 0).sort((a, b) => a.by - b.by)[0], best = done.filter((x) => x.by > 0).sort((a, b) => b.by - a.by)[0];
+      if (best) items.push(it("up", "BEST PICK", `${lab(best)} · ${best.p.mode === "ATS" ? "covered" : "won"} by ${best.by}`));
+      if (worst) items.push(it("down", "WORST PICK", `${lab(worst)} · ${worst.p.mode === "ATS" ? "missed" : "lost"} by ${-worst.by}`));
     }
     // The window open for picks: how full the card is, what's missing, and the lock clock.
     const w = (S.cfg?.windows || []).find((x) => !winLocked(x.id) && now >= Date.parse(x.opensAt || 0));
     if (w) {
       const gs = S.games.filter((g) => g.windowId === w.id && g.home && g.away && g.status !== "VOID"), n = gs.filter((g) => S.draft[g.id]?.team).length;
       const lockAt = Math.min(...gs.map((g) => Date.parse(g.kickoff)).filter(Number.isFinite)), left = lockAt - now, d = Math.floor(left / 864e5), h = Math.floor((left % 864e5) / 36e5), mm = Math.floor((left % 36e5) / 6e4);
-      if (me()) items.push(it(n === gs.length ? "up" : "gold", `${w.id} PICKS`, `${n}/${gs.length}`));
-      if (Number.isFinite(left) && left > 0) items.push(it(left < 864e5 ? "down" : "live", `${w.id} LOCKS IN`, d ? `${d}D ${h}H` : h ? `${h}H ${mm}M` : `${mm}M`));
-      if (me() && (S.cfg?.lockWindows || ["W1", "W2"]).includes(w.id) && !gs.some((g) => S.draft[g.id]?.lock)) items.push(it("down", "🔒 LOCK", "not set"));
-      if (me() && tbGame(w.id) && S.tbs?.[w.id] == null) items.push(it("down", "TIEBREAKER", "not set"));
+      if (me()) items.push(it(n === gs.length ? "up" : "due", `${w.id} PICKS`, `${n}/${gs.length}`));
+      if (Number.isFinite(left) && left > 0) items.push(it(left < 864e5 ? "due" : "live", `${w.id} LOCKS IN`, d ? `${d}D ${h}H` : h ? `${h}H ${mm}M` : `${mm}M`));
+      if (me() && (S.cfg?.lockWindows || ["W1", "W2"]).includes(w.id) && !gs.some((g) => S.draft[g.id]?.lock)) items.push(it("due", `${w.id} 🔒 LOCK`, "not set"));
+      if (me() && tbGame(w.id) && S.tbs?.[w.id] == null) items.push(it("due", `${w.id} TIEBREAKER`, "not set"));
     }
     // The bracket: points so far and whether the champion is still alive.
     if (mine && Date.parse(S.cfg?.titleTicket?.locksAt || 0) <= now) {
       const ch = S.ticket?.champion || S.entry?.ticket?.champion, out = ch && S.games.some((g) => g.status === "FINAL" && g.round && g.round !== "BOWL" && (g.home === ch || g.away === ch) && (g.homeScore > g.awayScore ? g.away : g.home) === ch);
-      items.push(it("gold", "🏆 BRACKET", `${mine.ticket || 0} PTS${ch ? ` · ${esc(shortOf(ch))} ${out ? "out" : "alive"}` : ""}`).replace('class="tk-i gold"', `class="tk-i ${out ? "down" : "gold"}"`));
+      const chId = (S.cfg?.titleTicket?.bracket || []).find((x) => x.team === ch)?.id;
+      items.push(it("brk", "🏆 BRACKET", `${mine.ticket || 0} PTS${ch ? ` · ${chId && typeof logoUrl === "function" ? `<img class="tk-lg" src="${logoUrl(chId)}" alt="" onerror="this.remove()">` : ""}${esc(shortOf(ch))} ${out ? "out" : "alive"}` : ""}`).replace('class="tk-i brk"', `class="tk-i ${out ? "down" : "brk"}"`));
     }
     if (!items.length) items.push(it("live", "BOWL BLITZ", "standings, picks and the bracket"));
     const set = items.join('<span class="tk-sep" aria-hidden="true">◆</span>') + '<span class="tk-sep" aria-hidden="true">◆</span>';
@@ -960,7 +974,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       <button type="button" class="bpd-later" data-bbpend="later">Later</button></div>`;
     let el = old; if (!el) { el = document.createElement("div"); el.id = "bbx-pend"; el.className = "bpd"; document.body.appendChild(el); el.addEventListener("click", (e) => { const d = e.target.closest("[data-bbpend]"); const ask = e.target.closest("[data-bblockask]"); if (ask) { S.lockAsk = ask.dataset.bblockask; return pendingPop(); }
       if (e.target.closest("[data-bblockno]")) { S.lockAsk = null; return pendingPop(); }
-      const yes = e.target.closest("[data-bblockyes]"); if (yes) { const id = yes.dataset.bblockyes, p0 = S.draft[id]; if (!p0) return; const ch = {}; for (const [k, x] of Object.entries(S.draft)) if (x?.lock && k !== id && S.games.find((g) => g.id === k)?.windowId === S.win) { x.lock = false; ch[k] = x; } p0.lock = true; ch[id] = p0; S.lockAsk = null; tk("bb-pending-lock", id); paint(); save(ch); return; } if (d || e.target === el) { if (d?.dataset.bbpend === "go") setTimeout(() => document.querySelector("#bbx .games-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); S.popDone = { ...(S.popDone || {}), [S.win]: true }; el.remove(); tk("bb-pending-dismiss"); } if (e.target.closest("[data-bbtbsave]")) { const v = S.tbDraft; if (v != null) save({}, { tiebreaker: v, tbWindow: S.win }); } }); tk("bb-pending-shown", needTb && needLock ? "tb+lock" : needTb ? "tb" : "lock"); }
+      const yes = e.target.closest("[data-bblockyes]"); if (yes) { const id = yes.dataset.bblockyes, p0 = S.draft[id]; if (!p0) return; const ch = {}; for (const [k, x] of Object.entries(S.draft)) if (x?.lock && k !== id && S.games.find((g) => g.id === k)?.windowId === S.win) { x.lock = false; ch[k] = x; } p0.lock = true; ch[id] = p0; S.lockAsk = null; tk("bb-pending-lock", S.games.find((g) => g.id === id)?.windowId || ""); paint(); save(ch); return; } if (d || e.target === el) { if (d?.dataset.bbpend === "go") setTimeout(() => document.querySelector("#bbx .games-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); S.popDone = { ...(S.popDone || {}), [S.win]: true }; el.remove(); tk("bb-pending-dismiss"); } if (e.target.closest("[data-bbtbsave]")) { const v = S.tbDraft; if (v != null) save({}, { tiebreaker: v, tbWindow: S.win }); } }); tk("bb-pending-shown", needTb && needLock ? "tb+lock" : needTb ? "tb" : "lock"); }
     if (el.querySelector("input") !== document.activeElement) el.innerHTML = html;
   }
   function paint() {
@@ -1635,7 +1649,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (t.closest("[data-bbplay]")) return open();
     if (t.closest("#bbx [data-bbbrk]")) { tk("bb-brackets"); return openBrackets(); }
     const tbt = t.closest("#bbx .scorebug [data-bbtb]"); if (tbt) { tk("bb-info", tbt.dataset.bbtb.slice(0, 40)); return toast(tbt.dataset.bbtb); }
-    const lkt = t.closest("#bbx .scorebug [data-bblk]"); if (lkt) { tk("bb-lock-tap", lkt.dataset.bblk.slice(0, 40)); return toast(lkt.dataset.bblk); }
+    const lkt = t.closest("#bbx .scorebug [data-bblk]"); if (lkt) { tk("bb-lock-tap", ""); return toast(lkt.dataset.bblk); }
     const gt = t.closest("#bbx [data-bbgame]"); if (gt) { tk("bb-game", gt.dataset.bbgame); return openGameTap(gt.dataset.bbgame); }
     const wr = t.closest("#bbx [data-bbwho]"); if (wr) { tk(wr.classList.contains("bbx-vsb") ? "bb-vs" : "bb-player", wr.dataset.bbwho); return openPlayer(wr.dataset.bbwho); }
     if (t.closest("#bbx [data-bbwhatif]")) { tk("bb-whatif", me() || ""); return openWhatIf(); }
@@ -1682,7 +1696,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const bk = t.closest("[data-bbk]");
     if (bk) {
       S.bkEditing = true;
-      const P = bkPath(), k = bk.dataset.bbk, team = bk.dataset.t; tk("bb-bracket-pick", `${k} ${team}`);
+      const P = bkPath(), k = bk.dataset.bbk, team = bk.dataset.t; tk("bb-bracket-pick", `${k}`);
       // A new winner here clears anything later that came from the old one.
       const old = P[k]; P[k] = old === team ? undefined : team; if (!P[k]) delete P[k];
       for (let n = NEXT[k]; n; n = NEXT[n]) if (P[n] && P[n] === old) delete P[n]; else break;

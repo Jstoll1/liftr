@@ -292,6 +292,17 @@ html.pro .pr-meter { background: var(--s2) !important; border-color: var(--line)
 html.pro .pr-meter-bar i { background: var(--acc) !important; }
 html.pro .pr-plan { padding-left: 40px !important; color: var(--t3) !important; font-size: 12.5px !important; } html.pro .pr-plan.best { color: var(--t2) !important; }
 html.pro #bbx .tk-i i { font-family: inherit !important; font-size: 10px !important; font-weight: 600 !important; letter-spacing: .04em !important; }
+/* The ticker in Pro: gray labels; gold only for you and your bracket, the
+   status colors only for status (Pro maps Retro's pink to gold, so each
+   meaning is set here). */
+html.pro #bbx .tk-i i { color: var(--t3) !important; opacity: 1 !important; }
+html.pro #bbx .tk-i b { color: var(--text); }
+html.pro #bbx .tk-i.you b, html.pro #bbx .tk-i.brk b { color: var(--acc); }
+html.pro #bbx .tk-i.you.neg b, html.pro #bbx .tk-i.down b { color: var(--loss); }
+html.pro #bbx .tk-i.up b { color: var(--win); }
+html.pro #bbx .tk-i.due b { color: var(--live); }
+html.pro #bbx .tk-i.live b { color: #8fb8ff; }
+html.pro #bbx .tk-sep { color: var(--line2) !important; }
 html.pro .pr-scope { background: var(--s2) !important; border-color: var(--line) !important; }
 html.pro .pr-scope button { font-family: inherit !important; font-size: 11px !important; font-weight: 600 !important; color: var(--t3) !important; border-color: var(--line) !important; }
 html.pro .pr-scope button.on { color: var(--acc) !important; border-color: var(--acc) !important; background: none !important; }
