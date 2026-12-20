@@ -77,4 +77,6 @@ id = "2b89a5d262d84832801fe39e3cdc8301"
 # Monday 10:00 UTC seals the week. The rest sample the lines for every
 # game still open: every two hours Tuesday to Friday, hourly on Saturday
 # until the first kickoff (after that a run finds nothing open and stops).
-crons = ["0 10 * * 1", "0 */2 * * 2-5", "0 * * * 6"]
+# Every 5 minutes: Bowl Blitz's Score watch (the health check, see
+# WATCH_CRON in src/index.js); it does nothing else.
+crons = ["0 10 * * 1", "0 */2 * * 2-5", "0 * * * 6", "*/5 * * * *"]

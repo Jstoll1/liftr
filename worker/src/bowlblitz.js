@@ -885,7 +885,10 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       }
       if (problems.length) { for (const p of problems) deps.note?.("stale-data", `Bowl Blitz scores: ${p}`); await deps.flush?.(); }
       const src = String(url.searchParams.get("src") || "check").replace(/[^a-z]/g, "").slice(0, 10);
-      if (src !== "live") await watchLog({ src, ok: !problems.length, on: on.length, sync: Math.round(age / 1000), games: on.map((g) => `${g.away} @ ${g.home}`).slice(0, 8), problems: problems.slice(0, 8) });
+      // The 5-minute Cloudflare check logs every run while games are on (or
+      // something is wrong), else once an hour: quiet days stay quiet.
+      const quietSkip = src === "cf" && !on.length && !problems.length && new Date(now).getUTCMinutes() >= 5;
+      if (src !== "live" && !quietSkip) await watchLog({ src, ok: !problems.length, on: on.length, sync: Math.round(age / 1000), games: on.map((g) => `${g.away} @ ${g.home}`).slice(0, 8), problems: problems.slice(0, 8) });
       return json({ ok: !problems.length, on: on.length, syncAgeSec: Math.round(age / 1000), problems }, problems.length ? 503 : 200, noStore);
     }
     if (path === "/games") { const w = url.searchParams.get("window"); return json({ games: w ? games.filter((g) => g.windowId === w) : games, espn: await KV.get(`${BB}:espn-info`, "json"), now }, 200, noStore); }
