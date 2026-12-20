@@ -95,10 +95,13 @@ export function effectivePick(picks, g, now) {
 // Validates a member's pick submission against the clock and the rules.
 // Each window locks as a whole when its first game kicks off; the bracket
 // when the first game of all does.
-export const windowLockAt = (games, wid) => Math.min(...games.filter((g) => g.windowId === wid && g.status !== "VOID" && g.kickoff).map((g) => Date.parse(g.kickoff)), Infinity);
+// A game ESPN has live or final counts as kicked off whatever its listed
+// time says, so a kickoff ESPN moves later never reopens a locked window.
+const kicked = (g) => (g.status === "LIVE" || g.status === "FINAL" ? 0 : Date.parse(g.kickoff));
+export const windowLockAt = (games, wid) => Math.min(...games.filter((g) => g.windowId === wid && g.status !== "VOID" && g.kickoff).map(kicked), Infinity);
 // A pick is public once nobody can change it: its window has locked (the
 // window's first kickoff) or its own game has kicked off.
-export const isPublic = (games, g, now) => now >= Date.parse(g.kickoff) || (!!games && now >= windowLockAt(games, g.windowId));
+export const isPublic = (games, g, now) => now >= kicked(g) || (!!games && now >= windowLockAt(games, g.windowId));
 // The bracket stays open until the first playoff game kicks off (bowls before it do not lock it).
 export const firstKickoff = (games, fallback) => { const t = Math.min(...games.filter((g) => g.status !== "VOID" && g.kickoff && g.round && g.round !== "BOWL").map((g) => Date.parse(g.kickoff)), Infinity); return Number.isFinite(t) ? new Date(t).toISOString() : fallback; };
 export function checkPicks(next, prev, games, cfg, now) {
@@ -625,7 +628,9 @@ export function buildGames(espn, prev, cfg, now) {
   }
   for (const eid of cfg.bowls || []) {
     const e = espn.find((x) => x.espnId === String(eid)); if (!e || e.round) continue;
-    out.push(keep(`B${eid}`, { ...e, round: "BOWL", windowId: bowlWindow(e.kickoff) }));
+    // A bowl keeps the round it was first put in: a kickoff ESPN moves
+    // across the cutoff never carries its picks (and locks) to another round.
+    out.push(keep(`B${eid}`, { ...e, round: "BOWL", windowId: byPrev.get(`B${eid}`)?.windowId || bowlWindow(e.kickoff) }));
   }
   // Lines freeze once the window is open and the game has both teams and a
   // line: the number you pick is the number you are scored on.

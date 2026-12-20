@@ -317,3 +317,29 @@ test("marginDist: the line before kickoff, the live score once on", () => {
   assert.ok(d.mu > 17 && d.mu < 21, String(d.mu));
   assert.ok(d.sd < 8, String(d.sd));
 });
+
+// Dec 20: W1 still playing, W2 open for picks; W2 locks at its first kickoff.
+test("W2: open while W1 plays, locks at its first kickoff, stays locked", async () => {
+  const { windowLockAt, isPublic } = await import("../src/bowlblitz.js");
+  const g = (id, windowId, kickoff, status = "SCHEDULED") => ({ id, windowId, kickoff, status, home: "H", away: "A", name: id, round: "BOWL" });
+  const slate = [g("w1", "W1", "2026-12-20T20:00:00Z", "LIVE"), g("w2a", "W2", "2026-12-27T17:00:00Z"), g("w2b", "W2", "2026-12-30T00:30:00Z")];
+  const dec20 = Date.parse("2026-12-20T21:00:00Z"), kick = Date.parse("2026-12-27T17:00:00Z");
+  assert.ok(checkPicks({ w2a: { team: "H", mode: "ATS", lock: true } }, {}, slate, cfg, dec20).picks, "W2 picks open on Dec 20");
+  assert.match(checkPicks({ w1: { team: "H", mode: "SU" } }, {}, slate, cfg, dec20).error, /locked/, "W1 stays locked");
+  assert.equal(isPublic(slate, slate[1], dec20), false, "W2 picks hidden before its lock");
+  assert.match(checkPicks({ w2b: { team: "H", mode: "SU" } }, {}, slate, cfg, kick).error, /locked/, "whole W2 locks at its first kickoff");
+  assert.equal(isPublic(slate, slate[2], kick), true, "W2 picks public at the lock");
+  // ESPN moves the first game's listed time later once it is on: still locked.
+  const moved = slate.map((x) => (x.id === "w2a" ? { ...x, status: "LIVE", kickoff: "2026-12-28T17:00:00Z" } : x));
+  assert.equal(windowLockAt(moved, "W2"), 0);
+  assert.match(checkPicks({ w2b: { team: "H", mode: "SU" } }, {}, moved, cfg, kick + 60e3).error, /locked/);
+});
+test("a bowl keeps its round when ESPN moves its kickoff across the cutoff", () => {
+  const e = { espnId: "9", name: "Holiday Bowl", kickoff: "2026-12-26T20:00:00Z", home: "H", away: "A", status: "SCHEDULED" };
+  const c = { ...cfg, bowls: ["9"] }, now = Date.parse("2026-12-20T12:00:00Z");
+  const first = buildGames([e], [], c, now).find((x) => x.id === "B9");
+  assert.equal(first.windowId, "W1");
+  const again = buildGames([{ ...e, kickoff: "2026-12-27T20:00:00Z" }], [first], c, now).find((x) => x.id === "B9");
+  assert.equal(again.windowId, "W1");
+  assert.equal(again.kickoff, "2026-12-27T20:00:00Z");
+});
