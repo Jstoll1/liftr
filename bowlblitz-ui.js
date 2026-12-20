@@ -996,7 +996,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // Late lock: the window has locked, but with no lock in it you can still
     // lock an ATS pick on a game not yet started, so the pop-up offers it.
     const late = !!S.cfg?.lateLock && winLocked(S.win) && needLock && gs.some((g) => S.draft[g.id]?.mode === "ATS" && !started(g));
-    const show = document.getElementById("bbx") && S.tab === "picks" && w && (!winLocked(S.win) || late) && Date.now() >= Date.parse(w.opensAt || 0) && (made > 0 || S.pendForce === S.win) && (needTb || needLock) && (S.pendForce === S.win || !(S.popDone || {})[S.win]);
+    const show = document.getElementById("bbx") && S.tab === "picks" && w && (!winLocked(S.win) || late) && Date.now() >= Date.parse(w.opensAt || 0) && S.pendForce === S.win && (needTb || needLock); // only when asked for (a ticker tap): no pop-up on its own (Jake, Dec 20)
     if (late) needTb = false;
     if (!show) { old?.remove(); return; }
     const lg = (id) => id && typeof logoUrl === "function" ? `<img src="${logoUrl(id)}" alt="" onerror="this.style.visibility='hidden'">` : "";
