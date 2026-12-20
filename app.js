@@ -8567,19 +8567,15 @@ async function refreshNflGuest(g) {
     if (got) sideLive[g.id] = { ...got, eventId: String(ev.id) };
   } catch {}
 }
-// A Bowl Blitz game in the gamecast: its score and clock from ESPN's college
-// scoreboard for its day, by event id (the sheet's 8-second refresh). Before
-// this it kept the score from when the sheet opened.
-const CFB_API = "https://site.api.espn.com/apis/site/v2/sports/football/college-football";
-async function refreshBbGuest(g) {
+// A Bowl Blitz game in the gamecast: its score, state and clock from the
+// ESPN game page the sheet already refreshes (its header), so the sheet
+// keeps up without a second download.
+function bbFromSummary(id, raw) {
   try {
-    const d = new Date(g.kickoff || Date.now()).toLocaleDateString("en-CA", { timeZone: "America/New_York" }).replace(/-/g, "");
-    const answers = await Promise.all([80, 81].map((grp) => fetchCapped(`${CFB_API}/scoreboard?dates=${d}&groups=${grp}&limit=300&t=${Date.now()}`, { cache: "no-store" }, 6000).then((r) => (r && r.ok ? r.json() : null)).catch(() => null)));
-    const ev = answers.flatMap((a) => a?.events || []).find((e) => String(e.id) === String(g.eventId));
-    if (!ev) return;
-    // Team ids as numbers: the parser matches ESPN's numeric ids (Bowl Blitz stores them as text).
-    const got = parseEspnEvents([ev], [{ ...g, awayId: Number(g.awayId), homeId: Number(g.homeId), kickoff: ev.date || g.kickoff }])[g.id];
-    if (got) sideLive[g.id] = { ...got, eventId: String(ev.id) };
+    const c = raw?.header?.competitions?.[0], t = c?.status?.type; if (!c || !t) return;
+    const sc = (ha) => { const v = Number(c.competitors?.find((x) => x.homeAway === ha)?.score); return Number.isFinite(v) ? v : null; };
+    const l = sideLive[id] || (sideLive[id] = { found: true });
+    Object.assign(l, { found: true, state: t.state || l.state, completed: !!t.completed, awayScore: sc("away") ?? l.awayScore, homeScore: sc("home") ?? l.homeScore, detail: t.shortDetail || t.detail || l.detail, period: c.status?.period ?? l.period, clock: c.status?.displayClock ?? l.clock });
   } catch {}
 }
 window.openNflGamecast = async (x) => {
@@ -9745,7 +9741,7 @@ async function openInsights(gameId) {
   // refreshes in a row (half a minute) is a stuck sheet: logged to Live's
   // health log as stale-data (how the frozen Bowl Blitz sheet of Dec 20
   // would have been caught).
-  let sheetBehind = 0;
+  let sheetBehind = 0, sheetFresh = Date.now(), sheetStuckSent = false;
   const sheetWatch = (raw) => {
     const c = raw?.header?.competitions?.[0]; if (c?.status?.type?.state !== "in") { sheetBehind = 0; return; }
     const sc = (ha) => Number(c.competitors?.find((x) => x.homeAway === ha)?.score), l = insLive(gameId);
@@ -9759,9 +9755,14 @@ async function openInsights(gameId) {
     if (!alive()) { clearInterval(liveTimer); return; }
     const l = insLive(gameId);
     if (!(l && l.found && l.state === "in" && !l.completed)) return;
-    try { await (game.league === "nfl" ? refreshNflGuest(game) : "bb" in game && game.eventId ? refreshBbGuest(game) : sideGuestGame(gameId) ? fetchSideLive(Date.now() - sideLiveAt > 10000) : fetchLiveScores()); } catch {}
+    // A Bowl Blitz game takes its score and clock from the game page fetched
+    // just below (one download per refresh, not two extra scoreboards).
+    const bbG = "bb" in game && game.eventId;
+    if (!bbG) { try { await (game.league === "nfl" ? refreshNflGuest(game) : sideGuestGame(gameId) ? fetchSideLive(Date.now() - sideLiveAt > 10000) : fetchLiveScores()); } catch {} }
     const id = insLive(gameId)?.eventId || null;
-    if (id) { try { const raw = await fetchEspnSummary(id, true); if (raw) { summaryRaw = raw; noteSummaryScore(gameId, raw); sheetWatch(raw); } } catch {} }
+    if (id) { try { const raw = await fetchEspnSummary(id, true); if (raw) { summaryRaw = raw; noteSummaryScore(gameId, raw); if (bbG) bbFromSummary(gameId, raw); sheetFresh = Date.now(); sheetWatch(raw); } } catch {} }
+    // Nothing new from ESPN for 45 seconds while the game is on: the sheet is stuck.
+    if (Date.now() - sheetFresh > 45000 && !sheetStuckSent) { sheetStuckSent = true; opsEvent("stale-data", `Game sheet behind ESPN: ${game.awayShort || game.away} @ ${game.homeShort || game.home} (no update in 45s)`); const W = window.__bbWatch; if (W) { W.behind++; W.problems.add(`Game sheet got no update for 45s: ${game.awayShort || game.away} @ ${game.homeShort || game.home}`); } }
     if (alive()) paint();
   };
   // Every 15 seconds while the sheet is on screen; nothing while the phone
