@@ -818,10 +818,14 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const nm = (t) => (typeof bugName === "function" ? bugName(shortOf(t)) : esc(shortOf(t)));
     const bug = (g) => {
       const live = g.status === "LIVE", fin = g.status === "FINAL", m = mult(g), ln = Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread;
-      const k = new Date(g.kickoff), day = k.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" }), tm = k.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(/\s?(AM|PM)/, '<small class="ampm">$1</small>');
+      const k = new Date(g.kickoff), day = k.toLocaleDateString("en-US", { timeZone: "America/New_York", weekday: "short" }), tm = k.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(/\s?(AM|PM)/, (m, x) => `<small class="ampm">${x[0].toLowerCase()}</small>`); // 12:30p: room for the day and date
       const clk = live && g.clock ? String(g.clock).replace(/^(\d+:\d+) - (\d)\w*.*$/, "Q$2 $1").replace(/^(\d+:\d+) - (\d?OT)$/i, "$2 $1").replace(/^Halftime$/i, "HALF").replace(/^End of (\d)\w*( Quarter)?$/i, "END Q$1").replace(/^End of (\d?)OT$/i, "END $1OT").toUpperCase() : "";
-      const status = fin ? "FINAL" : live ? (clk || "LIVE") : `${tm} <span class="bug-day">${day}</span>`;
-      const tv = !fin && g.network ? `<span class="bug-tv">${esc(typeof shortNetwork === "function" ? shortNetwork(g.network) : g.network)}</span>` : "";
+      // Before kickoff: day, date and time (Sat 12/27 3:30 PM, Eastern).
+      const md = k.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" });
+      const status = fin ? "FINAL" : live ? (clk || "LIVE") : `<span class="bug-day">${day} ${md}</span> ${tm}`;
+      // A playoff card before kickoff has no room for the network beside its
+      // pill and the day, date and time: it's in the game sheet.
+      const tv = !fin && g.network && !(g.round !== "BOWL" && !live) ? `<span class="bug-tv">${esc(typeof shortNetwork === "function" ? shortNetwork(g.network) : g.network)}</span>` : "";
       const p = effectivePickUi(g), worth = p ? (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * m + (p.lock ? 3 * m : 0) : 0;
       // Live, as all season: the pill leans green with what the pick earns
       // right now, or reads 0 (−3 on a lock) while it is not covering.
@@ -968,7 +972,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const out = optedOut(), list = (S.st?.rows || []).filter((r) => !out.has(r.manager)).map((r) => ({ name: r.manager }));
     window.openBbRankSheet(list.some((r) => r.name === who) ? list : [{ name: who }], who);
   }
-  const kShort = (iso) => { try { return new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(":00", "").replace(/,/g, ""); } catch { return ""; } };
+  // Day, date and time for a game not started (Sat 12/27 3:30 PM, Eastern).
+  const kShort = (iso) => { try { return new Date(iso).toLocaleString("en-US", { weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(":00", "").replace(/,/g, ""); } catch { return ""; } };
   const bbWorth = (g, p) => (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * mult(g);
   const bbPts = (g, p) => { const o = outcomeUi(p, g); if (!o) return null; const m = mult(g), b = p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3; return o === "WIN" ? (b + (p.lock && p.mode === "ATS" ? 3 : 0)) * m : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 * m : 0; };
   // The Chief's "this week's games" while Bowl Blitz runs.
