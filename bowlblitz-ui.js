@@ -1268,12 +1268,13 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   }
   // The Path to win window: title bar, win chance meter, standings that
   // reorder as points land, and the DOS terminal the steps type into.
-  function prShell(name, M, pts, p0) {
+  function prShell(name, M, pts, p0, scope) {
     const me = esc(sh(name)).toUpperCase(), token = ++prToken;
     const m = document.createElement("div"); m.className = "pr-screen"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", `Path to win for ${sh(name)}`);
     m.innerHTML = `<div class="pr-win"><div class="pr-bar"><span class="pr-grip" aria-hidden="true"></span><span class="pr-bar-t">PATH TO WIN <i>·</i> ${me}</span><button type="button" class="pr-skip">SKIP</button><button type="button" class="pr-close" aria-label="Close">✕</button></div>
+      ${scope ? `<div class="pr-scope" role="tablist">${[...bbPrizeWeeks(), "ALL"].map((w) => `<button type="button" role="tab" class="${w === scope ? "on" : ""}" aria-selected="${w === scope}" data-prscope="${w}">${w === "ALL" ? "OVERALL" : `${w} PRIZE`}</button>`).join("")}</div>` : ""}
       <div class="pr-meter"><span class="pr-meter-l">WIN CHANCE</span><span class="pr-meter-bar"><i></i></span><b class="pr-meter-v">--</b></div>
-      <div class="pr-stand"><div class="pr-stand-h"><span>#</span><span>STANDINGS</span>${M.length > 5 ? `<button type="button" class="pr-more" aria-expanded="false">ALL ▾</button>` : ""}<span>PTS</span></div><ol class="pr-board"></ol></div>
+      <div class="pr-stand"><div class="pr-stand-h"><span>#</span><span>${scope && scope !== "ALL" ? `${scope} ` : ""}STANDINGS</span>${M.length > 5 ? `<button type="button" class="pr-more" aria-expanded="false">ALL ▾</button>` : ""}<span>PTS</span></div><ol class="pr-board"></ol></div>
       <div class="pr-term"><div class="pr-lines"></div><span class="pr-cursor">█</span></div></div>`;
     document.body.appendChild(m);
     const board = m.querySelector(".pr-board"), lines = m.querySelector(".pr-lines"), term = m.querySelector(".pr-term"), ROW = 24; let SHOW = Math.min(5, M.length), fast = false;
@@ -1294,6 +1295,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // Drag down to close, same as the season run; a short drag springs back.
     if (typeof pullToClose === "function") { const win = m.querySelector(".pr-win"); pullToClose(win, win, () => close("swipe"), 110); }
     const logo = (id) => (typeof logoUrl === "function" ? `<img class="pr-logo" src="${logoUrl(id)}" alt="" onerror="this.style.visibility='hidden'" />` : "");
+    m.querySelectorAll("[data-prscope]").forEach((b) => b.addEventListener("click", () => { const sc = b.dataset.prscope; if (sc === scope) return; tk("bb-path-scope", `${name}|${sc}`); bbPathRun(name, false, sc); }));
     return { m, line, meter, paint, alive, wait, lines, term, logo, me, fast: () => fast };
   }
   let prToken = 0;
@@ -1302,17 +1304,31 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // this member finishes first once every game in a locked window is
   // played, run game by game in the DOS window: standings move, the win
   // chance climbs, the games they need light up.
-  function bbPathRun(name, calcOnly) {
+  // The weeks with their own prize (W1, W2): each has its own path to win.
+  const bbPrizeWeeks = () => Object.keys(S.cfg?.payouts?.windows || { W1: 1, W2: 1 });
+  function bbPathRun(name, calcOnly, scope) {
     const ap = S.allp; if (!ap?.games) return calcOnly ? null : openWhatIf(name);
     if (!calcOnly) document.querySelector(".pr-screen")?.remove();
     const OUT = optedOut(), rows0 = (S.st?.rows || []).filter((r) => !OUT.has(r.manager)), M = rows0.map((r) => r.manager);
     if (!M.includes(name)) return null;
+    // Opens on the prize week being played (locked, games left), else the whole contest.
+    const notDone = (w) => S.games.some((g) => g.windowId === w && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID");
+    if (!calcOnly && !scope) scope = bbPrizeWeeks().find((w) => winLocked(w) && notDone(w)) || "ALL";
+    const wk = scope && scope !== "ALL" ? scope : null;
+    if (wk && (!winLocked(wk) || !notDone(wk))) {
+      const pts0 = Object.fromEntries(rows0.map((r) => [r.manager, r.windows?.[wk] || 0])), { line, m } = prShell(name, M, pts0, 0, scope);
+      m.querySelector(".pr-skip")?.remove(); m.querySelector(".pr-meter")?.remove(); m.querySelector(".pr-cursor")?.remove(); if (!winLocked(wk)) m.querySelector(".pr-stand")?.remove();
+      const L = S.games.filter((g) => g.windowId === wk && g.status !== "VOID" && g.kickoff).map((g) => g.kickoff).sort()[0], top = Math.max(...Object.values(pts0)), who = M.filter((n) => pts0[n] === top);
+      line(!winLocked(wk) ? `${esc(wk)} picks stay hidden until ${esc(wk)} locks at its first kickoff${L ? ` (${esc(fmt(L))})` : ""}. Its path opens then.` : `${esc(wk)} is final: ${who.map((n) => esc(sh(n))).join(" and ")} on top with ${top}${who.length > 1 ? ` (the ${esc(wk)} tiebreaker decides it)` : ""}.`, "dim");
+      tk("bb-path-run", `${name}|${wk}|${!winLocked(wk) ? "hidden" : "final"}`); return null;
+    }
     // The whole contest (the Worker's engine: windows still hidden, the
     // bracket, the rounds to come) when it has a path on file.
     const FP = rows0.find((r) => r.manager === name)?.path;
-    if (!calcOnly && FP !== undefined) return bbFullRun(name, M, Object.fromEntries(rows0.map((r) => [r.manager, r.overall])), FP);
-    const open = S.games.filter((g) => ap.games.includes(g.id) && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID").sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
-    const pts = Object.fromEntries(rows0.map((r) => [r.manager, r.overall]));
+    if (!calcOnly && scope === "ALL" && FP !== undefined) return bbFullRun(name, M, Object.fromEntries(rows0.map((r) => [r.manager, r.overall])), FP);
+    const open = S.games.filter((g) => (!wk || g.windowId === wk) && ap.games.includes(g.id) && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID").sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+    // A prize week counts only that week's points (its own tiebreaker settles a tie).
+    const pts = Object.fromEntries(rows0.map((r) => [r.manager, wk ? r.windows?.[wk] || 0 : r.overall]));
     const fo = open.map((g) => wiOpts(g).filter((o) => o.k !== "push")), fpr = open.map((g, k) => fo[k].map((o) => wiProb(g, o.k))), fs = fpr.map((ps) => ps.reduce((a, b) => a + b, 0));
     const fg = open.map((g, k) => fo[k].map((o) => { const r = wiRes(g, o.k); return M.map((n) => { const p = ap.picks?.[n]?.[g.id]; return p?.team ? bbPts(r, p) || 0 : 0; }); }));
     const fi = M.indexOf(name), base = M.map((n) => pts[n]);
@@ -1354,13 +1370,13 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       }
     }
     if (calcOnly) return { M, open: open.map((g) => g.id), keys: path ? path.map((q, k) => fo[k][q].k) : null, need, p: start.p, base: Object.fromEntries(M.map((n, m) => [n, base[m]])), exact, outright };
-    const { m, line, meter, paint, alive, wait, lines, term, logo, me, fast: isFast } = prShell(name, M, pts, start.p); let fast = false; m.querySelector(".pr-skip").addEventListener("click", () => { fast = true; });
-    tk("bb-path-run", `${name}|${Math.round((start.p || 0) * 100)}`);
+    const { m, line, meter, paint, alive, wait, lines, term, logo, me, fast: isFast } = prShell(name, M, pts, start.p, scope); let fast = false; m.querySelector(".pr-skip").addEventListener("click", () => { fast = true; });
+    tk("bb-path-run", `${name}|${Math.round((start.p || 0) * 100)}|${scope || ""}`);
     (async () => {
       const cmd = line("", "cmd"), txt = `C:\\> PATH ${me}`; for (let k = 1; k <= txt.length && !fast; k++) { if (!alive()) return; cmd.textContent = txt.slice(0, k); await wait(28); } cmd.textContent = txt;
       const dots = line("SIMULATING", "dim"); for (let k = 0; k < 6 && alive() && !fast; k++) { dots.textContent = `SIMULATING${".".repeat(1 + (k % 3))}`; await wait(220); }
       if (!alive()) return;
-      if (!path) { dots.textContent = "SIMULATING..."; line(`No path left: ${esc(sh(name))} can't finish first after the games left in locked windows.`, "bad"); m.querySelector(".pr-skip")?.remove(); return; }
+      if (!path) { dots.textContent = "SIMULATING..."; line(wk ? `No path left: ${esc(sh(name))} can't win ${esc(wk)} after the games left in it.` : `No path left: ${esc(sh(name))} can't finish first after the games left in locked windows.`, "bad"); m.querySelector(".pr-skip")?.remove(); return; }
       dots.textContent = `SIMULATING ${open.length} GAME${open.length === 1 ? "" : "S"}...`;
       const queue = open.map((g) => line(`<span class="pr-gc"><span class="pr-gl">${logo(g.awayId)}${logo(g.homeId)}</span><span class="pr-gt">${esc(shortOf(g.away))} @ ${esc(shortOf(g.home))}</span><span class="pr-gp"></span></span>`, "g queued"));
       await wait(400); const fixed = new Map();
@@ -1380,8 +1396,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       m.querySelector(".pr-skip")?.remove(); m.querySelector(".pr-cursor")?.remove();
       const top = Math.max(...Object.values(pts)), tied = M.filter((n) => pts[n] === top).length > 1, free = need.filter((x) => !x).length, oneIn = start.p > 0 ? Math.max(2, Math.round(1 / start.p)) : null;
       const foot = document.createElement("div"); foot.className = "pr-end";
-      foot.innerHTML = `${free ? `<div class="pc-free">The other ${free} game${free === 1 ? "" : "s"} can go either way.</div>` : ""}${tied ? `<div class="pc-tie">Tied at ${top}: the tiebreak decides it.</div>` : ""}<div class="pc-win">${me} IN 1ST</div><div class="pc-free">After the ${open.length} game${open.length === 1 ? "" : "s"} left in ${[...new Set(open.map((g) => g.windowId))].join(" and ")}.</div><div class="pc-foot"><span>${oneIn ? (oneIn > 10000 ? "Rarer than 1 in 10,000" : `About 1 in ${oneIn.toLocaleString()}`) : ""}</span><span class="pc-btns"><button type="button" class="pc-replay">↻ Replay</button></span></div>`;
-      foot.querySelector(".pc-replay").addEventListener("click", () => { tk("bb-path-replay", name); bbPathRun(name); });
+      foot.innerHTML = `${free ? `<div class="pc-free">The other ${free} game${free === 1 ? "" : "s"} can go either way.</div>` : ""}${tied ? `<div class="pc-tie">Tied at ${top}: ${wk ? `the ${esc(wk)} tiebreaker guess` : "the tiebreak"} decides it.</div>` : ""}<div class="pc-win">${me} ${wk ? `WINS ${esc(wk)}` : "IN 1ST"}</div><div class="pc-free">After the ${open.length} game${open.length === 1 ? "" : "s"} left in ${[...new Set(open.map((g) => g.windowId))].join(" and ")}.</div><div class="pc-foot"><span>${oneIn ? (oneIn > 10000 ? "Rarer than 1 in 10,000" : `About 1 in ${oneIn.toLocaleString()}`) : ""}</span><span class="pc-btns"><button type="button" class="pc-replay">↻ Replay</button></span></div>`;
+      foot.querySelector(".pc-replay").addEventListener("click", () => { tk("bb-path-replay", name); bbPathRun(name, false, scope); });
       // The finish, as all season: everything but the games they need folds
       // away and the window closes up around the tight final path.
       const folding = [m.querySelector(".pr-meter"), m.querySelector(".pr-stand"), ...lines.querySelectorAll(".pr-line.g.free, .pr-line.cmd, .pr-line.dim")].filter(Boolean);
@@ -1395,8 +1411,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // games left whose picks are public, each window's points from picks still
   // hidden, and the bracket round by round, in time order. Needed steps light
   // up; the rest is how the rest of one winning run went.
-  function bbFullRun(name, M, pts, FP) {
-    const ap = S.allp || {}, sh0 = prShell(name, M, pts, FP?.p || 0), { m, line, meter, paint, alive, wait, lines, term, logo, me: ME } = sh0, fast = sh0.fast;
+  function bbFullRun(name, M, pts, FP, scope = "ALL") {
+    const ap = S.allp || {}, sh0 = prShell(name, M, pts, FP?.p || 0, scope), { m, line, meter, paint, alive, wait, lines, term, logo, me: ME } = sh0, fast = sh0.fast;
     const nm = esc(sh(name)), BR = S.cfg?.titleTicket?.bracket || [], tid = (t) => BR.find((x) => x.team === t)?.id, RD = { q: "QUARTERFINAL", s: "SEMIFINAL", f: "TITLE GAME" };
     const brP = S.brk?.rows ? Promise.resolve(S.brk) : fetch(`${W}/bb/brackets?manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).then((j) => (j?.rows ? (S.brk = j) : null)).catch(() => null);
     tk("bb-path-run", `${name}|${Math.round((FP?.p || 0) * 100)}|full`);
@@ -1443,7 +1459,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const ws = [...new Set(steps.map((x) => x.w || G(x.id)?.windowId).filter(Boolean))].sort();
       const foot = document.createElement("div"); foot.className = "pr-end";
       foot.innerHTML = `${free ? `<div class="pc-free">The other ${free} result${free === 1 ? "" : "s"} can go either way.</div>` : ""}${tied ? `<div class="pc-tie">Tied at ${top}: the tiebreak decides it.</div>` : ""}<div class="pc-win">${ME} IN 1ST</div><div class="pc-free">After everything left: ${ws.join(", ")} and the bracket.</div><div class="pc-foot"><span>${oneIn ? (oneIn > 10000 ? "Rarer than 1 in 10,000" : `About 1 in ${oneIn.toLocaleString()}`) : ""}</span><span class="pc-btns"><button type="button" class="pc-replay">↻ Replay</button></span></div>`;
-      foot.querySelector(".pc-replay").addEventListener("click", () => { tk("bb-path-replay", name); bbPathRun(name); });
+      foot.querySelector(".pc-replay").addEventListener("click", () => { tk("bb-path-replay", name); bbPathRun(name, false, scope); });
       const folding = [m.querySelector(".pr-meter"), m.querySelector(".pr-stand"), ...lines.querySelectorAll(".pr-line.g.free, .pr-line.cmd, .pr-line.dim")].filter(Boolean);
       if (!fast() && !matchMedia("(prefers-reduced-motion: reduce)").matches) { folding.forEach((el) => { el.style.transition = "opacity .35s ease, max-height .45s ease"; el.style.overflow = "hidden"; el.style.maxHeight = `${el.offsetHeight}px`; }); await wait(30); folding.forEach((el) => { el.style.opacity = "0"; el.style.maxHeight = "0px"; }); await wait(480); }
       if (!alive()) return;
