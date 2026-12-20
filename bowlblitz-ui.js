@@ -296,7 +296,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const now = Date.now(), wins = S.cfg?.windows || [];
     S.win = S.win || ([...wins].reverse().find((w) => now >= Date.parse(w.opensAt)) || wins[0])?.id;
   }
-  const started = (g) => Date.now() >= Date.parse(g.kickoff);
+  const started = (g) => g.status === "LIVE" || g.status === "FINAL" || Date.now() >= Date.parse(g.kickoff);
   // A short note at the bottom of the screen, for taps that have nothing to change.
   const toast = (t) => { let el = document.getElementById("bbx-toast"); if (!el) { el = document.createElement("div"); el.id = "bbx-toast"; document.body.appendChild(el); } el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); };
   // A window locks as a whole at its first kickoff (the Worker enforces it).
@@ -889,6 +889,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   }
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
+    // The countdown tick repaints once when the window locks (its first
+    // kickoff), so the pick buttons lock in place without a refresh.
+    S.lockedAtPaint = winLocked(S.win);
     setTimeout(pendingPop, 0);
     requestAnimationFrame(() => { const b = document.querySelector("#bbx .bbf"); if (b) b.style.transform = ""; drawLines(); drawQfLines(); applyZoom(); });
     const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : S.tab === "rules" ? rulesTab() : `${placeHtml()}${gamesBoard()}${leaderboardHtml()}${allPicksHtml()}${bracketsHead()}<div id="bbx-spot"></div>`;
@@ -929,7 +932,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     try { window.noteUse?.("bowl-blitz-open"); } catch {}
     await load(); paint();
     // The countdown ticks like the season's (only the board is redrawn).
-    clearInterval(S.tick); S.tick = setInterval(() => { const cd = document.querySelector("#bbx .bbx-cd"); if (!cd) { if (!document.getElementById("bbx")) clearInterval(S.tick); return; } const gs = S.games.filter((g) => g.windowId === S.win); const h = countdownHtml(gs); if (h) cd.outerHTML = h; }, 1000);
+    clearInterval(S.tick); S.tick = setInterval(() => { const cd = document.querySelector("#bbx .bbx-cd"); if (!cd) { if (!document.getElementById("bbx")) clearInterval(S.tick); return; } const gs = S.games.filter((g) => g.windowId === S.win); const h = countdownHtml(gs); if (h) cd.outerHTML = h; if (winLocked(S.win) !== S.lockedAtPaint) paint(); }, 1000);
   }
 
   // The bracket saves itself after every tap (debounced); CONFIRM marks it.
@@ -1527,7 +1530,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     try { (document.getElementById("app-scroll") || document.scrollingElement).scrollTo({ top: 0, behavior: "instant" }); } catch {}
     paint();
     if (!S.cfg || Date.now() - (S.loadedAt || 0) > 60000) { await load(); S.loadedAt = Date.now(); paint(); }
-    clearInterval(S.tick); S.tick = setInterval(() => { const cd = document.querySelector("#bbx .bbx-cd"); if (!cd) return; const h = countdownHtml(S.games.filter((g) => g.windowId === S.win)); if (h) cd.outerHTML = h; }, 1000);
+    clearInterval(S.tick); S.tick = setInterval(() => { const cd = document.querySelector("#bbx .bbx-cd"); if (!cd) return; const h = countdownHtml(S.games.filter((g) => g.windowId === S.win)); if (h) cd.outerHTML = h; if (winLocked(S.win) !== S.lockedAtPaint) paint(); }, 1000);
   }
   // Swipe the game cards left or right for the next or previous round. Only
   // a clearly sideways swipe counts; scrolling up and down is untouched.
