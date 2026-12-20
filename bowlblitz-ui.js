@@ -65,20 +65,29 @@
 #bbx .bbx-sl { width: 24px; height: 24px; object-fit: contain; flex: none; }
 #bbx .bbx-sr > small { font-size: 11.5px; color: var(--text-dim); }
 #bbx .bbx-cd, #bbx .bbx-ps, #bbx .bbx-bar, #bbx .bbx-tk { margin-bottom: 12px; }
-#bbx .bbx-tk { display: flex; align-items: stretch; height: 40px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--card-bg); overflow: hidden; }
+#bbx .bbx-tk { position: relative; display: flex; align-items: stretch; height: 34px; border-top: 1px solid var(--card-border); border-bottom: 1px solid var(--card-border); background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .07), transparent 45%), rgba(0, 0, 0, .25); overflow: hidden; }
+/* Desktop: a card in the column. Phone: edge to edge, flush with the screen. */
+html:not(.phone) #bbx .bbx-tk { border: 1px solid var(--card-border); border-radius: 10px; }
+html.phone #bbx .bbx-tk { margin-left: -16px; margin-right: -16px; } /* the screen's 16px gutter, so it runs edge to edge (beside the notch in landscape) */
+/* The pinned tag: your place and points stay put while the rest goes by. */
+#bbx .tk-tag { flex: none; z-index: 1; display: flex; align-items: center; gap: 7px; padding: 0 12px 0 16px; background: linear-gradient(90deg, rgba(var(--neon-cyan-rgb), .16), rgba(var(--neon-cyan-rgb), .06)); border-right: 1px solid rgba(var(--neon-cyan-rgb), .35); color: var(--neon-cyan); white-space: nowrap; }
+html:not(.phone) #bbx .tk-tag { padding-left: 12px; }
+#bbx .tk-tag b { font-family: "Press Start 2P", monospace; font-size: 11px; font-weight: 400; letter-spacing: .02em; line-height: 1; padding-top: 2px; }
+#bbx .tk-tag span { font-size: 12.5px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
+#bbx .tk-tag.neg span { color: var(--neon-pink); }
 #bbx .tk-vp { position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); user-select: none; -webkit-user-select: none; }
 #bbx .tk-track { position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; will-change: transform; }
 #bbx .tk-set { display: inline-flex; align-items: center; }
 #bbx .tk-i { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 4px; }
 #bbx .tk-i i { font-style: normal; font-family: "Press Start 2P", monospace; font-size: 8px; letter-spacing: .04em; opacity: .75; }
 #bbx .tk-lg { width: 15px; height: 15px; object-fit: contain; margin-right: 4px; vertical-align: -2px; }
-#bbx .tk-i b { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#bbx .tk-i b { font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #bbx .tk-i.you { color: var(--neon-cyan); } #bbx .tk-i.you.neg b { color: var(--neon-pink); }
 /* Color with meaning: cyan you / info, green right, pink wrong or lost,
    amber needs you, gold the leader and your bracket. */
 #bbx .tk-i.live { color: var(--neon-cyan); } #bbx .tk-i.up { color: var(--neon-green); } #bbx .tk-i.down { color: var(--neon-pink); } #bbx .tk-i.due { color: var(--neon-yellow); } #bbx .tk-i.lead, #bbx .tk-i.brk { color: var(--arcade-gold); }
-#bbx .tk-sep { padding: 0 10px; font-size: 7px; color: rgba(var(--neon-purple-rgb), .7); }
-#bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); box-shadow: inset 0 0 0 1px rgba(var(--neon-cyan-rgb), .15); }
+#bbx .tk-sep { width: 1px; height: 14px; margin: 0 14px; background: rgba(255, 255, 255, .14); }
+#bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); } #bbx .bbx-tk.paused .tk-tag { border-right-color: var(--neon-cyan); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 #bbx .bbx-bl img { width: 30px; height: 30px; object-fit: contain; } #bbx .bbx-bl span { flex: 1; } #bbx .bbx-bl b { color: var(--text); font-weight: 600; } #bbx .bbx-bl em { font-style: normal; white-space: nowrap; color: var(--text-dim); }
 #bbx .bbx-bl.due { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--arcade-gold); } #bbx .bbx-bl.due b, #bbx .bbx-bl.due em { color: var(--arcade-gold); }
@@ -441,12 +450,12 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // open window still needs and when it locks, the bracket), scrolling. Tap
   // to stop or start it; flick it and it coasts, then picks up its pace.
   function placeHtml() {
-    const r = S.st?.rows || [], i = r.findIndex((x) => x.manager === me()), mine = r[i], now = Date.now();
+    const r = S.st?.rows || [], i = r.findIndex((x) => x.manager === me()), mine = r[i], now = Date.now(); S.tkTag = "";
     const it = (cls, k, v) => `<span class="tk-i ${cls}">${k ? `<i>${k}</i>` : ""}<b>${v}</b></span>`;
     const pts = (v) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v)}`, items = [];
     if (mine) {
       const tied = r.filter((x) => x.overall === mine.overall).length > 1, place = 1 + r.filter((x) => x.overall > mine.overall).length;
-      items.push(it("you", tied ? `T${place}` : ordinal(place).toUpperCase(), `${mine.overall < 0 ? "−" : ""}${Math.abs(mine.overall)} PTS`).replace('class="tk-i you"', `class="tk-i you${mine.overall < 0 ? " neg" : ""}"`));
+      S.tkTag = `<span class="tk-tag${mine.overall < 0 ? " neg" : ""}"><b>${tied ? `T${place}` : ordinal(place).toUpperCase()}</b><span>${mine.overall < 0 ? "−" : ""}${Math.abs(mine.overall)} PTS</span></span>`;
       if (mine.chance != null) items.push(it("live", "WIN", `${mine.chance >= 99.5 ? "99%+" : mine.chance > 0 && mine.chance < 1 ? "<1%" : `${Math.round(mine.chance)}%`}`));
       // The lead: how far ahead, tied, or how far back.
       const top = Math.max(...r.map((x) => x.overall)), leaders = r.filter((x) => x.overall === top), next = Math.max(...r.filter((x) => x.overall < top).map((x) => x.overall), -Infinity);
@@ -483,8 +492,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       items.push(it("brk", "🏆 BRACKET", `${mine.ticket || 0} PTS${ch ? ` · ${chId && typeof logoUrl === "function" ? `<img class="tk-lg" src="${logoUrl(chId)}" alt="" onerror="this.remove()">` : ""}${esc(shortOf(ch))} ${out ? "out" : "alive"}` : ""}`).replace('class="tk-i brk"', `class="tk-i ${out ? "down" : "brk"}"`));
     }
     if (!items.length) items.push(it("live", "BOWL BLITZ", "standings, picks and the bracket"));
-    const set = items.join('<span class="tk-sep" aria-hidden="true">◆</span>') + '<span class="tk-sep" aria-hidden="true">◆</span>';
-    return `<div class="bbx-tk${S.tkPaused ? " paused" : ""}" role="marquee" aria-label="Your Bowl Blitz"><div class="tk-vp"><div class="tk-track" style="transform:translateX(${Math.round(S.tkX || 0)}px)"><span class="tk-set">${set}</span><span class="tk-set" aria-hidden="true">${set}</span></div></div></div>`;
+    const set = items.join('<span class="tk-sep" aria-hidden="true"></span>') + '<span class="tk-sep" aria-hidden="true"></span>';
+    return `<div class="bbx-tk${S.tkPaused ? " paused" : ""}" role="marquee" aria-label="Your Bowl Blitz">${S.tkTag || `<span class="tk-tag"><b>BOWL BLITZ</b></span>`}<div class="tk-vp"><div class="tk-track" style="transform:translateX(${Math.round(S.tkX || 0)}px)"><span class="tk-set">${set}</span><span class="tk-set" aria-hidden="true">${set}</span></div></div></div>`;
   }
   // One animation loop for the ticker: drifts left, coasts after a flick,
   // wraps around; stops while paused, hidden or off screen.
