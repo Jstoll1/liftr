@@ -243,13 +243,15 @@ export function standings(entries, games, cfg, now) {
   const tbG = Object.fromEntries(cfg.windows.map((x) => [x.id, tbGameFor(games, x.id)]));
   const tbTot = (w) => { const g = tbG[w]; return g && g.status === "FINAL" ? g.homeScore + g.awayScore : null; };
   const rows = Object.entries(entries).map(([m, e]) => {
-    const w = {}; let picksPts = 0, correctCfp = 0, left = 0;
+    const w = {}, rec = {}; let picksPts = 0, correctCfp = 0, left = 0;
     const lockFree = Object.fromEntries(cfg.windows.map((x) => [x.id, true])), lockM = {};
     for (const g of games) { const p = e?.picks?.[g.id]; if (p?.lock && (g.status === "FINAL" || now >= Date.parse(g.kickoff))) lockFree[g.windowId] = false; }
     for (const g of games) {
       const p = effectivePick(e?.picks, g, now);
       if (g.status === "FINAL" || g.status === "VOID") {
         const pts = scorePick(p, g, lock); picksPts += pts; w[g.windowId] = (w[g.windowId] || 0) + pts;
+        // Record per window on final games (a push is neither), as the season shows a week's.
+        { const o = p && g.status === "FINAL" ? outcome(p, g) : null; if (o === "WIN" || o === "LOSS") { const x = (rec[g.windowId] ||= [0, 0]); x[o === "WIN" ? 0 : 1]++; } }
         if (isCfp(g) && p && outcome(p, g) === "WIN") correctCfp++;
       } else { left += 3 * multOf(g); if (lockFree[g.windowId]) lockM[g.windowId] = Math.max(lockM[g.windowId] || 0, multOf(g)); }
     }
@@ -259,7 +261,7 @@ export function standings(entries, games, cfg, now) {
     // No bracket yet: before the lock it can still be filled (full points in play).
     const t = !tk && now < Date.parse(tt0.locksAt) ? { pts: 0, left: tt0.finalistPts * 2 + tt0.championPts + (tt0.perfectPts || 0) } : scoreTicket(tk, games, cfg);
     const tb = tbGuessOf(e, "W4");
-    return { manager: m, overall: picksPts + t.pts, picks: picksPts, ticket: t.pts, windows: w, correctCfp, maxRemaining: left + t.left, tbGuess: Number.isFinite(tb) ? tb : null, tbW: Object.fromEntries(cfg.windows.map((x) => { const v = tbGuessOf(e, x.id), t2 = tbTot(x.id); return [x.id, v == null || t2 == null ? null : Math.abs(v - t2)]; })), tbDiff: total != null && Number.isFinite(tb) ? Math.abs(tb - total) : null, paid: !!e?.paid, tbGuessW: Object.fromEntries(cfg.windows.map((x) => [x.id, now >= windowLockAt(games, x.id) ? tbGuessOf(e, x.id) ?? null : null])) };
+    return { manager: m, overall: picksPts + t.pts, picks: picksPts, ticket: t.pts, windows: w, rec, correctCfp, maxRemaining: left + t.left, tbGuess: Number.isFinite(tb) ? tb : null, tbW: Object.fromEntries(cfg.windows.map((x) => { const v = tbGuessOf(e, x.id), t2 = tbTot(x.id); return [x.id, v == null || t2 == null ? null : Math.abs(v - t2)]; })), tbDiff: total != null && Number.isFinite(tb) ? Math.abs(tb - total) : null, paid: !!e?.paid, tbGuessW: Object.fromEntries(cfg.windows.map((x) => [x.id, now >= windowLockAt(games, x.id) ? tbGuessOf(e, x.id) ?? null : null])) };
   });
   rows.sort((a, b) => b.overall - a.overall || (a.tbDiff ?? 1e9) - (b.tbDiff ?? 1e9) || (a.tbW?.W3 ?? 1e9) - (b.tbW?.W3 ?? 1e9) || b.correctCfp - a.correctCfp || a.manager.localeCompare(b.manager));
   const third = rows[2]?.overall ?? -1e9, top = rows[0]?.overall ?? 0;
