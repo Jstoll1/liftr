@@ -66,7 +66,7 @@
 #bbx .bbx-sr > small { font-size: 11.5px; color: var(--text-dim); }
 #bbx .bbx-cd, #bbx .bbx-ps, #bbx .bbx-bar, #bbx .bbx-tk { margin-bottom: 12px; }
 #bbx .bbx-tk { display: flex; align-items: stretch; height: 40px; border: 1px solid var(--card-border); border-radius: 10px; background: var(--card-bg); overflow: hidden; }
-#bbx .tk-vp { position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 18px), transparent); user-select: none; -webkit-user-select: none; }
+#bbx .tk-vp { position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: pan-y; cursor: grab; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent); user-select: none; -webkit-user-select: none; }
 #bbx .tk-track { position: absolute; left: 0; top: 0; bottom: 0; display: flex; align-items: center; white-space: nowrap; will-change: transform; }
 #bbx .tk-set { display: inline-flex; align-items: center; }
 #bbx .tk-i { display: inline-flex; align-items: baseline; gap: 6px; padding: 0 4px; }
@@ -76,7 +76,6 @@
 #bbx .tk-i.live { color: var(--neon-cyan); } #bbx .tk-i.up { color: var(--neon-green); } #bbx .tk-i.down { color: var(--neon-pink); } #bbx .tk-i.gold { color: var(--arcade-gold); }
 #bbx .tk-sep { padding: 0 10px; font-size: 7px; color: rgba(var(--neon-purple-rgb), .7); }
 #bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); box-shadow: inset 0 0 0 1px rgba(var(--neon-cyan-rgb), .15); }
-#bbx .tk-go { flex: none; display: flex; align-items: center; padding: 0 12px; border: 0; border-left: 1px solid var(--card-border); background: none; color: var(--text-dim); font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .02em; cursor: pointer; } #bbx .bbx-ps { display: flex; width: 100%; } #bbx .bbx-ps .ps-right { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--text-dim); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 #bbx .bbx-bl img { width: 30px; height: 30px; object-fit: contain; } #bbx .bbx-bl span { flex: 1; } #bbx .bbx-bl b { color: var(--text); font-weight: 600; } #bbx .bbx-bl em { font-style: normal; white-space: nowrap; color: var(--text-dim); }
 #bbx .bbx-bl.due { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--arcade-gold); } #bbx .bbx-bl.due b, #bbx .bbx-bl.due em { color: var(--arcade-gold); }
@@ -438,7 +437,6 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // points, win chance, the gap to the lead, this week's record, what the
   // open window still needs and when it locks, the bracket), scrolling. Tap
   // to stop or start it; flick it and it coasts, then picks up its pace.
-  // STANDINGS stays put on the right.
   function placeHtml() {
     const r = S.st?.rows || [], i = r.findIndex((x) => x.manager === me()), mine = r[i], now = Date.now();
     const it = (cls, k, v) => `<span class="tk-i ${cls}">${k ? `<i>${k}</i>` : ""}<b>${v}</b></span>`;
@@ -472,12 +470,12 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     }
     if (!items.length) items.push(it("live", "BOWL BLITZ", "standings, picks and the bracket"));
     const set = items.join('<span class="tk-sep" aria-hidden="true">◆</span>') + '<span class="tk-sep" aria-hidden="true">◆</span>';
-    return `<div class="bbx-tk${S.tkPaused ? " paused" : ""}" role="marquee" aria-label="Your Bowl Blitz"><div class="tk-vp"><div class="tk-track" style="transform:translateX(${Math.round(S.tkX || 0)}px)"><span class="tk-set">${set}</span><span class="tk-set" aria-hidden="true">${set}</span></div></div><button type="button" class="tk-go" data-bbtab="standings">STANDINGS ▸</button></div>`;
+    return `<div class="bbx-tk${S.tkPaused ? " paused" : ""}" role="marquee" aria-label="Your Bowl Blitz"><div class="tk-vp"><div class="tk-track" style="transform:translateX(${Math.round(S.tkX || 0)}px)"><span class="tk-set">${set}</span><span class="tk-set" aria-hidden="true">${set}</span></div></div></div>`;
   }
   // One animation loop for the ticker: drifts left, coasts after a flick,
   // wraps around; stops while paused, hidden or off screen.
   const TK = { v: 0, drag: null, last: 0, raf: 0 };
-  const tkSpeed = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : -34);
+  const tkSpeed = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : -52);
   function tkLoop(t) {
     TK.raf = 0; const el = document.querySelector("#bbx .bbx-tk .tk-track"); if (!el || document.hidden) return;
     const dt = Math.min(0.05, (t - (TK.last || t)) / 1000); TK.last = t;
