@@ -1406,6 +1406,44 @@
       },
       "regression": true,
       "note": "Dec 19: the Chief gave the whole Bowl Blitz rules list; the next round is the CFP quarterfinals (W2, round 2), worth double: spread 4, favorite 2, underdog 6, lock +6/-6"
+    },
+    {
+      "source": "feature",
+      "id": "bb-path-full",
+      "screen": "pickem",
+      "turns": [
+        "What do I need to win Bowl Blitz?"
+      ],
+      "checks": {
+        "noAsk": true,
+        "must": [
+          "[[PATH:"
+        ],
+        "mustNot": [
+          "win the week",
+          "focus on",
+          "good luck"
+        ]
+      },
+      "note": "Dec 20: Path to win now covers all of Bowl Blitz (public games, points from hidden window picks, the bracket); the answer names the needs from bowlBlitz pathsToWin and ends with the PATH button"
+    },
+    {
+      "source": "feature",
+      "id": "bb-line-freeze",
+      "screen": "pickem",
+      "turns": [
+        "When do Bowl Blitz lines freeze?"
+      ],
+      "checks": {
+        "noAsk": true,
+        "must": [
+          "open"
+        ],
+        "mustNot": [
+          "24"
+        ]
+      },
+      "note": "Dec 20: the Chief's rules said lines freeze 24h before a window's first kickoff; they freeze when the window opens for picks"
     }
   ]
 }

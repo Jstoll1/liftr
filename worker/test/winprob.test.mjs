@@ -94,3 +94,24 @@ test("bracket standings: points, the most still possible, knocked-out picks", ()
   assert.deepEqual(P, { g1: { team: "B", fate: "hit" }, g2: { team: "A", fate: "miss" } });
 
 });
+
+test("path to win: the whole contest, in time order, from one real winning run", async () => {
+  const { entries, games, cfg: c } = await import("./fixtures-path.mjs");
+  const r = simulate(entries, games, c, Date.parse("2026-12-20T21:00:00Z"), 1500, seeded(42));
+  for (const [m, P] of Object.entries(r.paths)) {
+    if (!P) continue;
+    // Its story run has them first.
+    assert.equal(Math.max(...Object.values(P.final)), P.final[m], m);
+    // Bracket winners fit together: a semifinal winner won its quarterfinal.
+    const v = Object.fromEntries(P.steps.filter((s) => s.t === "slot").map((s) => [s.k, s.v]));
+    if (v.s1 && v.q1 && v.q2) assert.ok([v.q1, v.q2].includes(v.s1), JSON.stringify(v));
+    if (v.f && v.s1 && v.s2) assert.ok([v.s1, v.s2].includes(v.f), JSON.stringify(v));
+    // Every kind of step is there: public games, hidden windows, the bracket.
+    assert.deepEqual([...new Set(P.steps.map((s) => s.t))].sort(), ["game", "slot", "win"]);
+    // A needed window's points meet the floor.
+    for (const s of P.steps) if (s.t === "win" && s.need) assert.ok(s.v >= s.min);
+    assert.ok(P.steps.some((s) => s.need), m);
+  }
+  // Hidden W2 picks never show as game steps (W2 has not locked).
+  assert.ok(Object.values(r.paths).every((P) => !P || P.steps.every((s) => s.t !== "game" || !["c1", "c2"].includes(s.id))));
+});

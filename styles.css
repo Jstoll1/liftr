@@ -6361,7 +6361,8 @@ button.sc-luck:hover { filter: brightness(1.2); }
 .pr-line.cmd { color: #c8ffd9; }
 .pr-line.dim { color: rgba(57, 255, 136, .55); margin-bottom: 6px; }
 .pr-line.g { position: relative; padding: 6px 0 6px 8px; border-left: 2px solid transparent; border-bottom: 1px solid rgba(255, 255, 255, .05); transition: border-color .2s; }
-.pr-gc { display: grid; grid-template-columns: 38px minmax(0, 1fr) 28px; align-items: center; gap: 8px; white-space: nowrap; }
+.pr-gc { display: grid; grid-template-columns: 38px minmax(0, 1fr) minmax(28px, auto); align-items: center; gap: 8px; white-space: nowrap; }
+.pr-wk { font-family: "Press Start 2P", monospace; font-size: 9px; color: var(--neon-cyan); letter-spacing: .02em; }
 /* Typed in: the content hides behind a blinking block cursor, then the
    cursor sweeps right in character steps and prints it all behind it. */
 .pr-line.g.typing .pr-gc { clip-path: inset(0 100% 0 0); }

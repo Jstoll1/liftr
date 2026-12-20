@@ -308,7 +308,7 @@ html.pro .pr-meter-bar { height: 6px !important; }
 html.pro .pr-stand { padding: 5px 12px 6px !important; }
 html.pro .pr-term { padding: 6px 12px 12px !important; line-height: 1.2 !important; }
 html.pro .pr-line.g { padding: 4px 0 4px 6px !important; }
-html.pro .pr-gc { grid-template-columns: 34px minmax(0, 1fr) 24px !important; gap: 6px !important; }
+html.pro .pr-gc { grid-template-columns: 34px minmax(0, 1fr) minmax(24px, auto) !important; gap: 6px !important; }
 html.pro .pr-gl .pr-logo { width: 15px !important; height: 15px !important; }
 html.pro .pr-end { padding-top: 2px; }
 html.pro .pc-free, html.pro .pc-tie { margin-top: 6px !important; }

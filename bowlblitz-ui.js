@@ -1266,16 +1266,51 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       if (e.target.closest("[data-wiall]")) { WI.all = !WI.all; tk("bb-whatif-all", WI.all ? "open" : "close"); return openWhatIf(); }
     }); m.addEventListener("change", (e) => { const s = e.target.closest("[data-wiwho]"); if (s) { WI.who = s.value; tk("bb-whatif-who", s.value); openWhatIf(); } }); }
   }
-  // Path to win, as all season (app.js openPathRun): the most likely way
+  // The Path to win window: title bar, win chance meter, standings that
+  // reorder as points land, and the DOS terminal the steps type into.
+  function prShell(name, M, pts, p0) {
+    const me = esc(sh(name)).toUpperCase(), token = ++prToken;
+    const m = document.createElement("div"); m.className = "pr-screen"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", `Path to win for ${sh(name)}`);
+    m.innerHTML = `<div class="pr-win"><div class="pr-bar"><span class="pr-grip" aria-hidden="true"></span><span class="pr-bar-t">PATH TO WIN <i>·</i> ${me}</span><button type="button" class="pr-skip">SKIP</button><button type="button" class="pr-close" aria-label="Close">✕</button></div>
+      <div class="pr-meter"><span class="pr-meter-l">WIN CHANCE</span><span class="pr-meter-bar"><i></i></span><b class="pr-meter-v">--</b></div>
+      <div class="pr-stand"><div class="pr-stand-h"><span>#</span><span>STANDINGS</span>${M.length > 5 ? `<button type="button" class="pr-more" aria-expanded="false">ALL ▾</button>` : ""}<span>PTS</span></div><ol class="pr-board"></ol></div>
+      <div class="pr-term"><div class="pr-lines"></div><span class="pr-cursor">█</span></div></div>`;
+    document.body.appendChild(m);
+    const board = m.querySelector(".pr-board"), lines = m.querySelector(".pr-lines"), term = m.querySelector(".pr-term"), ROW = 24; let SHOW = Math.min(5, M.length), fast = false;
+    const rowsEl = Object.fromEntries(M.map((n) => { const li = document.createElement("li"); li.className = `pr-row${n === name ? " me" : ""}`; li.innerHTML = `<span class="pr-rk"></span><span class="pr-nm">${esc(sh(n).toUpperCase())}</span><span class="pr-gain"></span><span class="pr-pt"></span>`; board.appendChild(li); return [n, li]; }));
+    const pad = (v) => (typeof pts2 === "function" ? pts2(v) : String(v));
+    const paint = (gains = {}) => { const order = [...M].sort((a, b) => pts[b] - pts[a] || (a === name ? -1 : b === name ? 1 : 0)), at = order.indexOf(name), shown = at < SHOW ? order.slice(0, SHOW) : [...order.slice(0, SHOW - 1), name]; board.style.height = `${SHOW * ROW}px`;
+      order.forEach((n) => { const li = rowsEl[n], rank = 1 + order.findIndex((x) => pts[x] === pts[n]), tied = order.filter((x) => pts[x] === pts[n]).length > 1; li.querySelector(".pr-rk").textContent = `${tied ? "T" : ""}${rank}`; li.querySelector(".pr-pt").textContent = pad(pts[n]); li.querySelector(".pr-gain").textContent = gains[n] ? `${gains[n] > 0 ? "+" : ""}${gains[n]}` : ""; li.classList.remove("gained"); if (gains[n] > 0) { void li.offsetWidth; li.classList.add("gained"); } const slot = shown.indexOf(n); li.classList.toggle("off", slot < 0); li.style.transform = `translateY(${(slot < 0 ? SHOW : slot) * ROW}px)`; }); };
+    paint();
+    const bar = m.querySelector(".pr-meter-bar i"), val = m.querySelector(".pr-meter-v"), pctT = (v) => (v >= 0.995 ? "99%+" : v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
+    const meter = (v, done) => { bar.style.width = `${Math.max(2, Math.min(100, v * 100)).toFixed(1)}%`; m.querySelector(".pr-meter").classList.toggle("won", !!done); val.textContent = done ? "1ST" : pctT(v); };
+    meter(p0);
+    m.querySelector(".pr-more")?.addEventListener("click", (e) => { const o = SHOW < M.length; SHOW = o ? M.length : Math.min(5, M.length); m.classList.toggle("all", o); e.currentTarget.textContent = o ? "TOP 5 ▴" : "ALL ▾"; paint(); });
+    const alive = () => token === prToken && document.body.contains(m), wait = (ms) => new Promise((r) => setTimeout(r, fast ? 0 : ms));
+    const line = (html, cls = "") => { const d = document.createElement("div"); d.className = `pr-line ${cls}`; d.innerHTML = html; lines.appendChild(d); if (!fast) term.scrollTop = term.scrollHeight; return d; };
+    const runT0 = Date.now(), close = (how) => { tk("bb-path-close", `${name}|${how === "x" ? "x" : "swipe"}|${Math.round((Date.now() - runT0) / 1000)}|${m.classList.contains("ended") ? "end" : "mid"}`); prToken++; m.classList.add("out"); setTimeout(() => m.remove(), 220); };
+    m.querySelector(".pr-close").addEventListener("click", () => close("x"));
+    m.querySelector(".pr-skip").addEventListener("click", (e) => { fast = true; tk("bb-path-skip", name); e.currentTarget.remove(); });
+    // Drag down to close, same as the season run; a short drag springs back.
+    if (typeof pullToClose === "function") { const win = m.querySelector(".pr-win"); pullToClose(win, win, () => close("swipe"), 110); }
+    const logo = (id) => (typeof logoUrl === "function" ? `<img class="pr-logo" src="${logoUrl(id)}" alt="" onerror="this.style.visibility='hidden'" />` : "");
+    return { m, line, meter, paint, alive, wait, lines, term, logo, me, fast: () => fast };
+  }
+  let prToken = 0;
+  // Path to win, as all season (the whole contest in bbFullRun; this is the
+  // fallback and Ask the Chief's): the most likely way
   // this member finishes first once every game in a locked window is
   // played, run game by game in the DOS window: standings move, the win
   // chance climbs, the games they need light up.
-  let prToken = 0;
   function bbPathRun(name, calcOnly) {
     const ap = S.allp; if (!ap?.games) return calcOnly ? null : openWhatIf(name);
     if (!calcOnly) document.querySelector(".pr-screen")?.remove();
     const OUT = optedOut(), rows0 = (S.st?.rows || []).filter((r) => !OUT.has(r.manager)), M = rows0.map((r) => r.manager);
     if (!M.includes(name)) return null;
+    // The whole contest (the Worker's engine: windows still hidden, the
+    // bracket, the rounds to come) when it has a path on file.
+    const FP = rows0.find((r) => r.manager === name)?.path;
+    if (!calcOnly && FP !== undefined) return bbFullRun(name, M, Object.fromEntries(rows0.map((r) => [r.manager, r.overall])), FP);
     const open = S.games.filter((g) => ap.games.includes(g.id) && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID").sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
     const pts = Object.fromEntries(rows0.map((r) => [r.manager, r.overall]));
     const fo = open.map((g) => wiOpts(g).filter((o) => o.k !== "push")), fpr = open.map((g, k) => fo[k].map((o) => wiProb(g, o.k))), fs = fpr.map((ps) => ps.reduce((a, b) => a + b, 0));
@@ -1319,31 +1354,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       }
     }
     if (calcOnly) return { M, open: open.map((g) => g.id), keys: path ? path.map((q, k) => fo[k][q].k) : null, need, p: start.p, base: Object.fromEntries(M.map((n, m) => [n, base[m]])), exact, outright };
-    const me = esc(sh(name)).toUpperCase(), token = ++prToken;
-    const m = document.createElement("div"); m.className = "pr-screen"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", `Path to win for ${sh(name)}`);
-    m.innerHTML = `<div class="pr-win"><div class="pr-bar"><span class="pr-grip" aria-hidden="true"></span><span class="pr-bar-t">PATH TO WIN <i>·</i> ${me}</span><button type="button" class="pr-skip">SKIP</button><button type="button" class="pr-close" aria-label="Close">✕</button></div>
-      <div class="pr-meter"><span class="pr-meter-l">WIN CHANCE</span><span class="pr-meter-bar"><i></i></span><b class="pr-meter-v">--</b></div>
-      <div class="pr-stand"><div class="pr-stand-h"><span>#</span><span>STANDINGS</span>${M.length > 5 ? `<button type="button" class="pr-more" aria-expanded="false">ALL ▾</button>` : ""}<span>PTS</span></div><ol class="pr-board"></ol></div>
-      <div class="pr-term"><div class="pr-lines"></div><span class="pr-cursor">█</span></div></div>`;
-    document.body.appendChild(m);
-    const board = m.querySelector(".pr-board"), lines = m.querySelector(".pr-lines"), term = m.querySelector(".pr-term"), ROW = 24; let SHOW = Math.min(5, M.length), fast = false;
-    const rowsEl = Object.fromEntries(M.map((n) => { const li = document.createElement("li"); li.className = `pr-row${n === name ? " me" : ""}`; li.innerHTML = `<span class="pr-rk"></span><span class="pr-nm">${esc(sh(n).toUpperCase())}</span><span class="pr-gain"></span><span class="pr-pt"></span>`; board.appendChild(li); return [n, li]; }));
-    const pad = (v) => (typeof pts2 === "function" ? pts2(v) : String(v));
-    const paint = (gains = {}) => { const order = [...M].sort((a, b) => pts[b] - pts[a] || (a === name ? -1 : b === name ? 1 : 0)), at = order.indexOf(name), shown = at < SHOW ? order.slice(0, SHOW) : [...order.slice(0, SHOW - 1), name]; board.style.height = `${SHOW * ROW}px`;
-      order.forEach((n) => { const li = rowsEl[n], rank = 1 + order.findIndex((x) => pts[x] === pts[n]), tied = order.filter((x) => pts[x] === pts[n]).length > 1; li.querySelector(".pr-rk").textContent = `${tied ? "T" : ""}${rank}`; li.querySelector(".pr-pt").textContent = pad(pts[n]); li.querySelector(".pr-gain").textContent = gains[n] ? `${gains[n] > 0 ? "+" : ""}${gains[n]}` : ""; li.classList.remove("gained"); if (gains[n] > 0) { void li.offsetWidth; li.classList.add("gained"); } const slot = shown.indexOf(n); li.classList.toggle("off", slot < 0); li.style.transform = `translateY(${(slot < 0 ? SHOW : slot) * ROW}px)`; }); };
-    paint();
-    const bar = m.querySelector(".pr-meter-bar i"), val = m.querySelector(".pr-meter-v"), pctT = (v) => (v >= 0.995 ? "99%+" : v > 0 && v < 0.01 ? "<1%" : `${Math.round(v * 100)}%`);
-    const meter = (v, done) => { bar.style.width = `${Math.max(2, Math.min(100, v * 100)).toFixed(1)}%`; m.querySelector(".pr-meter").classList.toggle("won", !!done); val.textContent = done ? "1ST" : pctT(v); };
-    meter(start.p);
-    m.querySelector(".pr-more")?.addEventListener("click", (e) => { const o = SHOW < M.length; SHOW = o ? M.length : Math.min(5, M.length); m.classList.toggle("all", o); e.currentTarget.textContent = o ? "TOP 5 ▴" : "ALL ▾"; paint(); });
-    const alive = () => token === prToken && document.body.contains(m), wait = (ms) => new Promise((r) => setTimeout(r, fast ? 0 : ms));
-    const line = (html, cls = "") => { const d = document.createElement("div"); d.className = `pr-line ${cls}`; d.innerHTML = html; lines.appendChild(d); if (!fast) term.scrollTop = term.scrollHeight; return d; };
-    const runT0 = Date.now(), close = (how) => { tk("bb-path-close", `${name}|${how === "x" ? "x" : "swipe"}|${Math.round((Date.now() - runT0) / 1000)}|${m.classList.contains("ended") ? "end" : "mid"}`); prToken++; m.classList.add("out"); setTimeout(() => m.remove(), 220); };
-    m.querySelector(".pr-close").addEventListener("click", () => close("x"));
-    m.querySelector(".pr-skip").addEventListener("click", (e) => { fast = true; tk("bb-path-skip", name); e.currentTarget.remove(); });
-    // Drag down to close, same as the season run; a short drag springs back.
-    if (typeof pullToClose === "function") { const win = m.querySelector(".pr-win"); pullToClose(win, win, () => close("swipe"), 110); }
-    const logo = (id) => (typeof logoUrl === "function" ? `<img class="pr-logo" src="${logoUrl(id)}" alt="" onerror="this.style.visibility='hidden'" />` : "");
+    const { m, line, meter, paint, alive, wait, lines, term, logo, me, fast: isFast } = prShell(name, M, pts, start.p); let fast = false; m.querySelector(".pr-skip").addEventListener("click", () => { fast = true; });
     tk("bb-path-run", `${name}|${Math.round((start.p || 0) * 100)}`);
     (async () => {
       const cmd = line("", "cmd"), txt = `C:\\> PATH ${me}`; for (let k = 1; k <= txt.length && !fast; k++) { if (!alive()) return; cmd.textContent = txt.slice(0, k); await wait(28); } cmd.textContent = txt;
@@ -1375,6 +1386,66 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       // away and the window closes up around the tight final path.
       const folding = [m.querySelector(".pr-meter"), m.querySelector(".pr-stand"), ...lines.querySelectorAll(".pr-line.g.free, .pr-line.cmd, .pr-line.dim")].filter(Boolean);
       if (!fast && !matchMedia("(prefers-reduced-motion: reduce)").matches) { folding.forEach((el) => { el.style.transition = "opacity .35s ease, max-height .45s ease"; el.style.overflow = "hidden"; el.style.maxHeight = `${el.offsetHeight}px`; }); await wait(30); folding.forEach((el) => { el.style.opacity = "0"; el.style.maxHeight = "0px"; }); await wait(480); }
+      if (!alive()) return;
+      folding.forEach((el) => el.remove());
+      lines.appendChild(foot); m.classList.add("ended"); term.scrollTop = 0;
+    })();
+  }
+  // Path to win for all of Bowl Blitz, from the Worker's simulations: the
+  // games left whose picks are public, each window's points from picks still
+  // hidden, and the bracket round by round, in time order. Needed steps light
+  // up; the rest is how the rest of one winning run went.
+  function bbFullRun(name, M, pts, FP) {
+    const ap = S.allp || {}, sh0 = prShell(name, M, pts, FP?.p || 0), { m, line, meter, paint, alive, wait, lines, term, logo, me: ME } = sh0, fast = sh0.fast;
+    const nm = esc(sh(name)), BR = S.cfg?.titleTicket?.bracket || [], tid = (t) => BR.find((x) => x.team === t)?.id, RD = { q: "QUARTERFINAL", s: "SEMIFINAL", f: "TITLE GAME" };
+    const brP = S.brk?.rows ? Promise.resolve(S.brk) : fetch(`${W}/bb/brackets?manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).then((j) => (j?.rows ? (S.brk = j) : null)).catch(() => null);
+    tk("bb-path-run", `${name}|${Math.round((FP?.p || 0) * 100)}|full`);
+    (async () => {
+      const cmd = line("", "cmd"), txt = `C:\\> PATH ${ME}`; for (let k = 1; k <= txt.length && !fast(); k++) { if (!alive()) return; cmd.textContent = txt.slice(0, k); await wait(28); } cmd.textContent = txt;
+      const dots = line("SIMULATING", "dim"); for (let k = 0; k < 6 && alive() && !fast(); k++) { dots.textContent = `SIMULATING${".".repeat(1 + (k % 3))}`; await wait(220); }
+      if (!alive()) return;
+      if (!FP?.steps?.length) { dots.textContent = "SIMULATING..."; line(FP === null ? `No path found: ${nm} didn't finish first in any of 3,000 runs of everything left.` : `Nothing left to play.`, "bad"); m.querySelector(".pr-skip")?.remove(); return; }
+      dots.textContent = "SIMULATING THE REST OF BOWL BLITZ...";
+      const myBk = (await brP)?.rows?.find((r) => r.manager === name)?.path || {};
+      const G = (id) => S.games.find((g) => g.id === id);
+      const steps = FP.steps.filter((st) => st.t !== "game" || G(st.id));
+      const row = (l, t, r, rc = "") => `<span class="pr-gc"><span class="pr-gl">${l}</span><span class="pr-gt">${t}</span><span class="pr-gp${rc}">${r}</span></span>`;
+      const queue = steps.map((st) => { const g = st.t === "game" ? G(st.id) : null; return line(st.t === "game" ? row(`${logo(g.awayId)}${logo(g.homeId)}`, `${esc(shortOf(g.away))} @ ${esc(shortOf(g.home))}`, "") : st.t === "win" ? row(`<span class="pr-wk">${esc(st.w)}</span>`, `${esc(st.w)} PICKS`, "") : row("", `CFP ${RD[st.k[0]]}`, ""), "g queued"); });
+      await wait(400);
+      for (let k = 0; k < steps.length; k++) {
+        if (!alive()) return;
+        const st = steps[k], gains = {}; let html;
+        if (st.t === "game") {
+          const g = G(st.id), r = wiRes(g, st.v); M.forEach((n) => { const p = ap.picks?.[n]?.[g.id]; const v = p?.team ? bbPts(r, p) || 0 : 0; if (v) gains[n] = v; });
+          const mine = gains[name] || 0;
+          html = row(`${logo(g.awayId)}${logo(g.homeId)}`, `${esc(wiText(g, st.v))}${g.status === "LIVE" ? ` <em class="pr-live">LIVE ${g.awayScore}–${g.homeScore}</em>` : ""}`, mine ? `${mine > 0 ? "+" : ""}${mine}` : st.need ? "NEEDED" : "", mine < 0 ? " dn" : mine > 0 ? " up" : "");
+        } else if (st.t === "win") {
+          M.forEach((n) => { if (st.pts?.[n]) gains[n] = st.pts[n]; });
+          html = row(`<span class="pr-wk">${esc(st.w)}</span>`, st.need ? `${nm} scores ${st.min}+ on ${esc(st.w)} picks <small class="pr-gm">(usual ${st.typ})</small>` : `${esc(st.w)} picks <small class="pr-gm">(usual ${st.typ})</small>`, `+${st.v || 0}`, st.v ? " up" : " zero");
+        } else {
+          const hit = myBk[st.k]?.team === st.v;
+          html = row(logo(tid(st.v)), `${esc(shortOf(st.v))} wins the ${RD[st.k[0]].toLowerCase()}`, hit ? "✓ BRACKET" : st.need ? "NEEDED" : "", hit ? " up" : "");
+        }
+        queue[k].className = `pr-line g ${st.need ? "need" : "free"}${fast() ? "" : " typing"}`; queue[k].innerHTML = html;
+        if (!fast()) { term.scrollTop = Math.max(0, queue[k].offsetTop - term.clientHeight + queue[k].offsetHeight + 60); await wait(450); queue[k].classList.remove("typing"); }
+        for (const n in gains) pts[n] += gains[n];
+        meter(k === steps.length - 1 ? 1 : st.pw, k === steps.length - 1); paint(fast() ? {} : gains);
+        await wait(st.need ? 320 : 160);
+      }
+      if (!alive()) return;
+      // The bracket pays out at the end: finalists, champion, a perfect bracket.
+      const bg = {}; M.forEach((n) => { if (FP.bracket?.[n]) bg[n] = FP.bracket[n]; });
+      if (bg[name]) { line(row("🏆", `${nm}'s bracket`, `+${bg[name]}`, " up"), "g need"); }
+      if (Object.keys(bg).length) { M.forEach((n) => { pts[n] = FP.final?.[n] ?? pts[n] + (bg[n] || 0); }); paint(fast() ? {} : bg); await wait(400); }
+      if (!alive()) return;
+      m.querySelector(".pr-skip")?.remove(); m.querySelector(".pr-cursor")?.remove();
+      const top = Math.max(...Object.values(pts)), tied = M.filter((n) => pts[n] === top).length > 1, free = steps.filter((x) => !x.need).length, oneIn = FP.p > 0 ? Math.max(2, Math.round(1 / FP.p)) : null;
+      const ws = [...new Set(steps.map((x) => x.w || G(x.id)?.windowId).filter(Boolean))].sort();
+      const foot = document.createElement("div"); foot.className = "pr-end";
+      foot.innerHTML = `${free ? `<div class="pc-free">The other ${free} result${free === 1 ? "" : "s"} can go either way.</div>` : ""}${tied ? `<div class="pc-tie">Tied at ${top}: the tiebreak decides it.</div>` : ""}<div class="pc-win">${ME} IN 1ST</div><div class="pc-free">After everything left: ${ws.join(", ")} and the bracket.</div><div class="pc-foot"><span>${oneIn ? (oneIn > 10000 ? "Rarer than 1 in 10,000" : `About 1 in ${oneIn.toLocaleString()}`) : ""}</span><span class="pc-btns"><button type="button" class="pc-replay">↻ Replay</button></span></div>`;
+      foot.querySelector(".pc-replay").addEventListener("click", () => { tk("bb-path-replay", name); bbPathRun(name); });
+      const folding = [m.querySelector(".pr-meter"), m.querySelector(".pr-stand"), ...lines.querySelectorAll(".pr-line.g.free, .pr-line.cmd, .pr-line.dim")].filter(Boolean);
+      if (!fast() && !matchMedia("(prefers-reduced-motion: reduce)").matches) { folding.forEach((el) => { el.style.transition = "opacity .35s ease, max-height .45s ease"; el.style.overflow = "hidden"; el.style.maxHeight = `${el.offsetHeight}px`; }); await wait(30); folding.forEach((el) => { el.style.opacity = "0"; el.style.maxHeight = "0px"; }); await wait(480); }
       if (!alive()) return;
       folding.forEach((el) => el.remove());
       lines.appendChild(foot); m.classList.add("ended"); term.scrollTop = 0;
