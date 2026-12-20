@@ -1751,7 +1751,8 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     const d = String(e.d ?? ""), parts = d.split("|"), [a, b, c, x] = parts;
     switch (e.k) {
       case "bb-player": return [`Opened ${poss(d)} Bowl Blitz card`, ""];
-      case "bb-lock-tap": return ["Tapped their 🔒 lock on a scorebug", d.replace(/^Your lock: /, "")];
+      case "bb-lock-tap": return ["Tapped their 🔒 lock on a scorebug", ""];
+      case "bb-pending-lock": return [`Set their ${d ? `${d} ` : ""}🔒 lock`, ""];
       case "bb-bracket-of": return [`Opened ${poss(d)} full bracket`, "from bracket standings"];
       case "bb-brackets": return ["Opened bracket standings", "the 🏆 BRACKETS button on Scores"];
       case "bb-standings-jump": return ["Tapped their standing at the top of Scores", "jumped down to their row on the board"];

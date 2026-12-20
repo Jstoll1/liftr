@@ -343,3 +343,24 @@ test("a bowl keeps its round when ESPN moves its kickoff across the cutoff", () 
   assert.equal(again.windowId, "W1");
   assert.equal(again.kickoff, "2026-12-27T20:00:00Z");
 });
+
+// Jake, Dec 20: a W2 pick is visible to nobody at all until W2 kicks off.
+test("hidden picks: masked from anyone but the owner, and never read by the odds", async () => {
+  const { maskEntry, publicEntries, simulate, seeded } = await import("../src/bowlblitz.js");
+  const g = (id, windowId, kickoff, status = "SCHEDULED") => ({ id, windowId, kickoff, status, home: "H", away: "A", favorite: "H", spread: 3.5, frozenSpread: 3.5, name: id, round: "BOWL" });
+  const games = [g("w1", "W1", "2026-12-19T20:00:00Z", "FINAL"), g("w2", "W2", "2026-12-27T17:00:00Z")];
+  games[0].homeScore = 30; games[0].awayScore = 20;
+  const c = { ...cfg, titleTicket: { ...cfg.titleTicket, locksAt: "2026-12-18T00:00:00Z" } };
+  const e = { picks: { w1: { team: "H", mode: "SU" }, w2: { team: "A", mode: "ATS", lock: true } }, tbs: { W1: 50, W2: 61 }, tiebreaker: 55, ticket: { champion: "X" } };
+  const dec20 = Date.parse("2026-12-20T21:00:00Z");
+  const m = maskEntry(e, games, c, dec20);
+  assert.deepEqual(Object.keys(m.picks), ["w1"]);
+  assert.equal(m.tbs.W2, undefined); assert.equal(m.tbs.W1, 50); assert.equal(m.tiebreaker, undefined);
+  assert.equal(JSON.stringify(m).includes('"A"'), false);
+  // At the W2 kickoff it shows.
+  assert.ok(maskEntry(e, games, c, Date.parse("2026-12-27T17:00:00Z")).picks.w2);
+  assert.deepEqual(Object.keys(publicEntries({ J: e }, games, dec20).J.picks), ["w1"]);
+  // The odds are the same whatever the hidden pick is.
+  const ent = (side) => ({ J: { picks: { w1: { team: "H", mode: "SU" }, w2: { team: side, mode: "ATS" } } }, K: { picks: { w1: { team: "A", mode: "SU" } } } });
+  assert.deepEqual(simulate(ent("A"), games, c, dec20, 400, seeded(3)).win, simulate(ent("H"), games, c, dec20, 400, seeded(3)).win);
+});

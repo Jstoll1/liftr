@@ -104,13 +104,13 @@ function bbScoresFirst() {
   // Jake, Dec 18: Bowl Blitz always opens on Scores (Picks is a tap away).
   return true;
 }
-window.BB_SRC = "bowlblitz-ui.js?v=865548860460";
+window.BB_SRC = "bowlblitz-ui.js?v=403703420177";
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
 // Admin pages run Bowl Blitz too (Jake, Dec 16: the admin tab showed the old weekly slate); Live previews (?view) keep their own.
 if (BLITZ_MODE && !/[?&]view(=|&|$)/.test(location.search)) {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=865548860460"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=403703420177"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -171,7 +171,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=865548860460"] : []), "ask-ui.js?v=396019881201", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=910728036712", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=403703420177"] : []), "ask-ui.js?v=396019881201", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=588655217157", "fantasy-ui.js?v=910728036712", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -1948,6 +1948,9 @@ function gcStop() { if (!gcOpen) return; const k = `g${gcOpen.id}`; gcTime[k] = 
  new MutationObserver(() => { if (m.classList.contains("hidden")) gcStop(); }).observe(m, { attributes: true, attributeFilter: ["class"] });
 })();
 const insTap = { last: "" };
+// Bowl Blitz pick controls (game cards, the lock, tiebreakers, the bracket):
+// what Live logs for a tap there never names a side.
+const privatePick = (el) => !!el?.closest?.("#bbx .games-list, #bbx .game-card, #bbx [data-bbk], #bbx .tiebreaker-card, #bbx .bpd-sec, #bbx [data-bblk], #bbx [data-bblock], #bbx [data-bblockask], #bbx [data-bblockyes], #bbx [data-bblate]");
 // Every tap on a control, for Live: what was tapped and on which screen.
 // Batched with the rest of the visit, so it costs no extra requests.
 (() => {
@@ -1959,7 +1962,9 @@ const insTap = { last: "" };
     if (!e.isTrusted) return;
     const el = e.target.closest?.("button, a, summary, select, input, label, [role=button], [data-pot-row], [data-rc], [data-statrank], [data-wkstand], .pick-chip, .rx-season");
     if (!el) return;
-    const what = el.id ? `#${el.id}` : clean(el.getAttribute("aria-label") || el.dataset.name || el.textContent) || `.${String(el.className || "").split(" ")[0]}`;
+    // A Bowl Blitz pick control never names its side: picks stay hidden
+    // from everyone, Live included, until their window locks.
+    const what = privatePick(el) ? "a Bowl Blitz pick control" : el.id ? `#${el.id}` : clean(el.getAttribute("aria-label") || el.dataset.name || el.textContent) || `.${String(el.className || "").split(" ")[0]}`;
     const where = el.closest("[role=dialog], .modal-overlay")?.id || (typeof activeScreenName === "string" ? activeScreenName : "") || "";
     const d = where ? `${where} › ${what}` : what;
     const now = Date.now();
@@ -12242,6 +12247,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) setT
 (() => {
   if (window.__liveView || /[?&]studio\b/.test(location.search)) return;
   const label = (el) => {
+    if (privatePick(el)) return "a Bowl Blitz pick control";
     let host = el.closest?.("button, a, [role=button], [data-sec], [id], [class]") || el;
     if (!host || host === document.documentElement || host === document.body) host = el;
     if (host === document.documentElement || host === document.body) return "the background";

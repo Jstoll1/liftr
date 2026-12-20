@@ -5,7 +5,9 @@ import { simulate, marginDist, marketLine, seeded, playoffRatings, MARGIN_SD, DE
 // A tiny league: games with teams, a config with no bracket.
 const G = (id, w, fav, dog, line, extra = {}) => ({ id, windowId: w, round: "BOWL", name: id, kickoff: extra.kickoff || "2026-12-20T20:00:00Z", home: fav, away: dog, favorite: fav, spread: line, frozenSpread: line, status: "SCHEDULED", awayScore: null, homeScore: null, ...extra });
 const cfg = { ...DEFAULT_CONFIG, windows: [{ id: "W1", name: "W1" }, { id: "W2", name: "W2" }], titleTicket: { ...DEFAULT_CONFIG.titleTicket, bracket: [] }, tiebreakerGameId: "none" };
-const NOW = Date.parse("2026-12-19T12:00:00Z");
+// Just after the default kickoff: picks on these games are public (the engine
+// never reads a pick in a window that has not locked).
+const NOW = Date.parse("2026-12-20T20:05:00Z");
 const Phi = (x) => { const t = 1 / (1 + 0.2316419 * Math.abs(x)), d = 0.3989423 * Math.exp(-x * x / 2), p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; };
 
 test("win%: one game left, opposite spread picks: chance is the cover probability", () => {
