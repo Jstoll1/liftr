@@ -1766,7 +1766,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       case "bb-path": return [`Tapped PATH on ${poss(d)} card`, ""];
       // Path to Win events carry the tab: W1 / W2 (a week's prize) or ALL (overall).
       case "bb-path-run": { const sc = c || "", st = parts[3] || "", tab = bbPathTab(sc); return [`Ran ${poss(a)} ${tab ? `${tab} ` : ""}Path to Win`, st === "hidden" ? `${sc} picks still hidden, so no path yet` : st === "final" ? `${sc} already final` : st === "nopath" ? "no way left to win it" : /^\d+$/.test(b || "") ? `${b}% to ${/^W\d$/.test(sc) ? `win ${sc}` : "finish first"}` : ""]; }
-      case "bb-ticker-go": { const [k, v] = d.split(":"); return [`Tapped the ticker's ${({ standings: "place", path: "win chance", score: `${v} record`, game: "best / worst pick", picks: `${v} picks`, pend: `${v} lock / tiebreaker`, brackets: "bracket", fantasy: "fantasy playoff score" })[k] || "item"}`, k === "game" ? bbGame(v) : ""]; }
+      case "bb-ticker-go": { const [k, v] = d.split(":"); return [`Tapped the ticker's ${({ standings: "place", path: "chance to win it all", pathw: `${v} prize chance`, score: `${v} record`, game: "best / worst pick", picks: `${v} picks`, pend: `${v} lock / tiebreaker`, brackets: "bracket", fantasy: "fantasy playoff score" })[k] || "item"}`, k === "game" ? bbGame(v) : ""]; }
       case "bb-ticker": return [d === "pause" ? "Stopped the ticker" : d === "play" ? "Started the ticker again" : "Flicked the ticker", ""];
       case "bb-path-scope": return [`Switched ${poss(a)} Path to Win to ${bbPathTab(b) || b}`, ""];
       case "bb-path-skip": return [`Skipped to the end of ${a ? `${poss(a)} ` : "the "}${bbPathTab(b) ? `${bbPathTab(b)} ` : ""}path`, ""];
