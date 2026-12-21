@@ -49,8 +49,8 @@
 #rank-sheet .bb-hid { padding: 14px 4px; text-align: center; } #rank-sheet .bb-hid p { margin: 12px 0 0; font-size: 12px; color: var(--text-dim); }
 #rank-sheet .bb-hid-st { display: flex; justify-content: center; flex-wrap: wrap; } #rank-sheet .bb-hid-st span { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 12px; border-left: 1px solid rgba(255, 255, 255, .08); } #rank-sheet .bb-hid-st span:first-child { border-left: 0; }
 #rank-sheet .bb-hid-st b { font-family: 'Press Start 2P', monospace; font-size: 13px; color: var(--text); } #rank-sheet .bb-hid-st small { font-size: 9px; letter-spacing: .08em; color: var(--text-dim); } #rank-sheet .bb-sub .bb-champ-l { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; } #rank-sheet .bb-sub .bb-champ-l:empty { display: none; } #rank-sheet .bb-sub .bb-champ { display: inline-flex; vertical-align: -2px; font-size: inherit; gap: 3px; } #rank-sheet .bb-sub .bb-champ img { width: 13px !important; height: 13px !important; } html.blitz #sh2h-open { display: none !important; } #bbx .game-card { margin-bottom: 0; } #bbx .games-list { display: flex; flex-direction: column; gap: 12px; } html:not(.phone) #picks-screen #bbx .games-list, html:not(.phone) #bbx .games-list { display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; } #bbx .games-list > .game-card { min-width: 0; width: 100%; box-sizing: border-box; }
-#bbx .game-meta-right em[class^="bbx-x"] { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 7px; padding: 4px 6px; border-radius: 6px; color: var(--neon-cyan); border: 1px solid rgba(var(--neon-cyan-rgb), .4); }
-#bbx .game-meta-right em.bbx-x2 { color: var(--neon-purple); border-color: var(--card-border-feature); }
+#bbx .game-meta-right em[class^="bbx-x"] { font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 8.5px; line-height: 1; padding: 4px 6px; border-radius: 6px; color: var(--neon-cyan); border: 1px solid rgba(var(--neon-cyan-rgb), .4); }
+#bbx .game-meta-right em.bbx-x2 { color: var(--text); border-color: var(--card-border-feature); background: rgba(var(--neon-purple-rgb), .14); }
 #bbx .game-meta-right em.bbx-x3 { color: var(--arcade-gold); border-color: var(--arcade-gold); }
 #bbx .bbx-auto { margin: 8px 0 0; font-size: 11.5px; color: var(--text-dim); text-align: center; }
 #bbx .bbx-tbd .bbx-none { margin: 10px 0 2px; text-align: center; }
@@ -90,7 +90,7 @@ html:not(.phone) #bbx .tk-tag { padding-left: 8px; }
 #bbx .tk-i.live { color: var(--neon-cyan); } #bbx .tk-i.up { color: var(--neon-green); } #bbx .tk-i.down { color: var(--neon-pink); } #bbx .tk-i.due { color: var(--neon-yellow); } #bbx .tk-i.lead, #bbx .tk-i.brk { color: var(--arcade-gold); }
 #bbx [data-tkgo] { cursor: pointer; } #bbx .tk-i[data-tkgo] { border-radius: 4px; } #bbx .tk-i[data-tkgo]:active, #bbx .tk-tag[data-tkgo]:active { background: rgba(255, 255, 255, .08); }
 #bbx .tk-i b s { text-decoration: none; opacity: .55; font-weight: 400; margin: 0 2px; } #bbx .tk-i b .tk-w { color: var(--neon-green); }
-#bbx .game-card .tm-rk.off { right: auto; left: calc(100% + 1px); bottom: -5px; }
+#bbx .game-card .tm-rk.off { right: auto; left: calc(100% - 3px); bottom: 1px; } /* snug at the logo's corner, clear of the name below */
 #bbx .tk-sep { width: 1px; height: 10px; margin: 0 11px; background: rgba(255, 255, 255, .14); }
 #bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); } #bbx .bbx-tk.paused .tk-tag { border-right-color: var(--neon-cyan); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
