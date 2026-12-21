@@ -303,6 +303,9 @@ html.pro #bbx .tk-i.up b { color: var(--win); }
 html.pro #bbx .tk-i.due b { color: var(--live); }
 html.pro #bbx .tk-i.live b { color: #8fb8ff; }
 html.pro #bbx .tk-sep { background: var(--line2) !important; }
+/* The round multiplier pill (×2, ×3): readable in Pro (its purple is a gray here). */
+html.pro #bbx .game-meta-right em[class^="bbx-x"] { font-family: inherit !important; font-size: 11px !important; font-weight: 700 !important; padding: 2px 7px !important; color: var(--text) !important; border-color: var(--line2) !important; background: var(--s3) !important; }
+html.pro #bbx .game-meta-right em.bbx-x3 { color: var(--acc) !important; border-color: rgba(212, 174, 104, .5) !important; }
 html.pro #bbx .tk-i b .tk-w { color: var(--win); }
 html.pro #bbx .bbx-tk { background: var(--s1) !important; }
 html.pro #bbx .tk-tag { background: var(--acc-soft) !important; border-right-color: rgba(212, 174, 104, .35) !important; color: var(--acc) !important; }
