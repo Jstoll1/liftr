@@ -474,7 +474,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (mine) {
       const tied = r.filter((x) => x.overall === mine.overall).length > 1, place = 1 + r.filter((x) => x.overall > mine.overall).length;
       S.tkTag = `<span class="tk-tag${mine.overall < 0 ? " neg" : ""}" data-tkgo="standings" role="button" tabindex="0"><b>${tied ? `T${place}` : ordinal(place).toUpperCase()}</b><span>${mine.overall < 0 ? "−" : ""}${Math.abs(mine.overall)}<small>PTS</small></span></span>`;
-      if (mine.chance != null) items.push(it("live", "TO WIN IT ALL", `${mine.chance >= 99.5 ? "99%+" : mine.chance > 0 && mine.chance < 1 ? "<1%" : `${Math.round(mine.chance)}%`}`, "path"));
+      // WIN% as the leaderboard names it (overall), then this week's prize
+      // chance right beside it, so the two can't be mistaken for each other.
+      if (mine.chance != null) items.push(it("live", "OVERALL WIN%", `${mine.chance >= 99.5 ? "99%+" : mine.chance > 0 && mine.chance < 1 ? "<1%" : `${Math.round(mine.chance)}%`}`, "path"));
+      const wkAt = items.length;
       // The lead: how far ahead, tied, or how far back.
       const top = Math.max(...r.map((x) => x.overall)), leaders = r.filter((x) => x.overall === top), next = Math.max(...r.filter((x) => x.overall < top).map((x) => x.overall), -Infinity);
       if (mine.overall === top) items.push(leaders.length > 1 ? it("lead", "TIED FOR 1ST", `with ${leaders.filter((x) => x.manager !== me()).map((x) => esc(sh(x.manager))).join(", ")}`, "standings") : it("lead", "1ST BY", `${Number.isFinite(next) ? top - next : 0}`, "standings"));
@@ -488,7 +491,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       if (pw && S.allp?.games) {
         const key = `${me()}|${pw}|${S.st?.computedAt || ""}|${S.games.filter((g) => g.windowId === pw).map((g) => `${g.status}${g.awayScore}-${g.homeScore}${g.clock || ""}`).join(",")}`;
         if (S.tkWk?.key !== key) { let p = null; try { p = bbPathRun(me(), true, pw)?.p ?? null; } catch {} S.tkWk = { key, p }; }
-        const p = S.tkWk.p; if (p != null) items.push(it(p >= 0.5 ? "up" : "live", `${pw} PRIZE`, p >= 0.995 ? "99%+" : p > 0 && p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`, `pathw:${pw}`));
+        const p = S.tkWk.p; if (p != null) items.splice(wkAt, 0, it(p >= 0.5 ? "up" : "live", `${pw} WIN%`, p >= 0.995 ? "99%+" : p > 0 && p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`, `pathw:${pw}`));
       }
       // Best and worst pick so far: a spread pick against the line, a winner
       // pick by the final margin ("Iowa +4 · missed by 17").
