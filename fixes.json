@@ -609,6 +609,62 @@
       "at": 1797796762000,
       "commit": "4510ad11",
       "note": "Worker ESPN age measured at the board's fetch, not from the phone's old copy; Cloudflare 5-minute Score watch added"
+    },
+    {
+      "k": "rage",
+      "match": ".fx-aw “1”",
+      "at": 1797888300000,
+      "commit": "d6a05948",
+      "note": "Top Performers rows open the owner's team"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".LI “T1”",
+      "at": 1797888300000,
+      "commit": "d6a05948",
+      "note": "What If standings rows show that member's path"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".fx-bh-n “Curt”",
+      "at": 1797888300000,
+      "commit": "d6a05948",
+      "note": "The owner's name on a fantasy matchup opens their team, not just the badge"
+    },
+    {
+      "k": "rage",
+      "match": ".SPAN “SEMIS”",
+      "at": 1797888300000,
+      "commit": "d6a05948",
+      "note": "Fantasy playoff stage is a plain progress line, not a row of tabs"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".bbx-x1 “×1”",
+      "at": 1797888300000,
+      "commit": "d6a05948",
+      "note": "The round multiplier pill explains itself on tap"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".tk-lg",
+      "at": 1797785439000,
+      "commit": "4f0e329e",
+      "note": "Ticker items (best / worst pick logo included) open what they're about"
+    },
+    {
+      "k": "rage",
+      "match": ".BUTTON “🔒 Lock”",
+      "at": 1797604960000,
+      "commit": "81c566c7",
+      "note": "The action pending card's Lock applies, with a confirm step"
+    },
+    {
+      "k": "rage",
+      "match": ".bbx-w “W2”",
+      "at": 1796950859000,
+      "commit": "4adbb5ab",
+      "note": "Later windows open as a preview"
     }
   ]
 }
