@@ -79,7 +79,9 @@ export function scorePick(pick, g, lock = DEFAULT_CONFIG.lock) {
   const r = outcome(pick, g);
   if (!r || r === "PUSH") return 0;
   const m = multOf(g), base = baseOf(pick, g);
-  if (pick.lock && pick.mode === "ATS") return r === "WIN" ? (base + lock.hit) * m : lock.miss * m;
+  // The lock is a flat +3 / −3 on top of the pick, never multiplied by the
+  // round (Jake, Dec 21: a ×2 lock let one game swing W2 by 12).
+  if (pick.lock && pick.mode === "ATS") return r === "WIN" ? base * m + lock.hit : lock.miss;
   return r === "WIN" ? base * m : 0;
 }
 
@@ -271,10 +273,11 @@ export function standings(entries, games, cfg, now) {
         // Record per window on final games (a push is neither), as the season shows a week's.
         { const o = p && g.status === "FINAL" ? outcome(p, g) : null; if (o === "WIN" || o === "LOSS") { const x = (rec[g.windowId] ||= [0, 0]); x[o === "WIN" ? 0 : 1]++; } }
         if (isCfp(g) && p && outcome(p, g) === "WIN") correctCfp++;
-      } else { left += 3 * multOf(g); if (lockFree[g.windowId]) lockM[g.windowId] = Math.max(lockM[g.windowId] || 0, multOf(g)); }
+      } else { left += 3 * multOf(g); if (lockFree[g.windowId]) lockM[g.windowId] = Math.min(lockM[g.windowId] ?? Infinity, multOf(g)); }
     }
-    // An unused lock adds most on the window's biggest multiplier (ATS 2 + hit vs DOG_ML 3).
-    for (const [wid, m] of Object.entries(lockM)) if ((cfg.lockWindows || DEFAULT_CONFIG.lockWindows).includes(wid)) left += Math.max(0, 2 + lock.hit - 3) * m;
+    // An unused lock: a locked spread pick (2×m + 3) against the underdog
+    // (3×m), so it adds most on the window's smallest multiplier.
+    for (const [wid, m] of Object.entries(lockM)) if ((cfg.lockWindows || DEFAULT_CONFIG.lockWindows).includes(wid)) left += Math.max(0, 2 * m + lock.hit - 3 * m);
     const tk = ticketOf(e, cfg), tt0 = cfg.titleTicket;
     // No bracket yet: before the lock it can still be filled (full points in play).
     const t = !tk && now < Date.parse(tt0.locksAt) ? { pts: 0, left: tt0.finalistPts * 2 + tt0.championPts + (tt0.perfectPts || 0) } : scoreTicket(tk, games, cfg);
