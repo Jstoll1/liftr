@@ -1444,6 +1444,27 @@
         ]
       },
       "note": "Dec 20: the Chief's rules said lines freeze 24h before a window's first kickoff; they freeze when the window opens for picks"
+    },
+    {
+      "source": "feature",
+      "id": "bb-lock-flat",
+      "screen": "pickem",
+      "turns": [
+        "What's my lock worth on a quarterfinal in W2?"
+      ],
+      "checks": {
+        "noAsk": true,
+        "must": [
+          "7",
+          "3"
+        ],
+        "mustNot": [
+          "10",
+          "-6",
+          "−6"
+        ]
+      },
+      "note": "Dec 21: W2 locks are a flat +3 / -3 (never times the round): a locked QF spread pick is 4 + 3 = 7 if it covers, -3 if not (was +10 / -6)"
     }
   ]
 }

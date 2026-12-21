@@ -19,10 +19,12 @@ test("ATS: 2 x mult; push 0; locked push 0", () => {
   assert.equal(scorePick(ATS_FAV, game("BOWL", 27, 20, 7)), 0);
   assert.equal(scorePick({ ...ATS_FAV, lock: true }, game("BOWL", 27, 20, 7)), 0);
 });
-test("Lock (season rule): hit = (2+3) x mult, miss = -3 x mult", () => {
+test("Lock: hit = 2 x mult + 3, miss = -3 (flat, never times the round)", () => {
   assert.equal(scorePick({ ...ATS_FAV, lock: true }, game("BOWL", 30, 20)), 5);
-  assert.equal(scorePick({ ...ATS_FAV, lock: true }, game("NC", 30, 20)), 15);
-  assert.equal(scorePick({ ...ATS_FAV, lock: true }, game("QF", 20, 30)), -6);
+  // The lock is a flat +3 / −3, never times the round (Jake, Dec 21).
+  assert.equal(scorePick({ ...ATS_FAV, lock: true }, game("NC", 30, 20)), 9);
+  assert.equal(scorePick({ ...ATS_FAV, lock: true }, game("QF", 30, 20)), 7);
+  assert.equal(scorePick({ ...ATS_FAV, lock: true }, game("QF", 20, 30)), -3);
 });
 test("Void scores 0, locks included", () => assert.equal(scorePick({ ...ATS_FAV, lock: true }, game("BOWL", 20, 30, 7.5, { status: "VOID" })), 0));
 test("Tied final never scores", () => assert.equal(scorePick(FAV_ML, game("BOWL", 20, 20)), 0));
@@ -116,11 +118,12 @@ test("Others' picks hidden before kickoff", () => {
   assert.equal(picksForGame({ Jake: { picks: { b: FAV_ML } } }, w[1], Date.parse("2026-12-19T16:00:00Z"), w), null);
   assert.ok(picksForGame({ Jake: { picks: { b: FAV_ML } } }, w[1], Date.parse("2026-12-19T18:00:00Z"), w).Jake);
 });
-test("Max score with perfect picks and every lock = 151 (16 bowls, 11 CFP, locks in W1/W2 only, ticket)", () => {
+// 149 since Dec 21 (was 151): a flat lock adds 2 over the underdog on a ×1 game in W1 and W2 (it added 4 on a ×2 quarterfinal).
+test("Max score with perfect picks and every lock = 149 (16 bowls, 11 CFP, locks in W1/W2 only, ticket)", () => {
   const bowls = [...Array(4)].map((_, i) => ({ ...g2(`w1b${i}`, "W1", "2026-12-19T17:00:00Z"), round: "BOWL" })).concat([...Array(12)].map((_, i) => ({ ...g2(`w2b${i}`, "W2", "2026-12-28T17:00:00Z"), round: "BOWL" })));
   const games = [...bowls, ...DEFAULT_GAMES.map((g) => (g.round === "NC" ? g : { ...g, home: "H", away: "A", favorite: "H" }))];
   const s = standings({ Jake: {} }, games, cfg, before);
-  assert.equal(s.rows[0].maxRemaining, 151);
+  assert.equal(s.rows[0].maxRemaining, 149);
 });
 test("Bracket halves: 1/4/5/8/9/12 vs 2/3/6/7/10/11", () => {
   const bracket = Array.from({ length: 12 }, (_, i) => ({ seed: i + 1, team: `T${i + 1}` }));

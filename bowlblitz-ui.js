@@ -360,9 +360,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const bb = picks ? {
       picks: Object.fromEntries(Object.entries(picks).filter(([n, p]) => p?.team && !out.has(n))),
       managers: Object.keys(picks).filter((n) => !out.has(n)),
-      lock: { hit: 3 * m, miss: -3 * m },
+      lock: { hit: 3, miss: -3 }, // flat, never times the round
       worth: (p) => base(p) * m,
-      score: (p, res) => { const o = outcomeUi(p, { ...g, ...res }); if (!o) return null; const lk = p.lock && p.mode === "ATS"; return o === "WIN" ? (base(p) + (lk ? 3 : 0)) * m : o === "LOSS" && lk ? -3 * m : 0; },
+      score: (p, res) => { const o = outcomeUi(p, { ...g, ...res }); if (!o) return null; const lk = p.lock && p.mode === "ATS"; return o === "WIN" ? base(p) * m + (lk ? 3 : 0) : o === "LOSS" && lk ? -3 : 0; },
     } : null;
     const gid = `bb${g.espnId}`, st = g.status === "FINAL" ? "post" : g.status === "LIVE" ? "in" : "pre";
     try {
@@ -396,7 +396,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   function resultStrip(g, p) {
     const fin = g.status === "FINAL", o = outcomeUi(p, g), m = mult(g);
     const base = p ? (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) : 0;
-    const pts = !fin || !o ? null : o === "WIN" ? (base + (p.lock ? 3 : 0)) * m : o === "LOSS" && p.lock ? -3 * m : 0;
+    const pts = !fin || !o ? null : o === "WIN" ? base * m + (p.lock ? 3 : 0) : o === "LOSS" && p.lock ? -3 : 0;
     const word = !o ? "" : fin ? (o === "WIN" ? `✓ +${pts}` : o === "PUSH" ? "PUSH · 0" : pts < 0 ? `✗ ${pts}` : "✗ 0") : o === "WIN" ? (p.mode === "ATS" ? "COVERING" : "WINNING") : o === "PUSH" ? "EVEN" : (p.mode === "ATS" ? "NOT COVERING" : "LOSING");
     const cls = !o ? "" : o === "WIN" ? "w" : o === "LOSS" ? "l" : "";
     const sc = Number.isFinite(Number(g.awayScore)) ? `${esc(shortOf(g.away))} ${g.awayScore} · ${esc(shortOf(g.home))} ${g.homeScore}` : "Kicked off";
@@ -426,7 +426,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // Late lock: the window has locked but you have no lock in it, so you can
     // still lock one of your ATS picks on a game not yet started (the Worker checks).
     const lateOk = !!S.cfg?.lateLock && winLocked(g.windowId) && !started(g) && g.status !== "VOID" && lockOk && p?.mode === "ATS" && !p.lock && !lockUsed;
-    const lk = p?.mode === "ATS" && !done && lockOk ? (p.lock ? `<button type="button" class="lotw-btn hdr on" data-bblock="${esc(g.id)}" title="Your lock: tap to take it off">🔒 LOCKED</button>` : lockUsed ? "" : `<button type="button" class="lotw-btn hdr" data-bblock="${esc(g.id)}" title="Lock: +${5 * m} if it hits, −${3 * m} if it misses">🔒 LOCK IT</button>`) : p?.lock ? `<span class="lotw-btn hdr on done" role="button" tabindex="0" data-bbinfo="🔒 Your lock for this window. It can’t change once the window locks.">🔒 LOCK</span>` : lateOk ? `<button type="button" class="lotw-btn hdr" data-bblate="${esc(g.id)}" title="Window is locked, but you can still lock this pick before kickoff: +${3 * m} if it hits, −${3 * m} if it misses. It can't be undone.">🔒 LOCK IT</button>` : "";
+    const lk = p?.mode === "ATS" && !done && lockOk ? (p.lock ? `<button type="button" class="lotw-btn hdr on" data-bblock="${esc(g.id)}" title="Your lock: tap to take it off">🔒 LOCKED</button>` : lockUsed ? "" : `<button type="button" class="lotw-btn hdr" data-bblock="${esc(g.id)}" title="Lock: +${2 * m + 3} if it hits, −3 if it misses">🔒 LOCK IT</button>`) : p?.lock ? `<span class="lotw-btn hdr on done" role="button" tabindex="0" data-bbinfo="🔒 Your lock for this window. It can’t change once the window locks.">🔒 LOCK</span>` : lateOk ? `<button type="button" class="lotw-btn hdr" data-bblate="${esc(g.id)}" title="Window is locked, but you can still lock this pick before kickoff: +3 more if it hits, −3 if it misses. It can't be undone.">🔒 LOCK IT</button>` : "";
     const auto = done && !p && g.status !== "VOID" && winLocked(g.windowId) ? `<p class="bbx-auto">No pick · 0 pts</p>` : "";
     const res = started(g) && g.status !== "VOID" ? resultStrip(g, p || null) : "";
     return `<div class="game-card${done ? " game-locked" : ""}${p ? " game-submitted" : ""}${p?.lock ? " lotw" : ""}" data-bbid="${esc(g.id)}">${meta(lk)}${body}${auto}${res}</div>`;
@@ -938,7 +938,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       ${sec("💵", `${m(200)} buy in · ${m(total)} pot`, tbl([...ov.map((v, i) => [`${["🥇 1st", "🥈 2nd", "🥉 3rd", "4th"][i]} overall`, m(v)]), ...Object.entries(pay.windows || {}).map(([w, v]) => [`🎯 Top score, week ${w.slice(1)}`, m(v)])]))}
       ${sec("✅", "Weekly picks", tbl([["Favorite to win", "1"], ["Against the spread", "2"], ["Underdog to win", "3"], ["No pick", "0"]]))}
       ${sec("✖️", "Multipliers", tbl([["Bowls · first round", "×1"], ["Quarters · semis", "×2"], ["Title game", "×3"]]))}
-      ${sec("🔒", "Locks", `<p>One lock in week 1 and one in week 2, on an against the spread pick. Hit: <b>+3</b>. Miss: <b>−3</b>. Both times the multiplier.</p>`)}
+      ${sec("🔒", "Locks", `<p>One lock in week 1 and one in week 2, on an against the spread pick. Hit: <b>+3</b> on top of the pick. Miss: <b>−3</b>. A flat 3 either way, never doubled: a locked quarterfinal pick that covers is 4 + 3 = 7.</p>`)}
       ${sec("🏆", "Bracket", tbl([["Each finalist you call", `+${fp}`], ["Champion", `+${cp}`], ["Perfect bracket bonus", `+${pp}`, "all 11 bracket games right"], ["Perfect bracket total", `${fp * 2 + cp + pp}`], ["No bracket", "0"]]))}
       ${sec("⏰", "Deadlines", `<p>The bracket locks at the first playoff kickoff (${esc(fmt(tt.locksAt || "2026-12-19T01:00:00Z").replace(/:00/, ""))}). Each week locks when its first game kicks off. Lines freeze when a week opens.</p>`)}
       ${sec("🤝", "Tiebreakers", `<p>Every week has one: guess the total points of that week's tightest playoff game (the title game in week 4). It sits at the bottom of the picks. A tie for a week's $100 goes to the closest guess that week. An overall tie goes to the title game guess, then the semis guess, then most playoff picks right.</p>`)}
@@ -982,14 +982,14 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       // A playoff card before kickoff has no room for the network beside its
       // pill and the day, date and time: it's in the game sheet.
       const tv = !fin && g.network && !(g.round !== "BOWL" && !live) ? `<span class="bug-tv">${esc(typeof shortNetwork === "function" ? shortNetwork(g.network) : g.network)}</span>` : "";
-      const p = effectivePickUi(g), worth = p ? (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * m + (p.lock ? 3 * m : 0) : 0;
+      const p = effectivePickUi(g), worth = p ? (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * m + (p.lock ? 3 : 0) : 0;
       // Live, as all season: the pill leans green with what the pick earns
       // right now, or reads 0 (−3 on a lock) while it is not covering.
       const o = (live || fin) && p && Number.isFinite(Number(g.awayScore)) ? outcomeUi(p, g) : null, lkm = p?.lock && p.mode === "ATS";
       const tier = (v) => (typeof ptsTier === "function" ? ptsTier(v) : "t2");
-      const fpts = fin && o ? (o === "WIN" ? worth : o === "LOSS" && lkm ? -3 * m : 0) : null;
+      const fpts = fin && o ? (o === "WIN" ? worth : o === "LOSS" && lkm ? -3 : 0) : null;
       // Final, as all season: what you scored (+2 green, 0 or −3 pink, P on a push).
-      const pill = !p ? "" : fin && o ? (o === "PUSH" ? `<span class="stake push">P</span>` : fpts > 0 ? `<span class="stake ${tier(fpts)}">+${fpts}</span>` : `<span class="stake miss">${fpts < 0 ? "−" + Math.abs(fpts) : "0"}</span>`) : o === "WIN" ? `<span class="stake lean ${tier(worth)}">+${worth}</span>` : o ? `<span class="stake lean miss">${lkm && o === "LOSS" ? "−" + 3 * m : "0"}</span>` : `<span class="stake pending ${p.mode === "ATS" ? "t2" : p.team === g.favorite ? "t1" : "t3"}">${worth}<span class="stake-u">PT</span></span>`;
+      const pill = !p ? "" : fin && o ? (o === "PUSH" ? `<span class="stake push">P</span>` : fpts > 0 ? `<span class="stake ${tier(fpts)}">+${fpts}</span>` : `<span class="stake miss">${fpts < 0 ? "−" + Math.abs(fpts) : "0"}</span>`) : o === "WIN" ? `<span class="stake lean ${tier(worth)}">+${worth}</span>` : o ? `<span class="stake lean miss">${lkm && o === "LOSS" ? "−3" : "0"}</span>` : `<span class="stake pending ${p.mode === "ATS" ? "t2" : p.team === g.favorite ? "t1" : "t3"}">${worth}<span class="stake-u">PT</span></span>`;
       // Who has the ball, as all season (not at a break); RZ in the red zone.
       const brk = /half|end of/i.test(String(g.clock || "")), ball = (id) => live && !brk && g.possession && String(g.possession) === String(id) ? `<i class="bug-ball${g.redZone ? " rz" : ""}" title="${g.redZone ? "Has the ball in the red zone" : "Has the ball"}"></i>` : ""; // red zone: the ball turns red (no RZ tag, so the name keeps its room)
       const row = (t, id, sc, oth) => { const lead = (live || fin) && Number(sc) > Number(oth); return `<div class="bug-row${lead ? " leading" : ""}${p && p.team === t ? ` mine${fin && o ? (o === "WIN" ? " hit" : o === "LOSS" ? " miss" : "") : ""}` : ""}"><span class="bug-mark">${lg(id)}</span><span class="bug-team"><span class="tm-nm">${nm(t)}</span>${ball(id)}</span>${g.favorite === t && Number.isFinite(ln) ? `<span class="bug-fav">-${ln}</span>` : `<span class="bug-fav dog"></span>`}<span class="bug-score">${live || fin ? esc(sc ?? "–") : "–"}</span></div>`; };
@@ -1139,7 +1139,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // Day, date and time for a game not started (Sat 12/27 3:30 PM, Eastern).
   const kShort = (iso) => { try { return new Date(iso).toLocaleString("en-US", { weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(":00", "").replace(/,/g, ""); } catch { return ""; } };
   const bbWorth = (g, p) => (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * mult(g);
-  const bbPts = (g, p) => { const o = outcomeUi(p, g); if (!o) return null; const m = mult(g), b = p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3; return o === "WIN" ? (b + (p.lock && p.mode === "ATS" ? 3 : 0)) * m : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 * m : 0; };
+  const bbPts = (g, p) => { const o = outcomeUi(p, g); if (!o) return null; const m = mult(g), b = p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3; return o === "WIN" ? b * m + (p.lock && p.mode === "ATS" ? 3 : 0) : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 : 0; };
   // The Chief's "this week's games" while Bowl Blitz runs.
   window.bbChiefGames = () => S.games.filter((g) => g.home && g.away).sort((x, y) => Date.parse(x.kickoff) - Date.parse(y.kickoff)).slice(0, 30).map((g) => ({ id: g.id, away: g.away, home: g.home, awayShort: shortOf(g.away), homeShort: shortOf(g.home), favorite: g.favorite, spread: Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread, status: g.status === "FINAL" ? "final" : g.status === "LIVE" ? `live ${g.clock || ""}`.trim() : `not started (${fmt(g.kickoff)}, ${g.name}, ${g.windowId})`, score: g.status === "LIVE" || g.status === "FINAL" ? `${shortOf(g.away)} ${g.awayScore}, ${shortOf(g.home)} ${g.homeScore}` : "" }));
   // One scorer for everything outside this file too (Ask the Chief).
@@ -1197,7 +1197,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const aS = Number.isFinite(Number(g.awayScore)) && (live || fin) ? Number(g.awayScore) : null, hS = aS === null ? null : Number(g.homeScore);
       let pts = null, liveNow = null, imp = `<span class="rd-pts none">–</span>`;
       if (p && fin) { pts = x.pts ?? bbPts(g, p) ?? 0; const o = outcomeUi(p, g); if (o === "WIN") wins++; else if (o === "LOSS") losses++; imp = o === "PUSH" ? `<span class="rd-pts push">PUSH</span>` : pts > 0 ? `<span class="rd-pts ${tierOf(pts)}">+${pts}</span>` : `<span class="rd-pts miss">${pts < 0 ? "−" + Math.abs(pts) : "0"}</span>`; }
-      else if (p && live && aS !== null) { const o = outcomeUi(p, g); const w =  o === "WIN" ? bbWorth(g, p) + (p.lock && p.mode === "ATS" ? 3 * mult(g) : 0) : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 * mult(g) : 0; liveNow = w; imp = w > 0 ? `<span class="rd-pts lean ${tierOf(w)}">+${w}</span>` : `<span class="rd-pts lean miss">${w < 0 ? "−" + Math.abs(w) : "0"}</span>`; }
+      else if (p && live && aS !== null) { const o = outcomeUi(p, g); const w =  o === "WIN" ? bbWorth(g, p) + (p.lock && p.mode === "ATS" ? 3 : 0) : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 : 0; liveNow = w; imp = w > 0 ? `<span class="rd-pts lean ${tierOf(w)}">+${w}</span>` : `<span class="rd-pts lean miss">${w < 0 ? "−" + Math.abs(w) : "0"}</span>`; }
       // How much this pick matters: their chance to win if it hits / misses.
       const iv = !fin && (p || hid) ? imps[g.id] : null; let span = 0;
       if (iv) { span = iv[0] - iv[1]; const tier = g.id === topId ? "t1" : span >= 16 ? "t2" : span >= 8 ? "t3" : "t4"; const pc = (v) => (v > 0 && v < 1 ? "<1" : Math.round(v)) + "%"; imp = span < 2 && live && row?.chance != null ? (liveNow > 0 ? `<span class="ps-hm t4" title="All but settled"><b class="up">${pc(row.chance)}</b><b class="dn">—</b></span>` : `<span class="ps-hm t4" title="All but settled"><b class="up">—</b><b class="dn">${pc(row.chance)}</b></span>`) : span < 2 ? `<span class="ps-heat t5" title="Barely moves it">—</span>` : `<span class="ps-hm ${tier}"><b class="up">${pc(iv[0])}</b><b class="dn">${pc(iv[1])}</b></span>`; }
@@ -1569,12 +1569,15 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const gs = S.games.filter((g) => g.windowId === w && g.status !== "VOID" && g.status !== "FINAL");
     if (!gs.length || T == null) return null;
     const pr = (g) => { const mu = g.home && g.away ? mktLine(g) : 3, L = g.home && g.away ? wiLine(g) : 3; const pf = 1 - ncdf(-mu / 15.5), pa = Math.max(1 - ncdf((L - mu) / 15.5), ncdf((L - mu) / 15.5)); return { F: pf, D: 1 - pf, A: pa }; };
-    const PTS = { F: [1, 0], D: [3, 0], A: [2, 0], L: [5, -3] };
+    // Points if it hits / misses, before the round's multiplier; the lock's
+    // +3 / −3 is flat (see lockPts).
+    const PTS = { F: [1, 0], D: [3, 0], A: [2, 0], L: [2, 0] };
+    const lockPts = (x) => (x.k === "L" ? [2 * x.m + 3, -3] : [PTS[x.k][0] * x.m, PTS[x.k][1] * x.m]);
     const fixed = [], free = [];
     let lockUsed = false;
     for (const g of gs) { const p = own[g.id], m = mult(g), q = pr(g); if (p?.team) { const k = p.lock ? "L" : p.mode === "ATS" ? "A" : p.team === g.favorite ? "F" : "D"; if (p.lock) lockUsed = true; fixed.push({ k, m, p: k === "L" ? q.A : q[k] }); } else free.push({ g, m, q }); }
     // Chance of T or more from a list of picks: the points distribution, pick by pick.
-    const chance = (list) => { let d = new Map([[0, 1]]); for (const x of list) { const [h, l] = PTS[x.k], n = new Map(); for (const [v, pv] of d) { n.set(v + h * x.m, (n.get(v + h * x.m) || 0) + pv * x.p); n.set(v + l * x.m, (n.get(v + l * x.m) || 0) + pv * (1 - x.p)); } d = n; } let t = 0; for (const [v, pv] of d) if (v >= T) t += pv; return t; };
+    const chance = (list) => { let d = new Map([[0, 1]]); for (const x of list) { const [h, l] = lockPts(x), n = new Map(); for (const [v, pv] of d) { n.set(v + h, (n.get(v + h) || 0) + pv * x.p); n.set(v + l, (n.get(v + l) || 0) + pv * (1 - x.p)); } d = n; } let t = 0; for (const [v, pv] of d) if (v >= T) t += pv; return t; };
     // One kind of pick on every game left (spread picks may carry the lock):
     // how many must hit to reach T (the biggest multipliers first), and the
     // chance of getting there by the odds.
@@ -1582,8 +1585,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const lock = k === "A" && lockW && !lockUsed && free.length > 0;
       const list = [...fixed, ...free.map((f, i) => ({ k: lock && i === 0 ? "L" : k, m: f.m, p: f.q[k] }))];
       // Their own picks so far count at what they're likely to score.
-      const ownPts = fixed.reduce((t, x) => t + x.m * (PTS[x.k][0] * x.p + PTS[x.k][1] * (1 - x.p)), 0);
-      const mine = list.slice(fixed.length).map((x) => [PTS[x.k][0] * x.m, PTS[x.k][1] * x.m]).sort((a, b) => b[0] - a[0]);
+      const ownPts = fixed.reduce((t, x) => { const [h, l] = lockPts(x); return t + h * x.p + l * (1 - x.p); }, 0);
+      const mine = list.slice(fixed.length).map(lockPts).sort((a, b) => b[0] - a[0]);
       let got = Math.round(ownPts) + mine.reduce((t, x) => t + x[1], 0), hit = 0;
       for (const [h, l] of mine) { if (got >= T) break; got += h - l; hit++; }
       return { k, lock, hit: got >= T ? hit : null, of: free.length, p: chance(list) };
