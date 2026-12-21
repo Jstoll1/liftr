@@ -489,9 +489,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       // math (cached until a score or the standings change).
       const pw = lw && (S.cfg?.payouts?.windows || { W1: 1, W2: 1 })[lw.id] ? lw.id : null;
       if (pw && S.allp?.games) {
-        const key = `${me()}|${pw}|${S.st?.computedAt || ""}|${S.games.filter((g) => g.windowId === pw).map((g) => `${g.status}${g.awayScore}-${g.homeScore}${g.clock || ""}`).join(",")}`;
-        if (S.tkWk?.key !== key) { let p = null; try { p = bbPathRun(me(), true, pw)?.p ?? null; } catch {} S.tkWk = { key, p }; }
-        const p = S.tkWk.p; if (p != null) items.splice(wkAt, 0, it(p >= 0.5 ? "up" : "live", `${pw} WIN%`, p >= 0.995 ? "99%+" : p > 0 && p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`, `pathw:${pw}`));
+        const c = bbWeekChances(pw)?.[me()], p = c == null ? null : c / 100; if (p != null) items.splice(wkAt, 0, it(p >= 0.5 ? "up" : "live", `${pw} WIN%`, p >= 0.995 ? "99%+" : p > 0 && p < 0.01 ? "<1%" : `${Math.round(p * 100)}%`, `pathw:${pw}`));
       }
       // Best and worst pick so far: a spread pick against the line, a winner
       // pick by the final margin ("Iowa +4 · missed by 17").
@@ -925,16 +923,20 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     }
     const pay = s.payouts || {}, top = s.rows[0]?.overall || 0;
     const liveOn = S.games.some((g) => g.status === "LIVE");
-    const hd = `<div class="ranking-row rank-hd" aria-hidden="true"><div class="ranking-main"><span class="ranking-place">#</span><span class="ranking-name">PLAYER</span><i class="rank-live mid">LIVE</i><span class="rank-wp"><span class="rank-wp-bar"></span><b>WIN%</b></span><span class="ranking-score">PTS</span><i class="bb-chev" aria-hidden="true">›</i></div></div>`;
+    // WIN%: the chance at the prize week being played (W1, then W2), as the
+    // ticker shows it; overall once the prize weeks are done.
+    const LW = !pre && bbLiveWeek(), LWC = LW ? bbWeekChances(LW) : null;
+    const hd = `<div class="ranking-row rank-hd" aria-hidden="true"><div class="ranking-main"><span class="ranking-place">#</span><span class="ranking-name">PLAYER</span><i class="rank-live mid">LIVE</i><span class="rank-wp"><span class="rank-wp-bar"></span><b>${LWC ? `${LW} WIN%` : "WIN%"}</b></span><span class="ranking-score">PTS</span><i class="bb-chev" aria-hidden="true">›</i></div></div>`;
     const place = (i) => { let p = i; while (p > 0 && s.rows[p - 1].overall === s.rows[i].overall) p--; return { n: p + 1, tied: s.rows.some((r, j) => j !== i && r.overall === s.rows[i].overall) }; };
     const rows = s.rows.map((r, i) => {
-      const pl = place(i), pct = r.chance, tier = i > 0 && r.overall !== s.rows[i - 1].overall;
+      const pl = place(i), pct = LWC ? LWC[r.manager] ?? null : r.chance, tier = i > 0 && r.overall !== s.rows[i - 1].overall;
       const fw = pre && s.fill?.[r.manager], wNow = fw && (S.cfg?.windows || []).find((x) => !winLocked(x.id) && Date.now() >= Date.parse(x.opensAt) && fw.windows?.[x.id]?.of), cw = wNow && fw.windows[wNow.id];
       // Under the name, as all season: this round's record on final games (and
       // out, or top 3 only, once first is out of reach).
       const rw = S.scoreWin || (S.cfg?.windows || []).find((x) => winLocked(x.id) && S.games.some((g) => g.windowId === x.id && g.status !== "FINAL"))?.id || "W1", wl = r.rec?.[rw];
       const sub = pre ? "" : [`${rw} ${wl ? `${wl[0]}-${wl[1]}` : "0-0"}`, r.alive && !r.alive.first ? (r.alive.top3 ? "top 3 only" : "out") : ""].filter(Boolean).join(" · ");
-      const wp = pct == null || pre ? `<span class="ranking-dots" aria-hidden="true"></span>` : `<span class="rank-wp${pct >= 50 ? " hot" : ""}${r.alive && !r.alive.top3 ? " out" : ""}" title="Chance to finish first"><span class="rank-wp-bar"><i style="width:${Math.max(pct, pct > 0 ? 2 : 0).toFixed(1)}%"></i></span><b>${r.alive && !r.alive.top3 ? "OUT" : pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`}</b></span>`;
+      const isOut = LWC ? pct === 0 : r.alive && !r.alive.top3;
+      const wp = pct == null || pre ? `<span class="ranking-dots" aria-hidden="true"></span>` : `<span class="rank-wp${pct >= 50 ? " hot" : ""}${isOut ? " out" : ""}" title="${LWC ? `Chance to win ${LW}'s prize` : "Chance to finish first"}"><span class="rank-wp-bar"><i style="width:${Math.max(pct, pct > 0 ? 2 : 0).toFixed(1)}%"></i></span><b>${isOut ? "OUT" : pct > 99.5 ? "99%+" : pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`}</b></span>`;
       return `<div class="ranking-row${i === 0 && r.overall > 0 ? " rank-1" : ""}${top > 0 && r.overall === top ? " leads" : ""}${tier ? " tier-break" : ""}${r.manager === mine ? " is-me" : ""}"><div class="ranking-main" role="button" tabindex="0" data-bbwho="${esc(r.manager)}"><span class="ranking-place${r.overall > 0 && pl.n <= 3 ? ` medal m${pl.n}` : ""}">${pl.tied ? "T" : ""}${pl.n}</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span><span class="ranking-lock">${sub}</span></span><i class="rank-live mid${r.live > 0 ? " on" : r.live < 0 ? " neg" : r.live === 0 ? " zero" : ""}">${r.live ? `${r.live > 0 ? "+" : "−"}${Math.abs(r.live)}` : liveOn && r.live === 0 ? "0" : "–"}</i>${wp}<span class="ranking-score">${r.overall < 0 ? `−${Math.abs(r.overall)}` : r.overall}</span><i class="bb-chev" aria-hidden="true">›</i></div></div>`;
     }).join("") + outRows.map((r) => `<div class="ranking-row bb-out"><div class="ranking-main"><span class="ranking-place">–</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span></span><span class="bb-out-tag">OPTED OUT</span></div></div>`).join("");
     return `${head("lb", "🏈 BOWL BLITZ", true, pre ? "" : wi)}<div class="rankings-list">${hd}${rows}</div><p class="bbx-none bbx-hint">Tap a name for picks and Path to win.</p><p class="bbx-none bbx-ties" role="button" tabindex="0" data-bbinfo="Overall tie: the closest guess on the title game total wins; still tied, most playoff picks right. A W1 or W2 prize tie goes to that window’s tiebreaker guess.">Ties: closest title game total, then most playoff picks right. ⓘ</p>`;
@@ -1475,6 +1477,18 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // chance climbs, the games they need light up.
   // The weeks with their own prize (W1, W2): each has its own path to win.
   const bbPrizeWeeks = () => Object.keys(S.cfg?.payouts?.windows || { W1: 1, W2: 1 });
+  // The prize week being played (locked, games left), or null.
+  const bbLiveWeek = () => bbPrizeWeeks().find((w) => winLocked(w) && S.games.some((g) => g.windowId === w && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID")) || null;
+  // Every member's chance (0-100) at that week's prize: the same numbers on
+  // the leaderboard and the ticker, worked out once per score change.
+  function bbWeekChances(w) {
+    if (!w || !S.allp?.games) return null;
+    const key = `${w}|${S.st?.computedAt || ""}|${S.games.filter((g) => g.windowId === w).map((g) => `${g.status}${g.awayScore}-${g.homeScore}${g.clock || ""}`).join(",")}`;
+    if (S.wkCh?.key === key) return S.wkCh.map;
+    const OUT = optedOut(), map = {};
+    for (const r of (S.st?.rows || []).filter((x) => !OUT.has(x.manager))) { let p = null; try { p = bbPathRun(r.manager, "p", w)?.p ?? null; } catch {} map[r.manager] = p == null ? null : p * 100; }
+    S.wkCh = { key, map }; return map;
+  }
   function bbPathRun(name, calcOnly, scope) {
     const ap = S.allp; if (!ap?.games) return calcOnly ? null : openWhatIf(name);
     if (!calcOnly) document.querySelector(".pr-screen")?.remove();
@@ -1520,6 +1534,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       }
       return { p: mass ? first / mass : 0, best }; };
     const start = sim(new Map(), 20000), path = start.best;
+    if (calcOnly === "p") return { p: start.p }; // just the chance (the leaderboard and the ticker)
     // The games they need. A game is free only if every result in it, in any
     // combination with the other free games, still leaves them first (alone,
     // when the path has them alone). Greedy: the games that matter least go
