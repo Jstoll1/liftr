@@ -91,6 +91,17 @@ html:not(.phone) #bbx .tk-tag { padding-left: 8px; }
 #bbx [data-tkgo] { cursor: pointer; } #bbx .tk-i[data-tkgo] { border-radius: 4px; } #bbx .tk-i[data-tkgo]:active, #bbx .tk-tag[data-tkgo]:active { background: rgba(255, 255, 255, .08); }
 #bbx .tk-i b s { text-decoration: none; opacity: .55; font-weight: 400; margin: 0 2px; } #bbx .tk-i b .tk-w { color: var(--neon-green); }
 #bbx .game-card .tm-rk.off { right: auto; left: calc(100% - 3px); bottom: 1px; } /* snug at the logo's corner, clear of the name below */
+/* Tablets and desktops (never a phone): Scores in two columns, the
+   scoreboard left and standings, brackets and the pot right, all picks
+   across the bottom; Picks in one centered column whose edges all line up. */
+@media (min-width: 980px) {
+  html:not(.phone) #bbx .sc-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); grid-template-areas: "board lb" "board more" "ap ap"; column-gap: 20px; align-items: start; }
+  html:not(.phone) #bbx .sc-board { grid-area: board; } html:not(.phone) #bbx .sc-lb { grid-area: lb; } html:not(.phone) #bbx .sc-ap { grid-area: ap; } html:not(.phone) #bbx .sc-more { grid-area: more; }
+  html:not(.phone) #bbx .sc-board .bug-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html:not(.phone) #bbx .t-picks > :not(.bbx-tk), html:not(.phone) #bbx .t-ticket > :not(.bbx-tk), html:not(.phone) #bbx .t-rules > :not(.bbx-tk) { max-width: 760px; margin-left: auto; margin-right: auto; }
+  html:not(.phone) #bbx .t-picks .games-list { max-width: 760px !important; width: 100%; }
+  html:not(.phone) #bbx .sc-lb > :first-child { margin-top: 0; }
+}
 #bbx .tk-sep { width: 1px; height: 10px; margin: 0 11px; background: rgba(255, 255, 255, .14); }
 #bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); } #bbx .bbx-tk.paused .tk-tag { border-right-color: var(--neon-cyan); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
@@ -1045,7 +1056,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     S.lockedAtPaint = winLocked(S.win);
     setTimeout(pendingPop, 0);
     requestAnimationFrame(() => { const b = document.querySelector("#bbx .bbf"); if (b) b.style.transform = ""; drawLines(); drawQfLines(); applyZoom(); });
-    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : S.tab === "rules" ? rulesTab() : `${placeHtml()}${gamesBoard()}${leaderboardHtml()}${allPicksHtml()}${bracketsHead()}<div id="bbx-spot"></div>`;
+    const body = S.tab === "picks" ? picksTab() : S.tab === "ticket" ? ticketTab() : S.tab === "rules" ? rulesTab() : `${placeHtml()}<div class="sc-grid"><div class="sc-board">${gamesBoard()}</div><div class="sc-lb">${leaderboardHtml()}</div><div class="sc-ap">${allPicksHtml()}</div><div class="sc-more">${bracketsHead()}<div id="bbx-spot"></div></div></div>`;
     // The bracket wears the same switch as Picks (Bracket lit), so it is
     // plainly one of the two views; round by round keeps its Full bracket way back.
     const back = S.tab === "ticket" || S.tab === "rules" ? `${placeHtml()}${countdownHtml(S.games.filter((g) => g.windowId === S.win))}${bracketSwitch()}${S.tab === "ticket" && S.bkSteps ? `<div class="bbk-top"><span></span><b>🏆 ROUND BY ROUND</b><button type="button" class="bbk-full" data-bbsteps="0">Full bracket</button></div>` : ""}` : "";
@@ -1057,6 +1068,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // Scores page: its own nodes, parked back in the season page between paints.
     const potHd = document.getElementById("payouts-toggle")?.closest(".lb-head"), potP = document.getElementById("payouts-panel"), home = document.querySelector("#scoreboard-screen > .wrap");
     if (home && potHd && el.contains(potHd)) { home.appendChild(potHd); if (potP) home.appendChild(potP); }
+    el.querySelector(".bbx-body").className = `bbx-body t-${S.tab || "standings"}`;
     el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
     const spot = el.querySelector("#bbx-spot");
