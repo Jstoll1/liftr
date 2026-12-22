@@ -343,7 +343,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     try { const pay = S.cfg?.payouts || { overall: [], windows: {} }, total = (pay.overall || []).reduce((a, b) => a + b, 0) + Object.values(pay.windows || {}).reduce((a, b) => a + b, 0); const paid = Object.entries(pay.windows || {}).reduce((a, [w, v]) => { const g = S.games.filter((x) => x.windowId === w && x.home && x.away); return a + (g.length && g.every((x) => x.status === "FINAL" || x.status === "VOID") ? v : 0); }, 0) + (S.games.find((g) => g.round === "NC")?.status === "FINAL" ? (pay.overall || []).reduce((a, b) => a + b, 0) : 0); window.BB_POT = { total: total || 2000, left: (total || 2000) - paid }; if (typeof renderPayouts === "function") renderPayouts(); } catch {}
     S.draft = { ...(S.entry.picks || {}) }; S.ticket = S.entry.ticket ? { ...S.entry.ticket } : {}; S.tb = S.entry.tiebreaker ?? null; S.tbs = { ...(S.entry.tbs || {}), ...(S.entry.tiebreaker != null && S.entry.tbs?.W4 == null ? { W4: S.entry.tiebreaker } : {}) }; S.bk = null; S.bkStage = null; S.bkEditing = false;
     const now = Date.now(), wins = S.cfg?.windows || [];
-    S.win = S.win || activeWin(now);
+    // Follow the open week: still on the week we picked for you, and a new
+    // one opens (W3 on Jan 2) while the app is open, move with it.
+    { const a = activeWin(now); if (!S.win || S.win === S.autoWin) S.win = a; S.autoWin = a; }
   }
   // The week being picked now: the latest window that has opened.
   const activeWin = (now = Date.now()) => { const wins = S.cfg?.windows || []; return ([...wins].reverse().find((w) => now >= Date.parse(w.opensAt)) || wins[0])?.id || null; };
@@ -1863,7 +1865,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     S.tab = where === "scores" ? "standings" : !seen ? "rules" : "picks"; S.bkSteps = false; S.bkZoom = null;
     // Opening Picks always lands on the week being picked now (W2 once it
     // opens), even if the app was left open on an earlier week (Jake, Dec 22).
-    if (where !== "scores") S.win = activeWin() || S.win;
+    if (where !== "scores") { S.win = activeWin() || S.win; S.autoWin = S.win; }
     try { (document.getElementById("app-scroll") || document.scrollingElement).scrollTo({ top: 0, behavior: "instant" }); } catch {}
     paint();
     if (!S.cfg || Date.now() - (S.loadedAt || 0) > 60000) { await load(); S.loadedAt = Date.now(); paint(); }
