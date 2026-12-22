@@ -399,7 +399,11 @@ const app = {
       // An older save (before weekly scores and rosters) is re-pulled at once.
       // A saved copy on the wrong week for the hold window (the new week shown
       // before Wednesday 9 PM, or last week still held after it) is re-pulled now.
-      const wrongWeek = cur?.live && Date.now() - Date.parse(cur.exportedAt) > 60000 && (holdLastWeek() ? !cur.live.held && Number(cur.live.week) > (cur.weeksPlayed || 0) : !!cur.live.held);
+      // On Tuesday a week with points on the board is the one just played,
+      // decided or not (see pullCurrentSeason); only a new week nobody has
+      // scored in yet is the wrong one to show.
+      const scored = (lw) => (lw?.matchups || []).some((m) => (Number(m.home?.points) || 0) > 0 || (Number(m.away?.points) || 0) > 0);
+      const wrongWeek = cur?.live && Date.now() - Date.parse(cur.exportedAt) > 60000 && (holdLastWeek() ? !cur.live.held && !scored(cur.live) : !!cur.live.held);
       if (!cur || !Array.isArray(cur.weekly) || !cur.rosters || wrongWeek || Date.now() - Date.parse(cur.exportedAt) > freshFor()) {
         try { await pullCurrentSeason(env, MATCHUPS.espnOwners, { force: true }); cur = await env.LIFTR_KV.get(CURRENT_KEY, "json"); } catch {}
       }
