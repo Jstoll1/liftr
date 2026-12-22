@@ -103,6 +103,9 @@ html:not(.phone) #bbx .tk-tag { padding-left: 8px; }
   html:not(.phone) #bbx .t-picks .games-list { max-width: 760px !important; width: 100%; }
   html:not(.phone) #bbx .sc-lb > :first-child { margin-top: 0; }
 }
+#bbx .rank-wk { flex: none; min-width: 30px; text-align: right; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+#bbx .rank-hd .rank-wk { font-family: 'Press Start 2P', monospace; font-size: 6px; font-weight: 400; letter-spacing: .1em; color: rgba(255, 255, 255, .32); }
+html.pro #bbx .rank-hd .rank-wk { font-family: inherit; font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--t3); }
 #bbx .tk-sep { width: 1px; height: 10px; margin: 0 11px; background: rgba(255, 255, 255, .14); }
 #bbx .bbx-tk { transition: border-color .2s, box-shadow .2s; } #bbx .bbx-tk.paused { border-color: rgba(var(--neon-cyan-rgb), .55); } #bbx .bbx-tk.paused .tk-tag { border-right-color: var(--neon-cyan); }
 #bbx .bbx-bl { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 4px 2px; border: 0; background: none; color: var(--text-dim); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
@@ -291,6 +294,12 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
 #bbx .bbf .bbf-t.plain i { position: static; background: none !important; color: var(--text-dim) !important; font-size: 10px; font-weight: 700; }
 #bbx .bbf-t.plain b { min-width: 0; overflow: hidden; text-overflow: clip; white-space: nowrap; font-size: 10.5px; font-weight: 700; letter-spacing: -.02em; color: var(--text); }
 #bbx .bbf-t.plain.on { border-color: var(--arcade-gold); background: rgba(255, 210, 63, .1) !important; box-shadow: none; } #bbx .bbf .bbf-t.plain.on i { color: var(--arcade-gold) !important; }
+/* Once a pick's game is over: right in green with a ✓, wrong in red, struck, with an ✗ (Dec 22: the plain tile's gold hid both). */
+#bbx .bbf-t.plain { position: relative; }
+#bbx .bbf-t.plain.on.f-hit { border-color: var(--neon-green); background: rgba(var(--neon-green-rgb, 46, 207, 122), .12) !important; } #bbx .bbf .bbf-t.plain.on.f-hit i { color: var(--neon-green) !important; }
+#bbx .bbf-t.plain.on.f-miss { border-color: var(--loss, var(--neon-pink)); background: rgba(255, 93, 93, .08) !important; opacity: 1; } #bbx .bbf .bbf-t.plain.on.f-miss i { color: var(--loss, var(--neon-pink)) !important; } #bbx .bbf-t.plain.on.f-miss b { text-decoration: line-through; opacity: .7; }
+#bbx .bbf-t.plain.on.f-hit::after, #bbx .bbf-t.plain.on.f-miss::after { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; font-size: 9px; font-weight: 900; line-height: 1; color: #0b0d10; }
+#bbx .bbf-t.plain.on.f-hit::after { content: "✓"; background: var(--neon-green); } #bbx .bbf-t.plain.on.f-miss::after { content: "✗"; background: var(--loss, var(--neon-pink)); }
 #bbx .bbf-t.plain.out { opacity: .62; filter: none; }
 #bbx .bbf-t.empty { height: 34px; border-radius: 8px; }
 #bbx .bbk-top b { font-size: 13.5px; white-space: nowrap; } #bbx .bbo-bar { margin: 2px 0 8px; } #bbx .bbf-c em { margin-bottom: 4px; } #bbx .bbf-gs { min-height: 400px; } #bbx .bbo-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -926,7 +935,11 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // WIN%: the chance at the prize week being played (W1, then W2), as the
     // ticker shows it; overall once the prize weeks are done.
     const LW = !pre && bbLiveWeek(), LWC = LW ? bbWeekChances(LW) : null;
-    const hd = `<div class="ranking-row rank-hd" aria-hidden="true"><div class="ranking-main"><span class="ranking-place">#</span><span class="ranking-name">PLAYER</span><i class="rank-live mid">LIVE</i><span class="rank-wp"><span class="rank-wp-bar"></span><b>${LWC ? `${LW} WIN%` : "WIN%"}</b></span><span class="ranking-score">PTS</span><i class="bb-chev" aria-hidden="true">›</i></div></div>`;
+    // The week column (WK1, then WK2...): that week's points beside the total,
+    // the same week as the record under each name.
+    const RW = S.scoreWin || (S.cfg?.windows || []).find((x) => winLocked(x.id) && S.games.some((g) => g.windowId === x.id && g.status !== "FINAL"))?.id || "W1", RWK = `WK${RW.replace(/\D/g, "")}`;
+    const sgn = (v) => `${v < 0 ? "−" : ""}${Math.abs(v)}`;
+    const hd = `<div class="ranking-row rank-hd" aria-hidden="true"><div class="ranking-main"><span class="ranking-place">#</span><span class="ranking-name">PLAYER</span><i class="rank-live mid">LIVE</i><span class="rank-wp"><span class="rank-wp-bar"></span><b>${LWC ? `${LW} WIN%` : "WIN%"}</b></span>${pre ? "" : `<span class="rank-wk">${esc(RWK)}</span>`}<span class="ranking-score">PTS</span><i class="bb-chev" aria-hidden="true">›</i></div></div>`;
     const place = (i) => { let p = i; while (p > 0 && s.rows[p - 1].overall === s.rows[i].overall) p--; return { n: p + 1, tied: s.rows.some((r, j) => j !== i && r.overall === s.rows[i].overall) }; };
     const rows = s.rows.map((r, i) => {
       const pl = place(i), pct = LWC ? LWC[r.manager] ?? null : r.chance, tier = i > 0 && r.overall !== s.rows[i - 1].overall;
@@ -937,7 +950,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const sub = pre ? "" : [`${rw} ${wl ? `${wl[0]}-${wl[1]}` : "0-0"}`, r.alive && !r.alive.first ? (r.alive.top3 ? "top 3 only" : "out") : ""].filter(Boolean).join(" · ");
       const isOut = LWC ? pct === 0 : r.alive && !r.alive.top3;
       const wp = pct == null || pre ? `<span class="ranking-dots" aria-hidden="true"></span>` : `<span class="rank-wp${pct >= 50 ? " hot" : ""}${isOut ? " out" : ""}" title="${LWC ? `Chance to win ${LW}'s prize` : "Chance to finish first"}"><span class="rank-wp-bar"><i style="width:${Math.max(pct, pct > 0 ? 2 : 0).toFixed(1)}%"></i></span><b>${isOut ? "OUT" : pct > 99.5 ? "99%+" : pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`}</b></span>`;
-      return `<div class="ranking-row${i === 0 && r.overall > 0 ? " rank-1" : ""}${top > 0 && r.overall === top ? " leads" : ""}${tier ? " tier-break" : ""}${r.manager === mine ? " is-me" : ""}"><div class="ranking-main" role="button" tabindex="0" data-bbwho="${esc(r.manager)}"><span class="ranking-place${r.overall > 0 && pl.n <= 3 ? ` medal m${pl.n}` : ""}">${pl.tied ? "T" : ""}${pl.n}</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span><span class="ranking-lock">${sub}</span></span><i class="rank-live mid${r.live > 0 ? " on" : r.live < 0 ? " neg" : r.live === 0 ? " zero" : ""}">${r.live ? `${r.live > 0 ? "+" : "−"}${Math.abs(r.live)}` : liveOn && r.live === 0 ? "0" : "–"}</i>${wp}<span class="ranking-score">${r.overall < 0 ? `−${Math.abs(r.overall)}` : r.overall}</span><i class="bb-chev" aria-hidden="true">›</i></div></div>`;
+      return `<div class="ranking-row${i === 0 && r.overall > 0 ? " rank-1" : ""}${top > 0 && r.overall === top ? " leads" : ""}${tier ? " tier-break" : ""}${r.manager === mine ? " is-me" : ""}"><div class="ranking-main" role="button" tabindex="0" data-bbwho="${esc(r.manager)}"><span class="ranking-place${r.overall > 0 && pl.n <= 3 ? ` medal m${pl.n}` : ""}">${pl.tied ? "T" : ""}${pl.n}</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span><span class="ranking-lock">${sub}</span></span><i class="rank-live mid${r.live > 0 ? " on" : r.live < 0 ? " neg" : r.live === 0 ? " zero" : ""}">${r.live ? `${r.live > 0 ? "+" : "−"}${Math.abs(r.live)}` : liveOn && r.live === 0 ? "0" : "–"}</i>${wp}${pre ? "" : `<span class="rank-wk">${sgn(r.windows?.[RW] || 0)}</span>`}<span class="ranking-score">${r.overall < 0 ? `−${Math.abs(r.overall)}` : r.overall}</span><i class="bb-chev" aria-hidden="true">›</i></div></div>`;
     }).join("") + outRows.map((r) => `<div class="ranking-row bb-out"><div class="ranking-main"><span class="ranking-place">–</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span></span><span class="bb-out-tag">OPTED OUT</span></div></div>`).join("");
     return `${head("lb", "🏈 BOWL BLITZ", true, pre ? "" : wi)}<div class="rankings-list">${hd}${rows}</div><p class="bbx-none bbx-hint">Tap a name for picks and Path to win.</p><p class="bbx-none bbx-ties" role="button" tabindex="0" data-bbinfo="Overall tie: the closest guess on the title game total wins; still tied, most playoff picks right. A W1 or W2 prize tie goes to that window’s tiebreaker guess.">Ties: closest title game total, then most playoff picks right. ⓘ</p>`;
   }
