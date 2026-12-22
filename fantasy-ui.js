@@ -972,32 +972,15 @@
   const dramaHtml = () => { const d = data.drama; if (!d?.items?.length) return ""; return `<div class="fx-sec fx-drama"><span class="fx-k2">🎭 PLAYOFF DRAMA <small>· ${(() => { const r = Number(data.live?.week) - regWk(); return r === 2 ? "SEMIFINAL PREVIEW" : r === 3 ? "CHAMPIONSHIP PREVIEW" : r === 1 ? "ROUND 1 PREVIEW" : `WEEK ${esc(d.week)}`; })()}</small></span><ul>${d.items.map((x, i) => `<li data-fxdrama="${i}" role="button" tabindex="0"><i aria-hidden="true">${esc(x.e)}</i><span><b>${esc(x.h)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ""}</span></li>`).join("")}</ul></div>`; };
   // A Lombardi-style trophy: a football tilted on a slim, tapered stand.
   const LOMBARDI = `<svg class="fxf-lomb" viewBox="0 0 12 22" aria-hidden="true"><ellipse cx="6" cy="5" rx="3.2" ry="4.6" transform="rotate(-28 6 5)" fill="currentColor"/><path d="M5.4 8.6h1.2l.7 8.4H4.7z" fill="currentColor"/><rect x="3.2" y="17" width="5.6" height="1.6" rx=".4" fill="currentColor"/><rect x="2.4" y="18.8" width="7.2" height="2.2" rx=".5" fill="currentColor"/></svg>`;
-  // The championship headline (Jake, Dec 22): two lines in an engraved serif,
-  // each letter punched into the gold on first open, then a faint dust lift
-  // and a sun glint. The font loads only here, cut down to these letters.
-  // A poll can repaint the card mid-slam: the new copy picks up where the
-  // old one was (a negative delay), so the slam plays once, unbroken.
-  let fxfGoAt = 0;
+  // The championship headline (Jake, Dec 22): two lines in an engraved serif
+  // with a sun glint. The font loads only here, cut down to these letters.
   const fxfHeadline = () => {
+    if (!document.getElementById("fxf-font")) { const l = document.createElement("link"); l.id = "fxf-font"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Cinzel:wght@900&display=swap&text=0123456789BROCHIEFSFANTASYMP"; document.head.appendChild(l); }
     const l1 = `${data.year || new Date().getFullYear()} BROCHIEFS`, l2 = "FANTASY CHAMPIONSHIP";
     let n = 0;
     const row = (t, c) => `<span class="${c}" aria-hidden="true">${[...t].map((ch) => ch === " " ? `<span class="sp"></span>` : `<span class="lt" style="--i:${n++}">${esc(ch)}</span>`).join("")}</span>`;
-    const dust = [8, 20, 33, 45, 57, 69, 81, 92].map((x, i) => `<i class="fxf-dust" style="--x:${x}%;--d:${(i * 0.73) % 4}s"></i>`).join("");
-    const el = fxfGoAt ? Date.now() - fxfGoAt : 0, mid = fxfGoAt && el < 2600;
-    const play = !fxfGoAt && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (play) setTimeout(fxfArm, 0);
-    if (mid) setTimeout(() => document.querySelector(".fxf-hl.go")?.classList.add("done"), 2600 - el);
-    return `<div class="fxf-hl pro-keep${play ? " slam" : mid ? " slam go" : ""}" role="heading" aria-level="2" aria-label="${esc(`${l1} Fantasy Championship`)}"${mid ? ` style="--el:${el}ms"` : ""}>${row(l1, "l1")}${row(l2, "l2")}${dust}</div>`;
+    return `<div class="fxf-hl pro-keep" role="heading" aria-level="2" aria-label="${esc(`${l1} Fantasy Championship`)}">${row(l1, "l1")}${row(l2, "l2")}</div>`;
   };
-  function fxfArm() {
-    if (!document.getElementById("fxf-font")) { const l = document.createElement("link"); l.id = "fxf-font"; l.rel = "stylesheet"; l.href = "https://fonts.googleapis.com/css2?family=Cinzel:wght@800;900&display=block&text=0123456789BROCHIEFSFANTASYMP"; document.head.appendChild(l); }
-    const el = document.querySelector(".fxf-hl.slam:not(.go)"); if (!el) return;
-    const go = () => { if (fxfGoAt) return; fxfGoAt = Date.now(); el.classList.add("go"); setTimeout(() => document.querySelector(".fxf-hl.go")?.classList.add("done"), 2600); };
-    const ready = Promise.race([document.fonts?.load ? document.fonts.load("900 24px Cinzel", "BROCHIEFS") : Promise.resolve(), new Promise((r) => setTimeout(r, 1500))]);
-    // Wait for the card to be on screen, so the slam is seen, not missed.
-    const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); ready.then(go); } }, { threshold: 0.6 }) : null;
-    if (io) io.observe(el); else ready.then(go);
-  }
   function finalsCard({ r1a, r1b, sfa, sfb, fin, reg, lv, seedOf, sd }) {
     const a = fin.a, b = fin.b, o = me(), wk = reg + 3, live = lv === wk;
     const mm = live ? (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(a) && [m.away?.owner, m.home?.owner].includes(b)) : null;
