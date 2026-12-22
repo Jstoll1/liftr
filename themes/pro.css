@@ -562,6 +562,8 @@ html.pro .section-heading { display: flex !important; align-items: center !impor
 html.pro .section-heading .all-picks-caret { display: inline-flex !important; align-items: center; font-size: 10px !important; line-height: 1 !important; color: var(--t3) !important; transform: none; position: static !important; margin: 0 !important; }
 html.pro .lb-head { display: flex !important; align-items: center !important; gap: 10px; border-bottom: 1px solid var(--line) !important; margin-bottom: 8px !important; }
 html.pro .lb-head > .section-heading { flex: 1 1 auto; border: 0 !important; }
+/* League History's editorial headings (eyebrow, title, blurb) stack; the app's section label row above is not for them. */
+html.pro .archive-section .section-heading { display: block !important; min-height: 0; padding: 0 !important; margin: 0 !important; font: inherit !important; text-align: left !important; letter-spacing: normal !important; text-transform: none !important; color: inherit !important; }
 html.pro .lb-head .h2h-btn { flex: none; height: 28px !important; padding: 0 12px !important; display: inline-flex !important; align-items: center; border-radius: 8px !important; font: 700 12px/1 var(--font) !important; }
 /* Table header: labels sit on their column's edge (letter spacing would push
    right aligned ones off by its width). */

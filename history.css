@@ -391,3 +391,21 @@
 
 /* Retro: no empty band above the title. */
 html:not(.pro) .archive-hero { padding-top: 18px !important; padding-bottom: 18px !important; }
+
+/* League History inside Fantasy on a phone (Dec 22, "looks terrible"):
+   one inset for every block so text and cards share an edge, every stat
+   cell padded alike, the sections' stacked padding trimmed so no empty band
+   sits under the stats, and the editorial headings stacked (the app's
+   global .section-heading is a centered row; .history-screen fixed only the
+   full page). */
+.archive-section .section-heading { display: block; text-align: left; margin-top: 0; }
+@media (max-width: 620px) {
+  .archive-hero { min-height: 0; padding: 26px 12px 18px; }
+  .archive-hero::before { top: 10px; }
+  .hero-stat-grid { margin-top: 24px; }
+  .hero-stat, .hero-stat + .hero-stat, .hero-stat:nth-child(3) { padding: 14px 12px; }
+  .archive-section { padding: 26px 12px; }
+  .section-heading-row { margin-bottom: 16px; gap: 8px; }
+  .section-heading h2 { font-size: 24px; line-height: 1.15; letter-spacing: -.02em; }
+  .section-heading p { margin-top: 8px; }
+}
