@@ -1304,9 +1304,11 @@
     const pop = document.querySelector("#fx-mupop .fx-tcard");
     if (pop && fullById[pop.dataset.id]) pop.querySelector(".fx-popbody").innerHTML = muBody(Number(pop.dataset.id));
     const prevVals = Object.fromEntries([...root.querySelectorAll(".fx-road-nums b, .fx-bc-big, .fx-bc-r > em")].map((el, i) => [`${el.className.replace(" bump", "")}|${el.parentElement?.className}|${i}`, el.textContent]));
-    root.innerHTML = `<div class="fx-l">
-      <div class="fx-head"><span class="fx-k">FANTASY · ${esc(data.year)}</span><span class="fx-wk">${anyLive ? `<i class="fx-dot"></i>LIVE · ` : ""}WEEK ${esc(week)}</span></div>
-      ${inPO() ? playoffCard() + titleOdds() + dramaHtml() : ""}
+    // Once the final is set, its headline names the page: no FANTASY · year row (Jake, Dec 22).
+    const poHtml = inPO() ? playoffCard() : "", isFinal = poHtml.includes('class="po fxf"');
+    root.innerHTML = `<div class="fx-l${isFinal ? " fx-final" : ""}">
+      ${isFinal ? "" : `<div class="fx-head"><span class="fx-k">FANTASY · ${esc(data.year)}</span><span class="fx-wk">${anyLive ? `<i class="fx-dot"></i>LIVE · ` : ""}WEEK ${esc(week)}</span></div>`}
+      ${inPO() ? poHtml + titleOdds() + dramaHtml() : ""}
       ${weekOver() ? `<button type="button" class="fx-take-btn fx-rc-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_rc_${data.live?.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxrecap="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.live?.week)} RECAP</span><em>results, awards${data.take?.week === data.live?.week ? " and the Chief" : ""}</em><i>▸</i></button>` : data.take?.text ? `<button type="button" class="fx-take-btn${(() => { try { return localStorage.getItem(`brochiefs_fx_take_${data.take.week}`) ? " read" : ""; } catch { return ""; } })()}" data-fxtake="1"><img src="assets/images/chief/chief2-96.webp" alt=""><span class="fx-k2">WEEK ${esc(data.take.week)} RECAP</span><em>from the Chief</em><i>▸</i></button>` : ""}
       ${myMu ? `<div class="fx-sechd"><span>YOUR MATCHUP</span></div><div class="fx-mine-pg" data-id="${myMu.id}">${muBody(myMu.id)}</div><div class="fx-sechd"><span>AROUND THE LEAGUE</span></div>` : ""}
       ${games ? `<div class="fx-mus${myMu ? " fx-mus4" : ""}">${games}</div>` : `<p class="fx-note">This week's matchups show once ESPN posts them.</p>`}
