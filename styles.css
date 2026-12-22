@@ -11538,11 +11538,28 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .fxf-pts { display: flex; align-items: baseline; gap: 6px; margin: 8px 0 6px; } .fxf-pts b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); } .fxf-pts span { font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--text-dim); }
 .fxf-tk { display: block; padding-top: 6px; border-top: 1px solid var(--card-border); font-size: 8.5px; font-weight: 700; letter-spacing: .1em; color: var(--text-dim); }
 .fxf-top { list-style: none; margin: 0; padding: 5px 0 0; display: grid; gap: 5px; }
-.fxf-top li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 5px; font-size: 11.5px; }
+.fxf-top li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 5px; font-size: 11px; }
 .fxf-top li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); } .fxf-top li em { font-style: normal; font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
 .fxf-hs { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; object-position: top; background: rgba(255, 255, 255, .06); display: block; }
-.fxf-k { margin: 12px 0 4px; } .fxf-path { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
-.fxf-path li { display: flex; gap: 8px; align-items: baseline; } .fxf-path b { flex: none; min-width: 58px; color: var(--text); } .fxf-path span { color: var(--text-dim); } .fxf-path i { font-style: normal; opacity: .6; margin: 0 2px; }
+.fxf-k { margin: 12px 0 6px; text-align: center; }
+/* How they got here: one column under each finalist, the same grid as the sides above. */
+.fxf-paths { display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); gap: 6px; }
+.fxf-path { list-style: none; margin: 0; padding: 0 2px; display: grid; gap: 6px; }
+.fxf-path li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 7px; }
+.fxf-path li i { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 18px; border-radius: 9px; border: 1px solid rgba(var(--arcade-gold-rgb), .45); color: var(--arcade-gold); font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: .04em; }
+.fxf-path li span { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.fxf-path li b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--text); }
+.fxf-path li small { font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+/* The championship card: dark gold with a slow sheen. */
+.po.fxf { position: relative; overflow: hidden; border-color: rgba(var(--arcade-gold-rgb), .45); background: radial-gradient(120% 80% at 50% -10%, rgba(var(--arcade-gold-rgb), .22), transparent 60%), linear-gradient(160deg, #1d170a 0%, #120f08 45%, #0c0b09 100%); box-shadow: inset 0 1px 0 rgba(var(--arcade-gold-rgb), .25); }
+.po.fxf::before { content: ""; position: absolute; inset: -40% -60%; background: linear-gradient(115deg, transparent 40%, rgba(255, 226, 150, .09) 48%, rgba(255, 240, 200, .16) 50%, rgba(255, 226, 150, .09) 52%, transparent 60%); transform: translateX(-60%); animation: fxf-sheen 7s ease-in-out infinite; pointer-events: none; }
+.po.fxf > * { position: relative; }
+@keyframes fxf-sheen { 0%, 55% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+@media (prefers-reduced-motion: reduce) { .po.fxf::before { animation: none; opacity: 0; } }
+.po.fxf .po-h { align-items: center; } .po.fxf .po-hl { display: inline-flex; align-items: center; gap: 8px; }
+.po.fxf .po-k { color: var(--arcade-gold); } .po.fxf .fx-k2 { color: rgba(var(--arcade-gold-rgb), .8); }
+.fxf .fxf-side { background: rgba(0, 0, 0, .28); border-color: rgba(var(--arcade-gold-rgb), .22); }
+.fxf-who { min-height: 22px; } .fxf-pts { align-items: center; } .fxf-pts span { line-height: 1; }
 .po-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 10px; align-items: center; }
 .po-c { position: relative; font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--text); padding-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .po-c::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--arcade-gold) 0 30%, var(--card-border) 30%); }
