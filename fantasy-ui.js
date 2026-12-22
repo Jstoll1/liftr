@@ -999,7 +999,7 @@
     const anyLive = all.some((g) => g.live);
     return `<div class="po"><div class="po-h"><span class="po-hl"><span class="po-k">🏆 PLAYOFFS</span><span class="po-wk${anyLive ? " on" : ""}">${anyLive ? "<u></u>" : ""}${champ ? "FINAL" : `WEEK ${esc(lv || reg + 1)}`}</span></span><button type="button" class="po-chb" data-fxchamps="1">Previous Champions</button></div>
       <p class="po-st">${status}</p>
-      ${(() => { const cur = champ ? 3 : lv >= reg + 3 ? 3 : lv >= reg + 2 ? 2 : 1; return `<div class="po-stage">${["ROUND 1", "SEMIS", "FINAL"].map((t, i) => `<span class="${i + 1 === cur ? "on" : i + 1 < cur ? "done" : ""}">${t}</span>`).join("<i>›</i>")}</div>`; })()}
+      ${(() => { const cur = champ || (sfa.w && sfb.w) || lv >= reg + 3 ? 3 : (r1a.w && r1b.w) || lv >= reg + 2 ? 2 : 1; /* the round still to play, from results (Dec 22: semis decided, still showed SEMIS) */ return `<div class="po-stage">${["ROUND 1", "SEMIS", "FINAL"].map((t, i) => `<span class="${i + 1 === cur ? "on" : i + 1 < cur ? "done" : ""}">${t}</span>`).join("<i>›</i>")}</div>`; })()}
       <div class="po-g">
         <div class="po-c">ROUND 1 · WK ${reg + 1}</div><div class="po-c">SEMIS · WK ${reg + 2}</div>
         ${box(r1a, "r1 ra")}${box(sfa, "sf ra")}
