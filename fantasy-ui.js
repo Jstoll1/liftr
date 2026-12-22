@@ -970,6 +970,8 @@
   };
   // PLAYOFF DRAMA: the Chief's tabloid headlines on the playoff week just played.
   const dramaHtml = () => { const d = data.drama; if (!d?.items?.length) return ""; return `<div class="fx-sec fx-drama"><span class="fx-k2">🎭 PLAYOFF DRAMA <small>· ${(() => { const r = Number(data.live?.week) - regWk(); return r === 2 ? "SEMIFINAL PREVIEW" : r === 3 ? "CHAMPIONSHIP PREVIEW" : r === 1 ? "ROUND 1 PREVIEW" : `WEEK ${esc(d.week)}`; })()}</small></span><ul>${d.items.map((x, i) => `<li data-fxdrama="${i}" role="button" tabindex="0"><i aria-hidden="true">${esc(x.e)}</i><span><b>${esc(x.h)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ""}</span></li>`).join("")}</ul></div>`; };
+  // A Lombardi-style trophy: a football tilted on a slim, tapered stand.
+  const LOMBARDI = `<svg class="fxf-lomb" viewBox="0 0 12 22" aria-hidden="true"><ellipse cx="6" cy="5" rx="3.2" ry="4.6" transform="rotate(-28 6 5)" fill="currentColor"/><path d="M5.4 8.6h1.2l.7 8.4H4.7z" fill="currentColor"/><rect x="3.2" y="17" width="5.6" height="1.6" rx=".4" fill="currentColor"/><rect x="2.4" y="18.8" width="7.2" height="2.2" rx=".5" fill="currentColor"/></svg>`;
   function finalsCard({ r1a, r1b, sfa, sfb, fin, reg, lv, seedOf, sd }) {
     const a = fin.a, b = fin.b, o = me(), wk = reg + 3, live = lv === wk;
     const mm = live ? (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(a) && [m.away?.owner, m.home?.owner].includes(b)) : null;
@@ -984,6 +986,7 @@
     const side = (x) => { const tm = data.teams?.[x] || {}, pj = projOf(x), t = sideOf(x), cur = t ? Number(t.points) || 0 : null;
       return `<div class="fxf-side${x === o ? " me" : ""}${won ? (won === x ? " won" : " lost") : ""}" data-fxteam="${esc(x)}" role="button" tabindex="0" aria-label="Open ${esc(x)}'s team">
         <div class="fxf-who"><i>${seedOf(x)}</i><b>${esc(x)}</b></div><small class="fxf-tm">${esc(tm.name || "")}</small>
+        ${(() => { const ys = CHAMPS.filter(([, w]) => w === x).map(([y]) => y).sort((p, q) => p - q); return `<div class="fxf-rings" aria-label="${ys.length ? `Champion in ${ys.join(", ")}` : "No titles yet"}">${ys.length ? ys.map((y) => `<span>${LOMBARDI}${y}</span>`).join("") : `<em>No titles yet</em>`}</div>`; })()}
         <div class="fxf-pts">${won || cur != null ? `<b>${pts2(won ? (x === fin.a ? fin.pa : fin.pb) : cur)}</b><span>${won ? (won === x ? "CHAMPION" : "FINAL") : `PROJ ${pts2(pj)}`}</span>` : `<b>${pts2(pj)}</b><span>PROJECTED</span>`}</div>
         <small class="fxf-tk">TOP SCORERS · ${t && live ? "THIS WEEK" : "SEASON"}</small><ol class="fxf-top">${top4(x).map((p) => `<li>${hs(p)}<span>${esc(short(p.name))}</span><em>${t && live ? pts(p.v) : Math.round(p.v)}</em></li>`).join("")}</ol></div>`; };
     // How each got here: a bye or the first-round win, then the semifinal.
