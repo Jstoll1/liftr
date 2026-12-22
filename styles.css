@@ -11535,6 +11535,11 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .fxf-who { display: flex; align-items: center; gap: 6px; } .fxf-who i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 5px; background: rgba(var(--arcade-gold-rgb), .15); color: var(--arcade-gold); font-style: normal; font-size: 11px; font-weight: 800; }
 .fxf-who b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 800; color: var(--text); }
 .fxf-tm { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text-dim); }
+/* Past titles: a Lombardi per title with its year. */
+.fxf-rings { display: flex; flex-wrap: nowrap; align-items: center; gap: 7px; overflow: hidden; min-height: 16px; margin-top: 6px; }
+.fxf-rings span { display: inline-flex; align-items: center; gap: 2px; font-size: 10.5px; letter-spacing: -.01em; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--arcade-gold); }
+.fxf-rings em { font-style: normal; font-size: 10.5px; color: var(--text-dim); }
+.fxf-lomb { width: 7px; height: 13px; flex: none; color: var(--arcade-gold); }
 .fxf-pts { display: flex; align-items: baseline; gap: 6px; margin: 8px 0 6px; } .fxf-pts b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); } .fxf-pts span { font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--text-dim); }
 .fxf-tk { display: block; padding-top: 6px; border-top: 1px solid var(--card-border); font-size: 8.5px; font-weight: 700; letter-spacing: .1em; color: var(--text-dim); }
 .fxf-top { list-style: none; margin: 0; padding: 5px 0 0; display: grid; gap: 5px; }
