@@ -971,7 +971,10 @@
   const playoffCard = () => {
     const line = data.stats?.playoffTeams || data.playoffTeams || 6, sd = seeds(line).map((r) => r.owner); if (sd.length < 6) return "";
     const reg = regWk(), wk = data.weekly || [], lv = data.live?.week, o = me();
-    const ptsOf = (owner, week) => { const x = wk.find((r) => r.week === week && r.owner === owner); if (x) return { p: x.points, fin: true }; if (lv === week) { const mm = (data.live?.matchups || []).find((m) => m.away?.owner === owner || m.home?.owner === owner); const t = mm && (mm.away?.owner === owner ? mm.away : mm.home); if (t) { const on = (t.starters || []).some((q) => { const st = stOf(q); return st === "live" || st === "done"; }); return { p: Number(t.points) || 0, fin: false, live: on }; } } return null; };
+    const ptsOf = (owner, week) => { const x = wk.find((r) => r.week === week && r.owner === owner); if (x) return { p: x.points, fin: true }; if (lv === week) { const mm = (data.live?.matchups || []).find((m) => m.away?.owner === owner || m.home?.owner === owner); const t = mm && (mm.away?.owner === owner ? mm.away : mm.home); if (t) { const on = (t.starters || []).some((q) => { const st = stOf(q); return st === "live" || st === "done"; });
+        // Decided once ESPN says so, or once every starter on both sides has played (ESPN can take a day to flag it).
+        const done = !!mm.final || [mm.away, mm.home].every((s2) => (s2?.starters || []).length && s2.starters.every((q) => stOf(q) === "done"));
+        return { p: Number(t.points) || 0, fin: done, live: on && !done }; } } return null; };
     const game = (a, b, week) => { if (!a || !b) return { a, b, week }; const pa = ptsOf(a, week), pb = ptsOf(b, week); const fin = pa?.fin && pb?.fin; return { a, b, week, pa: pa?.p, pb: pb?.p, live: !fin && (pa?.live || pb?.live), w: fin ? (pa.p >= pb.p ? a : b) : null }; };
     const seedOf = (x) => sd.indexOf(x) + 1;
     const r1a = game(sd[3], sd[4], reg + 1), r1b = game(sd[2], sd[5], reg + 1);

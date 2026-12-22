@@ -27,7 +27,9 @@ export function holdLastWeek(now = Date.now()) {
   // The new week shows from Wednesday (Jake, Dec 16): Tuesday still shows the week just played.
   return day === "Tue";
 }
-export const freshFor = (now = Date.now()) => (inNflWindow(now) || flipHour(now) ? 2 * 60000 : 3 * 3600000);
+// Tuesday is when ESPN decides the week just played and sets the next
+// matchups, so the pull checks every 15 minutes that day.
+export const freshFor = (now = Date.now()) => (inNflWindow(now) || flipHour(now) ? 2 * 60000 : holdLastWeek(now) ? 15 * 60000 : 3 * 3600000);
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
@@ -208,11 +210,17 @@ export async function pullCurrentSeason(env, ownerMap, { force = false, now = Da
   try {
     // ESPN moves to the new week on Tuesday; the league keeps last week's
     // scoreboard up until Wednesday 9 PM Eastern, then shows the new week.
-    const hold = holdLastWeek(now);
-    const sp0 = cur.currentScoringPeriod, sp = sp0 && hold && sp0 > 1 && (cur.weeksPlayed || 0) >= sp0 - 1 ? sp0 - 1 : sp0;
-    if (sp) {
-      const wr = await fetch(`${url.split("?")[0]}?view=mTeam&view=mMatchup&view=mMatchupScore&scoringPeriodId=${sp}`, { headers: { Accept: "application/json" } });
-      if (wr.ok) { cur.live = buildLiveWeek(await wr.json(), ownerMap, sp !== sp0 ? sp : null); if (sp !== sp0) cur.live.held = true; }
+    // Which week that is comes from the points, not the calendar (Dec 22: on
+    // Tuesday ESPN was still on the semis, undecided, and stepping back a
+    // week showed week 14): ESPN's current week with points on the board is
+    // the week just played; only one nobody has scored in yet steps back.
+    const hold = holdLastWeek(now), sp0 = cur.currentScoringPeriod;
+    const weekOf = async (sp) => { const wr = await fetch(`${url.split("?")[0]}?view=mTeam&view=mMatchup&view=mMatchupScore&scoringPeriodId=${sp}`, { headers: { Accept: "application/json" } }); return wr.ok ? buildLiveWeek(await wr.json(), ownerMap, sp === sp0 ? null : sp) : null; };
+    if (sp0) {
+      let live = await weekOf(sp0);
+      const started = (lw) => (lw?.matchups || []).some((m) => (Number(m.home?.points) || 0) > 0 || (Number(m.away?.points) || 0) > 0);
+      if (hold && sp0 > 1 && live && !started(live)) { const prev = await weekOf(sp0 - 1); if (prev) { live = prev; live.held = true; } }
+      if (live) cur.live = live;
     }
   } catch (e) { cur.liveError = String(e.message || e).slice(0, 120); }
   // Bench regret by week, kept across pulls: what each owner scored against
