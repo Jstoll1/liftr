@@ -1405,7 +1405,7 @@
         ]
       },
       "regression": true,
-      "note": "Dec 19: the Chief gave the whole Bowl Blitz rules list; the next round is the CFP quarterfinals (W2, round 2), worth double: spread 4, favorite 2, underdog 6, lock +6/-6"
+      "note": "Dec 19: the Chief gave the whole Bowl Blitz rules list; the next round is the CFP quarterfinals (W2, round 2), worth double: spread 4, favorite 2, underdog 6, lock a flat +3/-3 since Dec 21"
     },
     {
       "source": "feature",
@@ -1465,6 +1465,30 @@
         ]
       },
       "note": "Dec 21: W2 locks are a flat +3 / -3 (never times the round): a locked QF spread pick is 4 + 3 = 7 if it covers, -3 if not (was +10 / -6)"
+    },
+    {
+      "source": "fix",
+      "id": "bb-week1-winpct",
+      "screen": "pickem",
+      "turns": [
+        "Why is Curt's win % for week 1 so low?"
+      ],
+      "checks": {
+        "noAsk": true,
+        "tools": [
+          "bowlBlitz"
+        ],
+        "must": [
+          "W1|week 1"
+        ],
+        "mustNot": [
+          "of 10",
+          "Dewitt already has 11",
+          "mostPointsPossible"
+        ]
+      },
+      "regression": true,
+      "note": "Dec 22: 'week 1' matched the season guard (week + number), so the Chief got the regular season's tools and answered from its last week (of 10, Dewitt 11). In Bowl Blitz week 1 is W1; the answer comes from bowlBlitz weekPrize (Curt's W1 WIN%)"
     }
   ]
 }

@@ -5081,7 +5081,10 @@ async function handleWeekChat(request, env, corsHeaders, url = new URL(request.u
   // week, so they are left out unless the question asks about the season.
   const bbMode = body?.context?.mode === "bowlblitz";
   const SEASON_WEEK = new Set(["window", "edge", "versus", "eliminations", "standings", "gameOdds", "chance", "endedNow", "scenarios", "needs", "picks", "tiebreaker"]);
-  const askedSeason = /regular season|this season'?s week|week \d+|last week|the season/i.test(String(messages[lastUser]?.content || ""));
+  // In Bowl Blitz "week 1" to "week 4" are its windows (W1-W4), not the
+  // season's weeks (Dec 22: "Curt's win % for week 1" got the season's last
+  // week); only the season by name or a week past 4 brings its tools back.
+  const askedSeason = /regular season|this season'?s week|week (?:[5-9]|1\d)\b|the season\b/i.test(String(messages[lastUser]?.content || ""));
   const chatTools = bbMode && !askedSeason ? WEEK_CHAT_TOOLS.filter((t) => !SEASON_WEEK.has(t.function.name)) : WEEK_CHAT_TOOLS;
   let logId = typeof body?.logId === "string" && body.logId.startsWith(WCHAT_LOG) ? body.logId : null;
   if (messages[messages.length - 1].role === "user") {
