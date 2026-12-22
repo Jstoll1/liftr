@@ -987,12 +987,12 @@
         <div class="fxf-pts">${won || cur != null ? `<b>${pts2(won ? (x === fin.a ? fin.pa : fin.pb) : cur)}</b><span>${won ? (won === x ? "CHAMPION" : "FINAL") : `PROJ ${pts2(pj)}`}</span>` : `<b>${pts2(pj)}</b><span>PROJECTED</span>`}</div>
         <small class="fxf-tk">TOP SCORERS · ${t && live ? "THIS WEEK" : "SEASON"}</small><ol class="fxf-top">${top4(x).map((p) => `<li>${hs(p)}<span>${esc(short(p.name))}</span><em>${t && live ? pts(p.v) : Math.round(p.v)}</em></li>`).join("")}</ol></div>`; };
     // How each got here: a bye or the first-round win, then the semifinal.
-    const beat = (g, x) => { const opp = g.a === x ? g.b : g.a, me2 = g.a === x ? g.pa : g.pb, them = g.a === x ? g.pb : g.pa; return `beat ${esc(opp)} ${pts(me2)}–${pts(them)}`; };
-    const pathOf = (x) => { const r1 = [r1a, r1b].find((g) => g.a === x || g.b === x), sf = [sfa, sfb].find((g) => g.a === x || g.b === x); return `<li><b>${esc(x)}</b><span>${r1 ? `R1 ${beat(r1, x)}` : "R1 bye"} <i>›</i> Semis ${sf ? beat(sf, x) : ""}</span></li>`; };
+    const step = (tag, g, x) => { if (!g) return `<li><i>${tag}</i><span><b>Bye</b><small>top-2 seed</small></span></li>`; const opp = g.a === x ? g.b : g.a, me2 = g.a === x ? g.pa : g.pb, them = g.a === x ? g.pb : g.pa; return `<li><i>${tag}</i><span><b>beat ${esc(opp)}</b><small>${pts(me2)}–${pts(them)}</small></span></li>`; };
+    const pathOf = (x) => { const r1 = [r1a, r1b].find((g) => g.a === x || g.b === x), sf = [sfa, sfb].find((g) => g.a === x || g.b === x); return `<ul class="fxf-path">${step("R1", r1, x)}${step("SF", sf, x)}</ul>`; };
     const head = won ? `🏆 ${esc(won)} IS CHAMPION` : live ? `<u></u>LIVE` : `WEEK ${wk}`;
     return `<div class="po fxf"><div class="po-h"><span class="po-hl"><span class="po-k">🏆 CHAMPIONSHIP</span><span class="po-wk${live && !won ? " on" : ""}">${head}</span></span><button type="button" class="po-chb" data-fxchamps="1">Previous Champions</button></div>
       <div class="fxf-vs">${side(a)}<span class="fxf-v">VS</span>${side(b)}</div>
-      <div class="fx-k2 fxf-k">HOW THEY GOT HERE</div><ul class="fxf-path">${pathOf(a)}${pathOf(b)}</ul></div>`;
+      <div class="fx-k2 fxf-k">HOW THEY GOT HERE</div><div class="fxf-paths">${pathOf(a)}<span></span>${pathOf(b)}</div></div>`;
   }
   const playoffCard = () => {
     const line = data.stats?.playoffTeams || data.playoffTeams || 6, sd = seeds(line).map((r) => r.owner); if (sd.length < 6) return "";
