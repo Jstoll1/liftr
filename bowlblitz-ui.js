@@ -343,8 +343,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     try { const pay = S.cfg?.payouts || { overall: [], windows: {} }, total = (pay.overall || []).reduce((a, b) => a + b, 0) + Object.values(pay.windows || {}).reduce((a, b) => a + b, 0); const paid = Object.entries(pay.windows || {}).reduce((a, [w, v]) => { const g = S.games.filter((x) => x.windowId === w && x.home && x.away); return a + (g.length && g.every((x) => x.status === "FINAL" || x.status === "VOID") ? v : 0); }, 0) + (S.games.find((g) => g.round === "NC")?.status === "FINAL" ? (pay.overall || []).reduce((a, b) => a + b, 0) : 0); window.BB_POT = { total: total || 2000, left: (total || 2000) - paid }; if (typeof renderPayouts === "function") renderPayouts(); } catch {}
     S.draft = { ...(S.entry.picks || {}) }; S.ticket = S.entry.ticket ? { ...S.entry.ticket } : {}; S.tb = S.entry.tiebreaker ?? null; S.tbs = { ...(S.entry.tbs || {}), ...(S.entry.tiebreaker != null && S.entry.tbs?.W4 == null ? { W4: S.entry.tiebreaker } : {}) }; S.bk = null; S.bkStage = null; S.bkEditing = false;
     const now = Date.now(), wins = S.cfg?.windows || [];
-    S.win = S.win || ([...wins].reverse().find((w) => now >= Date.parse(w.opensAt)) || wins[0])?.id;
+    S.win = S.win || activeWin(now);
   }
+  // The week being picked now: the latest window that has opened.
+  const activeWin = (now = Date.now()) => { const wins = S.cfg?.windows || []; return ([...wins].reverse().find((w) => now >= Date.parse(w.opensAt)) || wins[0])?.id || null; };
   const started = (g) => g.status === "LIVE" || g.status === "FINAL" || Date.now() >= Date.parse(g.kickoff);
   // A short note at the bottom of the screen, for taps that have nothing to change.
   const toast = (t) => { let el = document.getElementById("bbx-toast"); if (!el) { el = document.createElement("div"); el.id = "bbx-toast"; document.body.appendChild(el); } el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2600); };
@@ -1859,6 +1861,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     let seen = true; try { seen = !!localStorage.getItem("bb_rules_seen"); if (!seen && where !== "scores") localStorage.setItem("bb_rules_seen", "1"); } catch {}
     // Tapping Picks (even when already there) goes back to the top of Weekly Picks.
     S.tab = where === "scores" ? "standings" : !seen ? "rules" : "picks"; S.bkSteps = false; S.bkZoom = null;
+    // Opening Picks always lands on the week being picked now (W2 once it
+    // opens), even if the app was left open on an earlier week (Jake, Dec 22).
+    if (where !== "scores") S.win = activeWin() || S.win;
     try { (document.getElementById("app-scroll") || document.scrollingElement).scrollTo({ top: 0, behavior: "instant" }); } catch {}
     paint();
     if (!S.cfg || Date.now() - (S.loadedAt || 0) > 60000) { await load(); S.loadedAt = Date.now(); paint(); }
