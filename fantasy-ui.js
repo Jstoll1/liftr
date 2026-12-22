@@ -936,6 +936,8 @@
     let semis = ms.filter((m) => m.tier === "WINNERS_BRACKET");
     if (!semis.length) semis = ms.filter((m) => [m.away.owner, m.home.owner].some((o) => o === sd[0] || o === sd[1]));
     if (lv !== reg + 2 || semis.length !== 2) return "";
+    // Once both semis are decided the final card says it all (Jake, Dec 22).
+    if (semis.every((m) => m.final || [m.away, m.home].every((t) => (t?.starters || []).length && t.starters.every((q) => { try { return stOf(q) === "done"; } catch { return false; } })))) return "";
     const avg = {}; for (const r of stand()) avg[r.owner] = (Number(r.pointsFor) || 0) / Math.max(1, reg);
     const fin = (a, b) => ncdf((avg[a] - avg[b]) / (25 * Math.SQRT2));
     const rows = [];
@@ -968,6 +970,30 @@
   };
   // PLAYOFF DRAMA: the Chief's tabloid headlines on the playoff week just played.
   const dramaHtml = () => { const d = data.drama; if (!d?.items?.length) return ""; return `<div class="fx-sec fx-drama"><span class="fx-k2">🎭 PLAYOFF DRAMA <small>· ${(() => { const r = Number(data.live?.week) - regWk(); return r === 2 ? "SEMIFINAL PREVIEW" : r === 3 ? "CHAMPIONSHIP PREVIEW" : r === 1 ? "ROUND 1 PREVIEW" : `WEEK ${esc(d.week)}`; })()}</small></span><ul>${d.items.map((x, i) => `<li data-fxdrama="${i}" role="button" tabindex="0"><i aria-hidden="true">${esc(x.e)}</i><span><b>${esc(x.h)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ""}</span></li>`).join("")}</ul></div>`; };
+  function finalsCard({ r1a, r1b, sfa, sfb, fin, reg, lv, seedOf, sd }) {
+    const a = fin.a, b = fin.b, o = me(), wk = reg + 3, live = lv === wk;
+    const mm = live ? (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(a) && [m.away?.owner, m.home?.owner].includes(b)) : null;
+    const sideOf = (x) => (mm ? (mm.away?.owner === x ? mm.away : mm.home) : null);
+    // Projection: live, from the matchup (points so far plus what is left);
+    // before kickoff, the best lineup by season average.
+    const projOf = (x) => { const t = sideOf(x); if (t) { try { return outlook(t).exp; } catch {} } const r = data.rosters?.[x] || []; if (!r.length) return null; try { return optimal(r).lineup.reduce((n, l) => n + (Number(l.p?.avg) || 0), 0); } catch { return null; } };
+    const top4 = (x) => { const t = sideOf(x); const list = t?.starters?.length && live ? [...t.starters].sort((p, q) => (Number(q.points) || 0) - (Number(p.points) || 0)).map((p) => ({ ...p, v: Number(p.points) || 0, lab: "" })) : [...(data.rosters?.[x] || [])].filter((p) => p.slot !== "IR").sort((p, q) => (q.season || 0) - (p.season || 0)).map((p) => ({ ...p, v: p.season || 0, lab: " season" })); return list.slice(0, 4); };
+    const hs = (p) => p.id ? `<img class="fxf-hs" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${esc(p.id)}.png&w=96&h=70" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="fxf-hs"></span>`;
+    const short = (n) => { const w = String(n || "").split(" "); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : n; };
+    const won = fin.w, pts2 = (v) => (v == null ? "–" : pts(v));
+    const side = (x) => { const tm = data.teams?.[x] || {}, pj = projOf(x), t = sideOf(x), cur = t ? Number(t.points) || 0 : null;
+      return `<div class="fxf-side${x === o ? " me" : ""}${won ? (won === x ? " won" : " lost") : ""}" data-fxteam="${esc(x)}" role="button" tabindex="0" aria-label="Open ${esc(x)}'s team">
+        <div class="fxf-who"><i>${seedOf(x)}</i><b>${esc(x)}</b></div><small class="fxf-tm">${esc(tm.name || "")}</small>
+        <div class="fxf-pts">${won || cur != null ? `<b>${pts2(won ? (x === fin.a ? fin.pa : fin.pb) : cur)}</b><span>${won ? (won === x ? "CHAMPION" : "FINAL") : `PROJ ${pts2(pj)}`}</span>` : `<b>${pts2(pj)}</b><span>PROJECTED</span>`}</div>
+        <small class="fxf-tk">TOP SCORERS · ${t && live ? "THIS WEEK" : "SEASON"}</small><ol class="fxf-top">${top4(x).map((p) => `<li>${hs(p)}<span>${esc(short(p.name))}</span><em>${t && live ? pts(p.v) : Math.round(p.v)}</em></li>`).join("")}</ol></div>`; };
+    // How each got here: a bye or the first-round win, then the semifinal.
+    const beat = (g, x) => { const opp = g.a === x ? g.b : g.a, me2 = g.a === x ? g.pa : g.pb, them = g.a === x ? g.pb : g.pa; return `beat ${esc(opp)} ${pts(me2)}–${pts(them)}`; };
+    const pathOf = (x) => { const r1 = [r1a, r1b].find((g) => g.a === x || g.b === x), sf = [sfa, sfb].find((g) => g.a === x || g.b === x); return `<li><b>${esc(x)}</b><span>${r1 ? `R1 ${beat(r1, x)}` : "R1 bye"} <i>›</i> Semis ${sf ? beat(sf, x) : ""}</span></li>`; };
+    const head = won ? `🏆 ${esc(won)} IS CHAMPION` : live ? `<u></u>LIVE` : `WEEK ${wk}`;
+    return `<div class="po fxf"><div class="po-h"><span class="po-hl"><span class="po-k">🏆 CHAMPIONSHIP</span><span class="po-wk${live && !won ? " on" : ""}">${head}</span></span><button type="button" class="po-chb" data-fxchamps="1">Previous Champions</button></div>
+      <div class="fxf-vs">${side(a)}<span class="fxf-v">VS</span>${side(b)}</div>
+      <div class="fx-k2 fxf-k">HOW THEY GOT HERE</div><ul class="fxf-path">${pathOf(a)}${pathOf(b)}</ul></div>`;
+  }
   const playoffCard = () => {
     const line = data.stats?.playoffTeams || data.playoffTeams || 6, sd = seeds(line).map((r) => r.owner); if (sd.length < 6) return "";
     const reg = regWk(), wk = data.weekly || [], lv = data.live?.week, o = me();
@@ -992,6 +1018,10 @@
     const muId = (g) => { if (!g.a || !g.b || g.week !== lv) return null; const mm = (data.live?.matchups || []).find((m) => [m.away?.owner, m.home?.owner].includes(g.a) && [m.away?.owner, m.home?.owner].includes(g.b)); return mm ? mm.id : null; };
     const box = (g, cls) => `<div class="po-m ${cls}${g.live ? " live" : ""}${g.a === o || g.b === o ? " mine" : ""}${muId(g) != null ? " tap" : ""}"${muId(g) != null ? ` data-fxmu="${muId(g)}" role="button" tabindex="0"` : ""}>${g.live ? `<span class="po-lv"><u></u>LIVE</span>` : ""}${row(g.a, g.pa, g)}${row(g.b, g.pb, g)}</div>`;
     const champ = fin.w;
+    // Both semis decided: the card is the final (Jake, Dec 22): head to head,
+    // each side with its owner, team, projection and top four scorers, and
+    // how each got here, in place of the whole bracket and the odds table.
+    if (sfa.w && sfb.w) return finalsCard({ r1a, r1b, sfa, sfb, fin, reg, lv, seedOf, sd });
     const all = [r1a, r1b, sfa, sfb, fin], lost = all.find((g) => g.w && (g.a === o || g.b === o) && g.w !== o), inSd = sd.includes(o);
     const next = all.find((g) => !g.w && (g.a === o || g.b === o));
     const rnd = (g) => (g === fin ? "the final" : g === sfa || g === sfb ? "the semis" : "round 1");
