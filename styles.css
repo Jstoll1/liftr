@@ -11527,6 +11527,22 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
    read as a button and was tapped over and over). */
 .po-stage { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 9.5px; font-weight: 700; letter-spacing: .08em; } .po-stage span { color: var(--text-dim); } .po-stage span.on { color: var(--arcade-gold); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .fx-bh-n[data-fxteam], .fx-perf li[data-fxteam] { cursor: pointer; } .po-stage span.done { color: var(--text); } .po-stage i { font-style: normal; color: var(--text-dim); }
+/* The final, head to head (Jake, Dec 22). */
+.fxf-vs { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: 6px; margin-top: 10px; }
+.fxf-v { align-self: center; font-size: 10px; font-weight: 800; letter-spacing: .1em; color: var(--text-dim); }
+.fxf-side { min-width: 0; padding: 10px 9px; border: 1px solid var(--card-border); border-radius: 10px; background: rgba(0, 0, 0, .18); cursor: pointer; }
+.fxf-side.me { border-color: rgba(var(--neon-cyan-rgb), .55); } .fxf-side.won { border-color: var(--arcade-gold); background: rgba(var(--arcade-gold-rgb), .08); } .fxf-side.lost { opacity: .7; }
+.fxf-who { display: flex; align-items: center; gap: 6px; } .fxf-who i { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 5px; background: rgba(var(--arcade-gold-rgb), .15); color: var(--arcade-gold); font-style: normal; font-size: 11px; font-weight: 800; }
+.fxf-who b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 800; color: var(--text); }
+.fxf-tm { display: block; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--text-dim); }
+.fxf-pts { display: flex; align-items: baseline; gap: 6px; margin: 8px 0 6px; } .fxf-pts b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); } .fxf-pts span { font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--text-dim); }
+.fxf-tk { display: block; padding-top: 6px; border-top: 1px solid var(--card-border); font-size: 8.5px; font-weight: 700; letter-spacing: .1em; color: var(--text-dim); }
+.fxf-top { list-style: none; margin: 0; padding: 5px 0 0; display: grid; gap: 5px; }
+.fxf-top li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 5px; font-size: 11.5px; }
+.fxf-top li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); } .fxf-top li em { font-style: normal; font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+.fxf-hs { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; object-position: top; background: rgba(255, 255, 255, .06); display: block; }
+.fxf-k { margin: 12px 0 4px; } .fxf-path { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
+.fxf-path li { display: flex; gap: 8px; align-items: baseline; } .fxf-path b { flex: none; min-width: 58px; color: var(--text); } .fxf-path span { color: var(--text-dim); } .fxf-path i { font-style: normal; opacity: .6; margin: 0 2px; }
 .po-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 10px; align-items: center; }
 .po-c { position: relative; font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--text); padding-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .po-c::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--arcade-gold) 0 30%, var(--card-border) 30%); }
