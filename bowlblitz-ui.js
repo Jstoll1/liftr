@@ -1494,6 +1494,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   const bbLiveWeek = () => bbPrizeWeeks().find((w) => winLocked(w) && S.games.some((g) => g.windowId === w && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID")) || null;
   // Every member's chance (0-100) at that week's prize: the same numbers on
   // the leaderboard and the ticker, worked out once per score change.
+  // For Ask the Chief: the prize week being played and everyone's chance at it.
+  window.bbWeekChanceAll = () => { const w = bbLiveWeek(), c = w ? bbWeekChances(w) : null; return c ? { week: w, chances: c } : null; };
   function bbWeekChances(w) {
     if (!w || !S.allp?.games) return null;
     const key = `${w}|${S.st?.computedAt || ""}|${S.games.filter((g) => g.windowId === w).map((g) => `${g.status}${g.awayScore}-${g.homeScore}${g.clock || ""}`).join(",")}`;
