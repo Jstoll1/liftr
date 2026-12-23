@@ -5131,7 +5131,7 @@ async function handleWeekChat(request, env, corsHeaders, url = new URL(request.u
 // and the round ahead (all-time head to head, title history, seeds).
 // Playoff Drama, rewritten on the schedule (a page load's background time
 // is too short for the news reads and the long answer).
-const DRAMA_V = 18;
+const DRAMA_V = 19; // 19: start/sit lists and bench notes are not drama (Dec 23)
 async function dramaJob(env, force = false) {
   if (!env.OPENAI_API_KEY || !env.LIFTR_KV) return null;
   const cur = await env.LIFTR_KV.get(CURRENT_KEY, "json");
@@ -5223,13 +5223,13 @@ async function playoffDrama(env, cur, origin = "") {
   const BIG = /ruled out|out for (the )?season|\bout\b|doubtful|questionable|ir\b|injured reserve|torn|surgery|concussion|returns?|activated/i;
   // Player profile and landing pages are not news ("Khalil Shakir - NFL News,
   // Rumors, & Updates - FOX Sports" read as a juicy rumor, Dec 19): drop them.
-  const JUNK = /news,? rumors|rumors,? (&|and) updates|news (&|and) updates|latest news|player (page|profile)|\bprofile\b|\bbio\b|career stats|stats,? (height|news)|height|game log|depth chart|contract (details|info)|fantasy (football )?(news|outlook|projections|rankings|profile)|\bstats$|- stats|news, stats/i;
+  const JUNK = /news,? rumors|rumors,? (&|and) updates|news (&|and) updates|latest news|player (page|profile)|\bprofile\b|\bbio\b|career stats|stats,? (height|news)|height|game log|depth chart|contract (details|info)|fantasy (football )?(news|outlook|projections|rankings|profile)|\bstats$|- stats|news, stats|who should i (start|sit|draft|pick|play)|start[\/ ,]+(or )?sit|starts? (and|&) sits?|sleepers?|waiver|pickups?|adds? (and|&) drops?|\brankings?\b|tiers\b|\bdfs\b|draftkings|fanduel|\bprops?\b|best bets|lineup (advice|help)|must[- ]starts?|busts?\b|streamers?|(qb|rb|wr|te|flex|dst|k)s? to (start|sit|target|avoid)/i;
   // Titles from the news search can carry non-breaking spaces and entities
   // ("News,&nbsp;Rumors"), so test a normalized copy of headline and note.
   // A title that is just the player's name and a site ("Khalil Shakir -
   // FOX Sports") is a landing page too.
   const plain = (t) => String(t || "").replace(/&nbsp;|&#160;|\u00a0/gi, " ").replace(/&amp;/gi, "&").replace(/[\u2010-\u2015]/g, "-").replace(/\s+/g, " ").trim();
-  const isJunk = (x) => { const h = plain(x.headline), n = plain(x.note), nm = String(x.player || "").toLowerCase(); return JUNK.test(h) || JUNK.test(n.replace(/^via .*/i, "")) || (nm && new RegExp(`^${nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[-|:]`, "i").test(h) && h.split(/\s[-|]\s/).length >= 2 && !/\b(out|injur|questionable|doubtful|ruled|returns?|signs?|trade|arrest|suspend|retire|says|said)\b/i.test(h)); };
+  const isJunk = (x) => { const h = plain(x.headline), n = plain(x.note), nm = String(x.player || "").toLowerCase(); return JUNK.test(h) || JUNK.test(n.replace(/^via .*/i, "")) || (h.match(/,/g) || []).length >= 3 || (nm && new RegExp(`^${nm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[-|:]`, "i").test(h) && h.split(/\s[-|]\s/).length >= 2 && !/\b(out|injur|questionable|doubtful|ruled|returns?|signs?|trade|arrest|suspend|retire|says|said)\b/i.test(h)); };
   for (let i = wire.length - 1; i >= 0; i--) if (isJunk(wire[i])) wire.splice(i, 1);
   for (const x of wire) x.score = (JUICY.test(`${x.headline} ${x.note}`) ? 100 : 0) + (BIG.test(`${x.headline} ${x.note}`) ? 30 : 0) + (x.starter ? 10 : 0) + Math.min(10, (x.season || 0) / 30) + (/via /.test(x.note || "") ? 5 : 0);
   wire.sort((a, b) => b.score - a.score || b.at - a.at);
@@ -5258,7 +5258,9 @@ async function playoffDrama(env, cur, origin = "") {
     items = items.map((x) => ({ ...x, h: fix(x.h), d: fix(x.d), s: fix(x.s), f: x.f.map((y) => ({ k: fix(y.k), v: fix(y.v) })) })); }
   // The biggest news can't be skipped: if no story names the top news
   // player, it leads as breaking news on its own.
-  const topNews = wire.filter((x) => after.has(x.owner) && x.score >= 100)[0] || wire.filter((x) => after.has(x.owner) && x.score >= 30)[0];
+  // A bench player's injury note is not breaking news (Dec 23: a start/sit
+  // list led the drama for Curt's bench TE).
+  const topNews = wire.filter((x) => after.has(x.owner) && x.score >= 100)[0] || wire.filter((x) => after.has(x.owner) && x.starter && x.score >= 30)[0];
   if (topNews) { const last = String(topNews.player).split(/\s+/).pop(); if (!items.some((x) => new RegExp(`\\b${last}\\b`, "i").test(`${x.h} ${x.d} ${x.s}`))) { items = items.filter((x) => x.o[0] !== topNews.owner); items.unshift({ e: "🚨", h: String(topNews.headline).replace(/\s+-\s+[^-]+$/, "").slice(0, 90), d: `${topNews.player}, ${topNews.starter ? "a starter" : "on the bench"} for ${topNews.owner}`, s: `${String(topNews.headline).replace(/\s+-\s+[^-]+$/, "")}${topNews.note ? ` (${topNews.note})` : ""}. ${topNews.player} is ${topNews.starter ? "in" : "on the bench for"} ${topNews.owner}'s lineup this round.`, f: [{ k: topNews.player, v: topNews.starter ? "Starter" : "Bench" }], o: [topNews.owner] }); } }
   // A story that still repeats a landing page title is not news, and a
   // headline that says nothing happened ("Big news for Team Curt") is not
