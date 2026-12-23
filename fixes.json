@@ -679,6 +679,41 @@
       "at": 1797993308000,
       "commit": "48079b5a",
       "note": "The 5-minute Cloudflare check now pulls ESPN before it checks; scores no longer freeze when nobody has the app open"
+    },
+    {
+      "k": "stale-data",
+      "match": "not refreshed in",
+      "at": 1798034291000,
+      "commit": "0f3c9b3f",
+      "note": "Board reads are capped at 8s and retried once; a failed read keeps the board (it used to blank it and stop refreshing); last good board cached"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".bbw-my",
+      "at": 1798034291000,
+      "commit": "0f3c9b3f",
+      "note": "The pick tag in What If is a button: it sets that game to the pick hitting"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".bb-out-tag",
+      "at": 1798034291000,
+      "commit": "0f3c9b3f",
+      "note": "OPTED OUT explains itself on tap"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".ins-h",
+      "at": 1798034291000,
+      "commit": "0f3c9b3f",
+      "note": "Game info section headers count as reading, not a dead tap"
+    },
+    {
+      "k": "rage",
+      "match": ".fx-note",
+      "at": 1797455382000,
+      "commit": "19ba50e5",
+      "note": "The admin news readout moved off Fantasy to the Live menu"
     }
   ]
 }

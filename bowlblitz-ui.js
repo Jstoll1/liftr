@@ -46,7 +46,7 @@
 #bbx-sh .bbw-top { position: sticky; top: 0; z-index: 2; background: var(--bg2); padding-bottom: 6px; box-shadow: 0 8px 10px -8px rgba(0, 0, 0, .6); }
 #bbx-sh .bbw-hint { margin: 2px 0 4px; font-size: 12px; color: var(--text-dim); }
 #bbx-sh .bbw-path { margin-top: 16px; }
-#bbx-sh .bbw-st li s { font-size: 11px; } #bbx-sh .bbw-st .bbw-wp { font-size: 13px; } #bbx-sh .bbw-g { padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .06); } #bbx-sh .bbw-gh { display: flex; justify-content: space-between; align-items: center; gap: 8px; } #bbx-sh .bbw-gh b { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; } #bbx-sh .bbw-gh u { text-decoration: none; color: var(--text-dim); font-weight: 400; } #bbx-sh .bbw-gh small { font-size: 11px; color: var(--text-dim); white-space: nowrap; } #bbx-sh .bbw-my { display: block; font-style: normal; font-size: 11px; color: var(--neon-cyan); margin-top: 2px; } #bbx-sh .bbw-ob { display: flex; gap: 6px; margin-top: 6px; } #bbx-sh .bbw-ob button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--text); font: inherit; cursor: pointer; } #bbx-sh .bbw-ob button b { font-size: 12px; } #bbx-sh .bbw-ob button small { font-size: 10px; color: var(--text-dim); } #bbx-sh .bbw-ob button.pays { border-color: rgba(var(--neon-green-rgb), .35); } #bbx-sh .bbw-ob button.on { border-color: var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .12); } #bbx-sh .bbw-h2p { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 10px; } #bbx-sh .bbw-h2p i { font-style: normal; color: var(--text-dim); font-weight: 700; } #bbx .bb-apt th.bb-apth { padding-left: 0; padding-right: 0; vertical-align: bottom; } #bbx .bb-apt .bb-aps { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; } #bbx .bb-apt .bb-aps img { width: 14px; height: 14px; object-fit: contain; display: block; margin: 0; } #bbx .bb-apt .pick-cell { position: relative; } #bbx .bb-apt .pick-cell i.lk.bb-pk-lk { position: absolute; top: 1px; right: 0; width: 10px; height: 10px; font-style: normal; font-size: 7px; line-height: 10px; background-color: transparent; z-index: 1; } #bbx .bb-apw { margin-top: 6px; } #bbx .cd-chip.soon { color: var(--text-dim); border-color: var(--card-border); background: none; } #rank-sheet .rs-vs.bb-path, html.pro #rank-sheet .rs-vs.bb-path { color: #1a0a00 !important; background: linear-gradient(180deg, #ffe45e, var(--arcade-gold)) !important; border-color: transparent !important; font-family: inherit !important; font-size: 13px !important; font-weight: 800 !important; letter-spacing: .04em !important; line-height: 1 !important; width: auto !important; min-width: 64px; padding: 9px 14px !important; border-radius: 999px !important; box-shadow: 0 0 10px rgba(var(--arcade-gold-rgb), .35); } #bbx .bb-chev { flex: none; margin-left: 4px; font-style: normal; font-size: 16px; line-height: 1; color: var(--text-dim); opacity: .55; } #bbx .rank-hd .bb-chev, #bbx .bb-out .bb-chev { visibility: hidden; } #bbx .bbx-hint { margin: 8px 0 0; font-size: 12px; color: var(--text-dim); } #bbx .bbx-hint + .bbx-ties { margin-top: 2px; } #rank-sheet .rs-name small.bb-sub { display: block; white-space: normal; line-height: 1.35; cursor: pointer; }
+#bbx-sh .bbw-st li s { font-size: 11px; } #bbx-sh .bbw-st .bbw-wp { font-size: 13px; } #bbx-sh .bbw-g { padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .06); } #bbx-sh .bbw-gh { display: flex; justify-content: space-between; align-items: center; gap: 8px; } #bbx-sh .bbw-gh b { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; } #bbx-sh .bbw-gh u { text-decoration: none; color: var(--text-dim); font-weight: 400; } #bbx-sh .bbw-gh small { font-size: 11px; color: var(--text-dim); white-space: nowrap; } #bbx-sh .bbw-my { display: block; font: inherit; font-style: normal; font-size: 11px; color: var(--neon-cyan); margin-top: 2px; padding: 2px 0; background: none; border: 0; cursor: pointer; text-align: left; } #bbx-sh .bbw-my.on { color: var(--neon-green); } #bbx-sh .bbw-ob { display: flex; gap: 6px; margin-top: 6px; } #bbx-sh .bbw-ob button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; border-radius: 8px; border: 1px solid var(--card-border); background: none; color: var(--text); font: inherit; cursor: pointer; } #bbx-sh .bbw-ob button b { font-size: 12px; } #bbx-sh .bbw-ob button small { font-size: 10px; color: var(--text-dim); } #bbx-sh .bbw-ob button.pays { border-color: rgba(var(--neon-green-rgb), .35); } #bbx-sh .bbw-ob button.on { border-color: var(--neon-cyan); background: rgba(var(--neon-cyan-rgb), .12); } #bbx-sh .bbw-h2p { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 10px; } #bbx-sh .bbw-h2p i { font-style: normal; color: var(--text-dim); font-weight: 700; } #bbx .bb-apt th.bb-apth { padding-left: 0; padding-right: 0; vertical-align: bottom; } #bbx .bb-apt .bb-aps { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; } #bbx .bb-apt .bb-aps img { width: 14px; height: 14px; object-fit: contain; display: block; margin: 0; } #bbx .bb-apt .pick-cell { position: relative; } #bbx .bb-apt .pick-cell i.lk.bb-pk-lk { position: absolute; top: 1px; right: 0; width: 10px; height: 10px; font-style: normal; font-size: 7px; line-height: 10px; background-color: transparent; z-index: 1; } #bbx .bb-apw { margin-top: 6px; } #bbx .cd-chip.soon { color: var(--text-dim); border-color: var(--card-border); background: none; } #rank-sheet .rs-vs.bb-path, html.pro #rank-sheet .rs-vs.bb-path { color: #1a0a00 !important; background: linear-gradient(180deg, #ffe45e, var(--arcade-gold)) !important; border-color: transparent !important; font-family: inherit !important; font-size: 13px !important; font-weight: 800 !important; letter-spacing: .04em !important; line-height: 1 !important; width: auto !important; min-width: 64px; padding: 9px 14px !important; border-radius: 999px !important; box-shadow: 0 0 10px rgba(var(--arcade-gold-rgb), .35); } #bbx .bb-chev { flex: none; margin-left: 4px; font-style: normal; font-size: 16px; line-height: 1; color: var(--text-dim); opacity: .55; } #bbx .rank-hd .bb-chev, #bbx .bb-out .bb-chev { visibility: hidden; } #bbx .bbx-hint { margin: 8px 0 0; font-size: 12px; color: var(--text-dim); } #bbx .bbx-hint + .bbx-ties { margin-top: 2px; } #rank-sheet .rs-name small.bb-sub { display: block; white-space: normal; line-height: 1.35; cursor: pointer; }
 #rank-sheet .bb-hid { padding: 14px 4px; text-align: center; } #rank-sheet .bb-hid p { margin: 12px 0 0; font-size: 12px; color: var(--text-dim); }
 #rank-sheet .bb-hid-st { display: flex; justify-content: center; flex-wrap: wrap; } #rank-sheet .bb-hid-st span { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 12px; border-left: 1px solid rgba(255, 255, 255, .08); } #rank-sheet .bb-hid-st span:first-child { border-left: 0; }
 #rank-sheet .bb-hid-st b { font-family: 'Press Start 2P', monospace; font-size: 13px; color: var(--text); } #rank-sheet .bb-hid-st small { font-size: 9px; letter-spacing: .08em; color: var(--text-dim); } #rank-sheet .bb-sub .bb-champ-l { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; } #rank-sheet .bb-sub .bb-champ-l:empty { display: none; } #rank-sheet .bb-sub .bb-champ { display: inline-flex; vertical-align: -2px; font-size: inherit; gap: 3px; } #rank-sheet .bb-sub .bb-champ img { width: 13px !important; height: 13px !important; } html.blitz #sh2h-open { display: none !important; } #bbx .game-card { margin-bottom: 0; } #bbx .games-list { display: flex; flex-direction: column; gap: 12px; } html:not(.phone) #picks-screen #bbx .games-list, html:not(.phone) #bbx .games-list { display: flex; flex-direction: column; max-width: 720px; margin: 0 auto; } #bbx .games-list > .game-card { min-width: 0; width: 100%; box-sizing: border-box; }
@@ -323,25 +323,45 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // light (the 20-second live poll): only games and standings change during a
   // game, so settings, your entry and everyone's picks are kept; all picks
   // are fetched again only when a window locks (its picks come out).
+  // Every Worker read is capped (8 seconds, the answer included) and tried
+  // twice. Dec 22 a phone's board sat "not refreshed in 19 min": an iPhone
+  // fetch that never answers (after a network change or waking) had no time
+  // limit, so each 20-second refresh hung behind it.
+  const getJ = async (url, ms = 8000) => {
+    for (let i = 0; i < 2; i++) {
+      const ctl = typeof AbortController === "function" ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), ms);
+      try { const r = await fetch(url, ctl ? { signal: ctl.signal } : {}); if (r.ok) return await r.json(); } catch {} finally { clearTimeout(t); }
+      if (!i) await new Promise((ok) => setTimeout(ok, 1500));
+    }
+    return null;
+  };
+  // The last good board, so a cold open with the Worker unreachable still
+  // shows games instead of an empty screen.
+  const BBC = "bb_cache_v1";
   async function load(light) {
     const m = me(); light = !!(light && S.cfg && S.entry && m === S.loadedFor);
-    const apF = () => (m && m !== "Andrew" ? fetch(`${W}/bb/allpicks?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null);
+    const apF = () => (m && m !== "Andrew" ? getJ(`${W}/bb/allpicks?manager=${encodeURIComponent(m)}&t=${Date.now()}`) : null);
     // Every call at once: one round trip, not two (standings and all picks
     // used to wait for the first three).
-    const stP = Promise.all([fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null), light ? S.allp : apF()]);
+    const stP = Promise.all([getJ(`${W}/bb/standings?t=${Date.now()}`), light ? S.allp : apF()]);
     const [c, g, e] = await Promise.all([
-      light ? { config: S.cfg } : fetch(`${W}/bb/config?t=${Date.now()}`).then((r) => r.json()).catch(() => null),
-      fetch(`${W}/bb/games?t=${Date.now()}`).then((r) => r.json()).catch(() => null),
-      light ? { entry: S.entry } : m ? fetch(`${W}/bb/picks/me?manager=${encodeURIComponent(m)}${typeof loadAuth === "function" && loadAuth()?.manager === m ? `&token=${encodeURIComponent(loadAuth().token)}` : ""}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null,
+      light ? { config: S.cfg } : getJ(`${W}/bb/config?t=${Date.now()}`),
+      getJ(`${W}/bb/games?t=${Date.now()}`),
+      light ? { entry: S.entry } : m ? getJ(`${W}/bb/picks/me?manager=${encodeURIComponent(m)}${typeof loadAuth === "function" && loadAuth()?.manager === m ? `&token=${encodeURIComponent(loadAuth().token)}` : ""}&t=${Date.now()}`) : null,
     ]);
-    S.cfg = c?.config || null; S.games = g?.games || []; S.espn = g?.espn || null; S.entry = e?.entry || {};
+    // A failed read keeps what is on screen (it used to blank the board,
+    // which also stopped the live refresh: no game on, nothing to poll).
+    let cache = null; if (!g?.games || !c?.config) try { cache = JSON.parse(localStorage.getItem(BBC) || "null"); } catch {}
+    S.loadOk = !!g?.games;
+    S.cfg = c?.config || S.cfg || cache?.cfg || null; S.games = g?.games || (S.games.length ? S.games : cache?.games || []); S.espn = g?.espn || S.espn || null; S.entry = e?.entry || (!e && m && m === S.loadedFor ? S.entry : {}) || {};
+    if (g?.games && S.cfg) try { localStorage.setItem(BBC, JSON.stringify({ at: Date.now(), cfg: S.cfg, games: S.games })); } catch {}
     // An open gamecast for a Bowl Blitz game keeps its score and clock current.
     try { if (typeof sideLive === "object") for (const x of S.games) { const l = x.espnId && sideLive[`bb${x.espnId}`]; if (l) Object.assign(l, { state: x.status === "FINAL" ? "post" : x.status === "LIVE" ? "in" : "pre", completed: x.status === "FINAL", awayScore: x.awayScore ?? null, homeScore: x.homeScore ?? null, detail: x.status === "FINAL" ? "Final" : x.clock || "" }); } } catch {}
     // Kickoffs for app.js's start screen: a game on right now opens Scores.
     try { localStorage.setItem("bb_kicks", JSON.stringify(S.games.map((x) => [Date.parse(x.kickoff) || 0, x.status === "LIVE" ? 1 : x.status === "FINAL" || x.status === "VOID" ? 2 : 0]))); } catch {}
     // First load after opening the app on Picks while a game is live: go to Scores.
     if (!S.bootDone) { S.bootDone = true; if (S.where === "picks" && performance.now() < 15000 && S.games.some((x) => x.status === "LIVE") && typeof showScoreboard === "function") setTimeout(() => showScoreboard(), 0); }
-    [S.st, S.allp] = await stP; S.loadedFor = m;
+    { const [st0, ap0] = await stP; S.st = st0 || S.st || null; S.allp = ap0 ?? (light ? S.allp : null); } S.loadedFor = m;
     { const sig = (S.cfg?.windows || []).filter((w) => winLocked(w.id)).map((w) => w.id).join(); if (light && sig !== S.lockSig) S.allp = (await apF()) ?? S.allp; S.lockSig = sig; }
     // The season Pot's jackpot line shows the Bowl Blitz pot: $2,000 less
     // the prizes already decided (a window's $200 once its games are final).
@@ -977,7 +997,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const isOut = LWC ? pct === 0 : r.alive && !r.alive.top3;
       const wp = pct == null || pre ? `<span class="ranking-dots" aria-hidden="true"></span>` : `<span class="rank-wp${pct >= 50 ? " hot" : ""}${isOut ? " out" : ""}" title="${LWC ? `Chance to win ${LW}'s prize` : "Chance to finish first"}"><span class="rank-wp-bar"><i style="width:${Math.max(pct, pct > 0 ? 2 : 0).toFixed(1)}%"></i></span><b>${isOut ? "OUT" : pct > 99.5 ? "99%+" : pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`}</b></span>`;
       return `<div class="ranking-row${i === 0 && r.overall > 0 ? " rank-1" : ""}${top > 0 && r.overall === top ? " leads" : ""}${tier ? " tier-break" : ""}${r.manager === mine ? " is-me" : ""}"><div class="ranking-main" role="button" tabindex="0" data-bbwho="${esc(r.manager)}"><span class="ranking-place${r.overall > 0 && pl.n <= 3 ? ` medal m${pl.n}` : ""}">${pl.tied ? "T" : ""}${pl.n}</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span><span class="ranking-lock">${sub}</span></span><i class="rank-live mid${r.live > 0 ? " on" : r.live < 0 ? " neg" : r.live === 0 ? " zero" : ""}">${r.live ? `${r.live > 0 ? "+" : "−"}${Math.abs(r.live)}` : liveOn && r.live === 0 ? "0" : "–"}</i>${wp}${pre ? "" : `<span class="rank-wk">${sgn(r.windows?.[RW] || 0)}</span>`}<span class="ranking-score">${r.overall < 0 ? `−${Math.abs(r.overall)}` : r.overall}</span><i class="bb-chev" aria-hidden="true">›</i></div></div>`;
-    }).join("") + outRows.map((r) => `<div class="ranking-row bb-out"><div class="ranking-main"><span class="ranking-place">–</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span></span><span class="bb-out-tag">OPTED OUT</span></div></div>`).join("");
+    }).join("") + outRows.map((r) => `<div class="ranking-row bb-out"><div class="ranking-main"><span class="ranking-place">–</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span></span><span class="bb-out-tag" role="button" tabindex="0">OPTED OUT</span></div></div>`).join("");
     return `${head("lb", "🏈 BOWL BLITZ", true, pre ? "" : wi)}<div class="rankings-list">${hd}${rows}</div><p class="bbx-none bbx-hint">Tap a name for picks and Path to win.</p><p class="bbx-none bbx-ties" role="button" tabindex="0" data-bbinfo="Overall tie: the closest guess on the title game total wins; still tied, most playoff picks right. A W1 or W2 prize tie goes to that window’s tiebreaker guess.">Ties: closest title game total, then most playoff picks right. ⓘ</p>`;
   }
   // 📋 How it works: the rules and scoring on one page, plain and short.
@@ -1484,7 +1504,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       <p class="bbw-note">${sample ? `${N.toLocaleString()} of ${combos.toLocaleString()} combinations sampled` : `Every combination of the ${free.length} game${free.length === 1 ? "" : "s"} not set, ${combos.toLocaleString()} in all`}, weighted by the odds (the line, and the score for a live game), the same model as the board. Ties for first split. Only games in locked windows count, so this can differ from the board's chance.</p>
       <label class="bbw-who">Path for <select data-wiwho="1">${M.map((n) => `<option value="${esc(n)}"${n === focus ? " selected" : ""}>${nm(n)}</option>`).join("")}</select></label></div>`;
     const games = open.map((g) => { const k = WI.sel[g.id], mp = ap.picks?.[focus]?.[g.id], live = g.status === "LIVE";
-      const tag = mp?.team ? `<em class="bbw-my">${nm(focus).slice(0, 6)}: ${esc(shortOf(mp.team))} ${mp.mode === "ATS" ? `${mp.team === g.favorite ? "−" : "+"}${wiLine(g)}` : "SU"}${mp.lock ? " 🔒" : ""}</em>` : "";
+      // Tapping their pick sets the game to it hitting (it was a dead tap, Dec 22).
+      const myK = !mp?.team ? "" : !g.favorite ? (mp.team === g.home ? "hw" : "aw") : mp.team === g.favorite ? "fc" : "dw";
+      const tag = mp?.team ? `<button type="button" class="bbw-my${k === myK ? " on" : ""}" data-wiset="${esc(g.id)}" data-wik="${myK}" aria-label="Set ${esc(nm(focus))}'s pick to hit">${nm(focus).slice(0, 6)}: ${esc(shortOf(mp.team))} ${mp.mode === "ATS" ? `${mp.team === g.favorite ? "−" : "+"}${wiLine(g)}` : "SU"}${mp.lock ? " 🔒" : ""}${k === myK ? " ✓" : " · set it"}</button>` : "";
       return `<div class="bbw-g${k ? " set" : ""}"><div class="bbw-gh"><b>${lgS(g.awayId, 16)}${esc(shortOf(g.away))} <u>at</u> ${lgS(g.homeId, 16)}${esc(shortOf(g.home))}</b><small>${live ? `LIVE ${g.awayScore}–${g.homeScore}` : esc(fmt(g.kickoff))}</small></div>${tag}<div class="bbw-ob">${wiOpts(g).map((o) => { const pays = (gain[g.id][o.k][focus] || 0) > 0; return `<button type="button" class="${k === o.k ? "on" : ""}${!k && wiNow(g) === o.k ? " now" : ""}${pays ? " pays" : ""}" data-wig="${esc(g.id)}" data-wik="${o.k}">${o.team ? `<b>${esc(o.team)}</b>` : ""}<small>${o.lab}</small>${pays ? `<em class="bbw-pts">+${gain[g.id][o.k][focus]}</em>` : ""}</button>`; }).join("")}</div></div>`; }).join("");
     const set = Object.keys(WI.sel).length; WI.winSel = winSel;
     const keep = document.querySelector("#bbx-sh .bbw-top") ? document.querySelector("#bbx-sh .bbx-shb")?.scrollTop || 0 : 0;
@@ -1817,6 +1839,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const gt = t.closest("#bbx [data-bbgame]"); if (gt) { tk("bb-game", gt.dataset.bbgame); return openGameTap(gt.dataset.bbgame); }
     const wr = t.closest("#bbx [data-bbwho]"); if (wr) { tk(wr.classList.contains("bbx-vsb") ? "bb-vs" : "bb-player", wr.dataset.bbwho); return openPlayer(wr.dataset.bbwho); }
     if (t.closest("#bbx [data-bbwhatif]")) { tk("bb-whatif", me() || ""); return openWhatIf(); }
+    if (t.closest("#bbx .bb-out-tag")) { tk("bb-out-tag", ""); return toast("Opted out: not playing Bowl Blitz this season, so no picks or points"); }
     if (t.closest("#bbx [data-bbh2h]")) { const r = openH2H(); tk("bb-h2h-open", H2.a && H2.b ? `${H2.a} vs ${H2.b}` : ""); return r; }
     if (!t.closest("#bbx")) return;
     const info = t.closest("#bbx [data-bbinfo]"); if (info && !t.closest("input:not([disabled]), button:not([disabled])")) { tk("bb-info", info.dataset.bbinfo.slice(0, 40)); return toast(info.dataset.bbinfo); }
@@ -1917,7 +1940,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (where !== "scores") { S.win = activeWin() || S.win; S.autoWin = S.win; }
     try { (document.getElementById("app-scroll") || document.scrollingElement).scrollTo({ top: 0, behavior: "instant" }); } catch {}
     paint();
-    if (!S.cfg || Date.now() - (S.loadedAt || 0) > 60000) { await load(); S.loadedAt = Date.now(); paint(); }
+    if (!S.cfg || Date.now() - (S.loadedAt || 0) > 60000) { await load(); if (S.loadOk) S.loadedAt = Date.now(); paint(); }
     clearInterval(S.tick); S.tick = setInterval(() => { const cd = document.querySelector("#bbx .bbx-cd"); if (!cd) return; const h = countdownHtml(S.games.filter((g) => g.windowId === S.win)); if (h) cd.outerHTML = h; if (winLocked(S.win) !== S.lockedAtPaint) paint(); }, 1000);
   }
   // Swipe the game cards left or right for the next or previous round. Only
@@ -1964,7 +1987,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const on = S.games.filter((g) => g.espnId && (g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3)));
     if (!on.length) { WD.miss = {}; return; }
     const age = Date.now() - (S.loadedAt || Date.now());
-    if (age > 120e3 && !document.getElementById("bbx-sh")) { WS.stuck++; wdNote(`Bowl Blitz board: not refreshed in ${Math.round(age / 60e3)} min`); }
+    if (age > 120e3 && !document.getElementById("bbx-sh")) { WS.stuck++; wdNote(`Bowl Blitz board: not refreshed in ${Math.round(age / 60e3)} min${S.pollFail ? ` (${S.pollFail} refreshes failed)` : S.polling ? " (a refresh is hanging)" : ""}`); }
     // How old the Worker's ESPN copy was when this board last fetched it
     // (the board's own age is the check above).
     const sync = S.espn?.at && S.loadedAt ? S.loadedAt - S.espn.at : 0;
@@ -1991,10 +2014,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (document.hidden || !document.getElementById("bbx") || (S.polling && Date.now() - (S.pollAt || 0) < 60e3)) return;
     const on = S.games.some((g) => g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3));
     if (!on || document.getElementById("bbx-sh")) return;
-    S.polling = true; S.pollAt = Date.now(); try { const keep = { draft: S.draft, tb: S.tb, bk: S.bk, bkStage: S.bkStage, bkEditing: S.bkEditing }; const was = S.pollSig; await load(true); Object.assign(S, keep); S.loadedAt = Date.now();
+    S.polling = true; S.pollAt = Date.now(); try { const keep = { draft: S.draft, tb: S.tb, bk: S.bk, bkStage: S.bkStage, bkEditing: S.bkEditing }; const was = S.pollSig; await load(true); Object.assign(S, keep); if (!S.loadOk) { S.pollFail = (S.pollFail || 0) + 1; return; } S.pollFail = 0; S.loadedAt = Date.now();
       // Nothing new (no score, clock, standing or pick changed): keep the page
       // as it is. A repaint rebuilt every card and logo every 20 seconds.
-      S.pollSig = JSON.stringify([S.games, S.st && { ...S.st, computedAt: 0 }, S.allp, S.lockSig]); if (S.pollSig !== was) paint(); } finally { S.polling = false; }
+      S.pollSig = JSON.stringify([S.games, S.st && { ...S.st, computedAt: 0 }, S.allp, S.lockSig]); if (S.pollSig !== was) paint(); } catch {} finally { S.polling = false; }
   }
   setInterval(bbPoll, 20000);
   // The season Pot carries the Bowl Blitz money table under its jackpot line.
