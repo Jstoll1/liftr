@@ -84,6 +84,15 @@ One look everywhere, a clean arcade, not a funhouse:
   screenshot with animations finished (not disabled) so the check matches
   a real phone.
 
+## Phones load the .min files
+`index.html` loads `app.min.js`, `styles.min.css`, `history.min.css` and
+`themes/pro.min.css`, and `app.min.js` loads the other `*.min.js`.
+`node scripts/stamp.mjs` writes every `.min` file from its source (esbuild:
+whitespace, comments and syntax only, so function names survive in error
+reports). Edit the source files, never a `.min`. The stamp needs esbuild
+(`npm i --no-save esbuild@0.24.2`); without it the `.min` files are plain
+copies. The Stamp Action installs it and rebuilds on every push.
+
 ## Pushing to main: one deploy at a time
 Every push to main starts a GitHub Pages deploy, and a new push cancels the
 one still running. Before pushing again, check the last "pages build and

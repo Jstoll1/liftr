@@ -21,6 +21,9 @@ on:
       - "ask-ui.js"
       - "fantasy-ui.js"
       - "lightning-ui.js"
+      - "bowlblitz-ui.js"
+      - "themes/**"
+      - "scripts/stamp.mjs"
       - "icons/**"
 
 permissions:
@@ -40,8 +43,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Write the stamp
-        run: node scripts/stamp.mjs
+      - name: Write the stamp (and the minified copies phones load)
+        run: |
+          npm i --no-save --no-package-lock esbuild@0.24.2
+          node scripts/stamp.mjs
       - name: Commit it
         run: |
           git config user.name "github-actions[bot]"
