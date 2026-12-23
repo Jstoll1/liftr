@@ -1498,6 +1498,29 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 .ct-rep { margin: 8px 0 0; max-height: 50vh; overflow: auto; white-space: pre-wrap; font-size: 11px; line-height: 1.4; color: rgba(255, 255, 255, .8); }
 .ct-bad { color: #ff6b9a; font-weight: 600; }
 .bbs-t { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; } .bbs-t th { font-size: 10px; letter-spacing: .06em; color: var(--text-dim, #8a93a6); font-weight: 600; text-align: center; padding: 2px 4px; } .bbs-t td { text-align: center; padding: 5px 4px; border-top: 1px solid rgba(255, 255, 255, .06); white-space: nowrap; } .bbs-t td:first-child { text-align: left; } .bbs-t td.ok { color: #3ddc84; } .bbs-t td.bad { color: #ff5c8a; }
+/* The journey: one stop per screen down a thin rail. */
+.jr { list-style: none; margin: 0; padding: 6px 14px 12px 66px; border-top: 1px solid var(--line); }
+.jr-s { position: relative; padding: 8px 0 8px 18px; }
+.jr-s::before { content: ""; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: var(--line2); }
+.jr-s:first-child::before { top: 15px; }
+.jr-s:last-child::before { bottom: calc(100% - 15px); }
+.jr-s:only-child::before { display: none; }
+.jr-s::after { content: ""; position: absolute; left: 0; top: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); }
+.jr-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.jr-h b { font-size: 14px; font-weight: 700; color: var(--text); }
+.jr-h span { font-size: 12px; color: var(--meta); white-space: nowrap; }
+.jr-rs { display: grid; gap: 5px; margin-top: 7px; }
+.jr-r { display: grid; grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: 13px; }
+.jr-r span { color: var(--meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jr-r i { height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; }
+.jr-r s { display: block; height: 100%; border-radius: 3px; background: var(--cyan); opacity: .75; }
+.jr-r b { font-size: 12px; font-weight: 600; color: var(--text); min-width: 4.2em; text-align: right; }
+.jr .acts, .feed .jr .acts, .gv .jr .acts { margin: 6px 0 0; padding: 0; border: 0; }
+.jr .acts li { grid-template-columns: 58px minmax(0, 1fr); padding: 4px 0; font-size: 13.5px; }
+.jr-f { margin-top: 5px; font-size: 12px; color: var(--dim); }
+@media (max-width: 560px) { .jr { padding-left: 16px; } }
+.gv .jr { padding: 4px 8px 8px 8px; border-top: 0; }
+@media (max-width: 520px) { .gv .jr { padding-left: 10px; } }
 </style>
 </head>
 <body>
@@ -2614,11 +2637,42 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       [/^Asked/i, "They asked the Chief a question."],
       [/^⚠/, "Something went wrong for them here: a failed tap, error or slow load."],
     ];
-    const explain = (t) => { const out = []; for (const [re, f] of EXPLAIN) { const m = t.match(re); if (m) out.push(typeof f === "string" ? f : f(m)); } return out.slice(0, 3).join(" ") || "An action they took in the app."; };
+    const explain = (t) => { const out = []; for (const [re, f] of EXPLAIN) { const m = t.match(re); if (m) out.push(typeof f === "string" ? f : f(m)); } return out.slice(0, 3).join(" "); };
+    // The journey: one stop per screen, in order. Each stop shows how long
+    // they stayed, what they read (bars, from the app's read timer) and what
+    // they tapped, then how far they scrolled. Reads arrive when a screen is
+    // left, so they belong to the stop they close.
+    const readSecs = (d) => { const m = String(d || "").match(/(?:(\d+) min)?\s*(?:(\d+)s)?/); return (Number(m?.[1]) || 0) * 60 + (Number(m?.[2]) || 0); };
+    const readLab = (a) => a.replace(/^Read /, "").replace(/^(the |their )/, "").replace(/^Bowl Blitz /, "").replace(/ \(Bowl Blitz\)$/, "").replace(/^\w/, (c) => c.toUpperCase());
+    const liOf = (s, a, fresh) => { const pid = `${s.n}|${a.at}`, ex = explain(a.a + (a.d ? ` ${a.d}` : "")); return `<li class="${fresh && a.ids.some((x) => st.fresh.has(x)) ? "new" : ""}${/^⚠/.test(a.a) ? " iss" : ""}${a.go ? " go" : ""}${st.pv?.id === pid ? " on" : ""}" data-pid="${esc(pid)}"${ex ? ` data-ex="${esc(ex)}"` : ""}${a.go ? ` data-go="${esc(a.go)}" data-who="${esc(s.n)}" data-at="${a.at}" data-what="${esc(a.a + (a.d ? ` ${a.d}` : ""))}" tabindex="0" role="button"` : ""}><time class="num">${esc(hm(a.at))}</time><span>${esc(a.a)}${a.d || a.x > 1 ? `<em>${esc([a.d, a.x > 1 ? `${a.x} times` : ""].filter(Boolean).join(" · "))}</em>` : ""}${a.go ? `<i class="peek" aria-hidden="true">▸</i>` : ""}</span>${ex && EXO.has(pid) ? `<div class="exp">${esc(ex)}</div>` : ""}</li>`; };
+    const journeyOf = (s, fresh) => {
+      const stops = []; let cur = null;
+      const open = (nm, at) => (cur = { nm, at, named: !!nm, items: [], reads: [], len: "", foot: "" }, stops.push(cur), cur);
+      for (const a of s.acts) {
+        const go = a.a.match(/^Went to (.+)$/), left = a.a.match(/^Left (.+?) after (.+)$/);
+        if (go) { open(go[1], a.at); cur.stay = a.d || ""; continue; }
+        if (left) { const c = cur && (cur.nm === left[1] || !cur.named) ? cur : null; const t = c || open(left[1], a.at); t.nm = left[1]; t.named = true; t.len = left[2]; t.foot = a.d || ""; cur = null; continue; }
+        if (!cur) open("", a.at);
+        if (/^Read /.test(a.a) && readSecs(a.d)) {
+          // A read flushes as the screen changes, so it can land just after
+          // the next stop opens: give it back to the screen it belongs to.
+          const home = /pick cards|tiebreaker|countdown|their bracket/i.test(a.a) ? "Picks" : "Scores", prev = stops[stops.length - 2];
+          const to = cur.nm !== home && prev?.nm === home && a.at - cur.at < 5000 ? prev : cur;
+          to.reads.push({ l: readLab(a.a), n: readSecs(a.d), d: a.d });
+        } else cur.items.push(a);
+      }
+      const max = Math.max(1, ...stops.flatMap((t) => t.reads.map((r) => r.n)));
+      const endAt = s.live ? Date.now() : s.end;
+      return `<ol class="jr">${stops.map((t, i) => {
+        const reads = t.reads.sort((a, b) => b.n - a.n).map((r) => `<div class="jr-r"><span>${esc(r.l)}</span><i><s style="width:${Math.max(4, (r.n / max) * 100).toFixed(0)}%"></s></i><b class="num">${esc(r.d)}</b></div>`).join("");
+        const stay = t.len || (stops[i + 1] || endAt > t.at ? dur(Math.max(1000, (stops[i + 1]?.at ?? endAt) - t.at)) : "");
+        return `<li class="jr-s"><div class="jr-h"><b>${esc(t.nm || "In the app")}</b><span class="num">${esc(hm(t.at))}${stay ? ` · ${esc(stay)}` : ""}</span></div>${reads ? `<div class="jr-rs">${reads}</div>` : ""}${t.items.length ? `<ul class="acts">${t.items.map((a) => liOf(s, a, fresh)).join("")}</ul>` : ""}${t.foot ? `<div class="jr-f">${esc(t.foot)}</div>` : ""}</li>`;
+      }).join("")}</ol>`;
+    };
     const BADGES = [[/Saw a message from the Chief/, "💬", () => "saw your message"], [/Answered the Chief/, "✅", (d) => /thank/i.test(d) || !d ? "thanked you" : `replied: ${d}`], [/Saved a pick|Chang/, "✏️", () => "changed picks"], [/Opened a player card/, "🔍", (d) => d ? `${d}'s card` : "player card"], [/^Opened (.+?)'s? Bowl Blitz card/, "🔍", (d, a) => `${a.match(/^Opened (.+?)'s? Bowl Blitz card/)[1]}'s card`], [/^Opened the (.+) section in game info/, "📂", (d, a) => a.match(/^Opened the (.+) section/)[1]], [/^Read how ties are broken/, "📘", () => "tie rules"], [/^Read the Bowl Blitz rules/, "📘", () => "rules"], [/^Opened bracket standings/, "🏆", () => "brackets"], [/^Opened (.+?)'s? full bracket/, "🏆", (d, a) => `${a.match(/^Opened (.+?)'s? full bracket/)[1]}'s bracket`], [/^Opened Bowl Blitz all picks/, "📋", () => "all picks"], [/^Opened their bracket/, "🏆", () => "bracket"], [/^Opened Bowl Blitz What If/, "🔮", () => "What If"], [/^Tapped the TB tag/, "🎯", () => "TB tag"], [/^(Flipped between|Went back to|Tapped their standing|Opened the Bowl Blitz board|Closed |🧠 Opened Ask Chief)/, null], [/^Closed .+ path/, null], [/Asked Chief|Asked the history/, "❓", (d) => d ? `“${d.replace(/^“|”$/g, "")}”` : "asked the Chief"], [/Path to Win/i, "▶", (d, a) => { const m = String(a).match(/^Ran (.+?)'s? Path to Win/); return m ? `${m[1]}'s path` : d ? `Path ${d}` : "Path to Win"; }], [/Compared two players/, "⚔", (d) => d ? `VS ${d}` : "head to head"], [/Opened everyone's picks/, "📋", () => "everyone's picks"], [/^(Opened a live score|Watched a game|Opened game info|Opened a finished game|Opened the game)/i, "🏈", (d) => String(d || "a game").replace(/ · .*$/, "")], [/^⚠/, "⚠", (d, a) => a.replace(/^⚠\s*/, "")]];
     const where = (a) => a.replace(/^(Went to |Looked at (the )?|Scrolled \d+% of )/, "").replace(/^game scores$/i, "Scores").replace(/^leaderboard$/i, "Scores");
     const sumOf = (acts) => {
-      const real = acts.filter((a) => !PASSIVE.test(a.a) && !/^Tapped\b/.test(a.a));
+      const real = acts.filter((a) => !PASSIVE.test(a.a) && !/^Tapped\b/.test(a.a) && !/^(Read .+|Left .+ after .+)$/.test(a.a));
       const screens = [...new Set(acts.filter((a) => PASSIVE.test(a.a) && !/^Left from /.test(a.a)).map((a) => where(a.a)))];
       // One chip per thing they did, with who or what it was about.
       const chips = [];
@@ -2629,6 +2683,9 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
         const txt = b ? `${b[1]} ${b[2](d, a.a)}` : a.a.replace(/^🧠 /, "");
         if (!chips.includes(txt)) chips.push(txt);
       }
+      // The longest read leads: what held them.
+      const rd = acts.filter((a) => /^Read /.test(a.a) && readSecs(a.d)).sort((a, b) => readSecs(b.d) - readSecs(a.d))[0];
+      if (rd && readSecs(rd.d) >= 10) chips.unshift(`👀 ${readLab(rd.a)} ${rd.d}`);
       const badges = chips.slice(0, 6).map((t) => `<span class="vb">${esc(t)}</span>`).join("") + (chips.length > 6 ? `<span class="vb more">+${chips.length - 6}</span>` : "");
       const line = screens.length ? `on ${screens.slice(0, 4).join(" · ")}` : chips.length ? "" : "opened, nothing tapped";
       return { line, badges, real };
@@ -2650,7 +2707,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const fresh = s.acts.some((a) => a.ids.some((x) => st.fresh.has(x))) || st.fresh.has(`${s.n}|${s.start}|in`);
       return `<div class="sess t-${tier}${issues.length ? errs.length ? " bad" : " warn" : ""}${open ? " open" : " shut"}${s.live ? " live" : ""}${st.fresh.has(`${s.n}|${s.start}|in`) ? " fresh" : ""}${st.focus === id ? " focus" : ""}" data-v="${esc(id)}">
         <div class="sh" data-open="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}">${av(s.n, "lg", s.live)}<div class="who"><div class="nm"><span class="nmt">${esc(name(s.n))}</span>${!s.live && s.end > seenBase.at ? `<i class="newb">NEW</i>` : ""}</div><div class="meta num">${esc(meta)}</div>${(() => { const sm = sumOf(s.acts); return `${sm.line ? `<div class="vline">${esc(sm.line)}</div>` : ""}`; })()}</div><div class="sh-r">${s.live ? `<span class="badge num" data-since="${s.since}">${clock(now - s.since)}</span>` : `<span class="tia num"><b>${esc(dur(ms))}</b><small>in app</small></span>`}<i class="vcar">${open ? "Close ▴" : "Open ▾"}</i>${open ? `<button type="button" class="cp${st.copied === id ? " ok" : ""}" data-copy="${esc(id)}" aria-label="Copy ${esc(name(s.n))}'s visit" title="Copy this visit">${st.copied === id ? "✓ Copied" : COPY_ICON}</button>` : ""}</div>${(() => { const sm = sumOf(s.acts); return sm.badges ? `<div class="vbs sh-vbs">${sm.badges}</div>` : ""; })()}</div>
-        ${s.acts.length && open ? `<ul class="acts">${acts.map((a) => { const pid = `${s.n}|${a.at}`; return `<li class="${a.ids.some((x) => st.fresh.has(x)) && fresh ? "new" : ""}${/^⚠/.test(a.a) ? " iss" : ""}${a.go ? " go" : ""}${st.pv?.id === pid ? " on" : ""}" data-pid="${esc(pid)}" data-ex="${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}"${a.go ? ` data-go="${esc(a.go)}" data-pid="${esc(pid)}" data-who="${esc(s.n)}" data-at="${a.at}" data-what="${esc(a.a + (a.d ? ` ${a.d}` : ""))}" tabindex="0" role="button"` : ""}><time class="num">${esc(hm(a.at))}</time><span>${esc(a.a)}${a.d || a.x > 1 ? `<em>${esc([a.d, a.x > 1 ? `${a.x} times` : ""].filter(Boolean).join(" · "))}</em>` : ""}${a.go ? `<i class="peek" aria-hidden="true">▸</i>` : ""}</span>${EXO.has(pid) ? `<div class="exp">${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}</div>` : ""}</li>`; }).join("")}</ul>` : ""}
+        ${s.acts.length && open ? journeyOf(s, fresh) : ""}
       </div>`;
     };
     // Inside a group: one line per visit (time, device, length, what it
@@ -2663,7 +2720,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const sm = sumOf(s.acts), chipsHtml = sm.badges && sm.badges.trim() ? sm.badges : "";
       return `<div class="gv${open ? " open" : ""}${issues.length ? " warn" : ""}" data-v="${esc(id)}">
         <div class="gv-h" data-open="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"><time class="num">${esc(hm(s.start))}</time><span class="gv-d num">${esc(dur(ms))}${s.app ? ` · ${s.app === "home" ? "app" : "web"}` : ""}</span><span class="gv-w">${chipsHtml ? `<span class="gv-chips">${chipsHtml}</span>` : esc(sm.line || (issues[0] ? issues[0].a.replace(/^⚠\s*/, "") : `${s.acts.length} action${s.acts.length === 1 ? "" : "s"}`))}${issues.length ? ` <b class="iss">⚠ ${issues.length}</b>` : ""}</span>${open ? `<button type="button" class="gv-cp${st.copied === id ? " ok" : ""}" data-copy="${esc(id)}" title="Copy this visit">${st.copied === id ? "✓" : COPY_ICON}</button>` : ""}<i class="gv-car">${open ? "▴" : "▾"}</i></div>
-        ${open ? `<ul class="acts">${s.acts.map((a) => { const pid = `${s.n}|${a.at}`; return `<li class="${/^⚠/.test(a.a) ? "iss" : ""}${a.go ? " go" : ""}${st.pv?.id === pid ? " on" : ""}" data-pid="${esc(pid)}" data-ex="${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}"${a.go ? ` data-go="${esc(a.go)}" data-pid="${esc(pid)}" data-who="${esc(s.n)}" data-at="${a.at}" data-what="${esc(a.a + (a.d ? ` ${a.d}` : ""))}" tabindex="0" role="button"` : ""}><time class="num">${esc(hm(a.at))}</time><span>${esc(a.a)}${a.d || a.x > 1 ? `<em>${esc([a.d, a.x > 1 ? `${a.x} times` : ""].filter(Boolean).join(" · "))}</em>` : ""}${a.go ? `<i class="peek" aria-hidden="true">▸</i>` : ""}</span>${EXO.has(pid) ? `<div class="exp">${esc(explain(a.a + (a.d ? ` ${a.d}` : "")))}</div>` : ""}</li>`; }).join("")}</ul>` : ""}
+        ${open ? journeyOf(s, false) : ""}
       </div>`;
     };
     const rowsOf = (list) => {
