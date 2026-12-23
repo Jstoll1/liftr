@@ -1089,9 +1089,35 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const yes = e.target.closest("[data-bblockyes]"); if (yes) { const id = yes.dataset.bblockyes, p0 = S.draft[id]; if (!p0) return; const ch = {}; for (const [k, x] of Object.entries(S.draft)) if (x?.lock && k !== id && S.games.find((g) => g.id === k)?.windowId === S.win) { x.lock = false; ch[k] = x; } p0.lock = true; ch[id] = p0; S.lockAsk = null; tk("bb-pending-lock", S.games.find((g) => g.id === id)?.windowId || ""); paint(); save(ch); return; } if (d || e.target === el) { if (d?.dataset.bbpend === "go") setTimeout(() => document.querySelector("#bbx .games-list")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); S.popDone = { ...(S.popDone || {}), [S.win]: true }; S.pendForce = null; el.remove(); tk("bb-pending-dismiss"); } if (e.target.closest("[data-bbtbsave]")) { const v = S.tbDraft; if (v != null) save({}, { tiebreaker: v, tbWindow: S.win }); } }); tk("bb-pending-shown", needTb && needLock ? "tb+lock" : needTb ? "tb" : "lock"); }
     if (el.querySelector("input") !== document.activeElement) el.innerHTML = html;
   }
+  // What a member read, not just tapped (Jake, Dec 23: a visit log was only
+  // its taps). A section counts while it crosses the middle of the
+  // screen; on leaving Bowl Blitz (or the app) each one read for 3 seconds
+  // or more is logged once, "leaderboard 42" (seconds).
+  const DW = { on: new Set(), sum: {}, io: null, t: 0 };
+  const DW_SEL = [[".sc-board", "board"], [".sc-lb", "leaderboard"], [".sc-ap", "allpicks"], [".sc-more", "brackets"], [".games-list", "picks"], [".tiebreaker-card", "tiebreaker"], [".bbx-cd", "countdown"], [".bbf", "bracket"]];
+  // A second ticks only while nothing covers the page (a sheet or a
+  // gamecast has its own time in the log).
+  const dwCovered = () => [...document.querySelectorAll("#bbx-sh, .modal-overlay:not(.hidden), #bbx-pend, .pr-sh")].some((el) => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
+  const dwTick = () => { if (!DW.on.size) { clearInterval(DW.t); DW.t = 0; return; } if (document.hidden || dwCovered()) return; for (const k of DW.on) DW.sum[k] = (DW.sum[k] || 0) + 1000; };
+  const dwFlush = () => { DW.on.clear(); const out = Object.entries(DW.sum).filter(([, ms]) => ms >= 3000).sort((a, b) => b[1] - a[1]); DW.sum = {}; for (const [k, ms] of out) tk("bb-seen", `${k} ${Math.round(ms / 1000)}`); return out.length; };
+  // On hide the app has already sent its log: send again with these in it.
+  const dwBye = () => { try { if (dwFlush() && typeof presenceSend === "function") presenceSend(true); } catch {} };
+  function dwWatch() {
+    if (!("IntersectionObserver" in window)) return;
+    DW.io?.disconnect(); DW.on.clear();
+    DW.io = new IntersectionObserver((es) => {
+      for (const e of es) { const k = e.target.dataset.dw; if (!k) continue; if (e.isIntersecting) DW.on.add(k); else DW.on.delete(k); }
+      if (DW.on.size && !DW.t) DW.t = setInterval(dwTick, 1000);
+      // Bowl Blitz is off screen now (another tab): log what was read.
+      if (!DW.on.size && !document.getElementById("bbx")?.offsetParent) dwFlush();
+    }, { rootMargin: "-49% 0px -49% 0px", threshold: 0 });
+    for (const [sel, k] of DW_SEL) for (const el of document.querySelectorAll(`#bbx ${sel}`)) { el.dataset.dw = k; DW.io.observe(el); }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) dwBye(); else setTimeout(dwWatch, 300); });
+  addEventListener("pagehide", dwBye);
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return;
-    setTimeout(tkKick, 0);
+    setTimeout(tkKick, 0); setTimeout(dwWatch, 0);
     // A rank badge that lands on its logo moves just off its bottom-right corner.
     setTimeout(() => { for (const b of document.querySelectorAll("#bbx .game-card .tm-rk")) { const img = b.parentElement?.querySelector("img"); if (!img) continue; b.classList.remove("off"); const a = b.getBoundingClientRect(), r = img.getBoundingClientRect(); const ox = Math.min(a.right, r.right) - Math.max(a.left, r.left), oy = Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top); if (ox > 3 && oy > 3) b.classList.add("off"); } }, 60);
     // The ticker sticks just under the app header, whatever its height (the notch).
@@ -1791,7 +1817,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const gt = t.closest("#bbx [data-bbgame]"); if (gt) { tk("bb-game", gt.dataset.bbgame); return openGameTap(gt.dataset.bbgame); }
     const wr = t.closest("#bbx [data-bbwho]"); if (wr) { tk(wr.classList.contains("bbx-vsb") ? "bb-vs" : "bb-player", wr.dataset.bbwho); return openPlayer(wr.dataset.bbwho); }
     if (t.closest("#bbx [data-bbwhatif]")) { tk("bb-whatif", me() || ""); return openWhatIf(); }
-    if (t.closest("#bbx [data-bbh2h]")) { tk("bb-h2h-open"); return openH2H(); }
+    if (t.closest("#bbx [data-bbh2h]")) { const r = openH2H(); tk("bb-h2h-open", H2.a && H2.b ? `${H2.a} vs ${H2.b}` : ""); return r; }
     if (!t.closest("#bbx")) return;
     const info = t.closest("#bbx [data-bbinfo]"); if (info && !t.closest("input:not([disabled]), button:not([disabled])")) { tk("bb-info", info.dataset.bbinfo.slice(0, 40)); return toast(info.dataset.bbinfo); }
     if (t.closest("[data-bbx]")) return close();
@@ -1880,6 +1906,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (!el) { el = document.createElement("div"); el.id = "bbx"; el.className = "bbx bbx-inline"; el.innerHTML = `<div class="bbx-body"><p class="bbx-none">Loading…</p></div>`; }
     const host = document.querySelector(where === "scores" ? "#scoreboard-screen .wrap" : "#picks-screen .wrap"); if (!host) return;
     if (el.parentElement !== host) host.prepend(el);
+    if (S.where && S.where !== where) dwFlush();
     S.inline = true; S.where = where; tk(where === "scores" ? "bb-scores" : "bb-picks");
     // First time on Picks on this phone: open on 📋 How it works.
     let seen = true; try { seen = !!localStorage.getItem("bb_rules_seen"); if (!seen && where !== "scores") localStorage.setItem("bb_rules_seen", "1"); } catch {}
