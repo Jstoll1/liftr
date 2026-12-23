@@ -104,13 +104,13 @@ function bbScoresFirst() {
   // Jake, Dec 18: Bowl Blitz always opens on Scores (Picks is a tap away).
   return true;
 }
-window.BB_SRC = "bowlblitz-ui.js?v=971405331991";
+window.BB_SRC = "bowlblitz-ui.js?v=674640743512";
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
 // Admin pages run Bowl Blitz too (Jake, Dec 16: the admin tab showed the old weekly slate); Live previews (?view) keep their own.
 if (BLITZ_MODE && !/[?&]view(=|&|$)/.test(location.search)) {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=971405331991"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=674640743512"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -171,7 +171,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=971405331991"] : []), "ask-ui.js?v=911336068830", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=282495367193", "fantasy-ui.js?v=583259441598", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=674640743512"] : []), "ask-ui.js?v=911336068830", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=282495367193", "fantasy-ui.js?v=583259441598", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -1672,7 +1672,7 @@ const qrOpen = new Set();
 function qrBody(g, d) {
   if (!d) return `<div class="qr-wait">Loading…</div>`;
   const fa = d.fpi?.away, fh = d.fpi?.home, hasF = Number.isFinite(fa) && Number.isFinite(fh);
-  const five = (list) => (list || []).slice(0, 5).map((e) => { const w = /^w/i.test(e.result || "") ? "w" : /^l/i.test(e.result || "") ? "l" : "t"; const img = e.oppId || e.oppLogo ? `<img src="${escapeCd(e.oppId ? logoUrl(e.oppId) : e.oppLogo)}" alt="${escapeCd(e.opp || "")}" loading="lazy"${e.oppLogo ? ` data-alt="${escapeCd(e.oppLogo)}"` : ""}>` : `<b>${escapeCd((e.opp || "?").slice(0, 4))}</b>`; return `<${e.id ? `button type="button" data-past="${escapeCd(String(e.id))}"` : "span"} class="gs-g qr-g ${w}" title="${escapeCd(`${e.result || ""} ${e.score || ""} ${e.oppName || e.opp || ""}`.trim())}">${img}</${e.id ? "button" : "span"}>`; }).join("") || "<em>—</em>";
+  const five = (list) => (list || []).slice(0, 5).map((e) => { const w = /^w/i.test(e.result || "") ? "w" : /^l/i.test(e.result || "") ? "l" : "t"; const img = e.oppId || e.oppLogo ? `<img src="${escapeCd(e.oppId ? logoUrl(e.oppId) : e.oppLogo)}" alt="${escapeCd(e.opp || "")}" loading="lazy"${e.oppLogo ? ` data-alt="${escapeCd(e.oppLogo)}"` : ""}>` : `<b>${escapeCd((e.opp || "?").slice(0, 4))}</b>`; return `<${e.id ? `button type="button" data-past="${escapeCd(String(e.id))}"` : "span"} class="gs-g qr-g ${w}" title="${escapeCd(`${e.result || ""} ${e.score || ""} ${e.oppName || e.opp || ""}`.trim())}">${img}<small class="qr-r"><i>${w === "w" ? "W" : w === "l" ? "L" : "T"}</i>${escapeCd(String(e.score || "").replace(/\s+/g, ""))}</small></${e.id ? "button" : "span"}>`; }).join("") || "<em>—</em>";
   const row = (id, f, fo, a, l5) => `<img class="qr-t" src="${logoUrl(id)}" alt=""><b class="${hasF && f > fo ? "lead" : ""}">${hasF ? `${f}%` : "—"}</b><b>${a ? escapeCd(String(a)) : "—"}</b><span class="qr-five${(l5 || []).length ? "" : " none"}">${(l5 || []).length ? five(l5) : "<em>not posted yet</em>"}</span>`;
   return `<div class="qr-grid"><span></span><small>FPI</small><small>ATS</small><small>LAST 5</small>${row(g.awayId, fa, fh, d.ats?.away, d.lastFive?.away)}${row(g.homeId, fh, fa, d.ats?.home, d.lastFive?.home)}</div>`;
 }
@@ -8674,6 +8674,21 @@ async function openInsights(gameId) {
   // Each open replays the last play once (the field reads this as a first open).
   if (window.__gcSpot?.[gameId]) { delete window.__gcSpot[gameId].play; delete window.__gcSpot[gameId].spot; delete window.__gcSpot[gameId].rp; }
   let data = null, snap = null, summaryRaw = null, awayNews = [], homeNews = [], wider = [], newsInj = null, gdelt = [], siteFeed = null;
+  // The game's own name on top of the sheet (a bowl, a playoff game, a title
+  // game) with its logo (Jake, Dec 23). The name is ESPN's note on the game,
+  // else the Bowl Blitz name; the logo is a bowl image in ESPN's game page
+  // when it carries one, else a trophy. Live hears which, to learn the feed.
+  let bowlSeen = false;
+  const bowlStrip = () => {
+    const c = summaryRaw?.header?.competitions?.[0];
+    const note = (c?.notes || []).map((n) => n?.headline).find(Boolean) || "";
+    const name = String(note || game.bowl || "").replace(/^College Football Playoff\b/i, "CFP").trim();
+    if (!name || (!note && !game.bowl)) return "";
+    let logo = null;
+    try { logo = (JSON.stringify(summaryRaw?.header || {}).match(/https?:\/\/[^"\s]+?\.(?:png|svg|jpg)/gi) || []).find((u) => /bowl/i.test(u) && /logo/i.test(u) && !/teamlogos|headshots/i.test(u)) || null; } catch {}
+    if (summaryRaw && !bowlSeen) { bowlSeen = true; noteUse("bowl-logo", `${logo ? "espn" : "none"} ${name}`.slice(0, 60)); }
+    return `<div class="gc-bowl">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'🏆'}))">` : `<i aria-hidden="true">🏆</i>`}<b>${esc(name)}</b></div>`;
+  };
   const pend = { summary: true, news: true, wider: true, ai: true, inj: true, gdelt: true, site: true, picks: true };
   let xpicks = null;
   let aiPv = null;
@@ -9359,13 +9374,13 @@ async function openInsights(gameId) {
   modal.classList.toggle("gc-mode", liveGame() || finalGame());
   modal.classList.toggle("gc-full", liveGame() && !!(window.__gcFull || {})[gameId]);
   if (finalGame()) {
-    body.innerHTML = finalHtml() + links() + `<div class="ins-foot">Final from ESPN.</div>`;
+    body.innerHTML = bowlStrip() + finalHtml() + links() + `<div class="ins-foot">Final from ESPN.</div>`;
     return;
   }
   if (liveGame()) {
     body.__gcPaint = paint; body.__gcGame = gameId;
     const logTop = body.querySelector(".gc-plays.full")?.scrollTop ?? null;
-    body.innerHTML = gamecastHtml() + links() + `<div class="ins-foot">Live from ESPN. Refreshes every 8 seconds.</div>`;
+    body.innerHTML = bowlStrip() + gamecastHtml() + links() + `<div class="ins-foot">Live from ESPN. Refreshes every 8 seconds.</div>`;
     if (logTop != null) { const l = body.querySelector(".gc-plays.full"); if (l) l.scrollTop = logTop; }
     const sliders = body.querySelectorAll(".gc-slide[data-to]");
     if (sliders.length) { void body.offsetWidth; requestAnimationFrame(() => sliders.forEach((el) => { el.style.left = `${el.dataset.to}%`; })); }
@@ -9527,7 +9542,7 @@ async function openInsights(gameId) {
   const form = direct?.lastFive;
   if (form && (form.away.length || form.home.length)) {
     insForm = { game, form };
-    const chip = (e, side, i) => `<span class="ins-fchip ${e.result === "W" ? "w" : e.result === "L" ? "l" : ""}"${e.id ? ` data-fside="${side}" data-fi="${i}" role="button"` : ""} title="${esc(`${e.result || ""} ${e.at === "@" ? "at" : "vs"} ${e.oppName || e.opp || ""} ${e.score || ""}`)}">${e.at === "@" ? `<u>@</u>` : ""}${e.oppId || e.oppLogo ? `<img src="${e.oppId ? logoUrl(e.oppId) : esc(e.oppLogo)}" alt="${esc(e.opp || "")}" loading="lazy">` : `<i>${esc(e.opp || "")}</i>`}<b>${esc(e.result || "·")}</b><i>${esc(e.score || "")}</i></span>`;
+    const chip = (e, side, i) => `<span class="ins-fchip ${e.result === "W" ? "w" : e.result === "L" ? "l" : ""}"${e.id ? ` data-fside="${side}" data-fi="${i}" role="button"` : ""} title="${esc(`${e.result || ""} ${e.at === "@" ? "at" : "vs"} ${e.oppName || e.opp || ""} ${e.score || ""}`)}">${e.at === "@" ? `<u>@</u>` : ""}${e.oppId || e.oppLogo ? `<img src="${e.oppId ? logoUrl(e.oppId) : esc(e.oppLogo)}" alt="${esc(e.opp || "")}" loading="lazy">` : `<i>${esc(e.opp || "")}</i>`}<span class="ins-fr"><b>${esc(e.result || "·")}</b><i>${esc(e.score || "")}</i></span></span>`;
     const row = (teamId, list, side) => `<div class="ins-form"><span class="ins-form-t">${lg(teamId)}</span><span class="ins-form-r">${list.map((e, i) => chip(e, side, i)).join("") || `<span class="ins-det">No games yet.</span>`}</span></div>`;
     const rec = (list) => { const w = list.filter((e) => /^w/i.test(e.result || "")).length, l = list.filter((e) => /^l/i.test(e.result || "")).length; return `${w}-${l}`; };
     html += `${bbGame ? foldOpen("l5").replace("<details ", "<details open ") : foldOpen("l5")}LAST FIVE${foldSum(`${esc(abbrOf("away"))} ${rec(form.away)} · ${esc(abbrOf("home"))} ${rec(form.home)}`)}</summary>${row(game.awayId, form.away, "away")}${row(game.homeId, form.home, "home")}</details>`;
@@ -9726,6 +9741,7 @@ async function openInsights(gameId) {
     // A moved or postponed game says so first, with what it means for picks.
     const note = gameChangeNote(game);
     if (note) body.insertAdjacentHTML("afterbegin", note);
+    body.insertAdjacentHTML("afterbegin", bowlStrip());
   })();
   // Simulation context: names, logos, and the line it draws the score around.
   const comps = summaryRaw?.header?.competitions?.[0]?.competitors || [];

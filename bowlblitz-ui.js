@@ -396,7 +396,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     } : null;
     const gid = `bb${g.espnId}`, st = g.status === "FINAL" ? "post" : g.status === "LIVE" ? "in" : "pre";
     try {
-      pastGuests[gid] = { id: gid, eventId: String(g.espnId), away: g.away, home: g.home, awayShort: shortOf(g.awayShort || g.away), homeShort: shortOf(g.homeShort || g.home), awayId: g.awayId, homeId: g.homeId, bb, favorite: g.favorite, spread: Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread ?? 0, kickoff: g.kickoff, kickoffLabel: fmt(g.kickoff), tv: g.network || "" };
+      pastGuests[gid] = { id: gid, eventId: String(g.espnId), away: g.away, home: g.home, awayShort: shortOf(g.awayShort || g.away), homeShort: shortOf(g.homeShort || g.home), awayId: g.awayId, homeId: g.homeId, bb, favorite: g.favorite, spread: Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread ?? 0, kickoff: g.kickoff, kickoffLabel: fmt(g.kickoff), tv: g.network || "", bowl: g.name || "" };
       sideLive[gid] = { found: true, state: st, completed: st === "post", eventId: String(g.espnId), awayScore: g.awayScore ?? null, homeScore: g.homeScore ?? null, detail: g.status === "FINAL" ? "Final" : g.clock || "" };
       openInsights(gid);
     } catch {}
