@@ -1709,7 +1709,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     "bb-bracket-pick": "Picked a bracket winner", "bb-bracket-confirm": "Confirmed their bracket", "bb-round-by-round": "Opened bracket round by round", "bb-full-bracket": "Went back to the full bracket",
     "bb-zoom": "Pinched to zoom the bracket", "bb-zoom-out": "Zoomed back out of the bracket", "bb-bracket-info": "Opened game info from the bracket", "bb-info": "Opened Bowl Blitz game info",
     "bb-game": "Opened who picked what on a Bowl Blitz game", "bb-player": "Opened a Bowl Blitz player sheet", "bb-vs": "Compared picks with someone (Bowl Blitz VS)", "bb-whatif": "Opened Bowl Blitz What If",
-    "bb-fold-lb": "Folded or opened the Bowl Blitz leaderboard", "bb-fold-ap": "Opened Bowl Blitz all picks", "bb-fold-pot": "Opened the Bowl Blitz pot",
+    "bb-seen": "Read a Bowl Blitz section", "bb-fold-lb": "Folded or opened the Bowl Blitz leaderboard", "bb-fold-ap": "Opened Bowl Blitz all picks", "bb-fold-pot": "Opened the Bowl Blitz pot",
     "game-info": "Opened game info", gamecast: "Watched a game live (Gamecast)", "game-final": "Opened a finished game",
     "scorebug-open": "Opened a live score", "ranking-expand": "Opened a player card", "chief-msg-seen": "Saw a message from the Chief", "chief-msg": "Answered the Chief",
     "path-share": "Shared a Path to Win", "path-intro": "Saw the Path to Win intro",
@@ -1779,7 +1779,8 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       case "bb-whatif-clear": return ["Cleared What If", d ? `${d} result${d === "1" ? "" : "s"}` : ""];
       case "bb-whatif-all": return [d === "open" ? "Showed everyone in What If" : "Showed the top 3 in What If", ""];
       case "bb-whatif-who": return ["Switched What If's path to", d ? name(d) : ""];
-      case "bb-h2h-open": return ["Opened Bowl Blitz head to head", ""];
+      case "bb-h2h-open": return ["Opened Bowl Blitz head to head", d ? d.split(" vs ").map(name).join(" vs ") : ""];
+      case "bb-seen": { const [k, sec] = String(d || "").split(" "); const what = { board: "the Bowl Blitz scoreboard", leaderboard: "the Bowl Blitz leaderboard", allpicks: "Bowl Blitz all picks", brackets: "the brackets and pot", picks: "their Bowl Blitz pick cards", tiebreaker: "the tiebreaker card", countdown: "the Bowl Blitz countdown", bracket: "their bracket" }[k] || k; const n = Number(sec) || 0; return [`Read ${what}`, n >= 60 ? `${Math.floor(n / 60)} min ${n % 60}s` : `${n}s`]; }
       case "bb-h2h": return ["Compared two members (Bowl Blitz H2H)", d.split(" vs ").map(name).join(" vs ")];
       case "bb-score-window": return ["Switched the Bowl Blitz scoreboard to", BB_WIN[d] || d];
       case "bb-score-swipe": return ["Swiped the Bowl Blitz scoreboard to", BB_WIN[d] || d];
