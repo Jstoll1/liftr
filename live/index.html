@@ -3109,7 +3109,11 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
             ${LEAGUE === "cfb" ? `<button type="button" role="menuitem" data-lz="1">${ICONS.copy}<span>⚡ Lightning editor</span></button>` : ""}
             <button type="button" role="menuitem" data-jakepicks="1">${ICONS.copy}<span>Download Jake's picks (CSV)</span></button>
             <button type="button" role="menuitem" data-drama="1">${ICONS.copy}<span>${st.dramaBusy ? "Writing Playoff Drama…" : "Rewrite Playoff Drama"}</span></button>
-            <button type="button" role="menuitem" data-slate="1">${ICONS.copy}<span>${st.copied === "slate" ? "✓ Slate copied" : st.bbStatus?.open ? "Copy Bowl Blitz slate" : "Copy this week's slate"}</span></button>
+            ${(() => { const ws = st.bbStatus?.open ? [...new Set((st.bbGames || []).filter((g) => g.status !== "VOID").map((g) => g.windowId).filter(Boolean))].sort() : [];
+              // Bowl Blitz: one copy per week on the slate (W1, W2, ...), so
+              // a week can be posted again after the next one opens.
+              return ws.length ? ws.map((w) => `<button type="button" role="menuitem" data-slate="${esc(w)}">${ICONS.copy}<span>${st.copied === `slate${w}` ? `✓ ${esc(w)} slate copied` : `Copy Bowl Blitz ${esc(w)} slate`}</span></button>`).join("")
+                : `<button type="button" role="menuitem" data-slate="1">${ICONS.copy}<span>${st.copied === "slate1" ? "✓ Slate copied" : st.bbStatus?.open ? "Copy Bowl Blitz slate" : "Copy this week's slate"}</span></button>`; })()}
             ${HAS_STUDIO ? `<button type="button" role="menuitem" data-studio="1">${ICONS.studio}<span>Studio</span>${sd.review ? `<i class="on">${sd.review}</i>` : ""}</button>` : ""}
             <a role="menuitem" href="../index.html?view=grid" target="_blank" rel="noopener">${ICONS.app}<span>🏁 Grid card</span><i>↗</i></a>
             <a role="menuitem" href="../" target="_blank" rel="noopener">${ICONS.app}<span>Open Pick'em</span><i>↗</i></a>
@@ -3428,7 +3432,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       if (st.bbStatus?.open) { try {
         const [cfg, gj] = await Promise.all([fetch(`${WORKER}/bb/config?t=${Date.now()}`).then((r) => r.json()), fetch(`${WORKER}/bb/games?t=${Date.now()}`).then((r) => r.json())]);
         const gs = (gj.games || gj || []).filter((g) => g.status !== "VOID"), wins = cfg.windows || cfg.config?.windows || [];
-        const now = Date.now(), w = wins.find((x) => gs.some((g) => g.windowId === x.id && Date.parse(g.kickoff) > now)) || wins[0];
+        const now = Date.now(), w = wins.find((x) => x.id === b.dataset.slate) || wins.find((x) => gs.some((g) => g.windowId === x.id && Date.parse(g.kickoff) > now)) || wins[0];
         const ET = (t) => new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
         const ln = (g) => { const v = Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread; if (!g.home || !g.away) return "teams TBD"; if (!Number.isFinite(v) || !v) return "pick em"; const dog = g.favorite === g.home ? g.away : g.home; return `${g.favorite} by ${Math.abs(v)} (${dog} +${Math.abs(v)})`; };
         const list = gs.filter((g) => g.windowId === w?.id).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
@@ -3442,7 +3446,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
           `${x.away} at ${x.home}\n${x.spread ? `${x.favorite} by ${x.spread} (${dog(x)} +${x.spread})` : "Pick em"} · ${[x.kickoffLabel, x.tv].filter(Boolean).join(" · ")}${x.tiebreakerGame ? "\n⭐ Tiebreaker: total points" : ""}`).join("\n\n");
       } catch {}
       if (!text || !(await copyText(text))) { b.textContent = "Couldn't copy the slate"; return; }
-      st.copied = "slate"; render();
+      st.copied = `slate${b.dataset.slate}`; render();
       clearTimeout(copyText.t); copyText.t = setTimeout(() => { st.copied = null; st.menu = false; render(); }, 1400);
       return;
     }
