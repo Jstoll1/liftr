@@ -1,0 +1,17 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { bowlQuery, pickLogo } from "../src/bowllogo.js";
+
+test("Bowl names become a Wikipedia search", () => {
+  assert.equal(bowlQuery("TransPerfect Music City Bowl"), "TransPerfect Music City Bowl");
+  assert.equal(bowlQuery("CFP Quarterfinal at the Rose Bowl Game presented by Prudential"), "Rose Bowl Game");
+  assert.equal(bowlQuery("CFP Quarterfinal"), "College Football Playoff Quarterfinal");
+});
+test("Only a logo file counts, never a stadium photo", () => {
+  const j = { query: { pages: {
+    1: { index: 1, title: "Raymond James Stadium", pageimage: "Raymond_James_Stadium_aerial.jpg", thumbnail: { source: "https://x/stadium.jpg" } },
+    2: { index: 2, title: "Gasparilla Bowl", pageimage: "Gasparilla_Bowl_logo.svg", thumbnail: { source: "https://x/logo.png" } } } } };
+  assert.equal(pickLogo(j).url, "https://x/logo.png");
+  assert.equal(pickLogo({ query: { pages: { 1: { index: 1, title: "Music City Bowl", pageimage: "Nissan_Stadium.jpg", thumbnail: { source: "https://x/s.jpg" } } } } }), null);
+  assert.equal(pickLogo({}), null);
+});

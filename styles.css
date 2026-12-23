@@ -2817,8 +2817,7 @@ body.sheet-open #admin-overlay { overflow: hidden; }
 .ins-sub { font-size: 10px; color: var(--text-dim); text-align: center; margin-top: -2px; }
 /* The game's own name (a bowl, a playoff game) on top of the sheet. */
 .gc-bowl { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 30px; margin: 0 0 8px; padding: 5px 10px; border-radius: 10px; border: 1px solid rgba(var(--arcade-gold-rgb), .35); background: rgba(var(--arcade-gold-rgb), .07); }
-.gc-bowl img { width: 26px; height: 26px; object-fit: contain; flex: none; }
-.gc-bowl i { font-style: normal; font-size: 16px; line-height: 1; flex: none; }
+.gc-bowl img { width: 28px; height: 28px; object-fit: contain; flex: none; }
 .gc-bowl b { min-width: 0; font-size: 12px; font-weight: 700; line-height: 1.25; text-align: center; color: var(--arcade-gold); }
 .ins-body { display: flex; flex-direction: column; gap: 6px; }
 .ins-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 10px; padding-bottom: 4px; border-bottom: 1px solid rgba(255, 228, 94, .3); font-family: 'Press Start 2P', monospace; font-size: 7px; letter-spacing: .12em; color: var(--neon-yellow); }

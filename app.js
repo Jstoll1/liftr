@@ -8627,6 +8627,19 @@ document.addEventListener("click", (e) => {
   const cell = e.target.closest?.("td[data-cellgame]");
   if (cell) { const id = Number(cell.dataset.cellgame); if (id) openInsights(id); }
 });
+// Bowl logos, asked of the Worker once per bowl per visit. When one arrives
+// it is added to any open sheet that names that bowl.
+const BOWL_LOGOS = {};
+function bowlLogoFor(name) {
+  if (name in BOWL_LOGOS) return BOWL_LOGOS[name];
+  BOWL_LOGOS[name] = null;
+  if (WORKER_URL) fetchCapped(`${WORKER_URL}/bowl-logo?name=${encodeURIComponent(name)}`, {}, 6000).then((r) => (r && r.ok ? r.json() : null)).then((j) => {
+    const u = j?.url && /^https:\/\//.test(j.url) ? j.url : null; BOWL_LOGOS[name] = u;
+    noteUse("bowl-logo", `${u ? "found" : "none"} ${name}`.slice(0, 60));
+    if (u) for (const el of document.querySelectorAll(".gc-bowl[data-bowl]")) if (el.dataset.bowl === name && !el.querySelector("img")) { const i = new Image(); i.alt = ""; i.src = u; i.onerror = () => i.remove(); el.prepend(i); }
+  }).catch(() => {});
+  return null;
+}
 async function openInsights(gameId) {
   insTap.last = "";
   const modal = document.getElementById("insights-modal");
@@ -8681,19 +8694,17 @@ async function openInsights(gameId) {
   let data = null, snap = null, summaryRaw = null, awayNews = [], homeNews = [], wider = [], newsInj = null, gdelt = [], siteFeed = null;
   // The game's own name on top of the sheet (a bowl, a playoff game, a title
   // game) with its logo (Jake, Dec 23). The name is ESPN's note on the game,
-  // else the Bowl Blitz name; the logo is a bowl image in ESPN's game page
-  // when it carries one, else a trophy. Live hears which, to learn the feed.
-  let bowlSeen = false;
+  // else the Bowl Blitz name. ESPN carries no bowl logos, so the Worker finds
+  // each on Wikipedia (cached); no logo found, the name stands alone.
   const bowlStrip = () => {
     const c = summaryRaw?.header?.competitions?.[0];
     const note = (c?.notes || []).map((n) => n?.headline).find(Boolean) || "";
     const name = String(note || game.bowl || "").replace(/^College Football Playoff\b/i, "CFP").trim();
-    if (!name || (!note && !game.bowl)) return "";
-    let logo = null;
-    try { logo = (JSON.stringify(summaryRaw?.header || {}).match(/https?:\/\/[^"\s]+?\.(?:png|svg|jpg)/gi) || []).find((u) => /bowl/i.test(u) && /logo/i.test(u) && !/teamlogos|headshots/i.test(u)) || null; } catch {}
-    if (summaryRaw && !bowlSeen) { bowlSeen = true; noteUse("bowl-logo", `${logo ? "espn" : "none"} ${name}`.slice(0, 60)); }
-    return `<div class="gc-bowl">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'🏆'}))">` : `<i aria-hidden="true">🏆</i>`}<b>${esc(name)}</b></div>`;
+    if (!name) return "";
+    const logo = bowlLogoFor(name);
+    return `<div class="gc-bowl" data-bowl="${esc(name)}">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(name)}</b></div>`;
   };
+
   const pend = { summary: true, news: true, wider: true, ai: true, inj: true, gdelt: true, site: true, picks: true };
   let xpicks = null;
   let aiPv = null;
