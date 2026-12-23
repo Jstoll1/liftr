@@ -823,6 +823,11 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       else await sync(false);
     }
   }
+  // The 5-minute Cloudflare check refreshes from ESPN before it checks. A
+  // sync used to run only on an app read, so with nobody looking the scores
+  // froze: Dec 22, Arizona State @ Washington sat at SCHEDULED for an hour
+  // while ESPN had it 14-14. The GitHub check stays read only, an honest probe.
+  if (request.method === "GET" && url.pathname === "/bb/health" && url.searchParams.get("src") === "cf") await sync(false);
   // The bracket locks when the first playoff game kicks off.
   cfg.titleTicket = { ...cfg.titleTicket, locksAt: firstKickoff(games, cfg.titleTicket.locksAt) };
   const path = url.pathname.slice(3); // after /bb

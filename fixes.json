@@ -665,6 +665,20 @@
       "at": 1796950859000,
       "commit": "4adbb5ab",
       "note": "Later windows open as a preview"
+    },
+    {
+      "k": "stale-data",
+      "match": "Bowl Blitz scores: ESPN sync",
+      "at": 1797993308000,
+      "commit": "48079b5a",
+      "note": "The 5-minute Cloudflare check now pulls ESPN before it checks; scores no longer freeze when nobody has the app open"
+    },
+    {
+      "k": "stale-data",
+      "match": "Arizona State @ Washington: ours",
+      "at": 1797993308000,
+      "commit": "48079b5a",
+      "note": "The 5-minute Cloudflare check now pulls ESPN before it checks; scores no longer freeze when nobody has the app open"
     }
   ]
 }
