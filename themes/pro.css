@@ -154,7 +154,7 @@ html.pro .pick-mini-btn.selected .pk-line, html.pro .pick-mini-btn.selected .pk-
 html.pro .pick-mini-btn:disabled:not(.selected) { opacity: .45; }
 
 /* The quick read toggle under AT. */
-html.pro .qr-toggle, html.pro [class*="qr-tg"] { color: var(--t3) !important; background: none !important; border: 0 !important; }
+html.pro [class*="qr-tg"] { color: var(--t3) !important; background: none !important; border: 0 !important; }
 
 /* ---- Sheets and pop ups --------------------------------------------------- */
 
@@ -372,11 +372,7 @@ html.pro .gc-led.sc { font-size: 26px !important; }
 html.pro .gc-led.clk { font-size: 13px !important; color: var(--live) !important; }
 html.pro .gc-clock, html.pro .gc-cab [class*="box"] { background: var(--s2) !important; border: 1px solid var(--line) !important; border-radius: 8px !important; box-shadow: none !important; }
 html.pro .gc-per, html.pro .gc-stat, html.pro .gc-clock b { font-family: Inter, system-ui, sans-serif !important; font-size: 10px !important; font-weight: 600 !important; color: var(--text-dim) !important; text-shadow: none !important; }
-html.pro .gc-port { background: var(--s2) !important; border: 1px solid var(--line2) !important; box-shadow: none !important; border-radius: 50% !important; }
-html.pro .gc-f.poss .gc-port { border-color: var(--acc) !important; }
-html.pro .gc-fid b { font-family: Inter, system-ui, sans-serif !important; font-size: 12px !important; font-weight: 600 !important; }
 html.pro .gc-p { font-family: Inter, system-ui, sans-serif !important; font-size: 9px !important; background: var(--s3, var(--s2)) !important; color: var(--text-dim) !important; border-radius: 3px; }
-html.pro .gc-ballt { font-family: Inter, system-ui, sans-serif !important; font-size: 9px !important; color: var(--acc) !important; animation: none !important; }
 /* Run sheet hugs its lines instead of filling the screen. */
 html.pro .pr-win { flex: 0 1 auto !important; }
 html.pro .pr-win::after { display: none !important; }
@@ -385,11 +381,7 @@ html.pro .pr-screen:not(.pc) { align-items: center !important; }
 html.pro .pr-screen:not(.pc) .pr-win { max-height: 100%; height: auto !important; }
 html.pro .since-line { background: var(--s1) !important; border: 1px solid var(--line2) !important; border-left: 3px solid var(--acc) !important; }
 html.pro .since-l > i { font-family: Inter, system-ui, sans-serif !important; font-size: 10px !important; font-weight: 700 !important; color: var(--acc-ink) !important; }
-html.pro .since-list .up { color: var(--win) !important; } html.pro .since-list .dn { color: var(--loss) !important; }
 html.pro .since-flash { animation: none; box-shadow: 0 0 0 2px var(--acc) !important; transition: box-shadow 1.2s; }
-html.pro .since-stat u.up { color: var(--win) !important; } html.pro .since-stat u.dn { color: var(--loss) !important; }
-html.pro .since-stat b { font-family: Inter, system-ui, sans-serif; }
-html.pro .since-stat small em.up { color: var(--win) !important; } html.pro .since-stat small em.dn { color: var(--loss) !important; }
 
 /* ---- Readable floor ---------------------------------------------------
    Retro's pixel face reads at 6 to 8px; Inter does not. Every label the
@@ -404,7 +396,7 @@ html.pro :is(.lr-bet-pts, .chalk-line em, .rd-tag, .gc-live, .gc-rt, .lr-mid, .p
   .chalk-note, .tb-at, .section-action, .tq-tag, .trivia-hs-head, .gc-rh span, .ins-foot, .rd-pickcard) { font-size: 10px !important; letter-spacing: .02em !important; }
 html.pro :is(.gc-mpts, .gc-msay, .gc-rpts, .bug-status, .gc-tn b, .pt-val, .rank-max b, .rd-pts, .ms-rank, .ms-score,
   .gc-mine b, .gc-settle b, .rank-who, .ps-rank, .ps-score, .ps-who, .lr-bet, .rd-wp-label b) { font-size: 11px !important; }
-html.pro .rd-tb-label, html.pro .lr-mid, html.pro .tiebreaker-label { white-space: normal; }
+html.pro .rd-tb-label, html.pro .tiebreaker-label { white-space: normal; }
 
 /* TV network: a quiet tag, never as loud as the game status beside it. */
 html.pro .bug-tv { font-size: 9.5px !important; font-weight: 600 !important; letter-spacing: .06em !important; opacity: .8; }
@@ -445,7 +437,6 @@ html.pro .bug-tv ~ * { flex-shrink: 0; }
    glance (Retro's gradients kept with Pro's grey text made T1 vanish). */
 html.pro .ranking-place.medal { color: #14110b !important; text-shadow: none !important; box-shadow: none !important; border: 0 !important; border-radius: 6px !important; font-weight: 700 !important; font-size: 12px !important; }
 html.pro .ranking-place.m1 { background: var(--acc) !important; }
-html.pro .ranking-place.m2 { background: #c9ced6 !important; }
 html.pro .ranking-place.m3 { background: #c8865a !important; }
 html.pro .ranking-place.medal::before, html.pro .ranking-place.medal::after { display: none !important; }
 
@@ -550,7 +541,6 @@ html.pro .chalk-line::before, html.pro .chalk-line::after { display: none !impor
 html.pro .chalk-line, html.pro .chalk-line * { color: var(--text-dim) !important; font-family: var(--font) !important; }
 html.pro .rankings-list .rank-wp-bar { -webkit-mask: none !important; mask: none !important; height: 4px !important; }
 html.pro .ranking-row .ranking-place.medal.m1 { background: var(--acc) !important; }
-html.pro .ranking-row .ranking-place.medal.m2 { background: #c9ced6 !important; }
 html.pro .ranking-row .ranking-place.medal.m3 { background: #c8865a !important; }
 html.pro .ranking-row.rank-hd .rank-wp b { flex: 1 1 auto !important; white-space: nowrap !important; text-align: right !important; }
 html.pro .ranking-row.tier-break { margin-top: 0 !important; border-top: 1px solid var(--line2) !important; }
@@ -602,7 +592,6 @@ html.pro .bug-mark { margin-right: 6px !important; }
 html.pro .gc-ezshow b { font-family: "Press Start 2P", monospace !important; }
 html.pro .wpx-run { background: var(--s2) !important; border: 1px solid var(--line2) !important; color: var(--win) !important; font: 700 12px/1 var(--font) !important; letter-spacing: .04em !important; }
 html.pro .wpx-run.stop { background: rgba(255, 93, 93, .16) !important; border: 2px solid var(--loss) !important; color: var(--loss) !important; font-size: 14px !important; padding: 12px 22px !important; }
-html.pro .since-row.up .since-ln { color: var(--win) !important; } html.pro .since-row.dn .since-ln { color: var(--loss) !important; } html.pro .since-ln { font-size: 11.5px !important; }
 html.pro .since-row.up em.since-pill { background: rgba(46, 207, 122, .14) !important; color: var(--win) !important; }
 html.pro .since-row.dn em.since-pill { background: rgba(255, 93, 93, .14) !important; color: var(--loss) !important; }
 html.pro .since-row.up .since-t u { color: var(--win) !important; } html.pro .since-row.dn .since-t u { color: var(--loss) !important; }
@@ -637,7 +626,7 @@ html.pro .recap-panel:not(.hidden)::before, html.pro .recap-panel:not(.hidden)::
 html.pro .recap-card.rx { background: var(--s1) !important; border: 1px solid var(--line) !important; border-radius: var(--r) !important; box-shadow: none !important; }
 html.pro .recap-card.rx::before, html.pro .recap-card.rx::after { display: none !important; }
 html.pro .rx-hero { background: linear-gradient(160deg, rgba(212, 174, 104, .16), rgba(212, 174, 104, .02) 60%), var(--s1) !important; border-color: rgba(212, 174, 104, .5) !important; }
-html.pro .rx-kicker, html.pro .rx-play, html.pro .rx-num b { color: var(--acc) !important; }
+html.pro .rx-kicker, html.pro .rx-num b { color: var(--acc) !important; }
 html.pro .rx-av.big { box-shadow: 0 0 0 3px rgba(212, 174, 104, .7) !important; }
 html.pro .rx-step.s1 { background: rgba(212, 174, 104, .14) !important; }
 html.pro .rx-step.me b { color: var(--acc-ink) !important; }
@@ -676,7 +665,6 @@ html.pro .sbk-r { background: var(--s2) !important; }
 html.pro .sbk-bar u { background: var(--text-dim) !important; }
 html.pro .sbk-r.hi u { background: var(--win) !important; } html.pro .sbk-r.hi b { color: var(--win) !important; }
 html.pro .sbk-r.lo u { background: var(--loss) !important; } html.pro .sbk-r.lo b { color: var(--loss) !important; }
-html.pro .sbk-lg > div { background: var(--s2) !important; } html.pro .sbk-lg > div:first-child b { color: var(--acc) !important; }
 
 /* Player card: neutral surface, color only where the data is.
    Weekly bars by how the week went against the player's own average

@@ -320,15 +320,19 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   const fmt = (iso) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " ET";
   let S = { tab: "picks", win: null, cfg: null, games: [], entry: {}, draft: {}, ticket: null, tb: null, st: null, msg: "" };
 
-  async function load() {
-    const m = me();
+  // light (the 20-second live poll): only games and standings change during a
+  // game, so settings, your entry and everyone's picks are kept; all picks
+  // are fetched again only when a window locks (its picks come out).
+  async function load(light) {
+    const m = me(); light = !!(light && S.cfg && S.entry && m === S.loadedFor);
+    const apF = () => (m && m !== "Andrew" ? fetch(`${W}/bb/allpicks?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null);
     // Every call at once: one round trip, not two (standings and all picks
     // used to wait for the first three).
-    const stP = Promise.all([fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null), m && m !== "Andrew" ? fetch(`${W}/bb/allpicks?manager=${encodeURIComponent(m)}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null]);
+    const stP = Promise.all([fetch(`${W}/bb/standings?t=${Date.now()}`).then((r) => r.json()).catch(() => null), light ? S.allp : apF()]);
     const [c, g, e] = await Promise.all([
-      fetch(`${W}/bb/config?t=${Date.now()}`).then((r) => r.json()).catch(() => null),
+      light ? { config: S.cfg } : fetch(`${W}/bb/config?t=${Date.now()}`).then((r) => r.json()).catch(() => null),
       fetch(`${W}/bb/games?t=${Date.now()}`).then((r) => r.json()).catch(() => null),
-      m ? fetch(`${W}/bb/picks/me?manager=${encodeURIComponent(m)}${typeof loadAuth === "function" && loadAuth()?.manager === m ? `&token=${encodeURIComponent(loadAuth().token)}` : ""}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null,
+      light ? { entry: S.entry } : m ? fetch(`${W}/bb/picks/me?manager=${encodeURIComponent(m)}${typeof loadAuth === "function" && loadAuth()?.manager === m ? `&token=${encodeURIComponent(loadAuth().token)}` : ""}&t=${Date.now()}`).then((r) => r.json()).catch(() => null) : null,
     ]);
     S.cfg = c?.config || null; S.games = g?.games || []; S.espn = g?.espn || null; S.entry = e?.entry || {};
     // An open gamecast for a Bowl Blitz game keeps its score and clock current.
@@ -337,7 +341,8 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     try { localStorage.setItem("bb_kicks", JSON.stringify(S.games.map((x) => [Date.parse(x.kickoff) || 0, x.status === "LIVE" ? 1 : x.status === "FINAL" || x.status === "VOID" ? 2 : 0]))); } catch {}
     // First load after opening the app on Picks while a game is live: go to Scores.
     if (!S.bootDone) { S.bootDone = true; if (S.where === "picks" && performance.now() < 15000 && S.games.some((x) => x.status === "LIVE") && typeof showScoreboard === "function") setTimeout(() => showScoreboard(), 0); }
-    [S.st, S.allp] = await stP;
+    [S.st, S.allp] = await stP; S.loadedFor = m;
+    { const sig = (S.cfg?.windows || []).filter((w) => winLocked(w.id)).map((w) => w.id).join(); if (light && sig !== S.lockSig) S.allp = (await apF()) ?? S.allp; S.lockSig = sig; }
     // The season Pot's jackpot line shows the Bowl Blitz pot: $2,000 less
     // the prizes already decided (a window's $200 once its games are final).
     try { const pay = S.cfg?.payouts || { overall: [], windows: {} }, total = (pay.overall || []).reduce((a, b) => a + b, 0) + Object.values(pay.windows || {}).reduce((a, b) => a + b, 0); const paid = Object.entries(pay.windows || {}).reduce((a, [w, v]) => { const g = S.games.filter((x) => x.windowId === w && x.home && x.away); return a + (g.length && g.every((x) => x.status === "FINAL" || x.status === "VOID") ? v : 0); }, 0) + (S.games.find((g) => g.round === "NC")?.status === "FINAL" ? (pay.overall || []).reduce((a, b) => a + b, 0) : 0); window.BB_POT = { total: total || 2000, left: (total || 2000) - paid }; if (typeof renderPayouts === "function") renderPayouts(); } catch {}
@@ -539,14 +544,30 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     }
     if (!items.length) items.push(it("live", "BOWL BLITZ", "standings, picks and the bracket"));
     const set = items.join('<span class="tk-sep" aria-hidden="true"></span>') + '<span class="tk-sep" aria-hidden="true"></span>';
+    if (TK.anim) S.tkX = tkNow();
     return `<div class="bbx-tk${S.tkPaused ? " paused" : ""}" role="marquee" aria-label="Your Bowl Blitz">${S.tkTag || `<span class="tk-tag"><b>BOWL BLITZ</b></span>`}<div class="tk-vp"><div class="tk-track" style="transform:translateX(${Math.round(S.tkX || 0)}px)"><span class="tk-set">${set}</span><span class="tk-set" aria-hidden="true">${set}</span></div></div></div>`;
   }
   // One animation loop for the ticker: drifts left, coasts after a flick,
   // wraps around; stops while paused, hidden or off screen.
-  const TK = { v: 0, drag: null, last: 0, raf: 0 };
+  // The steady drift runs on the compositor (a Web Animation), not a frame
+  // loop: the loop redrew the page 60 times a second and was 70% of the idle
+  // CPU (Dec 23). The loop runs only for a drag, a flick or a pause.
+  const TK = { v: 0, drag: null, last: 0, raf: 0, anim: null, el: null, W: 0, D: 0 };
   const tkSpeed = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : -52);
+  const tkNow = () => { const a = TK.anim; if (a && TK.el?.isConnected && TK.D) return -(((Number(a.currentTime) || 0) % TK.D) / TK.D) * TK.W; return S.tkX || 0; };
+  const tkStop = () => { if (!TK.anim) return; S.tkX = tkNow(); TK.anim.cancel(); TK.anim = null; if (TK.el?.isConnected) TK.el.style.transform = `translateX(${S.tkX}px)`; };
+  function tkCruise(el) {
+    const W = el.firstElementChild?.offsetWidth || 0, sp = -tkSpeed(); if (!W || S.tkPaused || !sp || typeof el.animate !== "function") return false;
+    let x = S.tkX || 0; while (x <= -W) x += W; while (x > 0) x -= W; S.tkX = x;
+    TK.W = W; TK.D = (W / sp) * 1000; TK.el = el; el.style.transform = "";
+    TK.anim = el.animate([{ transform: "translateX(0px)" }, { transform: `translateX(${-W}px)` }], { duration: TK.D, iterations: Infinity });
+    TK.anim.currentTime = (-x / W) * TK.D; return true;
+  }
   function tkLoop(t) {
     TK.raf = 0; const el = document.querySelector("#bbx .bbx-tk .tk-track"); if (!el || document.hidden) return;
+    tkStop();
+    // Cruising again (no drag, the flick has coasted out): hand back to the compositor.
+    if (!TK.drag && Math.abs(TK.v - (S.tkPaused ? 0 : tkSpeed())) <= 2 && tkCruise(el)) { TK.v = tkSpeed(); return; }
     const dt = Math.min(0.05, (t - (TK.last || t)) / 1000); TK.last = t;
     const W = el.firstElementChild?.offsetWidth || 0;
     if (!TK.drag) {
@@ -586,6 +607,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   const tkKick = () => { if (!TK.raf) { TK.last = 0; TK.raf = requestAnimationFrame(tkLoop); } };
   document.addEventListener("pointerdown", (e) => {
     const vp = e.target.closest?.("#bbx .bbx-tk .tk-vp"); if (!vp) return;
+    tkStop(); if (TK.raf) { cancelAnimationFrame(TK.raf); TK.raf = 0; }
     TK.drag = { x0: e.clientX, x: e.clientX, t: performance.now(), sx: S.tkX || 0, moved: false, id: e.pointerId, hist: [], go: e.target.closest?.("[data-tkgo]") || null };
   });
   document.addEventListener("pointermove", (e) => {
@@ -1942,7 +1964,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (document.hidden || !document.getElementById("bbx") || (S.polling && Date.now() - (S.pollAt || 0) < 60e3)) return;
     const on = S.games.some((g) => g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3));
     if (!on || document.getElementById("bbx-sh")) return;
-    S.polling = true; S.pollAt = Date.now(); try { const keep = { draft: S.draft, tb: S.tb, bk: S.bk, bkStage: S.bkStage, bkEditing: S.bkEditing }; await load(); Object.assign(S, keep); S.loadedAt = Date.now(); paint(); } finally { S.polling = false; }
+    S.polling = true; S.pollAt = Date.now(); try { const keep = { draft: S.draft, tb: S.tb, bk: S.bk, bkStage: S.bkStage, bkEditing: S.bkEditing }; const was = S.pollSig; await load(true); Object.assign(S, keep); S.loadedAt = Date.now();
+      // Nothing new (no score, clock, standing or pick changed): keep the page
+      // as it is. A repaint rebuilt every card and logo every 20 seconds.
+      S.pollSig = JSON.stringify([S.games, S.st && { ...S.st, computedAt: 0 }, S.allp, S.lockSig]); if (S.pollSig !== was) paint(); } finally { S.polling = false; }
   }
   setInterval(bbPoll, 20000);
   // The season Pot carries the Bowl Blitz money table under its jackpot line.

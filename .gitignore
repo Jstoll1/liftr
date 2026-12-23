@@ -3,3 +3,5 @@ worker/.dev.vars
 # wrangler local state
 .wrangler/
 worker/.wrangler/
+node_modules
+package-lock.json

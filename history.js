@@ -86,7 +86,11 @@ function renderMemoriam(){document.getElementById('memoriam-grid').innerHTML=A.m
 document.querySelectorAll('.ledger-controls button').forEach(b=>b.addEventListener('click',()=>renderLedger(b.dataset.sort)));
 document.getElementById('franchise-expand')?.addEventListener('click',()=>{const cards=[...document.querySelectorAll('.franchise-card')],open=!cards.every(c=>c.open);cards.forEach(c=>c.open=open);updateFranchiseTag()});
 document.getElementById('expand-all').addEventListener('click',()=>{const cards=[...document.querySelectorAll('.season-card')],open=!cards.every(c=>c.open);cards.forEach(c=>c.open=open);updateExpand()});
-renderLineage();renderLedger();renderFranchises();renderSeasons();renderNames();renderMemoriam();updateExpand();
+// Built the first time History opens, not at load: 2,300 hidden nodes
+// slowed every page's style work (Dec 23).
+let archiveBuilt=false;
+function buildArchive(){if(archiveBuilt)return;archiveBuilt=true;renderLineage();renderLedger();renderFranchises();renderSeasons();renderNames();renderMemoriam();updateExpand();}
+{const hs=document.getElementById('history-screen');if(!hs||!hs.classList.contains('hidden'))buildArchive();else new MutationObserver((m,o)=>{if(!hs.classList.contains('hidden')){o.disconnect();buildArchive();}}).observe(hs,{attributes:true,attributeFilter:['class']});}
 
 // --- Ask the Archive -------------------------------------------------------
 (function(){
@@ -111,7 +115,9 @@ renderLineage();renderLedger();renderFranchises();renderSeasons();renderNames();
   if(me&&mineF.length){let i=0,j=0;while(i<mineF.length||j<leagueF.length){for(let k=0;k<3&&i<mineF.length;k++)facts.push(mineF[i++]);if(j<leagueF.length)facts.push(leagueF[j++])}}
   else facts=leagueF;
   let fi=0,attractTimer=null,typeTimer=null,currentAsk=null;
-  const idle=()=>!input.value&&document.activeElement!==input&&!form.classList.contains('busy');
+  // Only type facts while History is on screen: it typed every 18ms behind
+  // every other page (Dec 23).
+  const idle=()=>!document.hidden&&!!form.offsetParent&&!input.value&&document.activeElement!==input&&!form.classList.contains('busy');
   function showFact(){
     if(!facts.length||!idle())return;
     const f=facts[fi++%facts.length];currentAsk=f.ask;const text=f.fact;let i=0;
