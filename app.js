@@ -8553,7 +8553,12 @@ function openPastGame(g, side, e) {
   const id = `past${e.id}`;
   const tId = side === "away" ? g.awayId : g.homeId, tName = side === "away" ? g.away : g.home, tShort = side === "away" ? g.awayShort : g.homeShort;
   const teamAway = /@|at/i.test(e.at || "");
-  const [ts, os] = String(e.score || "").match(/\d+/g)?.map(Number) || [];
+  // ESPN writes a last-five score winner first ("28-19" for a 19-28 loss):
+  // the result says which number is this team's (Dec 23: a loss at Ohio
+  // State opened as "NU WON BY 9").
+  const [n1, n2] = String(e.score || "").match(/\d+/g)?.map(Number) || [];
+  const hi = Math.max(n1, n2), lo = Math.min(n1, n2), res = String(e.result || "").toUpperCase()[0];
+  const [ts, os] = !Number.isFinite(n1) || !Number.isFinite(n2) ? [n1, n2] : res === "L" ? [lo, hi] : res === "W" ? [hi, lo] : [n1, n2];
   const oName = e.oppName || e.opp || "Opponent", oShort = e.opp || oName, oId = Number(e.oppId) || 0;
   const away = teamAway ? { n: tName, s: tShort, id: tId, pts: ts } : { n: oName, s: oShort, id: oId, pts: os };
   const home = teamAway ? { n: oName, s: oShort, id: oId, pts: os } : { n: tName, s: tShort, id: tId, pts: ts };
