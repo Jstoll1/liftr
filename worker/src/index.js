@@ -28,6 +28,7 @@ import { pullCurrentSeason, CURRENT_KEY, freshFor, holdLastWeek, fetchWeekBox } 
 import { fantasyStats, seedOrder, h2hTable } from "./fantasy-stats.js";
 import { historyContext, careers, meetings } from "./fantasy-history.js";
 import { CASES_KEY, RUNS_KEY, addCase, cleanCase, mergeRun, runRecord, turned, uniqueIds } from "./chieftest.js";
+import { bowlLogo } from "./bowllogo.js";
 import { ROAST_SYSTEM, cleanRoastStats } from "./roast.js";
 
 const app = {
@@ -387,6 +388,11 @@ const app = {
         if (!r.ok) return json({ error: `ESPN ${r.status}` }, 502, corsHeaders);
         return new Response(await r.text(), { headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "public, max-age=30" } });
       } catch { return json({ error: "ESPN unreachable" }, 502, corsHeaders); }
+    }
+    // A bowl's logo for the gamecast, found once on Wikipedia and cached.
+    if (url.pathname === "/bowl-logo" && request.method === "GET") {
+      const got = await bowlLogo(env, url.searchParams.get("name") || "");
+      return json({ url: got?.url || null }, 200, { ...corsHeaders, "Cache-Control": `public, max-age=${got ? 86400 : 3600}` });
     }
     // Admin: rewrite Playoff Drama now and wait for it (no background time limit).
     if (url.pathname === "/fantasy-drama" && request.method === "POST") {
