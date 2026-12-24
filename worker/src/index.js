@@ -29,6 +29,7 @@ import { fantasyStats, seedOrder, h2hTable } from "./fantasy-stats.js";
 import { historyContext, careers, meetings } from "./fantasy-history.js";
 import { CASES_KEY, RUNS_KEY, addCase, cleanCase, mergeRun, runRecord, turned, uniqueIds } from "./chieftest.js";
 import { bowlLogo } from "./bowllogo.js";
+import { bowlInfo } from "./bowlinfo.js";
 import { ROAST_SYSTEM, cleanRoastStats } from "./roast.js";
 
 const app = {
@@ -392,7 +393,12 @@ const app = {
     // A bowl's logo for the gamecast, found once on Wikipedia and cached.
     if (url.pathname === "/bowl-logo" && request.method === "GET") {
       const got = await bowlLogo(env, url.searchParams.get("name") || "");
-      return json({ url: got?.url || null }, 200, { ...corsHeaders, "Cache-Control": `public, max-age=${got ? 86400 : 3600}` });
+      return json({ url: got?.url || null, title: got?.title || null }, 200, { ...corsHeaders, "Cache-Control": `public, max-age=${got ? 86400 : 3600}` });
+    }
+    // About a bowl, for the gamecast's bowl sheet: from its Wikipedia article.
+    if (url.pathname === "/bowl-info" && request.method === "GET") {
+      const got = await bowlInfo(env, url.searchParams.get("name") || "", [url.searchParams.get("away"), url.searchParams.get("home")].map((t) => String(t || "").slice(0, 40)), openaiChat);
+      return json(got || { none: true }, 200, { ...corsHeaders, "Cache-Control": `public, max-age=${got ? 3600 : 600}` });
     }
     // Admin: rewrite Playoff Drama now and wait for it (no background time limit).
     if (url.pathname === "/fantasy-drama" && request.method === "POST") {

@@ -2819,7 +2819,35 @@ body.sheet-open #admin-overlay { overflow: hidden; }
 .gc-bowl { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 30px; margin: 0 0 8px; padding: 5px 10px; border-radius: 10px; border: 1px solid rgba(var(--arcade-gold-rgb), .35); background: rgba(var(--arcade-gold-rgb), .07); }
 .gc-bowl img { width: 28px; height: 28px; object-fit: contain; flex: none; }
 .gc-bowl b { min-width: 0; font-size: 12px; font-weight: 700; line-height: 1.25; text-align: center; color: var(--arcade-gold); }
-a.gc-bowl { text-decoration: none; cursor: pointer; } a.gc-bowl i { font-style: normal; font-size: 11px; color: rgba(var(--arcade-gold-rgb), .7); flex: none; }
+button.gc-bowl { width: 100%; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; } .gc-bowl i { font-style: normal; font-size: 12px; color: rgba(var(--arcade-gold-rgb), .75); flex: none; }
+
+/* ==== RETRO: bowl sheet (About the bowl, over the gamecast) ==== */
+/* Above the bottom nav (z 20): a short sheet, closed with ✕ or a tap outside. */
+#bowl-modal.bowl-modal { z-index: 25; }
+.bwi { position: relative; gap: 0; padding: 18px 18px 14px; border: 1px solid rgba(var(--arcade-gold-rgb), .45); box-shadow: 0 0 24px rgba(var(--arcade-gold-rgb), .18); border-radius: 10px; }
+.bwi-x { position: absolute; top: 10px; right: 10px; }
+.bwi-hd { display: flex; align-items: center; gap: 12px; padding-right: 34px; }
+.bwi-bl { width: 52px; height: 52px; object-fit: contain; flex: none; }
+.bwi-k { font-family: "Press Start 2P", monospace; font-size: 8px; letter-spacing: .08em; color: var(--arcade-gold); }
+.bwi-n { margin-top: 5px; font-size: 17px; font-weight: 800; line-height: 1.2; color: var(--text); }
+.bwi-w { margin-top: 3px; font-size: 12px; color: var(--text-dim); }
+.bwi-s { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--card-border); }
+.bwi-s .bwi-k { margin-bottom: 8px; color: var(--text-dim); }
+.bwi-s p { margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--text); }
+.bwi-tr { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 4px 0; }
+.bwi-tr b { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bwi-tr span { font-size: 15px; font-weight: 800; color: var(--neon-cyan); text-align: right; }
+.bwi-tr small { grid-column: 2 / -1; font-size: 11.5px; color: var(--text-dim); margin-top: -2px; }
+.bwi-lgs { display: inline-flex; width: 22px; height: 22px; flex: none; align-items: center; justify-content: center; } .bwi-lg { width: 100%; height: 100%; object-fit: contain; }
+.bwi-g { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; grid-template-areas: "y w s" "y l s"; align-items: center; column-gap: 8px; padding: 5px 0; }
+.bwi-g + .bwi-g { border-top: 1px solid rgba(var(--neon-cyan-rgb), .06); }
+.bwi-y { grid-area: y; font-size: 12px; font-weight: 700; color: var(--text-dim); }
+.bwi-wn { grid-area: w; display: flex; align-items: center; gap: 6px; min-width: 0; } .bwi-wn b { font-size: 14px; font-weight: 700; color: var(--neon-green); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .bwi-wn .bwi-lgs { width: 18px; height: 18px; }
+.bwi-ls { grid-area: l; padding-left: 24px; font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bwi-sc { grid-area: s; font-size: 13px; font-weight: 700; color: var(--text); }
+.bwi-ff p { padding-left: 10px; border-left: 2px solid rgba(var(--arcade-gold-rgb), .6); }
+.bwi-msg { margin: 16px 0 4px; font-size: 13px; color: var(--text-dim); }
+.bwi-src { display: block; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--card-border); font-size: 12px; color: var(--text-dim); text-decoration: none; text-align: center; }
 .ins-body { display: flex; flex-direction: column; gap: 6px; }
 .ins-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 10px; padding-bottom: 4px; border-bottom: 1px solid rgba(255, 228, 94, .3); font-family: 'Press Start 2P', monospace; font-size: 7px; letter-spacing: .12em; color: var(--neon-yellow); }
 .ins-empty { font-size: 11px; color: var(--text-dim); padding: 4px 0; }

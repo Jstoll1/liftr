@@ -8638,12 +8638,52 @@ function bowlLogoFor(name) {
   BOWL_LOGOS[name] = null;
   if (WORKER_URL) fetchCapped(`${WORKER_URL}/bowl-logo?name=${encodeURIComponent(name)}`, {}, 6000).then((r) => (r && r.ok ? r.json() : null)).then((j) => {
     const u = j?.url && /^https:\/\//.test(j.url) ? j.url : null; BOWL_LOGOS[name] = u; if (j?.title) BOWL_PAGES[name] = String(j.title);
-    for (const el of document.querySelectorAll("a.gc-bowl[data-bowl]")) if (el.dataset.bowl === name) el.href = bowlHref(name);
     noteUse("bowl-logo", `${u ? "found" : "none"} ${name}`.slice(0, 60));
     if (u) for (const el of document.querySelectorAll(".gc-bowl[data-bowl]")) if (el.dataset.bowl === name && !el.querySelector("img")) { const i = new Image(); i.alt = ""; i.src = u; i.onerror = () => i.remove(); el.prepend(i); }
   }).catch(() => {});
   return null;
 }
+// About this bowl: our own sheet over the gamecast, from the bowl's Wikipedia
+// article via the Worker (record in this bowl, last five winners, sponsor,
+// a fun fact). Opened by a tap on the bowl strip, never on its own.
+const BOWL_INFO = {};
+function bowlSheetHtml(name, t, d) {
+  // A fixed logo slot: a logo that fails to load leaves its space, never the name in it.
+  const lg = (id) => `<span class="bwi-lgs">${id ? `<img class="bwi-lg" src="${logoUrl(id)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
+  const head = `<div class="bwi-hd">${BOWL_LOGOS[name] ? `<img class="bwi-bl" src="${escapeCd(BOWL_LOGOS[name])}" alt="" onerror="this.remove()">` : ""}<div><div class="bwi-k">ABOUT THE BOWL</div><div class="bwi-n">${escapeCd(name)}</div>${d && (d.since || d.stadium || d.city) ? `<div class="bwi-w">${[d.since && `Since ${escapeCd(d.since)}`, d.stadium && escapeCd(d.stadium), d.city && escapeCd(d.city)].filter(Boolean).join(" · ")}</div>` : ""}</div></div>`;
+  if (!d) return `${head}<p class="bwi-msg">Looking it up…</p>`;
+  if (d.none) return `${head}<p class="bwi-msg">Nothing on this bowl yet.</p><a class="bwi-src" href="${escapeCd(bowlHref(name))}" target="_blank" rel="noopener">Search Wikipedia ↗</a>`;
+  const rec = (x, id) => `<div class="bwi-tr">${lg(id)}<b>${escapeCd(x.team)}</b><span class="num">${x.w + x.l ? `${x.w}–${x.l}` : "First trip"}</span><small>${x.last ? `last ${x.last}, ${x.lastWon ? "won" : "lost"}` : x.w + x.l ? "" : "never played here"}</small></div>`;
+  const ids = [t.aid, t.hid];
+  const teams = (d.teams || []).filter((x) => x.team).map((x, i) => rec(x, ids[i])).join("");
+  const last5 = (d.last5 || []).map((g) => `<div class="bwi-g"><span class="num bwi-y">${g.year}</span><span class="bwi-wn">${lg(g.wid)}<b>${escapeCd(g.winner)}</b></span><span class="bwi-ls">over ${escapeCd(g.loser)}</span><span class="num bwi-sc">${escapeCd(g.score)}</span></div>`).join("");
+  return `${head}
+    ${teams ? `<div class="bwi-s"><div class="bwi-k">IN THIS BOWL</div>${teams}</div>` : ""}
+    ${last5 ? `<div class="bwi-s"><div class="bwi-k">LAST ${(d.last5 || []).length} WINNERS</div>${last5}</div>` : ""}
+    ${d.sponsor ? `<div class="bwi-s"><div class="bwi-k">THE SPONSOR</div><p><b>${escapeCd(d.sponsor)}</b>${d.sponsorAbout ? `<br>${escapeCd(d.sponsorAbout)}` : ""}</p></div>` : ""}
+    ${d.funFact ? `<div class="bwi-s bwi-ff"><div class="bwi-k">FUN FACT</div><p>${escapeCd(d.funFact)}</p></div>` : ""}
+    <a class="bwi-src" href="${escapeCd(d.url || bowlHref(name))}" target="_blank" rel="noopener" onclick="noteUse('bowl-page', '${escapeCd(name).replace(/'/g, "")}')">From Wikipedia ↗</a>`;
+}
+function openBowlSheet(el) {
+  const name = el.dataset.bowl, t = { away: el.dataset.away, home: el.dataset.home, aid: el.dataset.aid, hid: el.dataset.hid };
+  let m = document.getElementById("bowl-modal");
+  if (!m) {
+    m = document.createElement("div"); m.id = "bowl-modal"; m.className = "modal-overlay bowl-modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "About the bowl");
+    m.innerHTML = `<div class="modal-card bwi"><button type="button" class="h2h-x bwi-x" aria-label="Close">✕</button><div class="bwi-b"></div></div>`;
+    m.addEventListener("click", (e) => { if (e.target === m || e.target.closest(".bwi-x")) m.remove(); });
+    document.body.appendChild(m);
+  }
+  const body = m.querySelector(".bwi-b"), key = `${name}|${t.away}|${t.home}`;
+  const draw = () => { if (document.body.contains(m)) body.innerHTML = bowlSheetHtml(name, t, BOWL_INFO[key]); };
+  draw();
+  noteUse("bowl-info", name.slice(0, 60));
+  if (BOWL_INFO[key] || !WORKER_URL) return;
+  fetchCapped(`${WORKER_URL}/bowl-info?name=${encodeURIComponent(name)}&away=${encodeURIComponent(t.away || "")}&home=${encodeURIComponent(t.home || "")}`, {}, 30000)
+    .then((r) => (r && r.ok ? r.json() : null)).then((j) => { if (j && !j.none) BOWL_INFO[key] = j; if (document.body.contains(m)) body.innerHTML = bowlSheetHtml(name, t, j && !j.none ? j : { none: true }); })
+    .catch(() => { body.innerHTML = bowlSheetHtml(name, t, { none: true }); });
+}
+document.addEventListener("click", (e) => { const b = e.target.closest?.(".gc-bowl[data-bowl]"); if (b) openBowlSheet(b); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") document.getElementById("bowl-modal")?.remove(); });
 async function openInsights(gameId) {
   insTap.last = "";
   const modal = document.getElementById("insights-modal");
@@ -8706,7 +8746,7 @@ async function openInsights(gameId) {
     const name = String(note || game.bowl || "").replace(/^College Football Playoff\b/i, "CFP").trim();
     if (!name) return "";
     const logo = bowlLogoFor(name);
-    return `<a class="gc-bowl" data-bowl="${esc(name)}" href="${esc(bowlHref(name))}" target="_blank" rel="noopener" onclick="noteUse('bowl-page', this.dataset.bowl)" aria-label="${esc(name)} on Wikipedia">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(name)}</b><i aria-hidden="true">↗</i></a>`;
+    return `<button type="button" class="gc-bowl" data-bowl="${esc(name)}" data-away="${esc(game.away || "")}" data-home="${esc(game.home || "")}" data-aid="${esc(game.awayId || "")}" data-hid="${esc(game.homeId || "")}" aria-label="About the ${esc(name)}">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(name)}</b><i aria-hidden="true">ⓘ</i></button>`;
   };
 
   const pend = { summary: true, news: true, wider: true, ai: true, inj: true, gdelt: true, site: true, picks: true };
@@ -12348,7 +12388,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) setT
     if (popup) {
       // The chat log is reading: answer text and the gaps between bubbles.
       // Sheet captions and summaries are reading too.
-      if (el.closest(".sbr-note, .sbr-sum, .plc-sec, .wks-sub, .ins-h:not(summary)")) return;
+      if (el.closest(".sbr-note, .sbr-sum, .plc-sec, .wks-sub, .ins-h:not(summary), .bwi-b")) return;
       if (el.closest(".ask-log, .ask-a") && !el.closest("[data-reask], button, a, [data-askpath]")) return;
       if (el === popup || el.closest("button, a, input, select, textarea, label, summary, [role=button], [onclick], [data-past], [data-pot-row]")) return;
     } else {
