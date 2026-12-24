@@ -1521,6 +1521,58 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 @media (max-width: 560px) { .jr { padding-left: 16px; } }
 .gv .jr { padding: 4px 8px 8px 8px; border-top: 0; }
 @media (max-width: 520px) { .gv .jr { padding-left: 10px; } }
+/* Visits as stories: intent first, then the steps, raw timeline folded. */
+.vi { margin-top: 6px; }
+.vi-k { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.vi-c { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .02em; padding: 2px 8px; border-radius: 999px; color: var(--meta); background: var(--panel2); border: 1px solid var(--line2); white-space: nowrap; }
+.vi-c.c-act { color: var(--green); border-color: rgba(61, 252, 143, .4); }
+.vi-c.c-strat { color: var(--cyan); border-color: rgba(79, 227, 240, .4); }
+.vi-c.c-comp { color: #b9a6ff; border-color: rgba(139, 108, 255, .5); }
+.vi-c.c-deep, .vi-c.c-chief { color: var(--gold); border-color: rgba(255, 228, 94, .4); }
+.vi-c.c-games { color: #7aa2ff; border-color: rgba(122, 162, 255, .45); }
+.vi-c.c-fric { color: #ffb347; border-color: rgba(255, 179, 71, .5); }
+.vi-l { font-size: 12px; color: var(--dim); }
+.vi-f { font-size: 12px; color: #ffb347; }
+.vi-h { margin-top: 5px; font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.3; }
+.vi-s { margin-top: 3px; font-size: 13.5px; line-height: 1.45; color: var(--meta); }
+.vi-p { margin-top: 5px; font-size: 12px; color: var(--dim); }
+.vbody { padding: 4px 14px 12px 59px; border-top: 1px solid var(--line); }
+.vbody > .vj, .vbody > .vraw, .sh > .vi .vi-s { max-width: 640px; }
+.vj { margin-top: 8px; }
+.vj-k, .vraw > summary { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--dim); }
+.vj ol { list-style: none; margin: 6px 0 0; padding: 0; }
+.vj li { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0 5px 16px; font-size: 13.5px; color: var(--text); }
+.vj li::before { content: ""; position: absolute; left: 2px; top: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--cyan); }
+.vj li + li { border-top: 1px solid rgba(255, 255, 255, .04); }
+.vj li em { font-style: normal; font-size: 12px; color: var(--meta); text-align: right; flex-shrink: 0; max-width: 45%; }
+.vj li small { color: var(--dim); }
+.vj li.more { color: var(--dim); font-size: 12px; } .vj li.more::before { background: var(--line2); }
+.vraw { margin-top: 8px; }
+.vraw > summary { cursor: pointer; list-style: none; padding: 6px 0; letter-spacing: .06em; }
+.vraw > summary::-webkit-details-marker { display: none; }
+.vraw > summary::after { content: " ▾"; } .vraw[open] > summary::after { content: " ▴"; }
+.vraw > summary small { font-weight: 500; letter-spacing: 0; margin-left: 4px; }
+.vraw .jr { padding: 0; border-top: 0; }
+.gv .vbody { padding: 0 8px 10px 8px; border-top: 0; }
+.gv-w .vi-c { margin-right: 4px; vertical-align: 1px; }
+.gv-hd { color: var(--text); }
+@media (max-width: 560px) { .vbody { padding-left: 16px; } }
+.di { margin: 10px 0 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.di-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.di-h h3 { margin: 0; font-size: 15px; } .di-h small { font-size: 12px; color: var(--dim); }
+.di-r { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, .05); font-size: 13.5px; line-height: 1.4; }
+.di-r b { font-size: 12px; font-weight: 600; color: var(--dim); padding-top: 1px; }
+.di-r span { color: var(--text); }
+.di-r.warn span { color: #ffb347; }
+.di-n { margin: 8px 0 0; font-size: 11.5px; color: var(--dim); }
+@media (max-width: 420px) { .di-r { grid-template-columns: 1fr; gap: 2px; } }
+.sh > .vi { flex: 0 0 100%; margin-top: 2px; padding-left: 44px; box-sizing: border-box; }
+@media (max-width: 560px) { .sh > .vi { padding-left: 0; } }
+.gv-w { white-space: normal; }
+.gv-w .vi-c { white-space: nowrap; }
+.gv-w { overflow: hidden; text-align: right; }
+.gv-w .vi-c { font-size: 10.5px; padding: 1px 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; box-sizing: border-box; }
+.gv .vbody .vi-h { margin-top: 2px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -1916,7 +1968,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       || (x.k === "ins-tap" && /^close$/i.test(String(x.d || "")))
       || (x.k === "tap" && /#insights-close$| › Close$/.test(String(x.d || "")))
       || (x.k === "visit-end" && (Number(String(x.d || "").split("|")[1]) || 0) < 3 && !(Number(String(x.d || "").split("|")[4]) || 0))
-      || x.k === "bb-scores" || x.k === "bb-picks" /* in Bowl Blitz season every Scores and Picks visit is Bowl Blitz: "Went to" says it */
+      || x.k === "bowl-logo" || x.k === "bb-scores" || x.k === "bb-picks" /* in Bowl Blitz season every Scores and Picks visit is Bowl Blitz: "Went to" says it */
       || (x.k === "bb-info" && /^bb|^\w+\d/.test(String(x.d || "")) && near(x, (y) => /^(game-info|game-final|gamecast)$/.test(y.k) && y.at >= x.at, 3000))
       || (x.k === "tap" && /^ask-sheet › Ask$/.test(String(x.d || "")) && near(x, (y) => y.k === "week-ask", 30000))
       || (x.k === "bb-path" && near(x, (y) => y.k === "bb-path-run" && y.at >= x.at, 4000))
@@ -2690,6 +2742,112 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const line = screens.length ? `on ${screens.slice(0, 4).join(" · ")}` : chips.length ? "" : "opened, nothing tapped";
       return { line, badges, real };
     };
+    // --- Intent: what a visit was for, read from what they did. A best
+    // guess from the activity, never a confirmed motive (the page says so).
+    const SKIP_STEP = /^(Went to |Looked at |Scrolled |Left |Tapped\b|Flipped between|Went back to|Closed |Opened the Bowl Blitz board|Stopped the ticker|Started the ticker|Flicked the ticker|Spent \d)/;
+    const secsOf = (t) => { const m = String(t || "").match(/([\d.]+)\s*(hr|min|s)\b/); return !m ? 0 : Number(m[1]) * (m[2] === "hr" ? 3600 : m[2] === "min" ? 60 : 1); };
+    const CLASS = {
+      act: ["Active participation", "act"], strat: ["Strategic exploration", "strat"], comp: ["Competitive analysis", "comp"],
+      games: ["Following games", "games"], chief: ["Asking the Chief", "chief"], deep: ["Deep engagement", "deep"],
+      quick: ["Quick check", "quick"], passive: ["Passive browsing", "passive"], fric: ["Possible friction", "fric"],
+    };
+    const SHORT_CLASS = { act: "Picks", strat: "Strategic", comp: "Competitive", games: "Games", chief: "Chief", deep: "Deep", quick: "Quick check", passive: "Browsing", fric: "Friction" };
+    const RX = {
+      act: /Saved a pick|Chang\w* .*pick|bracket winner|Bowl Blitz lock|Bowl Blitz tiebreaker|Voted/i,
+      strat: /Path to Win|What If|winning scenario|chance to win|prize chance/i,
+      comp: /all picks|everyone's picks|'s? (Bowl Blitz )?card|player card|head to head|Compared|full bracket|bracket standings|season vs the league/i,
+      games: /game info|live score|Watched a game|finished game|gamecast|Opened the game/i,
+      chief: /Asked (the )?Chief|Asked the history/i,
+    };
+    const lc = (t) => String(t || "").replace(/^(\p{Lu})(?=\p{Ll})/u, (c) => c.toLowerCase());
+    // The steps that mattered: choices and real reads, not page views,
+    // exits or stray taps.
+    const stepsOf = (acts) => {
+      const out = [];
+      for (const a of acts) {
+        if (/^Read /.test(a.a)) {
+          const n = secsOf(a.d); if (n < 10) continue;
+          const t = a.a.replace(/^Read (the )?Bowl Blitz /, "Read the ").replace(/^Read the all picks/, "Read all picks"), subj = t.replace(/^Read (the |their )?/, "");
+          // Opened all picks, then read it for 45s: one step, "Reviewed all picks".
+          const op = [...out].reverse().find((x) => !x.read && /^Opened /.test(x.raw) && x.raw.toLowerCase().includes(subj.toLowerCase()));
+          if (op) Object.assign(op, { t: `Reviewed ${subj}`, note: `${a.d} of attention`, read: n }); else out.push({ t, raw: a.a, note: `${a.d} of attention`, at: a.at, read: n });
+          continue;
+        }
+        if (SKIP_STEP.test(a.a) || /^⚠/.test(a.a)) continue;
+        const b = BADGES.find(([re]) => re.test(a.a)); if (b && b[1] === null) continue;
+        // Every visit this season is Bowl Blitz: the name in each line is noise.
+        const prev = out[out.length - 1], t = a.a.replace(/^🧠 /, "").replace(/ Bowl Blitz\b/, "").replace(/^Opened Bowl Blitz /, "Opened ");
+        if (prev && prev.t === t && prev.note === (a.d || "")) { prev.x = (prev.x || 1) + (a.x || 1); continue; }
+        out.push({ t, raw: a.a, note: a.d || "", at: a.at, x: a.x > 1 ? a.x : 0 });
+      }
+      return out;
+    };
+    const intentOf = (acts, elapsed, who = "") => {
+      const steps = stepsOf(acts), txt = steps.map((x) => x.raw || x.t).join("\n");
+      const own = (t) => (who ? t.replace(new RegExp(`\\b${name(who).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}'s?\\b`), "their own") : t).replace(/ PRIZE /, " ").replace(/Bowl Blitz /g, "");
+      for (const x of steps) x.t = own(x.t);
+      const fric = acts.filter((a) => /^⚠/.test(a.a)).length;
+      // On screen time from each screen's exit line; elapsed when there is none.
+      const onS = acts.filter((a) => /^Left .+ after /.test(a.a)).reduce((n, a) => n + secsOf(a.a.replace(/^Left .+ after /, "")), 0);
+      const active = Math.min(elapsed / 1000, onS || elapsed / 1000);
+      const has = (k) => RX[k].test(txt), real = steps.filter((x) => !x.read).length;
+      const k = has("act") ? "act" : has("strat") ? "strat" : has("comp") ? "comp" : has("chief") ? "chief" : has("games") ? "games"
+        : active >= 300 || steps.length >= 6 ? "deep" : fric >= 2 ? "fric" : !real && active < 60 ? "quick" : "passive";
+      const score = active / 60 + real * 0.7 + steps.filter((x) => x.read).length * 0.3;
+      const level = k === "quick" ? "" : score >= 5 ? "High" : score >= 1.5 ? "Medium" : "Light";
+      const where = acts.filter((a) => /^(Went to|Left) /.test(a.a)).map((a) => a.a.match(/^(?:Went to|Left) (.+?)(?: after .*)?$/)?.[1]).filter(Boolean);
+      const onPicks = where.length && where.every((w) => /Picks/.test(w));
+      const head = { act: /Chang/i.test(txt) ? "Updating picks" : "Making picks", strat: "Exploring paths to victory", comp: "Sizing up the competition", chief: "Asking the Chief", games: "Following the games", deep: "Settling in for a long look", fric: "Something got in the way", quick: onPicks ? "Checking their picks" : "Checking the standings", passive: /\b0 taps|no taps|didn't/.test(acts.filter((a) => /^Left /.test(a.a)).map((a) => a.d).join(" ")) || !acts.some((a) => /^Left /.test(a.a)) ? "Reading without tapping" : onPicks ? "Looking over their picks" : "Reading the standings" }[k];
+      // One sentence from the first steps; a visit with none says where
+      // they looked, how far they scrolled and that they did not tap.
+      const phrase = (x) => `${lc(x.t)}${x.read ? ` (${x.note.replace(/ of attention$/, "")})` : x.note && x.note.length < 34 && !/before the next tap/.test(x.note) ? ` (${x.note})` : ""}${x.x > 1 ? ` ${x.x}×` : ""}`;
+      // The three steps that say the most (what set the label, long reads),
+      // told in the order they happened.
+      const rank = (x) => (RX[k]?.test(x.raw || x.t) ? 3 : 0) + (x.read >= 30 ? 2 : x.read ? 1 : 0) + (RX.games.test(x.raw || "") ? 0 : 0.5);
+      const pick3 = steps.map((x, i) => [x, i, rank(x)]).sort((p, q) => q[2] - p[2] || p[1] - q[1]).slice(0, 3).sort((p, q) => p[1] - q[1]).map(([x]) => x);
+      const lst = pick3.map(phrase), more = steps.length - lst.length;
+      let sum = lst.length ? `${lst.length > 1 ? `${lst.slice(0, -1).join(", ")} and ${lst[lst.length - 1]}` : lst[0]}${more > 0 ? `, plus ${more} more` : ""}.` : "";
+      const ex = acts.find((a) => /^Left .+ after /.test(a.a)), how = ex?.d ? ex.d.replace(/ · 0 taps$/, ", no taps").replace(/ · /g, ", ") : "";
+      if (sum && (k === "quick" || k === "passive") && how) sum = `${sum.slice(0, -1)}, ${how}.`;
+      if (!sum) { const sc = [...new Set(where)].join(" and ") || "the app"; sum = `Looked at ${sc} for ${dur(Math.max(1000, active * 1000))}${how ? `, ${how}` : ""}.`; }
+      sum = sum.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
+      return { k, label: CLASS[k][0], level, head, sum, steps, fric, active, elapsed: elapsed / 1000 };
+    };
+    // Active vs elapsed, shown only when they differ.
+    const timeLab = (it) => it.elapsed - it.active > Math.max(30, it.elapsed * 0.3) ? `~${dur(it.active * 1000)} active · ${dur(it.elapsed * 1000)} elapsed` : `~${dur(Math.max(1000, it.active * 1000))}`;
+    const intentHtml = (it, extra = "") => `<div class="vi"><div class="vi-k"><span class="vi-c c-${it.k}">${esc(it.label)}</span>${it.level ? `<span class="vi-l">${it.level} engagement</span>` : ""}${it.fric && it.k !== "fric" ? `<span class="vi-f">⚠ ${it.fric} friction</span>` : ""}</div><div class="vi-h">${esc(it.head)}</div><div class="vi-s">${esc(it.sum)}</div>${extra}</div>`;
+    const stepsHtml = (it) => it.steps.length ? `<div class="vj"><div class="vj-k">SESSION JOURNEY</div><ol>${it.steps.slice(0, 8).map((x) => `<li><span>${esc(x.t)}${x.x > 1 ? ` <small>${x.x}×</small>` : ""}</span>${x.note && !/before the next tap/.test(x.note) ? `<em>${esc(x.note.replace(/ · \d+(\.\d)? (min|s|hr) before the next tap/, ""))}</em>` : ""}</li>`).join("")}${it.steps.length > 8 ? `<li class="more"><span>+${it.steps.length - 8} more in the timeline</span></li>` : ""}</ol></div>` : "";
+    const rawHtml = (s, fresh) => `<details class="vraw"${st.rawOpen?.has(`${s.n}|${s.start}`) ? " open" : ""} data-raw="${esc(`${s.n}|${s.start}`)}"><summary>Full timeline <small class="num">${s.acts.length} event${s.acts.length === 1 ? "" : "s"}</small></summary>${journeyOf(s, fresh)}</details>`;
+    // The visit before this one from the same person: when, how long, what.
+    const prevOf = (s) => { const pv = all.filter((v) => v.n === s.n && v.start < s.start).sort((a, b) => b.start - a.start)[0]; if (!pv) return ""; const it = intentOf(pv.acts, Math.max(pv.end - pv.start, 1000), pv.n), gap = s.start - pv.end; return `<div class="vi-p">${gap >= 3600e3 ? `Back after ${dur(gap)} · ` : ""}previous visit ${esc(hm(pv.start))}, ${esc(dur(Math.max(pv.end - pv.start, 1000)))}, ${esc(it.label.toLowerCase())}</div>`; };
+    for (const v of all.slice(0, st.shown)) { const id = `${v.n}|${v.start}`, t = st.texts.get(id); if (!t) continue; const it = intentOf(v.acts, Math.max((v.live ? now : v.end) - v.start, 1000), v.n); st.texts.set(id, t.replace(/\n|$/, `\n  ${it.label}${it.level ? ` · ${it.level} engagement` : ""}: ${it.head}. ${it.sum}\n`)); }
+    // The day as a story: what drove visits, what got used, who came back,
+    // when, and where it went wrong. Read from activity, not stated motives.
+    const dayIntel = (() => {
+      const vs0 = all.filter((v) => v.acts.length);
+      if (vs0.length < 2) return "";
+      const its = vs0.map((v) => ({ v, it: intentOf(v.acts, Math.max((v.live ? now : v.end) - v.start, 1000), v.n) }));
+      const cls = {}; for (const { it } of its) cls[it.label] = (cls[it.label] || 0) + 1;
+      const top = Object.entries(cls).sort((a, b) => b[1] - a[1]);
+      const drive = `${top[0][0]} led (${top[0][1]} of ${its.length} visits)${top[1] ? `, then ${top[1][0].toLowerCase()} (${top[1][1]})` : ""}${top[2] ? ` and ${top[2][0].toLowerCase()} (${top[2][1]})` : ""}.`;
+      const FEAT = [["Path to Win", /Path to Win/], ["What If", /What If|winning scenario/], ["all picks", /all picks|everyone's picks/], ["player cards", /'s? (Bowl Blitz )?card|player card/], ["head to head", /head to head|Compared/], ["game info and gamecasts", RX.games], ["the Chief", RX.chief], ["picks", RX.act]];
+      const fm = FEAT.map(([l, re]) => { const who = new Set(), n = its.reduce((t, { v, it }) => { const c = it.steps.filter((x) => re.test(x.t)).length; if (c) who.add(v.n); return t + c; }, 0); return { l, who: who.size, n }; }).filter((x) => x.n).sort((a, b) => b.who - a.who || b.n - a.n);
+      const feat = fm.length ? `${fm[0].l.replace(/^\w/, (c) => c.toUpperCase())} drew ${fm[0].who} ${fm[0].who === 1 ? "person" : "people"} (${fm[0].n} use${fm[0].n === 1 ? "" : "s"})${fm[1] ? `; ${fm[1].l} ${fm[1].who}` : ""}${fm[2] ? `; ${fm[2].l} ${fm[2].who}` : ""}.` : "Mostly looking, few taps on features.";
+      const byP = {}; for (const v of all) (byP[v.n] ||= []).push(v);
+      const back = Object.entries(byP).filter(([, l]) => l.length >= 2).sort((a, b) => b[1].length - a[1].length);
+      const gapOf = (l) => { const x = l.slice().sort((a, b) => a.start - b.start); let g = 0; for (let i = 1; i < x.length; i++) g = Math.max(g, x[i].start - x[i - 1].end); return g; };
+      const lg = back.map(([n, l]) => [n, gapOf(l)]).sort((a, b) => b[1] - a[1])[0];
+      const ret = back.length ? `${back.slice(0, 3).map(([n, l]) => `${name(n)} came back ${l.length === 2 ? "twice" : `${l.length} times`}`).join(", ")}${lg && lg[1] >= 3600e3 ? `. Longest gap: ${name(lg[0])}, ${dur(lg[1])}` : ""}.` : "Nobody came back for a second visit.";
+      const hrs = {}; for (const v of all) { const h = new Date(v.start).getHours(); hrs[h] = (hrs[h] || 0) + 1; }
+      const pk = Object.entries(hrs).sort((a, b) => b[1] - a[1])[0], early = all.filter((v) => new Date(v.start).getHours() < 6).length, late = all.filter((v) => new Date(v.start).getHours() >= 23).length;
+      const hl = (h) => `${(Number(h) % 12) || 12} ${Number(h) < 12 ? "AM" : "PM"}`;
+      const when = `Busiest hour ${hl(pk[0])} (${pk[1]} visit${pk[1] === 1 ? "" : "s"})${early ? `; ${early} before 6 AM` : ""}${late ? `; ${late} after 11 PM` : ""}.`;
+      const eng = Object.entries(its.reduce((m, { v, it }) => (m[v.n] = (m[v.n] || 0) + it.active, m), {})).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const most = eng.length ? `${eng.map(([n, a]) => `${name(n)} ${dur(a * 1000)}`).join(", ")} active.` : "";
+      const fr = its.filter(({ it }) => it.fric), frT = fr.length ? `${fr.length} visit${fr.length === 1 ? "" : "s"} hit friction (${[...new Set(fr.map(({ v }) => name(v.n)))].join(", ")}). See Issues.` : "No friction in these visits.";
+      const row = (k, t, cls = "") => `<div class="di-r${cls}"><b>${k}</b><span>${esc(t)}</span></div>`;
+      return `<section class="di"><div class="di-h"><h3>Activity intelligence</h3><small>${st.range === "7d" ? "7 days" : "last 24h"} · ${its.length} visits</small></div>${row("What's driving visits", drive)}${row("Feature traction", feat)}${row("Return behavior", ret)}${row("Most engaged", most)}${row("When", when)}${row("Friction", frT, fr.length ? " warn" : "")}<p class="di-n">Read from what people did, not what they said: the labels are a best guess at intent.</p></section>`;
+    })();
     let day = null;
     const cardOf = (s) => {
       const id = `${s.n}|${s.start}`, LIM = 6;
@@ -2705,9 +2863,10 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const span = s.live ? "" : ` · ${dur(Math.max(s.end - s.start, 1000))}`;
       const meta = `${hm(s.start)}${s.live ? "" : s.done || s.end > s.start ? ` to ${hm(s.end)}` : ""}${s.live && people[s.n]?.screen && SCREENS[people[s.n].screen] ? ` · on ${SCREENS[people[s.n].screen]}` : ""}`;
       const fresh = s.acts.some((a) => a.ids.some((x) => st.fresh.has(x))) || st.fresh.has(`${s.n}|${s.start}|in`);
+      const it = intentOf(s.acts, ms, s.n);
       return `<div class="sess t-${tier}${issues.length ? errs.length ? " bad" : " warn" : ""}${open ? " open" : " shut"}${s.live ? " live" : ""}${st.fresh.has(`${s.n}|${s.start}|in`) ? " fresh" : ""}${st.focus === id ? " focus" : ""}" data-v="${esc(id)}">
-        <div class="sh" data-open="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}">${av(s.n, "lg", s.live)}<div class="who"><div class="nm"><span class="nmt">${esc(name(s.n))}</span>${!s.live && s.end > seenBase.at ? `<i class="newb">NEW</i>` : ""}</div><div class="meta num">${esc(meta)}</div>${(() => { const sm = sumOf(s.acts); return `${sm.line ? `<div class="vline">${esc(sm.line)}</div>` : ""}`; })()}</div><div class="sh-r">${s.live ? `<span class="badge num" data-since="${s.since}">${clock(now - s.since)}</span>` : `<span class="tia num"><b>${esc(dur(ms))}</b><small>in app</small></span>`}<i class="vcar">${open ? "Close ▴" : "Open ▾"}</i>${open ? `<button type="button" class="cp${st.copied === id ? " ok" : ""}" data-copy="${esc(id)}" aria-label="Copy ${esc(name(s.n))}'s visit" title="Copy this visit">${st.copied === id ? "✓ Copied" : COPY_ICON}</button>` : ""}</div>${(() => { const sm = sumOf(s.acts); return sm.badges ? `<div class="vbs sh-vbs">${sm.badges}</div>` : ""; })()}</div>
-        ${s.acts.length && open ? journeyOf(s, fresh) : ""}
+        <div class="sh" data-open="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}">${av(s.n, "lg", s.live)}<div class="who"><div class="nm"><span class="nmt">${esc(name(s.n))}</span>${!s.live && s.end > seenBase.at ? `<i class="newb">NEW</i>` : ""}</div><div class="meta num">${esc(meta)}${s.live ? "" : ` · ${esc(timeLab(it))}`}</div></div><div class="sh-r">${s.live ? `<span class="badge num" data-since="${s.since}">${clock(now - s.since)}</span>` : `<span class="tia num"><b>${esc(dur(Math.max(1000, it.active * 1000)))}</b><small>${it.elapsed - it.active > Math.max(30, it.elapsed * 0.3) ? "active" : "in app"}</small></span>`}<i class="vcar">${open ? "Close ▴" : "Open ▾"}</i>${open ? `<button type="button" class="cp${st.copied === id ? " ok" : ""}" data-copy="${esc(id)}" aria-label="Copy ${esc(name(s.n))}'s visit" title="Copy this visit">${st.copied === id ? "✓ Copied" : COPY_ICON}</button>` : ""}</div>${intentHtml(it, prevOf(s))}</div>
+        ${s.acts.length && open ? `<div class="vbody">${stepsHtml(it)}${rawHtml(s, fresh)}</div>` : ""}
       </div>`;
     };
     // Inside a group: one line per visit (time, device, length, what it
@@ -2717,10 +2876,10 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const id = `${s.n}|${s.start}`, open = st.open.has(id);
       const ms = Math.max(s.end - s.start, 1000);
       const issues = s.acts.filter((a) => /^⚠/.test(a.a));
-      const sm = sumOf(s.acts), chipsHtml = sm.badges && sm.badges.trim() ? sm.badges : "";
+      const it = intentOf(s.acts, ms, s.n);
       return `<div class="gv${open ? " open" : ""}${issues.length ? " warn" : ""}" data-v="${esc(id)}">
-        <div class="gv-h" data-open="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"><time class="num">${esc(hm(s.start))}</time><span class="gv-d num">${esc(dur(ms))}${s.app ? ` · ${s.app === "home" ? "app" : "web"}` : ""}</span><span class="gv-w">${chipsHtml ? `<span class="gv-chips">${chipsHtml}</span>` : esc(sm.line || (issues[0] ? issues[0].a.replace(/^⚠\s*/, "") : `${s.acts.length} action${s.acts.length === 1 ? "" : "s"}`))}${issues.length ? ` <b class="iss">⚠ ${issues.length}</b>` : ""}</span>${open ? `<button type="button" class="gv-cp${st.copied === id ? " ok" : ""}" data-copy="${esc(id)}" title="Copy this visit">${st.copied === id ? "✓" : COPY_ICON}</button>` : ""}<i class="gv-car">${open ? "▴" : "▾"}</i></div>
-        ${open ? journeyOf(s, false) : ""}
+        <div class="gv-h" data-open="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"><time class="num">${esc(hm(s.start))}</time><span class="gv-d num">${esc(dur(ms))}${s.app ? ` · ${s.app === "home" ? "app" : "web"}` : ""}</span><span class="gv-w"><b class="vi-c c-${it.k}" title="${esc(it.label)}">${esc(SHORT_CLASS[it.k])}</b>${issues.length ? ` <b class="iss">⚠ ${issues.length}</b>` : ""}</span>${open ? `<button type="button" class="gv-cp${st.copied === id ? " ok" : ""}" data-copy="${esc(id)}" title="Copy this visit">${st.copied === id ? "✓" : COPY_ICON}</button>` : ""}<i class="gv-car">${open ? "▴" : "▾"}</i></div>
+        ${open ? `<div class="vbody"><div class="vi-h">${esc(it.head)}</div><div class="vi-s">${esc(it.sum)}</div>${stepsHtml(it)}${rawHtml(s, false)}</div>` : ""}
       </div>`;
     };
     const rowsOf = (list) => {
@@ -2751,11 +2910,12 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const nIss = g.list.reduce((t, v) => t + v.acts.filter((x) => /^⚠/.test(x.a)).length, 0);
       const nErr = g.list.reduce((t, v) => t + v.acts.filter((x) => /^⚠/.test(x.a) && /error/i.test(x.a)).length, 0);
       const isNew = g.list.some((v) => v.end > seenBase.at);
+      const git = intentOf(g.list.slice().reverse().flatMap((v) => v.acts), total, g.n);
       // Every open a quick peek: one quiet line, nothing to expand.
       const peek = (v) => !v.acts.length || (v.end - v.start < 5000 && v.acts.every((a) => PASSIVE.test(a.a)));
       if (g.list.every(peek)) { const pg = [...new Set(g.list.map((v) => v.screen || v.page || "").filter(Boolean))]; const where = (sumOf(g.list.flatMap((v) => v.acts)).line || "").replace(/^on /, ""); return `${head}<div class="sess grp peek shut" data-v="${esc(gid)}"><div class="sh">${av(g.n, "lg")}<div class="who"><div class="nm">${esc(name(g.n))}${isNew ? `<i class="newb">NEW</i>` : ""}</div><div class="meta num">${g.list.length} quick looks · ${esc(hm(first.start))}${hm(first.start) !== hm(last.end) ? `–${esc(hm(last.end))}` : ""}${where || pg[0] ? ` · ${esc(where || pg[0])} page` : ""}</div></div><div class="sh-r"><span class="tia num"><b>${esc(dur(total))}</b><small>in app</small></span></div></div></div>`; }
       return `${head}<div class="sess grp${gopen ? " open" : " shut"}${nIss ? nErr ? " bad" : " warn" : ""}" data-v="${esc(gid)}">
-        <div class="sh" data-open="${esc(gid)}" role="button" tabindex="0" aria-expanded="${gopen}">${av(g.n, "lg")}<div class="who"><div class="nm">${esc(name(g.n))}${isNew ? `<i class="newb">NEW</i>` : ""}<span class="vd num">${g.list.length} opens</span></div><div class="meta num">${esc(hm(first.start))} to ${esc(hm(last.end))}</div>${(() => { const sm = sumOf(g.list.flatMap((v) => v.acts)); return `${sm.line ? `<div class="vline">${esc(sm.line)}</div>` : ""}${sm.badges ? `<div class="vbs">${sm.badges}</div>` : ""}`; })()}</div><div class="sh-r"><span class="tia num"><b>${esc(dur(total))}</b><small>in app</small></span><i class="vcar">${gopen ? "Close ▴" : "Open ▾"}</i></div></div>
+        <div class="sh" data-open="${esc(gid)}" role="button" tabindex="0" aria-expanded="${gopen}">${av(g.n, "lg")}<div class="who"><div class="nm">${esc(name(g.n))}${isNew ? `<i class="newb">NEW</i>` : ""}<span class="vd num">${g.list.length} opens</span></div><div class="meta num">${esc(hm(first.start))} to ${esc(hm(last.end))} · ${esc(timeLab(git))}</div></div><div class="sh-r"><span class="tia num"><b>${esc(dur(total))}</b><small>in app</small></span><i class="vcar">${gopen ? "Close ▴" : "Open ▾"}</i></div>${intentHtml(git)}</div>
         ${gopen ? `<div class="grp-in">${rowsOf(g.list.slice().reverse())}</div>` : ""}
       </div>`;
     }).join("");
@@ -2763,7 +2923,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     const feedHtml = `<main class="feed" id="sec-visits">
       <div class="fh"><h2>Visits <small class="num">${all.length}</small></h2><label class="vsort"><span class="sr">Sort</span><select data-vsort="1" aria-label="Sort visits">${[["", "Most recent"], ["long", "Longest"], ["acts", "Most actions"], ["iss", "Issues first"]].map(([k, l]) => `<option value="${k}"${(st.vsort || "") === k ? " selected" : ""}>${l}</option>`).join("")}</select></label><span class="seg vf" role="group" aria-label="Show">${[["all", "All"], ["iss", "⚠ Issues"], ["long", "5m+"]].map(([k, l]) => `<button type="button" class="${(st.vf || "all") === k ? "on" : ""}" data-vf="${k}">${l}</button>`).join("")}</span><button type="button" class="cp" data-openall="1" title="Open or close every visit">${all.slice(0, st.shown).some((v) => !(v.live ? !st.open.has(`${v.n}|${v.start}`) : st.open.has(`${v.n}|${v.start}`))) ? "Expand all" : "Collapse all"}</button>${st.filter ? `<span class="chip">${av(st.filter, "sm")}${esc(name(st.filter))}<button type="button" data-n="" aria-label="Show everyone">✕</button></span>` : ""}
         ${all.length ? `<button type="button" class="cp${st.copied === "*" ? " ok" : ""}" data-copy="*" title="Copy every visit shown">${st.copied === "*" ? "✓ Copied" : `${COPY_ICON}Copy ${st.filter ? `${esc(name(st.filter))}'s` : "all"}`}</button>` : ""}</div>
-      ${cards || `<div class="empty" style="margin-top:12px">${st.filter ? `No visits from ${esc(name(st.filter))} in the last 24 hours.` : "No visits in the last 24 hours yet. They show here as people use the app."}</div>`}
+      ${st.filter ? "" : dayIntel}${cards || `<div class="empty" style="margin-top:12px">${st.filter ? `No visits from ${esc(name(st.filter))} in the last 24 hours.` : "No visits in the last 24 hours yet. They show here as people use the app."}</div>`}
       ${all.length > st.shown ? `<button type="button" class="older" data-older="1">Show ${Math.min(20, all.length - st.shown)} more</button>` : ""}
       ${cards ? `<details class="vkey"${st.keyOpen ? " open" : ""}><summary>Color key</summary><div class="vleg"><span><i style="background:#5b5378"></i>quick look</span><span><i style="background:#7aa2ff"></i>short, under ${mnt(cutLo)}</span><span><i style="background:#3dfc8f"></i>typical, ${mnt(cutLo)} to ${mnt(cutHi)}</span><span><i style="background:#ffe45e"></i>long, ${mnt(cutHi)}+</span><span class="vavg">avg visit ${mnt(avgMs)}</span><span><i style="background:#ffb347"></i>friction</span><span><i style="background:#ff4f6d"></i>error</span></div></details>` : ""}
       <p class="note">A visit is live while the app is on screen and ends when it's put away, or about a minute after a phone goes quiet. Shows screens and features, never which team anyone picked. Jake isn't tracked.</p>
@@ -3216,6 +3376,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       return;
     }
     if (e.target.closest(".vkey summary")) { st.keyOpen = !e.target.closest(".vkey").open; return; }
+    { const rs = e.target.closest(".vraw > summary"); if (rs) { const d = rs.parentElement, id = d.dataset.raw; st.rawOpen ||= new Set(); if (d.open) st.rawOpen.delete(id); else st.rawOpen.add(id); return; } }
     const jb = e.target.closest("[data-jump]");
     if (jb) { goPage(PAGE_OF[jb.dataset.jump] || jb.dataset.jump); return; }
     const ns = e.target.closest("[data-nseen]");
