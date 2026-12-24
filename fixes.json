@@ -728,6 +728,13 @@
       "at": 1798138387000,
       "commit": "e83625c8",
       "note": "Closing a game sheet to open the next one is moving between games: the app waits 10s and skips it if a game sheet opens again"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".gc-bowl",
+      "at": 1798138869000,
+      "commit": "cc4768ac",
+      "note": "The bowl strip on a gamecast opens the bowl's Wikipedia article"
     }
   ]
 }
