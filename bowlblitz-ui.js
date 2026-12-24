@@ -330,7 +330,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   const getJ = async (url, ms = 8000) => {
     for (let i = 0; i < 2; i++) {
       const ctl = typeof AbortController === "function" ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), ms);
-      try { const r = await fetch(url, ctl ? { signal: ctl.signal } : {}); if (r.ok) return await r.json(); } catch {} finally { clearTimeout(t); }
+      // The race ends the wait even if the phone ignores the abort.
+      let cap; const late = new Promise((ok) => { cap = setTimeout(() => ok(null), ms + 500); });
+      try { const j = await Promise.race([fetch(url, ctl ? { signal: ctl.signal } : {}).then((r) => (r.ok ? r.json() : null)), late]); if (j) return j; } catch {} finally { clearTimeout(t); clearTimeout(cap); }
       if (!i) await new Promise((ok) => setTimeout(ok, 1500));
     }
     return null;
@@ -1985,11 +1987,19 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   const WDR = { at: Date.now() + 150e3 };
   const wdSettle = () => { WDR.at = Date.now() + 150e3; };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { wdSettle(); bbPoll(); } });
+  // A phone can also freeze the app and wake it without saying so (no
+  // visibilitychange): this check runs every minute, so a longer gap since
+  // the last one means the app was asleep. Dec 23 that read as "not
+  // refreshed in 35 min (a refresh is hanging)" on a board about to refresh.
+  let wdLast = Date.now();
   setInterval(async () => {
+    const gap = Date.now() - wdLast; wdLast = Date.now();
+    if (gap > 90e3) { wdSettle(); bbPoll(); return; }
     if (document.hidden || !document.getElementById("bbx") || document.getElementById("bbx-sh")) return wdSettle();
-    if (Date.now() < WDR.at) return;
     const on = S.games.filter((g) => g.espnId && (g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3)));
-    if (!on.length) { WD.miss = {}; return; }
+    // No game on, no refreshing: the clock starts at kickoff.
+    if (!on.length) { WD.miss = {}; return wdSettle(); }
+    if (Date.now() < WDR.at) return;
     const age = Date.now() - (S.loadedAt || Date.now());
     if (age > 120e3 && !document.getElementById("bbx-sh")) { WS.stuck++; wdNote(`Bowl Blitz board: not refreshed in ${Math.round(age / 60e3)} min${S.pollFail ? ` (${S.pollFail} refreshes failed)` : S.polling ? " (a refresh is hanging)" : ""}`); }
     // How old the Worker's ESPN copy was when this board last fetched it
