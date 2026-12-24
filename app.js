@@ -12367,13 +12367,15 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) setT
   const opened = new Map();
   const watch = (m) => new MutationObserver(() => {
     const open = !m.classList.contains("hidden");
-    if (open && !opened.has(m)) opened.set(m, Date.now());
+    if (open && !opened.has(m)) { opened.set(m, Date.now()); clearTimeout(m._qx); m._qx = 0; }
     else if (!open && opened.has(m)) {
       const ms = Date.now() - opened.get(m); opened.delete(m);
       // A game sheet that had already drawn its score or line was a glance,
       // not friction: count it only if it closed while still loading.
       const glance = m.id === "insights-modal" && !m.querySelector(".ins-loading");
-      if (ms < 2000 && !glance) track("quick-exit", { event: true, d: m.id });
+      // Closing a game to open the next one is moving between games, not a
+      // sudden close (Dec 24): wait 10 seconds, and skip it if a sheet opens again.
+      if (ms < 2000 && !glance) { clearTimeout(m._qx); m._qx = setTimeout(() => { m._qx = 0; if (m.classList.contains("hidden")) track("quick-exit", { event: true, d: m.id }); }, m.id === "insights-modal" ? 10000 : 0); }
       else if (ms >= 3000) track("sheet-time", { event: true, d: `${m.id}:${Math.round(ms / 1000)}` });
     }
   }).observe(m, { attributes: true, attributeFilter: ["class"] });
