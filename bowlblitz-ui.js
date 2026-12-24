@@ -327,10 +327,15 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // twice. Dec 22 a phone's board sat "not refreshed in 19 min": an iPhone
   // fetch that never answers (after a network change or waking) had no time
   // limit, so each 20-second refresh hung behind it.
+  // The deadline is a race, not only the abort: Dec 23 boards still read
+  // "not refreshed in 35 min (a refresh is hanging)", because an abort does
+  // not always end a stuck iPhone fetch, and app.js shares one answer for a
+  // repeated read (that shared wait ignores this read's abort).
   const getJ = async (url, ms = 8000) => {
     for (let i = 0; i < 2; i++) {
-      const ctl = typeof AbortController === "function" ? new AbortController() : null, t = ctl && setTimeout(() => ctl.abort(), ms);
-      try { const r = await fetch(url, ctl ? { signal: ctl.signal } : {}); if (r.ok) return await r.json(); } catch {} finally { clearTimeout(t); }
+      const ctl = typeof AbortController === "function" ? new AbortController() : null; let t;
+      const cap = new Promise((ok) => { t = setTimeout(() => { try { ctl?.abort(); } catch {} ok(undefined); }, ms); });
+      try { const j = await Promise.race([fetch(url, ctl ? { signal: ctl.signal } : {}).then((r) => (r.ok ? r.json() : undefined)), cap]); if (j !== undefined) return j; } catch {} finally { clearTimeout(t); }
       if (!i) await new Promise((ok) => setTimeout(ok, 1500));
     }
     return null;
@@ -1991,7 +1996,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const on = S.games.filter((g) => g.espnId && (g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3)));
     if (!on.length) { WD.miss = {}; return; }
     const age = Date.now() - (S.loadedAt || Date.now());
-    if (age > 120e3 && !document.getElementById("bbx-sh")) { WS.stuck++; wdNote(`Bowl Blitz board: not refreshed in ${Math.round(age / 60e3)} min${S.pollFail ? ` (${S.pollFail} refreshes failed)` : S.polling ? " (a refresh is hanging)" : ""}`); }
+    if (age > 120e3 && !document.getElementById("bbx-sh")) { WS.stuck++; wdNote(`Bowl Blitz board: not refreshed in ${Math.round(age / 60e3)} min${S.pollFail ? ` (${S.pollFail} refreshes failed${S.pollErr ? `: ${S.pollErr}` : ""})` : S.polling ? ` (a refresh is hanging ${Math.round((Date.now() - (S.pollAt || 0)) / 1000)}s)` : " (no refresh ran)"}`);
+      // Heal, don't just report: drop whatever refresh is stuck and run one now.
+      S.polling = false; bbPoll(); }
     // How old the Worker's ESPN copy was when this board last fetched it
     // (the board's own age is the check above).
     const sync = S.espn?.at && S.loadedAt ? S.loadedAt - S.espn.at : 0;
@@ -2018,10 +2025,15 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (document.hidden || !document.getElementById("bbx") || (S.polling && Date.now() - (S.pollAt || 0) < 60e3)) return;
     const on = S.games.some((g) => g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3));
     if (!on || document.getElementById("bbx-sh")) return;
-    S.polling = true; S.pollAt = Date.now(); try { const keep = { draft: S.draft, tb: S.tb, bk: S.bk, bkStage: S.bkStage, bkEditing: S.bkEditing }; const was = S.pollSig; await load(true); Object.assign(S, keep); if (!S.loadOk) { S.pollFail = (S.pollFail || 0) + 1; return; } S.pollFail = 0; S.loadedAt = Date.now();
+    const run = S.pollAt = Date.now(); S.polling = true; try { const keep = { draft: S.draft, tb: S.tb, bk: S.bk, bkStage: S.bkStage, bkEditing: S.bkEditing }; const was = S.pollSig;
+      // The whole refresh is capped too: one that outlives 45 seconds counts
+      // as failed and frees the next, instead of holding the board.
+      const done = await Promise.race([load(true).then(() => true), new Promise((ok) => setTimeout(() => ok(false), 45e3))]);
+      if (S.pollAt !== run) return; // a newer refresh took over
+      Object.assign(S, keep); if (!done || !S.loadOk) { S.pollFail = (S.pollFail || 0) + 1; S.pollErr = done ? "no data" : "timed out"; return; } S.pollErr = ""; S.pollFail = 0; S.loadedAt = Date.now();
       // Nothing new (no score, clock, standing or pick changed): keep the page
       // as it is. A repaint rebuilt every card and logo every 20 seconds.
-      S.pollSig = JSON.stringify([S.games, S.st && { ...S.st, computedAt: 0 }, S.allp, S.lockSig]); if (S.pollSig !== was) paint(); } catch {} finally { S.polling = false; }
+      S.pollSig = JSON.stringify([S.games, S.st && { ...S.st, computedAt: 0 }, S.allp, S.lockSig]); if (S.pollSig !== was) paint(); } catch (err) { S.pollFail = (S.pollFail || 0) + 1; S.pollErr = String(err?.message || err).slice(0, 50); } finally { if (S.pollAt === run) S.polling = false; }
   }
   setInterval(bbPoll, 20000);
   // The season Pot carries the Bowl Blitz money table under its jackpot line.
