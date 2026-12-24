@@ -721,6 +721,13 @@
       "at": 1798123728000,
       "commit": "a146ae24",
       "note": "Each board read races an 8s timer that always resolves (abort alone did not end a stuck iPhone fetch, and shared reads ignored it); each refresh is capped at 45s; errors are counted and named; a stale board restarts its own refresh"
+    },
+    {
+      "k": "quick-exit",
+      "match": "insights-modal",
+      "at": 1798138387000,
+      "commit": "e83625c8",
+      "note": "Closing a game sheet to open the next one is moving between games: the app waits 10s and skips it if a game sheet opens again"
     }
   ]
 }
