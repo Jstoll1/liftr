@@ -2819,6 +2819,7 @@ body.sheet-open #admin-overlay { overflow: hidden; }
 .gc-bowl { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 30px; margin: 0 0 8px; padding: 5px 10px; border-radius: 10px; border: 1px solid rgba(var(--arcade-gold-rgb), .35); background: rgba(var(--arcade-gold-rgb), .07); }
 .gc-bowl img { width: 28px; height: 28px; object-fit: contain; flex: none; }
 .gc-bowl b { min-width: 0; font-size: 12px; font-weight: 700; line-height: 1.25; text-align: center; color: var(--arcade-gold); }
+a.gc-bowl { text-decoration: none; cursor: pointer; } a.gc-bowl i { font-style: normal; font-size: 11px; color: rgba(var(--arcade-gold-rgb), .7); flex: none; }
 .ins-body { display: flex; flex-direction: column; gap: 6px; }
 .ins-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 10px; padding-bottom: 4px; border-bottom: 1px solid rgba(255, 228, 94, .3); font-family: 'Press Start 2P', monospace; font-size: 7px; letter-spacing: .12em; color: var(--neon-yellow); }
 .ins-empty { font-size: 11px; color: var(--text-dim); padding: 4px 0; }

@@ -8629,12 +8629,16 @@ document.addEventListener("click", (e) => {
 });
 // Bowl logos, asked of the Worker once per bowl per visit. When one arrives
 // it is added to any open sheet that names that bowl.
-const BOWL_LOGOS = {};
+const BOWL_LOGOS = {}, BOWL_PAGES = {};
+// The bowl strip opens the bowl's Wikipedia article (the page the logo came
+// from), or a Wikipedia search while that is not known: it was a dead tap.
+const bowlHref = (name) => BOWL_PAGES[name] ? `https://en.wikipedia.org/wiki/${encodeURIComponent(BOWL_PAGES[name].replace(/ /g, "_"))}` : `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(name)}`;
 function bowlLogoFor(name) {
   if (name in BOWL_LOGOS) return BOWL_LOGOS[name];
   BOWL_LOGOS[name] = null;
   if (WORKER_URL) fetchCapped(`${WORKER_URL}/bowl-logo?name=${encodeURIComponent(name)}`, {}, 6000).then((r) => (r && r.ok ? r.json() : null)).then((j) => {
-    const u = j?.url && /^https:\/\//.test(j.url) ? j.url : null; BOWL_LOGOS[name] = u;
+    const u = j?.url && /^https:\/\//.test(j.url) ? j.url : null; BOWL_LOGOS[name] = u; if (j?.title) BOWL_PAGES[name] = String(j.title);
+    for (const el of document.querySelectorAll("a.gc-bowl[data-bowl]")) if (el.dataset.bowl === name) el.href = bowlHref(name);
     noteUse("bowl-logo", `${u ? "found" : "none"} ${name}`.slice(0, 60));
     if (u) for (const el of document.querySelectorAll(".gc-bowl[data-bowl]")) if (el.dataset.bowl === name && !el.querySelector("img")) { const i = new Image(); i.alt = ""; i.src = u; i.onerror = () => i.remove(); el.prepend(i); }
   }).catch(() => {});
@@ -8702,7 +8706,7 @@ async function openInsights(gameId) {
     const name = String(note || game.bowl || "").replace(/^College Football Playoff\b/i, "CFP").trim();
     if (!name) return "";
     const logo = bowlLogoFor(name);
-    return `<div class="gc-bowl" data-bowl="${esc(name)}">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(name)}</b></div>`;
+    return `<a class="gc-bowl" data-bowl="${esc(name)}" href="${esc(bowlHref(name))}" target="_blank" rel="noopener" onclick="noteUse('bowl-page', this.dataset.bowl)" aria-label="${esc(name)} on Wikipedia">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy" onerror="this.remove()">` : ""}<b>${esc(name)}</b><i aria-hidden="true">↗</i></a>`;
   };
 
   const pend = { summary: true, news: true, wider: true, ai: true, inj: true, gdelt: true, site: true, picks: true };
