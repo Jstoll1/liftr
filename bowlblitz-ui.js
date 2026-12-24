@@ -1242,6 +1242,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // Day, date and time for a game not started (Sat 12/27 3:30 PM, Eastern).
   const kShort = (iso) => { try { return new Date(iso).toLocaleString("en-US", { weekday: "short", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(":00", "").replace(/,/g, ""); } catch { return ""; } };
   const bbWorth = (g, p) => (p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3) * mult(g);
+  // A game not final yet: what the pick is worth if it hits, and for a
+  // lock what it costs if it misses (flat +3 / −3, never multiplied: the
+  // UCF lock read +2 / −3 when it is +5 / −3).
+  const bbStake = (g, p) => { const lk = p.lock && p.mode === "ATS"; return `<b class="pts">+${bbWorth(g, p) + (lk ? 3 : 0)}</b>${lk ? `<small class="pts-lk">−3</small>` : ""}`; };
   const bbPts = (g, p) => { const o = outcomeUi(p, g); if (!o) return null; const m = mult(g), b = p.mode === "ATS" ? 2 : p.team === g.favorite ? 1 : 3; return o === "WIN" ? b * m + (p.lock && p.mode === "ATS" ? 3 : 0) : o === "LOSS" && p.lock && p.mode === "ATS" ? -3 : 0; };
   // The Chief's "this week's games" while Bowl Blitz runs.
   window.bbChiefGames = () => S.games.filter((g) => g.home && g.away).sort((x, y) => Date.parse(x.kickoff) - Date.parse(y.kickoff)).slice(0, 30).map((g) => ({ id: g.id, away: g.away, home: g.home, awayShort: shortOf(g.away), homeShort: shortOf(g.home), favorite: g.favorite, spread: Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread, status: g.status === "FINAL" ? "final" : g.status === "LIVE" ? `live ${g.clock || ""}`.trim() : `not started (${fmt(g.kickoff)}, ${g.name}, ${g.windowId})`, score: g.status === "LIVE" || g.status === "FINAL" ? `${shortOf(g.away)} ${g.awayScore}, ${shortOf(g.home)} ${g.homeScore}` : "" }));
@@ -1320,7 +1324,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
         const m = S.draft?.[g.id]?.team ? S.draft[g.id] : null;
         cmp = p && m ? (m.team !== p.team ? "diff" : m.mode === p.mode && !!m.lock === !!p.lock ? "same" : "sdiff") : p || m ? "diff" : null;
         if (fin) vp = [p ? bbPts(g, p) || 0 : 0, m ? bbPts(g, m) || 0 : 0];
-        const stake = (q) => { if (!q) return `<b class="pts none">0</b>`; if (fin) { const v = bbPts(g, q) || 0; return `<b class="pts ${v > 0 ? "up" : v < 0 ? "dn" : "zero"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}</b>`; } return `<b class="pts">+${bbWorth(g, q)}</b>${q.lock ? `<small class="pts-lk">−${3 * mult(g)}</small>` : ""}`; };
+        const stake = (q) => { if (!q) return `<b class="pts none">0</b>`; if (fin) { const v = bbPts(g, q) || 0; return `<b class="pts ${v > 0 ? "up" : v < 0 ? "dn" : "zero"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}</b>`; } return bbStake(g, q); };
         const sd = (q, cls) => !q ? `<span class="h2-s ${cls} none"><span class="h2-stake">${stake(q)}</span><span class="h2-tm"><b>NO PICK</b></span></span>` : `<span class="h2-s ${cls}"><span class="h2-stake">${stake(q)}</span><span class="h2-tm">${lgS(tid(q.team), 22)}<span><b>${short(q.team)}</b><small>${q.mode === "ATS" ? terms(q) : "TO WIN"}${q.lock ? " · 🔒" : ""}</small></span></span></span>`;
         const score = aS === null ? "" : `${aS}–${hS}`;
         const mid = `<span class="h2-g">${live ? `<b class="live">LIVE ${score}</b>` : fin ? `<b>FINAL ${score}</b>` : `<b>${esc(fmt(g.kickoff))}</b>`}<small class="h2-mu">${esc(g.awayAbbr || shortOf(g.away))} @ ${esc(g.homeAbbr || shortOf(g.home))}</small></span>`;
@@ -1802,7 +1806,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const rowsH = gs.map((g) => { const pa = ap.picks?.[H2.a]?.[g.id], pb = ap.picks?.[H2.b]?.[g.id], fin = g.status === "FINAL", live = g.status === "LIVE";
       const same = pa?.team && pb?.team && pa.team === pb.team && pa.mode === pb.mode && !!pa.lock === !!pb.lock, cmp = same ? "same" : pa?.team && pb?.team && pa.team === pb.team ? "sdiff" : "diff"; if (cmp !== "same") diff++;
       const pts = (p) => (p?.team && fin ? bbPts(g, p) || 0 : null); const va = pts(pa), vb = pts(pb); if (va != null) tA += va; if (vb != null) tB += vb;
-      const stake = (p, v) => !p?.team ? `<b class="pts none">0</b>` : v != null ? `<b class="pts ${v > 0 ? "up" : v < 0 ? "dn" : "zero"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}</b>` : `<b class="pts">+${bbWorth(g, p)}</b>${p.lock ? `<small class="pts-lk">−${3 * mult(g)}</small>` : ""}`;
+      const stake = (p, v) => !p?.team ? `<b class="pts none">0</b>` : v != null ? `<b class="pts ${v > 0 ? "up" : v < 0 ? "dn" : "zero"}">${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v)}</b>` : bbStake(g, p);
       const side = (p, v, cls) => !p?.team ? `<span class="h2-s ${cls} none"><span class="h2-stake">${stake(p, v)}</span><span class="h2-tm"><b>NO PICK</b></span></span>` : `<span class="h2-s ${cls}"><span class="h2-stake">${stake(p, v)}</span><span class="h2-tm">${lgS(tid(g, p.team), 22)}<span><b>${short(p.team)}</b><small>${p.mode === "ATS" ? `${p.team === g.favorite ? "−" : "+"}${ln(g)}` : "TO WIN"}${p.lock ? " · 🔒" : ""}</small></span></span></span>`;
       const sc = live || fin ? `${g.awayScore}–${g.homeScore}` : "";
       return `<div class="h2-row ${cmp}${live ? " live" : ""}${fin ? " final" : ""}" data-bbsg2="${esc(g.id)}">${side(pa, va, H2.a === me() ? "you" : "them")}<span class="h2-g">${live ? `<b class="live">LIVE ${sc}</b>` : fin ? `<b>FINAL ${sc}</b>` : `<b>${esc(kShort(g.kickoff))}</b>`}<small class="h2-mu">${esc(g.awayAbbr || shortOf(g.away))} @ ${esc(g.homeAbbr || shortOf(g.home))}</small></span>${side(pb, vb, H2.b === me() ? "you" : "them")}</div>`; }).join("");
