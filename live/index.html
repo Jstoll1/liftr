@@ -2667,11 +2667,16 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 
     // The feed: one card per visit, newest first.
     // Quick filters: every visit, only those with an issue, or 5 minutes+.
-    const vfOk = (s) => st.vf === "iss" ? s.acts.some((a) => /^⚠/.test(a.a)) : st.vf === "long" ? s.live || s.end - s.start >= 5 * 60000 : true;
+    // Closing one game's info and opening another within seconds is moving
+    // between games, not a sudden close: it is not friction (Dec 24, Nissan).
+    const GAME_OPEN = /^(Opened game info|Opened a finished game|Opened a live score|Watched a game|Opened the game|Opened who picked what)/i;
+    const navExit = (acts, i) => /^⚠ Opened then closed right away/.test(acts[i].a) && /game|insights/i.test(acts[i].d || "") && acts.slice(i + 1, i + 3).some((b) => GAME_OPEN.test(b.a) && b.at - acts[i].at < 15000);
+    const realIss = (acts) => acts.filter((a, i) => /^⚠/.test(a.a) && !navExit(acts, i));
+    const vfOk = (s) => st.vf === "iss" ? realIss(s.acts).length > 0 : st.vf === "long" ? s.live || s.end - s.start >= 5 * 60000 : true;
     // Sort: newest first (grouped by day), or a flat list by length,
     // actions or issues.
     const vLen = (s) => (s.live ? now - (s.since || s.start) : s.end - s.start);
-    const vIss = (s) => s.acts.filter((a) => /^⚠/.test(a.a)).length;
+    const vIss = (s) => realIss(s.acts).length;
     const SORTS = { long: (a, b) => vLen(b) - vLen(a), acts: (a, b) => b.acts.length - a.acts.length || vLen(b) - vLen(a), iss: (a, b) => vIss(b) - vIss(a) || b.start - a.start };
     const all = (wk ? visits(wk.feed || [], people) : vs).filter((s) => (!st.filter || s.n === st.filter) && vfOk(s));
     if (SORTS[st.vsort]) all.sort(SORTS[st.vsort]);
@@ -2828,9 +2833,11 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
           i = j - 1; continue;
         }
         if (GR.test(x.raw || "")) {
-          let j = i; const gs = []; for (; j < steps.length && GR.test(steps[j].raw || ""); j++) for (let r = 0; r < (steps[j].x || 1); r++) gs.push(steps[j].note.replace(/ · .*$/, ""));
+                    // Sections opened inside a game (Last 5, Experts) are part of the research.
+          const SEC = /section in game info|in game info$/i;
+          let j = i; const gs = [], secs = []; for (; j < steps.length && (GR.test(steps[j].raw || "") || SEC.test(steps[j].raw || "")); j++) { const y = steps[j]; if (GR.test(y.raw || "")) { for (let r = 0; r < (y.x || 1); r++) gs.push(y.note.replace(/ · .*$/, "")); } else { const m = (y.raw || "").match(/^Opened the (.+) section/); if (m) secs.push(m[1]); } }
           const u = [...new Set(gs.filter(Boolean))];
-          out.push({ t: gs.length > 1 ? `Researched ${gs.length} games` : "Opened game info", note: u.slice(0, 2).join(", "), at: x.at, key: gs.length > 1 });
+          out.push({ t: gs.length > 1 ? `Researched ${gs.length} games` : "Opened game info", note: [u.slice(0, 2).join(", "), [...new Set(secs)].join(", ")].filter(Boolean).join(" · "), at: x.at, key: gs.length > 1 || secs.length > 0 });
           i = j - 1; continue;
         }
         if (/^Opened .+'s? (Bowl Blitz )?card$/.test(x.raw || "") && PR.test(steps[i + 1]?.raw || "")) continue;
@@ -2838,18 +2845,18 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       }
       return out;
     };
-    const fricOf = (acts) => acts.filter((a) => /^⚠/.test(a.a)).map((a) => { const q = String(a.d || "").match(/“([^”]+)”/), sel = String(a.d || "").replace(/“.*$/, "").trim(); return { at: a.at, what: a.a.replace(/^⚠\s*/, "").replace(/^Tapped something that does nothing$/, "Dead tap").replace(/^Tapped the same spot over and over$/, "Rage tap").replace(/^Opened then closed right away$/, "Closed right away"), on: q ? q[1] : sel || a.d || "" }; });
+    const fricOf = (acts) => realIss(acts).map((a) => { const q = String(a.d || "").match(/“([^”]+)”/), sel = String(a.d || "").replace(/“.*$/, "").trim(); return { at: a.at, what: a.a.replace(/^⚠\s*/, "").replace(/^Tapped something that does nothing$/, "Dead tap").replace(/^Tapped the same spot over and over$/, "Rage tap").replace(/^Opened then closed right away$/, "Closed right away"), on: q ? q[1] : sel || a.d || "" }; });
     const intentOf = (acts, elapsed, who = "") => {
       const steps = stepsOf(acts), txt = steps.map((x) => x.raw || x.t).join("\n");
       const own = (t) => (who ? t.replace(new RegExp(`\\b${name(who).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}'s?\\b`), "their own") : t).replace(/ PRIZE /, " ").replace(/Bowl Blitz /g, "");
       for (const x of steps) x.t = own(x.t);
       const ins = insightSteps(steps, who), fx = fricOf(acts);
       const sims = steps.filter((x) => PR.test(x.raw || "") || /What If/.test(x.raw || "")).length;
-      const games = steps.filter((x) => GR.test(x.raw || "")).reduce((n, x) => n + (x.x || 1), 0);
+      const games = new Set(steps.filter((x) => GR.test(x.raw || "")).flatMap((x) => Array(x.x || 1).fill(x.note.replace(/ · .*$/, "") || x.at))).size;
       const opp = new Set(steps.map((x) => (x.raw || "").match(PR)?.[1] || (x.raw || "").match(/^Opened (.+?)'s? (?:Bowl Blitz )?card/)?.[1]).filter((n) => n && n !== name(who))).size;
       const topRead = steps.filter((x) => x.read).sort((a, b) => b.read - a.read)[0];
       const metrics = [sims && [sims, sims === 1 ? "simulation" : "simulations"], games && [games, games === 1 ? "game" : "games"], opp && [opp, opp === 1 ? "opponent" : "opponents"], topRead && topRead.read >= 20 && [dur(topRead.read * 1000), `${topRead.t.replace(/^(Read|Reviewed) (the |their )?/, "").toLowerCase()} time`]].filter(Boolean).slice(0, 3);
-      const fric = acts.filter((a) => /^⚠/.test(a.a)).length;
+      const fric = realIss(acts).length;
       // On screen time from each screen's exit line; elapsed when there is none.
       const onS = acts.filter((a) => /^Left .+ after /.test(a.a)).reduce((n, a) => n + secsOf(a.a.replace(/^Left .+ after /, "")), 0);
       const active = Math.min(elapsed / 1000, onS || elapsed / 1000);
@@ -2863,7 +2870,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const head = { act: /Chang/i.test(txt) ? "Updating picks" : "Making picks", strat: "Exploring paths to victory", comp: "Sizing up the competition", chief: "Asking the Chief", games: "Following the games", deep: "Settling in for a long look", fric: "Something got in the way", quick: onPicks ? "Checking their picks" : "Checking the standings", passive: /\b0 taps|no taps|didn't/.test(acts.filter((a) => /^Left /.test(a.a)).map((a) => a.d).join(" ")) || !acts.some((a) => /^Left /.test(a.a)) ? "Reading without tapping" : onPicks ? "Looking over their picks" : "Reading the standings" }[k];
       // One sentence from the first steps; a visit with none says where
       // they looked, how far they scrolled and that they did not tap.
-      const phrase = (x) => x.chips ? `${lc(x.t)} (${x.chips.length === 1 ? x.chips[0][1] : x.chips.map((c) => c.join(" ")).join(", ")})` : `${lc(x.t)}${x.read ? ` (${x.note.replace(/ of attention$/, "")})` : x.note && x.note.length < 34 && !/before the next tap/.test(x.note) ? ` (${x.note})` : ""}${x.x > 1 ? ` ${x.x}×` : ""}`;
+      const phrase = (x) => /^Researched /.test(x.t) && x.note ? `${lc(x.t)} (${x.note.replace(/ · /, "; ")})` : x.chips ? `${lc(x.t)} (${x.chips.length === 1 ? x.chips[0][1] : x.chips.map((c) => c.join(" ")).join(", ")})` : `${lc(x.t)}${x.read ? ` (${x.note.replace(/ of attention$/, "")})` : x.note && x.note.length < 34 && !/before the next tap/.test(x.note) ? ` (${x.note})` : ""}${x.x > 1 ? ` ${x.x}×` : ""}`;
       // The three steps that say the most (what set the label, long reads),
       // told in the order they happened.
       const rank = (x) => (x.chips ? 4 : 0) + (x.key ? 2 : 0) + (RX[k]?.test(x.raw || x.t) ? 1 : 0) + (x.read >= 30 ? 1 : 0);
@@ -2927,7 +2934,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const open = st.open.has(id);
       const acts = s.acts;
       const ms = s.live ? now - s.since : Math.max(s.end - s.start, 1000);
-      const issues = s.acts.filter((a) => /^⚠/.test(a.a)), errs = issues.filter((a) => /error/i.test(a.a));
+      const issues = realIss(s.acts), errs = issues.filter((a) => /error/i.test(a.a));
       const tier = ms < 60000 ? "quick" : ms < cutLo ? "short" : ms < cutHi ? "mid" : "long";
       const used = new Set(s.acts.filter((a) => !/^(Went to|⚠)/.test(a.a)).map((a) => a.a)).size;
       const span = s.live ? "" : ` · ${dur(Math.max(s.end - s.start, 1000))}`;
@@ -2945,7 +2952,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     const rowOf = (s, gk) => {
       const id = `${s.n}|${s.start}`, open = st.open.has(id);
       const ms = Math.max(s.end - s.start, 1000);
-      const issues = s.acts.filter((a) => /^⚠/.test(a.a));
+      const issues = realIss(s.acts);
       const it = intentOf(s.acts, ms, s.n);
       return `<div class="gv${open ? " open" : ""}${issues.length ? " warn" : ""}" data-v="${esc(id)}">
         <div class="gv-h" data-open="${esc(id)}" role="button" tabindex="0" aria-expanded="${open}"><time class="num">${esc(hm(s.start))}</time><span class="gv-d num">${esc(dur(ms))}${s.app ? ` · ${s.app === "home" ? "app" : "web"}` : ""}</span><span class="gv-w">${it.k !== gk ? `<b class="vi-c c-${it.k}" title="${esc(it.label)}">${esc(SHORT_CLASS[it.k])}</b>` : `<span class="gv-n">${esc((it.ins[0]?.t || it.head).slice(0, 34))}</span>`}${issues.length ? ` <b class="iss">⚠ ${issues.length}</b>` : ""}</span>${open ? `<button type="button" class="gv-cp${st.copied === id ? " ok" : ""}" data-copy="${esc(id)}" title="Copy this visit">${st.copied === id ? "✓" : COPY_ICON}</button>` : ""}<i class="gv-car">${open ? "▴" : "▾"}</i></div>
