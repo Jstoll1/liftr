@@ -714,6 +714,13 @@
       "at": 1797455382000,
       "commit": "19ba50e5",
       "note": "The admin news readout moved off Fantasy to the Live menu"
+    },
+    {
+      "k": "stale-data",
+      "match": "not refreshed in",
+      "at": 1798123435000,
+      "commit": "324dd182",
+      "note": "A phone waking from sleep, or a game kicking off on an idle board, no longer logs as stale; reads always end at the cap, so a dead connection counts as a failed refresh"
     }
   ]
 }
