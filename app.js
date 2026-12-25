@@ -104,13 +104,13 @@ function bbScoresFirst() {
   // Jake, Dec 18: Bowl Blitz always opens on Scores (Picks is a tap away).
   return true;
 }
-window.BB_SRC = "bowlblitz-ui.js?v=081454298520";
+window.BB_SRC = "bowlblitz-ui.js?v=538439551281";
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
 // Admin pages run Bowl Blitz too (Jake, Dec 16: the admin tab showed the old weekly slate); Live previews (?view) keep their own.
 if (BLITZ_MODE && !/[?&]view(=|&|$)/.test(location.search)) {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=081454298520"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=538439551281"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -171,7 +171,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=081454298520"] : []), "ask-ui.js?v=231295686036", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=282495367193", "fantasy-ui.js?v=583259441598", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=538439551281"] : []), "ask-ui.js?v=231295686036", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=282495367193", "fantasy-ui.js?v=583259441598", "sim.js?v=944725822575", "gridcard.js?v=018209559043"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -12331,7 +12331,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) setT
 (() => {
   if (window.__liveView || /[?&]studio\b/.test(location.search)) return;
   const label = (el) => {
-    if (privatePick(el)) return "a Bowl Blitz pick control";
+    // Which kind of control (its class), never its text: a side stays hidden.
+    if (privatePick(el)) { const c = String(el.getAttribute?.("class") || "").split(/\s+/)[0]; return `a Bowl Blitz pick control${c ? ` (.${c.slice(0, 24)})` : ` (${String(el.tagName || "").toLowerCase()})`}`; }
     let host = el.closest?.("button, a, [role=button], [data-sec], [id], [class]") || el;
     if (!host || host === document.documentElement || host === document.body) host = el;
     if (host === document.documentElement || host === document.body) return "the background";

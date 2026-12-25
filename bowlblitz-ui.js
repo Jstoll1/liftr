@@ -1837,6 +1837,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // Usage for Live (Jake's admin tool): every Bowl Blitz tap and save, "bb-*".
   const tk = (k, d) => { try { if (typeof track === "function") track(k, { event: true, d: d == null ? undefined : String(d).slice(0, 60) }); } catch {} };
   async function save(changes, extra = {}) {
+    const before = { ...(S.entry?.picks || {}) };
     const m = me(), tok = typeof loadAuth === "function" && loadAuth()?.manager === m ? loadAuth().token : undefined;
     try {
       const r = await fetch(`${W}/bb/picks`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manager: m, token: tok, picks: changes, ...extra }) });
@@ -1845,7 +1846,16 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       if (j.entry) { S.entry = j.entry; S.tbs = { ...(j.entry.tbs || {}) }; S.tbDraft = null; } if (j.entry?.picks) { S.draft = { ...j.entry.picks }; }
       else for (const [id, p] of Object.entries(changes)) { if (p) S.draft[id] = { ...p, at: Date.now() }; }
       S.msg = "";
-      if (extra.tiebreaker != null) tk("bb-tiebreaker"); else for (const [id, p] of Object.entries(changes)) tk(p?.lock ? "bb-lock" : p ? "bb-pick" : "bb-pick-clear", `${S.games.find((g) => g.id === id)?.name || id}${p ? ` · ${p.team} ${p.mode}` : ""}`);
+      // What each save did, against what was saved before: a new pick, a
+      // changed side, the lock on, the lock off, a cleared pick. Taking the
+      // lock off logged "made a pick" and re-picking the locked game logged
+      // "set a lock" again (Dec 25: Nissan's six locks in a minute).
+      if (extra.tiebreaker != null) tk("bb-tiebreaker"); else for (const [id, p] of Object.entries(changes)) {
+        const o = before[id], nm = S.games.find((g) => g.id === id)?.name || id;
+        const side = (x) => x?.team ? `${x.team}|${x.mode}` : "";
+        const k = !p?.team ? (o?.team ? "bb-pick-clear" : "") : !o?.team ? (p.lock ? "bb-lock" : "bb-pick") : side(o) !== side(p) ? "bb-repick" : !!p.lock !== !!o.lock ? (p.lock ? "bb-lock" : "bb-unlock") : "";
+        if (k) tk(k, `${nm}${p?.team ? ` · ${p.team} ${p.mode}` : ""}`);
+      }
     } catch (err) { S.msg = String(err.message || "Couldn't save"); S.draft = { ...(S.entry.picks || {}) }; tk("bb-save-error", S.msg); }
     paint();
   }
