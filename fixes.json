@@ -735,6 +735,13 @@
       "at": 1798138869000,
       "commit": "cc4768ac",
       "note": "The bowl strip on a gamecast opens the bowl's Wikipedia article"
+    },
+    {
+      "k": "dead-tap",
+      "match": "a Bowl Blitz pick control",
+      "at": 1798225925000,
+      "commit": "5accb255",
+      "note": "A team's logo, name or record on a Bowl Blitz pick card opens the game's info, as on the season's cards (it did nothing)"
     }
   ]
 }
