@@ -3783,6 +3783,8 @@ body:has(#insights-modal.gc-full:not(.hidden)) .bottom-nav { display: none; }
 .gc-log .gc-plays li.new .gc-prompt { animation: lvblink .8s steps(2, start) infinite; }
 .gc-log .gc-pmeta { display: flex; align-items: center; gap: 5px; color: rgba(57, 255, 136, .7); }
 .gc-log .gc-ptxt { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 10.5px; line-height: 1.4; color: #b8ffd2; text-shadow: 0 0 4px rgba(57, 255, 136, .45); }
+.gc-log li.old1 .gc-ptxt { color: rgba(184, 255, 210, .6); text-shadow: none; }
+.gc-log li.old2 .gc-ptxt { color: rgba(184, 255, 210, .4); text-shadow: none; }
 .gc-log li.type .gc-ptxt { display: inline-block; animation: gctype 1.2s steps(36, end) both; clip-path: inset(0 100% 0 0); }
 @keyframes gctype { to { clip-path: inset(0 0 0 0); } }
 .gc-badge { margin-left: auto; font-family: 'Press Start 2P', monospace; font-size: 6px; padding: 2px 4px; color: var(--ink); background: #b8ffd2; }
@@ -4009,8 +4011,11 @@ body:has(#insights-modal.gc-full:not(.hidden)) .bottom-nav { display: none; }
 .gc-cab.vs .gc-live { font-size: 5.5px; }
 .gc-cab.vs .gc-per { font-size: 5.5px; }
 #insights-modal.gc-mode #insights-body { padding-top: 14px; }
+.gc-log li.old3 .gc-ptxt { color: rgba(184, 255, 210, .32); text-shadow: none; }
+.gc-log li.old4 .gc-ptxt { color: rgba(184, 255, 210, .26); text-shadow: none; }
 /* The scoring word in a play: gold, bold, underlined. */
 .gc-log .gc-ptxt b.gc-score { color: var(--arcade-gold); font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-shadow: 0 0 8px rgba(255, 210, 63, .7); }
+.gc-log li.old1 .gc-ptxt b.gc-score, .gc-log li.old2 .gc-ptxt b.gc-score, .gc-log li.old3 .gc-ptxt b.gc-score, .gc-log li.old4 .gc-ptxt b.gc-score { color: rgba(255, 210, 63, .75); text-shadow: none; }
 
 /* Live: no header row. The close button floats at the card's top right
    and the scoreboard starts at the top of the sheet. */
@@ -4162,6 +4167,7 @@ body:has(#insights-modal.gc-full:not(.hidden)) .bottom-nav { display: none; }
 .ranking-place { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 22px; padding: 0 5px; font-family: 'Press Start 2P', monospace; font-size: 8px; color: var(--text-dim); background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); box-shadow: 2px 2px 0 rgba(0, 0, 0, .5); }
 .ranking-place.medal { color: #1a0f00; text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
 .ranking-place.m1 { background: linear-gradient(180deg, #fff3a8, var(--arcade-gold) 45%, #c9900a); border-color: #ffe45e; box-shadow: 2px 2px 0 rgba(0, 0, 0, .5), 0 0 10px rgba(255, 210, 63, .6); }
+.ranking-place.m2 { background: linear-gradient(180deg, #ffffff, #cfd6e4 45%, #8b94a8); border-color: #e6ebf5; }
 .ranking-place.m3 { background: linear-gradient(180deg, #ffd2a8, #d98a4a 45%, #8a4a1c); border-color: #f0a868; }
 .ranking-row:nth-child(n+5) .ranking-place:not(.medal) { color: var(--text-dim); }
 /* Scores in LED plates */
@@ -5888,6 +5894,9 @@ section[data-ldview="features"] .lvz-fb { grid-template-columns: minmax(110px, 3
 .ssg-row.lead.me { box-shadow: inset 3px 0 0 var(--neon-cyan), 0 0 18px rgba(255, 196, 0, .15); }
 .ssg-who { align-items: center; gap: 8px; margin-bottom: 8px; }
 .ssg-rk { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 20px; padding: 0 4px; border-radius: 6px; font-style: normal; font-family: 'Press Start 2P', monospace; font-size: 7px; color: var(--text-dim); background: rgba(255, 255, 255, .06); }
+.rk1 .ssg-rk { color: #1a0a00; background: linear-gradient(180deg, #ffe45e, var(--led)); }
+.rk2 .ssg-rk { color: #0b0716; background: linear-gradient(180deg, #e8ecf4, #a9b3c4); }
+.rk3 .ssg-rk { color: #1a0a00; background: linear-gradient(180deg, #f0a46b, #b8693a); }
 .ssg-av { flex: none; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; background: var(--accent); color: var(--ink); font-family: 'Press Start 2P', monospace; font-size: 10px; box-shadow: 2px 2px 0 rgba(0, 0, 0, .45); }
 .ssg-nm { font-size: 15px; color: var(--text); }
 .ssg-row.me .ssg-nm { color: var(--neon-cyan); }
@@ -7756,6 +7765,10 @@ em.since-pill { font-style: normal; font-size: 12px; font-weight: 700; white-spa
    and the result tags are readable. */
 .gc-log .gc-pmeta { font-size: 7px; color: rgba(57, 255, 136, .9); }
 .gc-badge { font-size: 7px; padding: 3px 5px; }
+.gc-log li.old1 .gc-ptxt { color: rgba(184, 255, 210, .85); }
+.gc-log li.old2 .gc-ptxt { color: rgba(184, 255, 210, .72); }
+.gc-log li.old3 .gc-ptxt { color: rgba(184, 255, 210, .62); }
+.gc-log li.old4 .gc-ptxt { color: rgba(184, 255, 210, .55); }
 .gc-log li.new { box-shadow: inset 3px 0 0 #39ff88; padding-left: 6px; }
 .gc-log .gc-ptxt { font-size: 11.5px; }
 /* Your pick / lock: one line, the status pushed to the right edge. */
@@ -9858,6 +9871,7 @@ i.lk.rank-lk.lk-up, i.lk.rank-lk.lk-dn { display: inline-block; box-sizing: bord
 .wi-obs { display: grid; gap: 6px; }
 .wi-obs.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .wi-obs.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wi-obs.n4 { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, .7fr); }
 .wi-guide { margin: 8px 0 4px; padding: 8px 10px; border: 1px solid rgba(var(--neon-green-rgb), .35); border-radius: 10px; background: rgba(var(--neon-green-rgb), .05); }
 .wi-guide .wi-h small { font-family: inherit; font-size: 7px; color: rgba(255, 255, 255, .5); margin-left: 4px; }
 .wi-guide ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }

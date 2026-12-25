@@ -437,6 +437,7 @@ html.pro .bug-tv ~ * { flex-shrink: 0; }
    glance (Retro's gradients kept with Pro's grey text made T1 vanish). */
 html.pro .ranking-place.medal { color: #14110b !important; text-shadow: none !important; box-shadow: none !important; border: 0 !important; border-radius: 6px !important; font-weight: 700 !important; font-size: 12px !important; }
 html.pro .ranking-place.m1 { background: var(--acc) !important; }
+html.pro .ranking-place.m2 { background: #c9ced6 !important; }
 html.pro .ranking-place.m3 { background: #c8865a !important; }
 html.pro .ranking-place.medal::before, html.pro .ranking-place.medal::after { display: none !important; }
 
@@ -541,6 +542,7 @@ html.pro .chalk-line::before, html.pro .chalk-line::after { display: none !impor
 html.pro .chalk-line, html.pro .chalk-line * { color: var(--text-dim) !important; font-family: var(--font) !important; }
 html.pro .rankings-list .rank-wp-bar { -webkit-mask: none !important; mask: none !important; height: 4px !important; }
 html.pro .ranking-row .ranking-place.medal.m1 { background: var(--acc) !important; }
+html.pro .ranking-row .ranking-place.medal.m2 { background: #c9ced6 !important; }
 html.pro .ranking-row .ranking-place.medal.m3 { background: #c8865a !important; }
 html.pro .ranking-row.rank-hd .rank-wp b { flex: 1 1 auto !important; white-space: nowrap !important; text-align: right !important; }
 html.pro .ranking-row.tier-break { margin-top: 0 !important; border-top: 1px solid var(--line2) !important; }
