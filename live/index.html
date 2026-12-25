@@ -1181,9 +1181,9 @@ html, body { overflow-x: hidden; }
    Neutral slate surfaces, one violet accent, status colors only where they
    mean something, sans headings in sentence case, no glows or grid. */
 :root {
-  --bg: #0b0d12; --panel: #12151c; --panel2: #171b24; --line: #222734; --line2: #2c3242;
-  --text: #e8eaf0; --meta: #a2a8b8; --dim: #6f7689;
-  --accent: #8b7cff; --past: #8b7cff; --green: #34d399; --gold: #fbbf24; --red: #f87171; --cyan: #38bdf8;
+  --bg: #0b0d12; --panel: #14171e; --panel2: #1b1f28; --line: #232733; --line2: #2c3140;
+  --text: #f1f2f6; --meta: #969eae; --dim: #7f8797;
+  --accent: #9275ff; --past: #9275ff; --green: #34d6a0; --gold: #fbbf24; --red: #f87171; --cyan: #38bdf8;
   --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 body { font-family: var(--sans); background: var(--bg); letter-spacing: -.005em; }
@@ -1192,21 +1192,24 @@ body::before { display: none; }
 .top::after { display: none; }
 .tabs { background: rgba(11, 13, 18, .92); border-top-color: var(--line); }
 .tabs button.on { color: var(--text); }
-.tabs button.on svg { filter: none; color: var(--accent); }
+.tabs button.on svg { filter: drop-shadow(0 0 6px rgba(146, 117, 255, .55)); color: var(--accent); }
+.tabs button svg { width: 19px; height: 19px; }
+.tabs button { font-size: 10.5px; padding-top: 4px; }
 .tabs b { background: var(--accent) !important; color: #fff !important; box-shadow: none !important; }
 .page.pg { gap: 14px; }
 /* Panels: flat cards, sentence-case titles. */
-.panel, .kstats, .kpi, .att-c, .sess, .afr { background: var(--panel) !important; border: 1px solid var(--line) !important; box-shadow: none !important; border-radius: 12px; }
+.panel, .kstats, .kpi, .att-c, .sess, .afr { background: var(--panel) !important; border: 1px solid transparent !important; box-shadow: none !important; border-radius: 12px; }
 .ph h2 { font: 600 14px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text); }
 .ph .sub { font-size: 12px; color: var(--dim); }
 /* Headline numbers. */
-.kpi.now { border-color: var(--line) !important; }
-.kpi.now.on { border-color: rgba(52, 211, 153, .4) !important; }
-.ks { padding: 14px 16px 12px; border-color: var(--line) !important; }
-.ks em { font: 500 11px/1.2 var(--sans); letter-spacing: .02em; text-transform: none; color: var(--meta); }
-.ks b { font: 700 24px/1.1 var(--sans); letter-spacing: -.02em; margin-top: 6px; }
-.ks b small { font-weight: 600; color: var(--dim); }
-.ks > span { font-size: 12px; color: var(--dim); }
+.kpi.now { border-color: transparent !important; }
+.kpi.now.on { border-color: rgba(52, 214, 160, .35) !important; }
+.ks { padding: 8px 14px 7px; border: 0 !important; }
+.ks em { font: 600 10.5px/1.2 var(--sans); letter-spacing: .04em; text-transform: uppercase; color: var(--meta); }
+.ks b { font: 700 27px/1 var(--sans); letter-spacing: -.025em; margin-top: 4px; }
+.ks b small { font-weight: 600; color: var(--meta); }
+.ks > span { font-size: 11.5px; line-height: 1.3; margin-top: 2px; color: var(--meta); }
+.kstats { gap: 0; padding: 6px 0; align-content: center; }
 .ks b .kt { font: 600 11px/1 var(--sans); padding: 2px 5px; border-radius: 4px; vertical-align: 4px; }
 .ks b .kt.up { color: var(--green); background: rgba(52, 211, 153, .12); }
 .ks b .kt.dn { color: var(--red); background: rgba(248, 113, 113, .12); }
@@ -1255,7 +1258,9 @@ body::before { display: none; }
 .chat-la { color: var(--meta) !important; }
 .chat-oth { color: var(--accent) !important; }
 .pg-bar h1 { font: 700 18px/1.2 var(--sans); letter-spacing: -.01em; text-transform: none; color: var(--text); }
-.seg button.on { background: var(--panel2) !important; color: var(--text) !important; border-color: var(--line2) !important; box-shadow: none !important; }
+.seg { border-color: transparent !important; background: var(--panel2) !important; padding: 2px !important; }
+.seg button { padding: 3px 9px !important; font-size: 11.5px !important; color: var(--meta) !important; }
+.seg button.on { background: var(--accent) !important; color: #fff !important; border-color: transparent !important; box-shadow: none !important; }
 /* Visits. */
 .sess::before { width: 3px; }
 .sh .nm { font-weight: 600; }
@@ -1288,7 +1293,7 @@ body::before { display: none; }
 .flow-p i { font-style: normal; padding: 2px 8px; border-radius: 999px; background: rgba(139, 124, 255, .14); color: var(--text); }
 .flow-p b { color: var(--dim); font-weight: 500; }
 .flow-p em { font-style: normal; font-weight: 700; color: var(--meta); }
-.idea { margin-top: 14px; padding: 12px 14px; border-radius: 10px; border: 1px dashed rgba(139, 124, 255, .45); display: grid; gap: 4px; }
+.idea { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: rgba(146, 117, 255, .08); box-shadow: inset 2px 0 0 var(--accent); display: grid; gap: 4px; }
 .idea em { font: 600 10.5px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-style: normal; }
 .idea b { font-size: 15px; font-weight: 600; }
 .idea span { font-size: 12.5px; color: var(--meta); }
@@ -1435,7 +1440,7 @@ body::before { display: none; }
 /* Records: today against the best day ever. */
 .recs-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 900px) { .recs-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.rec-m { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); min-width: 0; }
+.rec-m { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; background: var(--panel2); border: 1px solid transparent; min-width: 0; }
 .rec-m em { font: 500 11.5px/1.2 var(--sans); font-style: normal; color: var(--meta); }
 .rec-m b { font: 700 22px/1.1 var(--sans); }
 .rec-m span { font-size: 11.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1599,6 +1604,26 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 .gv-w { white-space: nowrap; text-overflow: ellipsis; }
 .vj li > span { display: block; }
 .chat-pb { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line2); background: var(--panel2); font-size: 12px; font-weight: 600; color: var(--cyan); white-space: nowrap; }
+
+/* ===== Live polish (Dec 25): one compact header, quieter avatars, a
+   tighter heatmap. Same layout, fewer outlines, stronger type. ===== */
+.kpi.now { padding: 10px 14px !important; row-gap: 8px; }
+.kpi.now .dg { flex: 0 0 100%; grid-column: 1 / -1; width: 100%; box-sizing: border-box; margin: 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; font-size: 12.5px; color: var(--meta); }
+.now-l b { font-size: 26px; }
+.kpis { gap: 8px !important; }
+.page { gap: 12px; }
+.av { background: color-mix(in srgb, var(--c) 22%, var(--panel2)); color: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent); }
+.hm { gap: 3px; }
+.hm-c { border-radius: 4px; height: 30px; background: color-mix(in srgb, #a58cff calc(var(--h, 0) * 100%), #231c45); color: color-mix(in srgb, #fff calc(55% + var(--h, 0) * 45%), var(--meta)); }
+.hm-c.z { background: rgba(255, 255, 255, .03) !important; }
+.hm-h { text-align: center; color: var(--meta); }
+.ph h2 { font-size: 15px; }
+.vi-s, .sh .meta { color: color-mix(in srgb, var(--text) 78%, var(--meta)); }
+/* A stat's subline sits beside its number, or on its own line under it when it does not fit. */
+.ks { display: flex !important; flex-flow: row wrap; align-items: baseline; align-content: flex-start; column-gap: 6px; }
+.ks em { flex: 0 0 100%; }
+.ks > span { margin-top: 0; line-height: 1.25; white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; }
+.ks .spk { position: static !important; flex: 0 0 100%; width: 100% !important; height: 12px !important; margin-top: 4px !important; }
 </style>
 </head>
 <body>
@@ -2259,7 +2284,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
     kpiNow = { at: now, mode, vals };
     const kpis = `<section class="kpis" id="sec-now">
       <div class="kpi now${inNow.length ? " on" : ""}"><div class="now-l"><b class="num">${inNow.length}</b><em>in now</em></div>
-        ${inNow.length ? `<div class="avs">${inNow.map((n) => `<span class="inp">${av(n, "sm", true)}${esc(name(n))}<small class="num" data-since="${people[n].since}">${clock(now - people[n].since)}</small></span>`).join("")}</div>` : `<span class="now-last${lastFresh ? " fresh" : ""}">${last ? `Last in: <b>${esc(name(last))}</b> · ${esc(ago(lastSeen(last)))}${lastFresh ? `<em>new</em>` : ""}` : "Nobody yet"}</span>`}<!--NB--></div>
+        ${inNow.length ? `<div class="avs">${inNow.map((n) => `<span class="inp">${av(n, "sm", true)}${esc(name(n))}<small class="num" data-since="${people[n].since}">${clock(now - people[n].since)}</small></span>`).join("")}</div>` : `<span class="now-last${lastFresh ? " fresh" : ""}">${last ? `Last in: <b>${esc(name(last))}</b> · ${esc(ago(lastSeen(last)))}${lastFresh ? `<em>new</em>` : ""}` : "Nobody yet"}</span>`}<!--NB--><!--DG--></div>
       <div class="kstats">${stats}</div>
     </section>`;
     // The timeline: one lane per player, a block per visit.
@@ -2330,7 +2355,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const maxV = Math.max(1, ...grid.flat().map(val));
       const hmHtml = `<div class="hm">
         <span></span>${dayList.map((d) => `<span class="hm-h${d === today0 ? " t" : ""}" title="${esc(dLong(d))}">${esc(new Date(d).toLocaleDateString([], { weekday: "short" }).slice(0, 2))}<small>${new Date(d).getDate()}</small></span>`).join("")}
-        ${order.map((n, r) => { const t = grid[r].reduce((a, x) => ({ n: a.n + x.n, ms: a.ms + x.ms }), { n: 0, ms: 0 }); return laneLabel(n).replace(/<\/span><\/span><\/button>$/, `</span><small class="hm-lt">${t.n ? `${t.n} visit${t.n === 1 ? "" : "s"} · ${mins(t.ms) || "<1m"}` : "none this week"}</small></span></button>`) + dayList.map((d, c) => { const x = grid[r][c], v = val(x), a = v ? 0.16 + 0.74 * Math.sqrt(v / maxV) : 0; return `<i class="hm-c${x.n ? "" : " z"}${st.filter && st.filter !== n ? " dim" : ""}" style="${v ? `background:rgba(139, 108, 255, ${a.toFixed(2)})` : ""}" data-tip="${esc(`<b>${name(n)} · ${dLong(d)}</b>${x.n ? `${x.n} visit${x.n === 1 ? "" : "s"} · ${mins(x.ms)} in the app${x.f.length ? `<br>${x.f.slice(0, 5).join(", ")}` : ""}` : "Not in"}`)}">${x.n ? (byMin ? mins(x.ms) : x.n) : ""}</i>`; }).join(""); }).join("")}
+        ${order.map((n, r) => { const t = grid[r].reduce((a, x) => ({ n: a.n + x.n, ms: a.ms + x.ms }), { n: 0, ms: 0 }); return laneLabel(n).replace(/<\/span><\/span><\/button>$/, `</span><small class="hm-lt">${t.n ? `${t.n} visit${t.n === 1 ? "" : "s"} · ${mins(t.ms) || "<1m"}` : "none this week"}</small></span></button>`) + dayList.map((d, c) => { const x = grid[r][c], v = val(x), a = v ? 0.16 + 0.74 * Math.sqrt(v / maxV) : 0; return `<i class="hm-c${x.n ? "" : " z"}${st.filter && st.filter !== n ? " dim" : ""}" style="${v ? `--h:${Math.min(1, v / maxV).toFixed(2)}` : ""}" data-tip="${esc(`<b>${name(n)} · ${dLong(d)}</b>${x.n ? `${x.n} visit${x.n === 1 ? "" : "s"} · ${mins(x.ms)} in the app${x.f.length ? `<br>${x.f.slice(0, 5).join(", ")}` : ""}` : "Not in"}`)}">${x.n ? (byMin ? mins(x.ms) : x.n) : ""}</i>`; }).join(""); }).join("")}
         <span class="hm-f">Everyone<small class="hm-lt">${(() => { const t = grid.flat().reduce((a2, x) => ({ n: a2.n + x.n, ms: a2.ms + x.ms }), { n: 0, ms: 0 }); return `${t.n} visits · ${mins(t.ms) || "<1m"}`; })()}</small></span>${dayList.map((d, c) => { const t = grid.reduce((a, row) => ({ n: a.n + row[c].n, ms: a.ms + row[c].ms }), { n: 0, ms: 0 }); return `<b class="hm-s num${d === today0 ? " t" : ""}">${t.n ? (byMin ? mins(t.ms) : t.n) : "–"}</b>`; }).join("")}
       </div>`;
       // When in the day: a punch card, a row per day and a column per hour,
@@ -3358,7 +3383,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
         <section class="panel sw"><div class="ph"><h2>How it watches</h2></div><p class="sw-how">Every phone with Bowl Blitz open during a game checks its board against ESPN every two minutes and an open game sheet on every refresh. The Worker answers <a href="${WORKER}/bb/health" target="_blank" rel="noopener">/bb/health</a>, and the <a href="https://github.com/jstoll1/liftr/actions/workflows/score-watch.yml" target="_blank" rel="noopener">Score watch</a> GitHub run checks it every 10 minutes and emails you when a game is stale. Fixed reports (fixes.json) read as fixed.</p></section>`;
     };
     const pageBody = {
-      home: `${joinNudge()}${noteNudge()}${watchRows().some((r) => !r.closed && Date.now() - r.at < 86400000) ? watchCard() : ""}${bbTracker()}${digest}${kpisNb}${timeline}${feedHtml}${st.range !== "3h" && (wk || st.range === "7d") ? `<section class="tl panel wk-rest">${weekView("rest")}</section>` : ""}${overview}${recCard("home")}${ucPanel}${strips}`,
+      home: `${joinNudge()}${noteNudge()}${watchRows().some((r) => !r.closed && Date.now() - r.at < 86400000) ? watchCard() : ""}${bbTracker()}${kpisNb.replace("<!--DG-->", digest)}${timeline}${feedHtml}${st.range !== "3h" && (wk || st.range === "7d") ? `<section class="tl panel wk-rest">${weekView("rest")}</section>` : ""}${overview}${recCard("home")}${ucPanel}${strips}`,
       activity: "",
       members: membersPage(),
       watch: watchPage(),
