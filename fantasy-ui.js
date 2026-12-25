@@ -133,7 +133,7 @@
     const clock = (d) => { const m = String(d || "").match(/^(\d{1,2}:\d{2})\s*-\s*(\d)(?:st|nd|rd|th)/i); return m ? `Q${m[2]} ${m[1]}` : String(d || "").replace(/ Quarter/i, "").replace(/^Halftime$/i, "Half"); };
     const txt = g.state === "pre" ? `${at} ${esc(g.detail.replace(/ - .*$/, ""))}` : `${at} ${g.my}-${g.their} ${esc(g.state === "in" ? clock(g.detail) : "Final")}`;
     return raw ? txt : `<span class="fx-gl">${txt}</span>`; };
-  const cell = (p, side, win, star) => { if (!p) return `<div class="fx-mc ${side} empty"></div>`; const st = stOf(p), g = gameOf(p); return `<div class="fx-mc ${side} ${st}${win ? " win" : ""}"><span class="fx-mc-n">${side === "r" ? "" : nflLogo(p.nfl)}${side === "r" && st === "live" && g?.ball ? '<s class="fx-ball"></s>' : ""}<b>${esc(short(p.name))}</b>${side !== "r" && st === "live" && g?.ball ? '<s class="fx-ball"></s>' : ""}${side === "r" ? nflLogo(p.nfl) : ""}</span><span class="fx-mc-g">${gameLine(p)}${status(p)}</span><span class="fx-mc-s"><em>${star ? '<i class="fx-star" title="Biggest edge in the matchup">★</i>' : ""}${pts(p.pts || 0)}</em>${st === "done" ? "" : `<small>${p.proj != null ? `proj ${pts(p.proj)}` : ""}</small>`}</span>${st === "live" && p.proj > 0 ? `<i class="fx-mc-pb${(p.pts || 0) >= p.proj ? " up" : ""}" style="--w:${Math.min(100, Math.max(3, ((p.pts || 0) / p.proj) * 100)).toFixed(0)}%"></i>` : ""}</div>`; };
+  const cell = (p, side, win, star, big) => { if (!p) return `<div class="fx-mc ${side} empty"></div>`; const st = stOf(p), g = gameOf(p), on = big && st === "live"; return `<div class="fx-mc ${side} ${st}${win ? " win" : ""}${on ? " big" : ""}"${on ? ' title="A big player, on the field now"' : ""}><span class="fx-mc-n">${side === "r" ? "" : nflLogo(p.nfl)}${side === "r" && st === "live" && g?.ball ? '<s class="fx-ball"></s>' : ""}<b>${esc(short(p.name))}</b>${side !== "r" && st === "live" && g?.ball ? '<s class="fx-ball"></s>' : ""}${side === "r" ? nflLogo(p.nfl) : ""}</span><span class="fx-mc-g">${gameLine(p)}${status(p)}</span><span class="fx-mc-s"><em>${star ? '<i class="fx-star" title="Biggest edge in the matchup">★</i>' : ""}${pts(p.pts || 0)}</em>${st === "done" ? "" : `<small>${p.proj != null ? `proj ${pts(p.proj)}` : ""}</small>`}</span>${st === "live" && p.proj > 0 ? `<i class="fx-mc-pb${(p.pts || 0) >= p.proj ? " up" : ""}" style="--w:${Math.min(100, Math.max(3, ((p.pts || 0) / p.proj) * 100)).toFixed(0)}%"></i>` : ""}</div>`; };
   // Battle screen header: split cyan/purple panel, big scores, then
   // projections, then names; the leader's score lit.
   const vsHead = (L, Rt, oL, oR, fin, mid = "") => { const sa = Number(L?.points) || 0, sb = Number(Rt?.points) || 0, tp = (o) => o && (o.left || o.now) ? `${o.now ? `${o.now} live` : ""}${o.now && o.left ? " · " : ""}${o.left ? `${o.left} to play` : ""}` : fin ? "final" : "all played";
@@ -149,7 +149,7 @@
   const keyBattle = (L, Rt) => { const top = (t) => (t?.starters || []).filter((p) => remaining(p) > 0).sort((x, y) => remaining(y) - remaining(x))[0]; const p = top(L), q = top(Rt); if (!p && !q) return ""; const rp = p ? remaining(p) : 0, rq = q ? remaining(q) : 0, net = rp - rq;
     const one = (x, k, r) => x ? `<span class="fx-kb-p ${k}" role="button" tabindex="0" data-fxkbi="${k === "a" ? "l" : "r"}:${((k === "a" ? L : Rt)?.starters || []).indexOf(x)}">${k === "b" ? `<em>+${pts(r)}</em>` : nflLogo(x.nfl)}<b>${esc(short(x.name))}</b>${k === "b" ? nflLogo(x.nfl) : `<em>+${pts(r)}</em>`}</span>` : `<span class="fx-kb-p ${k}"><small>all played</small></span>`;
     return `<div class="fx-kb"><span class="fx-kb-k">MOST POINTS LEFT<em>${Math.abs(net) < 0.5 ? "even" : `edge ${esc((net > 0 ? L : Rt)?.owner || "")} +${pts(Math.abs(net))}`}</em></span><div class="fx-kb-r">${one(p, "a", rp)}<i>VS</i>${one(q, "b", rq)}</div></div>`; };
-  const mirror = (L, Rt, over) => { const a = L?.starters || [], b = Rt?.starters || [], n = Math.max(a.length, b.length); let rows = ""; const lw = (Number(L?.points) || 0) >= (Number(Rt?.points) || 0); let star = -1, sg = 0; if (over) for (let i = 0; i < n; i++) { const d = ((a[i]?.pts || 0) - (b[i]?.pts || 0)) * (lw ? 1 : -1); if (d > sg) { sg = d; star = i; } } for (let i = 0; i < n; i++) { const p = a[i], q = b[i], done = (x) => x && stOf(x) !== "pre"; const wa = done(p) && done(q) && (p.pts || 0) > (q.pts || 0), wb = done(p) && done(q) && (q.pts || 0) > (p.pts || 0); rows += `<div class="fx-mr" data-fxpi="${i}" data-fxl="${esc(L?.owner || "")}" data-fxr="${esc(Rt?.owner || "")}">${cell(p, "l", wa, star === i && lw)}<i class="fx-ms">${esc((p || q)?.slot || "")}</i>${cell(q, "r", wb, star === i && !lw)}</div>`; } return `<div class="fx-mir">${rows}</div>`; };
+  const mirror = (L, Rt, over, big) => { const a = L?.starters || [], b = Rt?.starters || [], n = Math.max(a.length, b.length); let rows = ""; const lw = (Number(L?.points) || 0) >= (Number(Rt?.points) || 0); let star = -1, sg = 0; if (over) for (let i = 0; i < n; i++) { const d = ((a[i]?.pts || 0) - (b[i]?.pts || 0)) * (lw ? 1 : -1); if (d > sg) { sg = d; star = i; } } for (let i = 0; i < n; i++) { const p = a[i], q = b[i], done = (x) => x && stOf(x) !== "pre"; const wa = done(p) && done(q) && (p.pts || 0) > (q.pts || 0), wb = done(p) && done(q) && (q.pts || 0) > (p.pts || 0); rows += `<div class="fx-mr" data-fxpi="${i}" data-fxl="${esc(L?.owner || "")}" data-fxr="${esc(Rt?.owner || "")}">${cell(p, "l", wa, star === i && lw, big?.has(p))}<i class="fx-ms">${esc((p || q)?.slot || "")}</i>${cell(q, "r", wb, star === i && !lw, big?.has(q))}</div>`; } return `<div class="fx-mir">${rows}</div>`; };
   const sparkline = (o) => {
     const wk = (data.weekly || []), mine = wk.filter((x) => x.owner === o).sort((a, b) => a.week - b.week);
     if (mine.length < 2) return "";
@@ -988,7 +988,7 @@
     // Projection: live, from the matchup (points so far plus what is left);
     // before kickoff, the best lineup by season average.
     const projOf = (x) => { const t = sideOf(x); if (t) { try { return outlook(t).exp; } catch {} } const r = data.rosters?.[x] || []; if (!r.length) return null; try { return optimal(r).lineup.reduce((n, l) => n + (Number(l.p?.avg) || 0), 0); } catch { return null; } };
-    const top4 = (x) => { const t = sideOf(x); const list = t?.starters?.length && live ? [...t.starters].sort((p, q) => (Number(q.points) || 0) - (Number(p.points) || 0)).map((p) => ({ ...p, v: Number(p.points) || 0, lab: "" })) : [...(data.rosters?.[x] || [])].filter((p) => p.slot !== "IR").sort((p, q) => (q.season || 0) - (p.season || 0)).map((p) => ({ ...p, v: p.season || 0, lab: " season" })); return list.slice(0, 4); };
+    const top4 = (x) => { const t = sideOf(x); const list = t?.starters?.length && live ? [...t.starters].sort((p, q) => (Number(q.pts ?? q.points) || 0) - (Number(p.pts ?? p.points) || 0)).map((p) => ({ ...p, v: Number(p.pts ?? p.points) || 0, lab: "" })) : [...(data.rosters?.[x] || [])].filter((p) => p.slot !== "IR").sort((p, q) => (q.season || 0) - (p.season || 0)).map((p) => ({ ...p, v: p.season || 0, lab: " season" })); return list.slice(0, 4); };
     const hs = (p) => p.id ? `<img class="fxf-hs" src="https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${esc(p.id)}.png&w=96&h=70" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="fxf-hs"></span>`;
     const short = (n) => { const w = String(n || "").split(" "); return w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(" ")}` : n; };
     const won = fin.w, pts2 = (v) => (v == null ? "–" : pts(v));
@@ -1001,9 +1001,25 @@
     // How each got here: a bye or the first-round win, then the semifinal.
     const step = (tag, g, x) => { if (!g) return `<li><i>${tag}</i><span><b>Bye</b><small>top-2 seed</small></span></li>`; const opp = g.a === x ? g.b : g.a, me2 = g.a === x ? g.pa : g.pb, them = g.a === x ? g.pb : g.pa; return `<li><i>${tag}</i><span><b>beat ${esc(opp)}</b><small>${pts(me2)}–${pts(them)}</small></span></li>`; };
     const pathOf = (x) => { const r1 = [r1a, r1b].find((g) => g.a === x || g.b === x), sf = [sfa, sfb].find((g) => g.a === x || g.b === x); return `<ul class="fxf-path">${step("R1", r1, x)}${step("SF", sf, x)}</ul>`; };
+    // The full matchup (Jake, Dec 25): every starter slot by slot, live from
+    // the matchup once the week is on (the set lineups before it). A big
+    // player (a team's top 3 by projection, or 15+ projected or scored) on
+    // the field right now glows gold.
+    const fullMatchup = () => {
+      const ORD = ["QB", "RB", "WR", "TE", "FLEX", "D/ST", "K"];
+      const set = (x) => ({ owner: x, points: 0, starters: (data.rosters?.[x] || []).filter((p) => p.slot !== "BE" && p.slot !== "IR").sort((p, q) => ORD.indexOf(p.slot) - ORD.indexOf(q.slot)).map((p) => ({ ...p, pts: 0, proj: p.proj ?? p.avg ?? null })) });
+      const L = sideOf(a) || set(a), R = sideOf(b) || set(b);
+      if (!L.starters?.length || !R.starters?.length) return "";
+      const big = new Set();
+      for (const t of [L, R]) { const by = [...t.starters].sort((p, q) => (Number(q.proj) || 0) - (Number(p.proj) || 0)); by.slice(0, 3).forEach((p) => big.add(p)); for (const p of t.starters) if ((Number(p.proj) || 0) >= 15 || (Number(p.pts ?? p.points) || 0) >= 15) big.add(p); }
+      const onNow = [L, R].flatMap((t) => t.starters).filter((p) => big.has(p) && stOf(p) === "live").length;
+      const over = !!won;
+      return `<div class="fx-k2 fxf-k fxf-mk"><span>FULL MATCHUP</span>${onNow ? `<em class="fxf-on"><i></i>${onNow} big player${onNow === 1 ? "" : "s"} on now</em>` : `<em>${mm ? "starters, slot by slot" : "set lineups"}</em>`}</div><div class="fxf-mu">${mirror(L, R, over, big)}</div>`;
+    };
     const head = won ? `🏆 ${esc(won)} IS CHAMPION` : live ? `<u></u>LIVE` : `WEEK ${wk}`;
     return `<div class="po fxf">${fxfHeadline()}<div class="po-h"><span class="po-hl"><span class="po-wk${live && !won ? " on" : ""}">${head}</span></span><button type="button" class="po-chb" data-fxchamps="1">Previous Champions</button></div>
       <div class="fxf-vs">${side(a)}<span class="fxf-v">VS</span>${side(b)}</div>
+      ${fullMatchup()}
       <div class="fx-k2 fxf-k">HOW THEY GOT HERE</div><div class="fxf-paths">${pathOf(a)}<span></span>${pathOf(b)}</div></div>`;
   }
   const playoffCard = () => {
