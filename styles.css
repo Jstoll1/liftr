@@ -10205,6 +10205,17 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .fxf-k { margin: 12px 0 6px; text-align: center; }
 /* How they got here: one column under each finalist, the same grid as the sides above. */
 .fxf-paths { display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); gap: 6px; }
+/* The full matchup under the finals card: starters slot by slot; a big
+   player on the field now wears a gold frame (no glow: that stays the champion's). */
+.fxf-mk { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.fxf-mk em { font: 600 11px/1.2 -apple-system, system-ui, sans-serif; font-style: normal; letter-spacing: 0; color: var(--text-dim); text-transform: none; }
+.fxf-on { display: inline-flex; align-items: center; gap: 5px; color: var(--arcade-gold) !important; font-weight: 700; }
+.fxf-on i { width: 6px; height: 6px; border-radius: 50%; background: var(--arcade-gold); animation: fxf-onp 1.6s ease-in-out infinite; }
+@keyframes fxf-onp { 50% { opacity: .35; } }
+.fxf-mu { margin: 0 0 12px; } .fxf-mu .fx-mir { margin-top: 4px; }
+.fxf-mu .fx-mc.big { background: rgba(var(--arcade-gold-rgb), .1); outline: 1px solid rgba(var(--arcade-gold-rgb), .65); outline-offset: -1px; }
+.fxf-mu .fx-mc.big .fx-mc-n b { color: var(--arcade-gold); }
+@media (prefers-reduced-motion: reduce) { .fxf-on i { animation: none; } }
 .fxf-path { list-style: none; margin: 0; padding: 0 10px; display: grid; gap: 6px; }
 .fxf-path li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 7px; }
 .fxf-path li i { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 18px; border-radius: 9px; border: 1px solid rgba(var(--arcade-gold-rgb), .45); color: var(--arcade-gold); font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: .04em; }
