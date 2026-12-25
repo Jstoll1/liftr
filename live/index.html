@@ -2074,6 +2074,24 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
   }
 
   // --- Data --------------------------------------------------------------
+  // A Live page left open (an iPhone keeps a tab or home screen app alive
+  // for days) kept running the code it first loaded: new data in an old
+  // layout (Dec 25, the arcade header after the redesign). Coming back on
+  // screen, at most every 5 minutes, it asks for the page's headers and
+  // reloads when the page changed, unless something is being typed.
+  const selfCheck = { tag: null, at: 0 };
+  async function checkNewLive() {
+    if (Date.now() - selfCheck.at < 5 * 60000) return; selfCheck.at = Date.now();
+    try {
+      const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }); if (!r.ok) return;
+      const tag = r.headers.get("etag") || r.headers.get("last-modified"); if (!tag) return;
+      if (!selfCheck.tag) { selfCheck.tag = tag; return; }
+      if (tag !== selfCheck.tag && !document.activeElement?.matches?.("input, textarea, select, [contenteditable]")) location.reload();
+    } catch {}
+  }
+  checkNewLive();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkNewLive(); });
+  addEventListener("pageshow", (e) => { if (e.persisted) { selfCheck.at = 0; checkNewLive(); } });
   async function poll(full) {
     clearTimeout(poll.t);
     if (!runAudit.t) runAudit();
