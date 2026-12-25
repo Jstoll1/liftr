@@ -1796,7 +1796,19 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     })();
   }
   // Ask the Chief opens a Bowl Blitz path here.
-  window.bbOpenPath = (who) => bbPathRun(who);
+  window.bbOpenPath = (who, scope) => bbPathRun(who, false, /^(W\d|ALL)$/.test(scope || "") ? scope : undefined);
+  // A prize week's path for the Chief: the member's chance at that week's
+  // prize and, game by game, the result their likeliest winning path needs
+  // (must: no other result keeps them first). The same numbers as W1 WIN%.
+  window.bbWeekPath = (who, w) => {
+    try {
+      w = w || bbLiveWeek(); if (!w) return null;
+      const r = bbPathRun(who, true, w); if (!r) return null;
+      const mine = S.allp?.picks?.[who] || {};
+      const steps = (r.open || []).map((id, k) => { const g = S.games.find((x) => x.id === id) || {}, p = mine[id]; return { game: `${g.away} at ${g.home} (${g.name})`, result: r.keys ? wiText(g, r.keys[k]) : "", must: !!r.need?.[k], theirPick: p?.team ? `${p.team} ${p.mode === "ATS" ? `${p.team === g.favorite ? "-" : "+"}${wiLine(g)} ATS` : "to win"}${p.lock ? " (lock)" : ""}` : "no pick" }; });
+      return { week: w, chance: Math.round((r.p || 0) * 1000) / 10, pointsSoFar: r.base?.[who] ?? null, leaderPoints: Math.max(...Object.values(r.base || { x: 0 })), gamesLeft: steps.length, path: r.keys ? steps : "no winning path left this week", outright: !!r.outright };
+    } catch { return null; }
+  };
   window.bbPathCalc = (who) => bbPathRun(who, true);
   // Head to head, as all season: two members side by side on every public pick.
   const H2 = { a: null, b: null };
