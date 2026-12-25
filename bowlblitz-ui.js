@@ -254,7 +254,7 @@ html.pro #bbx .rank-hd .rank-wk { font-family: inherit; font-size: 11px; font-we
 #bbx .bbx-st li { padding: 6px 0; gap: 8px; } #bbx .bbx-st b { font-size: 14px; } #bbx .bbx-st span { font-size: 15px; } #bbx .bbx-st em small { display: inline; margin-left: 4px; }
 #bbx .bbx-stk { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 6px; } #bbx .bbx-stk .bbx-k { margin: 0; }
 #bbx .bbx-wi { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--neon-cyan); background: none; color: var(--neon-cyan); font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .06em; cursor: pointer; }
-#bbx .scorebug[data-bbgame], #bbx [data-bbwho] { cursor: pointer; }
+#bbx .scorebug[data-bbgame], #bbx [data-bbwho] { cursor: pointer; } #bbx .game-card[data-bbid] .hz-tm, #bbx .game-card[data-bbid] .tm-id { cursor: pointer; }
 .bbx-sh { position: fixed; inset: 0; z-index: 600; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .55); }
 .bbx-shc { width: min(560px, 100%); max-height: 85vh; display: flex; flex-direction: column; border-radius: 16px 16px 0 0; background: var(--bg2, #0b0d10); border: 1px solid var(--card-border); padding-bottom: env(safe-area-inset-bottom); }
 .bbx-shh { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 8px; } .bbx-shh b { font-size: 16px; color: var(--text); } .bbx-shh button { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--card-border); background: none; color: var(--text); cursor: pointer; }
@@ -1884,6 +1884,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     if (o && o.matches(".pick-mini-btn")) { if (o.disabled) return; o.dataset.bbg = o.closest("[data-bbid]").dataset.bbid; o.dataset.t = o.dataset.team; o.dataset.m = o.dataset.mode; }
     if (o) { const id = o.dataset.bbg, cur = S.draft[id]; const same = cur && cur.team === o.dataset.t && cur.mode === o.dataset.m; S.draft[id] = same ? null : { team: o.dataset.t, mode: o.dataset.m, ...(cur?.lock && o.dataset.m === "ATS" ? { lock: true } : {}) }; if (!S.draft[id]) delete S.draft[id]; S.msg = ""; paint(); return save({ [id]: S.draft[id] || null }); }
     if (t.closest("#bbx [data-bbzoom]")) { tk("bb-zoom-out"); S.bkZoom = null; return applyZoom(); }
+    // A team's logo, name or record on a pick card opens the game's info, as
+    // on the season's cards (the season's handler only covers its own list,
+    // so here those taps did nothing: Dec 24, three dead taps from Nissan).
+    const tmT = t.closest("#bbx .game-card[data-bbid] .hz-tm, #bbx .game-card[data-bbid] .tm-id"); if (tmT && !t.closest("button")) { const id = tmT.closest(".game-card").dataset.bbid, g = S.games.find((x) => String(x.id) === id); if (g?.espnId && g.home && g.away && typeof openInsights === "function") { tk("bb-info", id); return openInfo(id); } }
     const ttl = t.closest("#bbx .game-card[data-bbid] .bbm-t"); if (ttl) { const id = ttl.closest(".game-card").dataset.bbid, g = S.games.find((x) => String(x.id) === id); if (g?.espnId && g.home && g.away && typeof openInsights === "function") { tk("bb-info", id); return openInfo(id); } }
     const inf = t.closest("[data-bbinfo]"); if (inf) { e.stopPropagation(); tk(inf.closest(".bbf") ? "bb-bracket-info" : "bb-info", inf.dataset.bbinfo); return openInfo(inf.dataset.bbinfo); }
     const late = t.closest("[data-bblate]"); if (late) { const id = late.dataset.bblate, p = S.draft[id], g = S.games.find((x) => x.id === id); if (!p || !g) return; if (!confirm(`Lock ${p.team} ${p.team === g.favorite ? "−" : "+"}${Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread}? It can't be undone or moved.`)) return; tk("bb-late-lock", id); p.lock = true; paint(); return save({ [id]: { team: p.team, mode: p.mode, lock: true } }); }
