@@ -44,7 +44,7 @@
     busy = true;
     // Paint the last copy kept on the phone at once; the fresh one replaces it.
     if (!data) { try { const c = JSON.parse(localStorage.getItem("brochiefs_fx_data_v1") || "null"); if (c && Date.now() - c.at < 24 * 3600e3) { data = c.data; if (!Object.keys(nfl).length) { const n = JSON.parse(localStorage.getItem("brochiefs_fx_nfl_v1") || "null"); if (n) nfl = n.nfl || {}; } try { paint(); } catch {} } } catch {} }
-    try { const r = await fetch(`${WORKER_URL}/fantasy?t=${Math.floor(Date.now() / 60000)}`); if (r.ok) { data = await r.json(); at = Date.now(); try { localStorage.setItem("brochiefs_fx_data_v1", JSON.stringify({ at, data })); } catch {} try { paint(); } catch {} } } catch {}
+    try { const r = await fetch(`${WORKER_URL}/fantasy?t=${Math.floor(Date.now() / 30000)}`); if (r.ok) { data = await r.json(); at = Date.now(); try { localStorage.setItem("brochiefs_fx_data_v1", JSON.stringify({ at, data })); } catch {} try { paint(); } catch {} } } catch {}
     // NFL game states, for who is still to play (the phone can reach ESPN).
     if (Date.now() - nflAt > 55000) {
       try {
@@ -1450,6 +1450,7 @@
   window.fantasyMeChanged = () => { teamNews = null; teamNewsAt = 0; newsOpen = null; newsAll = false; card = null; chipOpen = null; document.getElementById("fx-mupop")?.remove(); document.getElementById("fx-team")?.remove(); paint(); };
   window.paintFantasy = async (force) => { paint(); await load(force); paint(); };
   if (visible()) window.paintFantasy();
-  setInterval(() => { if (visible()) load().then(paint); }, 60000);
+  // Every 30 seconds while an NFL game is on (a score shows fast), else every minute.
+  setInterval(() => { if (!visible()) return; const on = Object.values(nfl).some((g) => g?.state === "in"); if (on || Date.now() - at > 55000) load().then(paint); }, 30000);
   document.addEventListener("visibilitychange", () => { if (visible()) load().then(paint); });
 })();
