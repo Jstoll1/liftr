@@ -10197,6 +10197,8 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .fxf-rings em { font-style: normal; font-size: 10.5px; color: var(--text-dim); }
 .fxf-lomb { width: 7px; height: 13px; flex: none; color: var(--arcade-gold); }
 .fxf-pts { display: flex; align-items: baseline; gap: 6px; margin: 8px 0 6px; } .fxf-pts b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); } .fxf-pts span { font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--text-dim); }
+.po.fxf .fxf-pts b { font-size: 30px; letter-spacing: -.02em; }
+.po.fxf .fxf-pts span { font-size: 8.5px; font-weight: 600; opacity: .6; }
 .fxf-k { margin: 12px 0 6px; text-align: center; }
 /* How they got here: one column under each finalist, the same grid as the sides above. */
 .fxf-paths { display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); gap: 6px; }
@@ -10211,13 +10213,36 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
    grow so a player's whole stat line shows (it was cut at "1/1 9 yd · 4 …"). */
 .fxf-mu { margin: 0 -11px 12px; } .fxf-mu .fx-mir { margin-top: 4px; }
 .fxf-mu .fx-mr { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); }
-.fxf-mu .fx-mr .fx-mc, .fxf-mu .fx-mr > :not(.fx-mc) { height: auto; min-height: 44px; }
-.fxf-mu .fx-mc { grid-template-rows: auto auto; align-content: start; padding: 6px 8px 7px; }
-.fxf-mu .fx-mc-g { white-space: normal; overflow: visible; flex-wrap: wrap; row-gap: 2px; line-height: 1.3; font-size: 10px; }
-.fxf-mu .fx-bx { white-space: normal; overflow: visible; text-overflow: clip; }
+/* One height for every row (Jake): the name, then up to three lines of the
+   stat line and the game, clipped after three. */
+.fxf-mu .fx-mr .fx-mc, .fxf-mu .fx-mr > :not(.fx-mc) { height: 74px; min-height: 0; }
+.fxf-mu .fx-mc { grid-template-rows: 18px minmax(0, 1fr); align-content: start; padding: 6px 8px 6px; }
+.fxf-mu .fx-mc-g { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: normal; line-height: 1.35; font-size: 10px; align-self: start; padding-top: 2px; }
+.fxf-mu .fx-mc-g > * { display: inline; }
+.fxf-mu .fx-bx { display: inline !important; white-space: normal; overflow: visible; text-overflow: clip; margin-right: 4px; }
+.fxf-mu .fx-mc-g u, .fxf-mu .fx-mc-g [class*="chip"] { margin-right: 4px; }
+.fxf-mu .fx-mc-g * { overflow: visible !important; text-overflow: clip !important; max-width: none !important; }
+.fxf-mu .fx-mc .fx-mc-g, .fxf-mu .fx-mc.done .fx-mc-g, .fxf-mu .fx-mc.live .fx-mc-g { white-space: normal !important; text-overflow: clip !important; }
+.fxf-mu .fx-mc-g .fx-bxp, .fxf-mu .fx-mc-g .fx-gl { white-space: normal !important; }
 .fxf-mu .fx-mc.big { background: rgba(var(--arcade-gold-rgb), .1); outline: 1px solid rgba(var(--arcade-gold-rgb), .65); outline-offset: -1px; }
 .fxf-mu .fx-mc.big .fx-mc-n b { color: var(--arcade-gold); }
 .fxf-mu .fx-mc.act { background: rgba(var(--neon-cyan-rgb), .07); outline: 1px solid rgba(var(--neon-cyan-rgb), .45); outline-offset: -1px; }
+/* Contrast and hierarchy (Dec 26): near black rows with gold accents, no
+   color glow behind the slots, quieter players who are not on the field. */
+.fxf-mu .fx-mc { background: rgba(6, 6, 9, .78) !important; }
+.fxf-mu .fx-mc.big { background: linear-gradient(180deg, rgba(var(--arcade-gold-rgb), .09), rgba(6, 6, 9, .78)) !important; }
+.fxf-mu .fx-mc.act { background: linear-gradient(180deg, rgba(var(--neon-cyan-rgb), .07), rgba(6, 6, 9, .78)) !important; }
+.fxf-mu .fx-mc.pre > *, .fxf-mu .fx-mc.done > * { opacity: .62; }
+.fxf-mu .fx-mc.done .fx-mc-s { opacity: .85; }
+.fxf-mu .fx-ms { background: rgba(6, 6, 9, .9) !important; color: rgba(var(--arcade-gold-rgb), .7) !important; box-shadow: none !important; text-shadow: none !important; }
+.fxf-mu .fx-ms::before, .fxf-mu .fx-ms::after { display: none !important; }
+.fxf-pm { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; column-gap: 8px; margin: 8px 0 2px; }
+.fxf-pm span { font-size: 8.5px; font-weight: 700; letter-spacing: .1em; color: var(--text-dim); }
+.fxf-pm b { font-size: 12.5px; font-weight: 700; color: var(--arcade-gold); }
+.fxf-pmb { grid-column: 1 / -1; position: relative; height: 3px; margin-top: 5px; border-radius: 2px; background: rgba(255, 255, 255, .06); }
+.fxf-pmb s { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: rgba(var(--arcade-gold-rgb), .75); }
+.fxf-pmb::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(255, 255, 255, .3); }
+
 .fxf-vs + .fxf-mk { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .fxf-on i { animation: none; } }
 .fxf-path { list-style: none; margin: 0; padding: 0 10px; display: grid; gap: 6px; }
@@ -10236,10 +10261,10 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .po.fxf .po-k { color: var(--arcade-gold); } .po.fxf .fx-k2 { color: rgba(var(--arcade-gold-rgb), .8); }
 .fxf .fxf-side { background: rgba(0, 0, 0, .28); border-color: rgba(var(--arcade-gold-rgb), .22); }
 /* Championship headline: engraved gold letters with a sun glint. */
-.fxf-hl { position: relative; margin: 4px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: 'Cinzel', 'Trajan Pro', Georgia, serif; font-weight: 900; line-height: 1; text-align: center; }
+.fxf-hl { position: relative; margin: 0 0 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-family: 'Cinzel', 'Trajan Pro', Georgia, serif; font-weight: 900; line-height: 1; text-align: center; }
 .fxf-hl .l1, .fxf-hl .l2 { display: flex; justify-content: center; white-space: nowrap; }
 .fxf-hl .l1 { font-size: clamp(13px, 3.9vw, 19px); letter-spacing: .22em; margin-right: -.22em; }
-.fxf-hl .l2 { font-size: clamp(19px, 5.55vw, 30px); letter-spacing: .04em; margin-right: -.04em; }
+.fxf-hl .l2 { font-size: clamp(18px, 5.2vw, 28px); letter-spacing: .04em; margin-right: -.04em; }
 .fxf-hl .sp { width: .32em; }
 .fxf-hl .lt { position: relative; display: inline-block; color: transparent; -webkit-background-clip: text; background-clip: text;
   background-image: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .95) 50%, transparent 62%), linear-gradient(180deg, rgba(255, 249, 226, 1) 0%, rgba(255, 220, 130, 1) 38%, rgba(214, 160, 52, 1) 62%, rgba(255, 233, 170, 1) 100%);
