@@ -10241,9 +10241,20 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .fxf-pm { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; column-gap: 8px; margin: 8px 0 2px; }
 .fxf-pm span { font-size: 8.5px; font-weight: 700; letter-spacing: .1em; color: var(--text-dim); }
 .fxf-pm b { font-size: 12.5px; font-weight: 700; color: var(--arcade-gold); }
-.fxf-pmb { grid-column: 1 / -1; position: relative; height: 3px; margin-top: 5px; border-radius: 2px; background: rgba(255, 255, 255, .06); }
-.fxf-pmb s { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: rgba(var(--arcade-gold-rgb), .75); }
-.fxf-pmb::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(255, 255, 255, .3); }
+/* The projected margin: full width, split at each side's chance to win. */
+.fxf-pm { display: block !important; }
+.fxf-pm-h { display: flex; justify-content: center; align-items: baseline; gap: 8px; }
+.fxf-pm-r { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 6px; }
+.fxf-pm-r em { font-style: normal; font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-dim); min-width: 3ch; }
+.fxf-pm-r em:last-child { text-align: right; } .fxf-pm-r em.on { color: var(--arcade-gold); }
+/* Two halves from a center line: each side fills its half by its chance
+   (53% fills 53% of that half), the favorite in gold. */
+.fxf-pmb { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 3px; height: 6px; }
+.fxf-pmb .h { position: relative; display: flex; border-radius: 3px; background: rgba(255, 255, 255, .07); overflow: hidden; }
+.fxf-pmb .h.a { justify-content: flex-end; }
+.fxf-pmb s { display: block; height: 100%; background: rgba(255, 255, 255, .28); }
+.fxf-pmb .h.a s.on { background: linear-gradient(270deg, var(--arcade-gold), rgba(var(--arcade-gold-rgb), .7)); }
+.fxf-pmb .h.b s.on { background: linear-gradient(90deg, var(--arcade-gold), rgba(var(--arcade-gold-rgb), .7)); }
 /* Balance (Dec 26): the two sides mirror each other around VS, the
    projection sits under the score, and each header pair is one style. */
 .po.fxf .fxf-vs { align-items: stretch; gap: 4px; }
@@ -10259,7 +10270,7 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .fxf-pm { margin: 10px 0 4px; }
 .fxf-pm span, .fxf-pm b { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
 .fxf-pm span { font-weight: 600; } .fxf-pm b { font-weight: 800; }
-.fxf-pmb { width: min(60%, 220px); justify-self: center; }
+
 .fxf-mk > span, .fxf-mk em { font: 700 10.5px/1.2 -apple-system, system-ui, sans-serif !important; letter-spacing: .08em !important; text-transform: uppercase !important; }
 .fxf-mk > span { color: var(--arcade-gold); }
 
