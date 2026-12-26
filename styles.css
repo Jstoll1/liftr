@@ -10197,11 +10197,6 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .fxf-rings em { font-style: normal; font-size: 10.5px; color: var(--text-dim); }
 .fxf-lomb { width: 7px; height: 13px; flex: none; color: var(--arcade-gold); }
 .fxf-pts { display: flex; align-items: baseline; gap: 6px; margin: 8px 0 6px; } .fxf-pts b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); } .fxf-pts span { font-size: 9.5px; font-weight: 700; letter-spacing: .08em; color: var(--text-dim); }
-.fxf-tk { display: block; padding-top: 6px; border-top: 1px solid var(--card-border); font-size: 8.5px; font-weight: 700; letter-spacing: .1em; color: var(--text-dim); }
-.fxf-top { list-style: none; margin: 0; padding: 5px 0 0; display: grid; gap: 5px; }
-.fxf-top li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 5px; font-size: 11px; }
-.fxf-top li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); } .fxf-top li em { font-style: normal; font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--text-dim); }
-.fxf-hs { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; object-position: top; background: rgba(255, 255, 255, .06); display: block; }
 .fxf-k { margin: 12px 0 6px; text-align: center; }
 /* How they got here: one column under each finalist, the same grid as the sides above. */
 .fxf-paths { display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr); gap: 6px; }
@@ -10212,9 +10207,18 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .fxf-on { display: inline-flex; align-items: center; gap: 5px; color: var(--arcade-gold) !important; font-weight: 700; }
 .fxf-on i { width: 6px; height: 6px; border-radius: 50%; background: var(--arcade-gold); animation: fxf-onp 1.6s ease-in-out infinite; }
 @keyframes fxf-onp { 50% { opacity: .35; } }
-.fxf-mu { margin: 0 0 12px; } .fxf-mu .fx-mir { margin-top: 4px; }
+/* Edge to edge in the card (the card's 11px padding back), and rows that
+   grow so a player's whole stat line shows (it was cut at "1/1 9 yd · 4 …"). */
+.fxf-mu { margin: 0 -11px 12px; } .fxf-mu .fx-mir { margin-top: 4px; }
+.fxf-mu .fx-mr { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); }
+.fxf-mu .fx-mr .fx-mc, .fxf-mu .fx-mr > :not(.fx-mc) { height: auto; min-height: 44px; }
+.fxf-mu .fx-mc { grid-template-rows: auto auto; align-content: start; padding: 6px 8px 7px; }
+.fxf-mu .fx-mc-g { white-space: normal; overflow: visible; flex-wrap: wrap; row-gap: 2px; line-height: 1.3; font-size: 10px; }
+.fxf-mu .fx-bx { white-space: normal; overflow: visible; text-overflow: clip; }
 .fxf-mu .fx-mc.big { background: rgba(var(--arcade-gold-rgb), .1); outline: 1px solid rgba(var(--arcade-gold-rgb), .65); outline-offset: -1px; }
 .fxf-mu .fx-mc.big .fx-mc-n b { color: var(--arcade-gold); }
+.fxf-mu .fx-mc.act { background: rgba(var(--neon-cyan-rgb), .07); outline: 1px solid rgba(var(--neon-cyan-rgb), .45); outline-offset: -1px; }
+.fxf-vs + .fxf-mk { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .fxf-on i { animation: none; } }
 .fxf-path { list-style: none; margin: 0; padding: 0 10px; display: grid; gap: 6px; }
 .fxf-path li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 7px; }
