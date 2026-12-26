@@ -10234,6 +10234,10 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .fxf-mu .fx-mc { background: rgba(6, 6, 9, .78) !important; }
 .fxf-mu .fx-mc.big { background: linear-gradient(180deg, rgba(var(--arcade-gold-rgb), .09), rgba(6, 6, 9, .78)) !important; }
 .fxf-mu .fx-mc.act { background: linear-gradient(180deg, rgba(var(--neon-cyan-rgb), .07), rgba(6, 6, 9, .78)) !important; }
+/* LIVE moves off the front of the stat line to the score column, under
+   the projection: the stat line reads clean and the pill sits balanced. */
+.fxf-mu .fx-mc.live .fx-mc-g::before { content: none !important; display: none !important; }
+.fxf-mu .fx-mc.live .fx-mc-s::after { content: "LIVE"; margin-top: 4px; padding: 2px 4px; border-radius: 3px; font-family: 'Press Start 2P', monospace; font-size: 5.5px; line-height: 1; letter-spacing: .04em; color: var(--card-bg); background: var(--neon-cyan); }
 .fxf-mu .fx-mc.pre > *, .fxf-mu .fx-mc.done > * { opacity: .62; }
 .fxf-mu .fx-mc.done .fx-mc-s { opacity: .85; }
 .fxf-mu .fx-ms { background: rgba(6, 6, 9, .9) !important; color: rgba(var(--arcade-gold-rgb), .7) !important; box-shadow: none !important; text-shadow: none !important; }
