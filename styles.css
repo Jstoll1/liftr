@@ -9722,7 +9722,9 @@ html.phone #fx-mupop:not(.fx-page) .fx-bhd { position: sticky; top: var(--fx-th)
 #rank-sheet .rs-one .rs-vs, #rank-sheet .rs-one .rs-path { flex: none; width: auto; min-height: 30px; padding: 0 9px; margin: 0; font-size: 6.5px; }
 
 /* Scores cards: one logo size, fixed score column (three digits), names ellipsise evenly. */
-html:not(.pro) .scorebug .bug-row { grid-template-columns: 20px minmax(0, 1fr) max-content 3.2em !important; }
+/* The score column fits the score box (3.2em of the score's 11px), not
+   3.2em of the row's larger font: that wasted 16px and cut Alabama to "Al…". */
+html:not(.pro) .scorebug .bug-row { grid-template-columns: 20px minmax(0, 1fr) max-content max-content !important; }
 html:not(.pro) .scorebug .bug-mark, html:not(.pro) .scorebug .bug-mark .bug-logo { width: 20px !important; height: 20px !important; object-fit: contain; }
 html:not(.pro) .scorebug .bug-team { min-width: 0; overflow: hidden; white-space: nowrap; }
 html:not(.pro) .scorebug .bug-team > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -10213,13 +10215,13 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
    grow so a player's whole stat line shows (it was cut at "1/1 9 yd · 4 …"). */
 .fxf-mu { margin: 0 -11px 12px; } .fxf-mu .fx-mir { margin-top: 4px; }
 .fxf-mu .fx-mr { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); }
-/* The name, then two lines: the stat line first, then the game. */
+/* The name, then up to three lines: the stat line first, then the game. */
 /* Every row the height of the tallest one: compact before kickoff, all
    rows taller together once a stat line needs a third line. */
 .fxf-mu .fx-mir { display: grid; grid-auto-rows: 1fr; gap: 2px; }
 .fxf-mu .fx-mr .fx-mc, .fxf-mu .fx-mr > :not(.fx-mc) { height: auto; min-height: 44px; }
 .fxf-mu .fx-mc { grid-template-rows: 17px auto; align-content: center; padding: 5px 8px; }
-.fxf-mu .fx-mc-g { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; line-height: 1.3; font-size: 10px; align-self: start; padding-top: 2px; }
+.fxf-mu .fx-mc-g { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: normal; line-height: 1.3; font-size: 10px; align-self: start; padding-top: 2px; }
 .fxf-mu .fx-mc-g > * { display: inline; }
 .fxf-mu .fx-bx { display: inline !important; white-space: normal; overflow: visible; text-overflow: clip; margin-right: 4px; }
 .fxf-mu .fx-mc-g u, .fxf-mu .fx-mc-g [class*="chip"] { margin-right: 4px; }
@@ -10234,12 +10236,27 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .fxf-mu .fx-mc { background: rgba(6, 6, 9, .78) !important; }
 .fxf-mu .fx-mc.big { background: linear-gradient(180deg, rgba(var(--arcade-gold-rgb), .09), rgba(6, 6, 9, .78)) !important; }
 .fxf-mu .fx-mc.act { background: linear-gradient(180deg, rgba(var(--neon-cyan-rgb), .07), rgba(6, 6, 9, .78)) !important; }
-/* LIVE moves off the front of the stat line to the score column, under
-   the projection: the stat line reads clean and the pill sits balanced. */
-.fxf-mu .fx-mc.live .fx-mc-g::before { content: none !important; display: none !important; }
-.fxf-mu .fx-mc.live .fx-mc-s::after { content: "LIVE"; margin-top: 4px; padding: 2px 4px; border-radius: 3px; font-family: 'Press Start 2P', monospace; font-size: 5.5px; line-height: 1; letter-spacing: .04em; color: var(--card-bg); background: var(--neon-cyan); }
+/* LIVE and FINAL sit on the name line, on the side facing the middle,
+   so the stat line and the score column read clean. */
+.fxf-mu .fx-mc.live .fx-mc-g::before, .fxf-mu .fx-mc.done .fx-mc-g::before { content: none !important; display: none !important; }
+.fxf-mu .fx-mc-n::after { flex: none; }
+.fxf-mu .fx-mc.r .fx-mc-n::after { order: -1; }
+.fxf-mu .fx-mc.live .fx-mc-n::after { content: "LIVE"; padding: 2px 4px; border-radius: 3px; font-family: 'Press Start 2P', monospace; font-size: 5.5px; line-height: 1; letter-spacing: .04em; color: var(--card-bg); background: var(--neon-cyan); }
+.fxf-mu .fx-mc.done .fx-mc-n::after { content: "FINAL"; padding: 0 3px; border-radius: 3px; font-size: 7.5px; font-weight: 700; letter-spacing: .06em; line-height: 12px; color: var(--text-dim); border: 1px solid var(--card-border); }
 .fxf-mu .fx-mc.pre > *, .fxf-mu .fx-mc.done > * { opacity: .62; }
 .fxf-mu .fx-mc.done .fx-mc-s { opacity: .85; }
+/* In the final a finished player's score is a plain number like the rest
+   (the boxed score took the name's room: "R. Bravo" cut to "R. Bra…"). */
+.fxf-mu .fx-mc.done .fx-mc-s { justify-content: flex-start; }
+.fxf-mu .fx-mc.done .fx-mc-s em { padding: 0; border: 0; background: none; font-size: 10px; color: rgba(255, 255, 255, .8); }
+.fxf-mu .fx-mc .fx-mc-s em { font-size: 13px !important; }
+/* The name line spans the cell (name and its LIVE / FINAL pill get the full
+   width); the score and projection sit beside the stat lines below. */
+.fxf-mu .fx-mc { grid-template-rows: auto auto; row-gap: 3px; }
+.fxf-mu .fx-mc .fx-mc-n { grid-column: 1 / -1; grid-row: 1; }
+.fxf-mu .fx-mc .fx-mc-g { grid-row: 2; }
+.fxf-mu .fx-mc .fx-mc-s { grid-row: 2; justify-content: flex-start; }
+.fxf-mu .fx-mc.r .fx-mc-n { justify-content: flex-end; }
 .fxf-mu .fx-ms { background: rgba(6, 6, 9, .9) !important; color: rgba(var(--arcade-gold-rgb), .7) !important; box-shadow: none !important; text-shadow: none !important; }
 .fxf-mu .fx-ms::before, .fxf-mu .fx-ms::after { display: none !important; }
 .fxf-pm { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; column-gap: 8px; margin: 8px 0 2px; }

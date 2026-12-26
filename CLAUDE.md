@@ -17,6 +17,21 @@ phone width (390px) and, for shared pages, desktop width:
 Screenshot the real component (every state: closed, open, empty, long text)
 and look at it before committing. If it fails BAD, fix it first.
 
+## Before any UI push: the layout check and a written critique
+1. Run `node scripts/check-layout.mjs`. It loads the key screens at 390px
+   (Retro and Pro, and Live) with synthetic data (`scripts/layout/fixtures.mjs`)
+   and fails on cut off text, rows that should match but do not, dead space,
+   overlapping text and sideways scroll. It must pass. A cut that is intended
+   goes in its `ALLOW_CUT` list with the reason, never to make a failure go
+   away. A new screen or component gets its selectors added to `SCREENS`, and
+   the fixtures stay worst case (long real-length names, long stat lines).
+2. Screenshot every state you changed and write down at least three flaws
+   you see (balance, alignment, spacing, hierarchy, consistency with the
+   cells around it), as if you were Jake looking at it on his phone. Fix
+   each one, or tell Jake in the reply which you left and why. "Acceptable"
+   is Jake's call, never a silent one. Look at the whole card, not only the
+   part you were asked about.
+
 ## Phones are always the phone layout
 A phone (touch, longest side under 1000px; `html.phone`, `IS_PHONE` in
 app.js) never gets a desktop layout, the /desktop pick sheet or any wide
