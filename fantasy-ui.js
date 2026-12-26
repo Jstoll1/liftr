@@ -1002,9 +1002,9 @@
     // the matchup once the week is on (the set lineups before it). A big
     // player (a team's top 3 by projection, or 15+ projected or scored) on
     // the field right now glows gold.
+    const ORD = ["QB", "RB", "WR", "TE", "FLEX", "D/ST", "K"];
+    const set = (x) => ({ owner: x, points: 0, starters: (data.rosters?.[x] || []).filter((p) => p.slot !== "BE" && p.slot !== "IR").sort((p, q) => ORD.indexOf(p.slot) - ORD.indexOf(q.slot)).map((p) => ({ ...p, pts: 0, proj: p.proj ?? p.avg ?? null })) });
     const fullMatchup = () => {
-      const ORD = ["QB", "RB", "WR", "TE", "FLEX", "D/ST", "K"];
-      const set = (x) => ({ owner: x, points: 0, starters: (data.rosters?.[x] || []).filter((p) => p.slot !== "BE" && p.slot !== "IR").sort((p, q) => ORD.indexOf(p.slot) - ORD.indexOf(q.slot)).map((p) => ({ ...p, pts: 0, proj: p.proj ?? p.avg ?? null })) });
       const L = sideOf(a) || set(a), R = sideOf(b) || set(b);
       if (!L.starters?.length || !R.starters?.length) return "";
       const big = new Set();
@@ -1016,7 +1016,16 @@
     const head = won ? `🏆 ${esc(won)} IS CHAMPION` : live ? `<u></u>LIVE` : `WEEK ${wk}`;
     return `<div class="po fxf">${fxfHeadline()}<div class="po-h"><span class="po-hl"><span class="po-wk${live && !won ? " on" : ""}">${head}</span></span><button type="button" class="po-chb" data-fxchamps="1">Previous Champions</button></div>
       <div class="fxf-vs">${side(a)}<span class="fxf-v">VS</span>${side(b)}</div>
-      ${(() => { if (won) return ""; const pa = projOf(a), pb = projOf(b); if (pa == null || pb == null) return ""; const d = pa - pb, lead = d >= 0 ? a : b, sh = Math.min(50, Math.max(3, Math.abs(d) / Math.max(1, pa + pb) * 800)); return `<div class="fxf-pm"><span>PROJECTED</span><b>${Math.abs(d) < 0.5 ? "Dead even" : `${esc(lead)} by ${pts(Math.abs(d))}`}</b><i class="fxf-pmb"><s style="${d >= 0 ? "right:50%" : "left:50%"};width:${sh.toFixed(1)}%"></s></i></div>`; })()}
+      ${(() => { if (won) return ""; const pa = projOf(a), pb = projOf(b); if (pa == null || pb == null) return "";
+        // Each side's chance from the one model every matchup meter uses
+        // (winP on outlook): points so far plus each starter's ESPN projection
+        // for what is left of his game, with about 7 points of swing per
+        // player per full game still to play (about 21 a team before kickoff).
+        // Before the week starts, the same model on the set lineups.
+        let w = null; try { w = winP(outlook(sideOf(a) || set(a)), outlook(sideOf(b) || set(b))); } catch {}
+        if (w == null || !Number.isFinite(w)) return "";
+        const d = pa - pb, lead = d >= 0 ? a : b, la = Math.round(w * 100), lb = 100 - la, fa = Math.min(97, Math.max(3, w * 100));
+        return `<div class="fxf-pm"><div class="fxf-pm-h"><span>PROJECTED</span><b>${Math.abs(d) < 0.5 ? "Dead even" : `${esc(lead)} by ${pts(Math.abs(d))}`}</b></div><div class="fxf-pm-r"><em class="${la >= lb ? "on" : ""}">${la}%</em><i class="fxf-pmb" role="img" aria-label="${esc(a)} ${la}%, ${esc(b)} ${lb}% to win" title="Chance to win: points so far plus each starter's ESPN projection for what is left, about 7 points of swing per player per game left"><span class="h a"><s class="${la >= lb ? "on" : ""}" style="width:${fa.toFixed(1)}%"></s></span><span class="h b"><s class="${lb > la ? "on" : ""}" style="width:${(100 - fa).toFixed(1)}%"></s></span></i><em class="${lb > la ? "on" : ""}">${lb}%</em></div></div>`; })()}
       ${fullMatchup()}
       <div class="fx-k2 fxf-k">HOW THEY GOT HERE</div><div class="fxf-paths">${pathOf(a)}<span></span>${pathOf(b)}</div></div>`;
   }
