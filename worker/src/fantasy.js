@@ -31,6 +31,22 @@ export function holdLastWeek(now = Date.now()) {
 // matchups, so the pull checks every 15 minutes that day.
 export const freshFor = (now = Date.now()) => (inNflWindow(now) || flipHour(now) ? 2 * 60000 : holdLastWeek(now) ? 15 * 60000 : 3 * 3600000);
 
+// Is an NFL game on right now? The calendar above misses Saturday and
+// holiday games (Dec 26: Shakir scored at Denver on a Saturday and the
+// board kept a 3 hour old pull). ESPN's scoreboard says for sure; asked at
+// most once a minute per Worker instance.
+let nflLiveMemo = { at: 0, on: false };
+export function liveFromScoreboard(j) { return (j?.events || []).some((e) => (e.competitions?.[0]?.status?.type?.state || e.status?.type?.state) === "in"); }
+export async function nflLiveNow(now = Date.now(), fetchImpl = fetch) {
+  if (now - nflLiveMemo.at < 60000) return nflLiveMemo.on;
+  let on = nflLiveMemo.on;
+  try { const r = await fetchImpl("https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard", { cf: { cacheTtl: 30, cacheEverything: true }, signal: AbortSignal.timeout(4000) }); if (r.ok) on = liveFromScoreboard(await r.json()); } catch {}
+  nflLiveMemo = { at: now, on };
+  return on;
+}
+// A game on: pull every minute (a touchdown shows within about two).
+export async function freshNow(now = Date.now(), fetchImpl = fetch) { const f = freshFor(now); return (await nflLiveNow(now, fetchImpl)) ? 60000 : f; }
+
 const r2 = (x) => Math.round(x * 100) / 100;
 
 // Pure: ESPN league JSON (mTeam + mMatchup + mSettings) -> currentSeason block.

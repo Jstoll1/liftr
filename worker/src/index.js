@@ -24,7 +24,7 @@ const MINUTES_TO_COUNT = { 15: 2, 30: 3, 45: 4, 60: 6 };
 
 import { HISTORY } from "./history-data.js";
 import { MATCHUPS } from "./matchup-data.js";
-import { pullCurrentSeason, CURRENT_KEY, freshFor, holdLastWeek, fetchWeekBox } from "./fantasy.js";
+import { pullCurrentSeason, CURRENT_KEY, freshFor, freshNow, holdLastWeek, fetchWeekBox } from "./fantasy.js";
 import { fantasyStats, seedOrder, h2hTable } from "./fantasy-stats.js";
 import { historyContext, careers, meetings } from "./fantasy-history.js";
 import { CASES_KEY, RUNS_KEY, addCase, cleanCase, mergeRun, runRecord, turned, uniqueIds } from "./chieftest.js";
@@ -416,7 +416,8 @@ const app = {
       // scored in yet is the wrong one to show.
       const scored = (lw) => (lw?.matchups || []).some((m) => (Number(m.home?.points) || 0) > 0 || (Number(m.away?.points) || 0) > 0);
       const wrongWeek = cur?.live && Date.now() - Date.parse(cur.exportedAt) > 60000 && (holdLastWeek() ? !cur.live.held && !scored(cur.live) : !!cur.live.held);
-      if (!cur || !Array.isArray(cur.weekly) || !cur.rosters || wrongWeek || Date.now() - Date.parse(cur.exportedAt) > freshFor()) {
+      const fresh = await freshNow();
+      if (!cur || !Array.isArray(cur.weekly) || !cur.rosters || wrongWeek || Date.now() - Date.parse(cur.exportedAt) > fresh) {
         try { await pullCurrentSeason(env, MATCHUPS.espnOwners, { force: true }); cur = await env.LIFTR_KV.get(CURRENT_KEY, "json"); } catch {}
       }
       if (!cur) return json({ error: "No fantasy season yet" }, 503, corsHeaders);
@@ -452,7 +453,7 @@ const app = {
       let history = null; try { history = historyContext(cur, { everyGameByYear: MATCHUPS.everyGameByYear, records: MATCHUPS.leagueMatchupRecords, seasons: HISTORY.seasons }); } catch {}
       let career = null; try { career = careers(HISTORY.seasons); } catch {}
       let draft = []; try { draft = (MATCHUPS.draft?.fullBoardByYear?.[cur.year] || []).map((t) => { const m = String(t).match(/^P(\d+) R(\d+) (\S+): (.+?) \((\S+)\)$/); return m && { pick: Number(m[1]), round: Number(m[2]), owner: m[3], name: m[4], pos: m[5] }; }).filter(Boolean); } catch {}
-      return json({ ...cur, h2h, rivals, draft, stats, history, careers: career }, 200, { ...corsHeaders, "Cache-Control": "public, max-age=60" });
+      return json({ ...cur, h2h, rivals, draft, stats, history, careers: career }, 200, { ...corsHeaders, "Cache-Control": `public, max-age=${fresh <= 60000 ? 20 : 60}` });
     }
     // Admin: pull the live fantasy season now instead of waiting for the cron.
     if (url.pathname === "/history-refresh") {
