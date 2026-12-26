@@ -10244,6 +10244,25 @@ html.blitz #picks-screen > .wrap, html.blitz #scoreboard-screen > .wrap { margin
 .fxf-pmb { grid-column: 1 / -1; position: relative; height: 3px; margin-top: 5px; border-radius: 2px; background: rgba(255, 255, 255, .06); }
 .fxf-pmb s { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: rgba(var(--arcade-gold-rgb), .75); }
 .fxf-pmb::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(255, 255, 255, .3); }
+/* Balance (Dec 26): the two sides mirror each other around VS, the
+   projection sits under the score, and each header pair is one style. */
+.po.fxf .fxf-vs { align-items: stretch; gap: 4px; }
+.po.fxf .fxf-side { padding: 9px 11px 10px; display: flex; flex-direction: column; }
+.po.fxf .fxf-vs > .fxf-side:last-child { align-items: flex-end; text-align: right; }
+.po.fxf .fxf-vs > .fxf-side:last-child .fxf-who { flex-direction: row-reverse; }
+.po.fxf .fxf-vs > .fxf-side:last-child .fxf-rings { justify-content: flex-end; }
+.po.fxf .fxf-rings { margin-top: 5px; }
+.po.fxf .fxf-pts { flex-direction: column; align-items: flex-start; gap: 2px; margin: auto 0 0; padding-top: 8px; }
+.po.fxf .fxf-vs > .fxf-side:last-child .fxf-pts { align-items: flex-end; }
+.po.fxf .fxf-pts b { line-height: 1; }
+.po.fxf .fxf-v { align-self: center; font-size: 11px; }
+.fxf-pm { margin: 10px 0 4px; }
+.fxf-pm span, .fxf-pm b { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
+.fxf-pm span { font-weight: 600; } .fxf-pm b { font-weight: 800; }
+.fxf-pmb { width: min(60%, 220px); justify-self: center; }
+.fxf-mk > span, .fxf-mk em { font: 700 10.5px/1.2 -apple-system, system-ui, sans-serif !important; letter-spacing: .08em !important; text-transform: uppercase !important; }
+.fxf-mk > span { color: var(--arcade-gold); }
+
 
 .fxf-vs + .fxf-mk { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .fxf-on i { animation: none; } }
