@@ -103,6 +103,8 @@ async function mockApp(page) {
   // Playwright tries the newest route first: the catch all goes in first.
   await page.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await page.route(/espncdn\.com|wikimedia|googleapis|gstatic/, (r) => r.fulfill({ status: 204, body: "" }));
+  // A bowl logo, wide on purpose (real ones run 3:1): the scorebug's slot must hold it.
+  await page.route(/upload\.wikimedia\.org\/layout-bowl/, (r) => r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" rx="6" fill="#c8102e"/></svg>' }));
   await page.route(/site\.api\.espn\.com.*nfl\/scoreboard|nfl-scoreboard/, (r) => r.fulfill({ json: F.NFL_BOARD }));
   await page.route(/workers\.dev/, (r) => {
     const u = r.request().url();
@@ -114,6 +116,7 @@ async function mockApp(page) {
     if (/bb\/allpicks/.test(u)) return r.fulfill({ json: F.ALLPICKS });
     if (/bb\/picks\/me/.test(u)) return r.fulfill({ json: F.MY_ENTRY });
     if (/\/presence\?/.test(u)) return r.fulfill({ json: F.presence() });
+    if (/\/bowl-logo\?/.test(u)) return r.fulfill({ json: { url: "https://upload.wikimedia.org/layout-bowl.svg", title: "Bowl" } });
     return r.fulfill({ json: {} });
   });
 }
