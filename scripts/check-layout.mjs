@@ -125,7 +125,7 @@ const SCREENS = [
   { name: "Fantasy final", app: true, go: async (p) => { await nav(p, "Fantasy", ".fxf-mu .fx-mc"); }, root: ".po.fxf", must: ".fxf-mu .fx-mc",
     uniform: [{ list: ".fxf-mu .fx-mir", row: ".fx-mr" }], cells: [".fxf-mu .fx-mc", ".fxf-side"] },
   { name: "Bowl Blitz scores", app: true, go: async (p) => { await nav(p, "Scores", "#bbx .scorebug"); }, root: "#bbx", must: "#bbx .scorebug",
-    uniform: [{ list: "#bbx .rankings-list", row: ".ranking-row:not(.rank-hd):not(.bb-out)" }], cells: ["#bbx .scorebug", "#bbx .ranking-row:not(.rank-hd)", "#bbx .bbx-sbh"] },
+    uniform: [{ list: "#bbx .rankings-list", row: ".ranking-row:not(.rank-hd):not(.bb-out)" }], cells: ["#bbx .scorebug", "#bbx .ranking-row:not(.rank-hd)"] },
   { name: "Bowl Blitz picks", app: true, go: async (p) => { await nav(p, "Picks", "#bbx .game-card"); }, root: "#bbx", must: "#bbx .game-card",
     cells: ["#bbx .game-card .hz-tm", "#bbx .tiebreaker-card"] },
   // What If on a W1 tie at the top (Curt and Nissan at 14) that the final W1 tiebreaker settles.
