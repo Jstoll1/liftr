@@ -770,6 +770,13 @@
       "at": 1798338291000,
       "commit": "80fd083d",
       "note": "About-the-bowl sheets for the next two days' bowls are built ahead on the schedule, so a first open no longer waits on Wikipedia and the write-up (the sheet already opened at once and filled in)"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".ranking-place “–”",
+      "at": 1798387811000,
+      "commit": "bd41e42c",
+      "note": "An opted-out row on the Bowl Blitz leaderboard answers a tap anywhere on it (who opted out and what it means), not only on its OPTED OUT tag"
     }
   ]
 }
