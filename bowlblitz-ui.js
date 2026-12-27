@@ -41,6 +41,7 @@
 #bbx-sh .bbw-sk span:first-child { grid-column: 1 / 4; } #bbx-sh .bbw-sk span:not(:first-child) { text-align: right; }
 #bbx-sh .bbw-st li[data-wirow] { cursor: pointer; } #bbx-sh .bbw-st li[data-wirow]:active { background: rgba(255, 255, 255, .05); }
 #bbx-sh .bbw-st li span { text-align: right; font-variant-numeric: tabular-nums; } #bbx-sh .bbw-st li s { text-decoration: none; text-align: right; }
+#bbx .bbx-wfin { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--card-border); background: linear-gradient(90deg, rgba(var(--arcade-gold-rgb), .1), transparent 70%); } #bbx .bbx-wfin-k { font-family: 'Press Start 2P', monospace; font-size: 7px; line-height: 1.4; letter-spacing: .06em; color: var(--arcade-gold); white-space: nowrap; } #bbx .bbx-wfin-w { display: flex; flex-direction: column; gap: 2px; min-width: 0; } #bbx .bbx-wfin-w b { font-size: 14px; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #bbx .bbx-wfin-w small { font-size: 11px; color: var(--text-dim); line-height: 1.3; } #bbx .bbx-wfin-p { font-style: normal; font-weight: 800; font-size: 15px; color: var(--arcade-gold); white-space: nowrap; } #bbx .rankings-list.nolive .rank-live { visibility: hidden; }
 #bbx-sh .bbw-tie { margin: 6px 0 0; font-size: 12.5px; color: var(--text-dim); } #bbx-sh .bbw-tie b { color: var(--arcade-gold); } #bbx-sh .bbw-scope { padding: 0; margin: 0 0 12px; background: none; border: 0; } #bbx-sh .bbw-st li b { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; } #bbx-sh .bbw-st .bbw-tbn { font-size: 11px; font-weight: 600; color: var(--text-dim); } #bbx-sh .bbw-st .bbw-tbn.win { color: var(--arcade-gold); }
 #bbx-sh .bbw-st .bbw-wp { font-style: normal; text-align: right; font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 #bbx-sh .bbw-st li.me b, #bbx-sh .bbw-st li.me .bbw-wp { color: var(--neon-cyan); }
@@ -524,6 +525,11 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       // chance right beside it, so the two can't be mistaken for each other.
       if (mine.chance != null) items.push(it("live", "OVERALL WIN%", `${mine.chance >= 99.5 ? "99%+" : mine.chance > 0 && mine.chance < 1 ? "<1%" : `${Math.round(mine.chance)}%`}`, "path"));
       const wkAt = items.length;
+      // A prize week just finished: who won it, and where you finished.
+      const F = bbWeekFinal(r);
+      if (F) { const iWon = F.win.some((x) => x.manager === me()), myW = F.wp(mine), myPl = 1 + F.rows.filter((x) => F.wp(x) > myW).length, mr = mine.rec?.[F.w];
+        items.push(it(iWon ? "up" : "lead", `${F.w} FINAL`, `${iWon ? "You win" : `${F.win.map((x) => esc(sh(x.manager))).join(" & ")} ${F.win.length > 1 ? "split" : "wins"}`}${F.prize ? ` $${F.each}` : ""}${F.byTb ? " on the tiebreaker" : ""}`, "standings"));
+        if (!iWon) items.push(it("live", `YOUR ${F.w}`, `${ordinal(myPl).toUpperCase()} · ${myW} pts${mr ? ` · ${mr[0]}–${mr[1]}` : ""}`, `score:${F.w}`)); }
       // The lead: how far ahead, tied, or how far back.
       const top = Math.max(...r.map((x) => x.overall)), leaders = r.filter((x) => x.overall === top), next = Math.max(...r.filter((x) => x.overall < top).map((x) => x.overall), -Infinity);
       if (mine.overall === top) items.push(leaders.length > 1 ? it("lead", "TIED FOR 1ST", `with ${leaders.filter((x) => x.manager !== me()).map((x) => esc(sh(x.manager))).join(", ")}`, "standings") : it("lead", "1ST BY", `${Number.isFinite(next) ? top - next : 0}`, "standings"));
@@ -975,7 +981,9 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const OUT = optedOut(), s = { ...s0, rows: s0.rows.filter((r) => !OUT.has(r.manager)) }, outRows = [...OUT].sort((a, b) => sh(a).localeCompare(sh(b))).map((manager) => ({ manager }));
     const open = S.lbOpen !== false, mine = me();
     const pre = !S.games.some((g) => g.home && g.away && started(g));
-    const wi = `<button type="button" class="h2h-btn wi-btn bb-wi" data-bbwhatif="1" title="Set results and see the standings and your path to first">WHAT IF</button><button type="button" class="h2h-btn bb-h2h-btn" data-bbh2h="1" title="Head to head: two members, every public pick">H2H</button>`;
+    // WHAT IF only while a locked week has games left to set (between weeks it only said "No games left").
+    const wiOn = S.games.some((g) => winLocked(g.windowId) && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID");
+    const wi = `${wiOn ? `<button type="button" class="h2h-btn wi-btn bb-wi" data-bbwhatif="1" title="Set results and see the standings and your path to first">WHAT IF</button>` : ""}<button type="button" class="h2h-btn bb-h2h-btn" data-bbh2h="1" title="Head to head: two members, every public pick">H2H</button>`;
     if (!open) return head("lb", "🏈 BOWL BLITZ", false, pre ? "" : wi);
     if (false && pre && s.fill) {
       const w = (S.cfg?.windows || []).find((x) => !winLocked(x.id) && Date.now() >= Date.parse(x.opensAt) && S.games.some((g) => g.windowId === x.id && g.home && g.away)) || (S.cfg?.windows || [])[0];
@@ -994,6 +1002,11 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // the same week as the record under each name.
     const RW = S.scoreWin || (S.cfg?.windows || []).find((x) => winLocked(x.id) && S.games.some((g) => g.windowId === x.id && g.status !== "FINAL"))?.id || "W1", RWK = `WK${RW.replace(/\D/g, "")}`;
     const sgn = (v) => `${v < 0 ? "−" : ""}${Math.abs(v)}`;
+    // A prize week that is over says so at the top (Dec 27: W1 ended and the
+    // board looked mid-week): the latest finished one, its winner on points
+    // and then that week's tiebreaker, the prize, and the runners-up.
+    const F = bbWeekFinal(s.rows), finCard = !F ? "" : (() => { const rec = (r) => (r.rec?.[F.w] ? ` · ${r.rec[F.w][0]}-${r.rec[F.w][1]}` : "");
+      return `<div class="bbx-wfin" role="button" tabindex="0" data-bbwin="${esc(F.w)}"><span class="bbx-wfin-k">${esc(F.w)} FINAL</span><span class="bbx-wfin-w"><b>${F.win.map((r) => esc(sh(r.manager).toUpperCase())).join(" & ")}</b><small>${F.best} pts${F.win.length === 1 ? rec(F.win[0]) : ""}${F.byTb ? " · won the tiebreaker" : ""}${F.next.length ? ` · next ${F.next.map((r) => esc(sh(r.manager))).join(", ")} ${F.nextPts}` : ""}</small></span>${F.prize ? `<em class="bbx-wfin-p">$${F.each}${F.win.length > 1 ? " each" : ""}</em>` : ""}</div>`; })();
     const hd = `<div class="ranking-row rank-hd" aria-hidden="true"><div class="ranking-main"><span class="ranking-place">#</span><span class="ranking-name">PLAYER</span><i class="rank-live mid">LIVE</i><span class="rank-wp"><span class="rank-wp-bar"></span><b>${LWC ? `${LW} WIN%` : "WIN%"}</b></span>${pre ? "" : `<span class="rank-wk">${esc(RWK)}</span>`}<span class="ranking-score">PTS</span><i class="bb-chev" aria-hidden="true">›</i></div></div>`;
     const place = (i) => { let p = i; while (p > 0 && s.rows[p - 1].overall === s.rows[i].overall) p--; return { n: p + 1, tied: s.rows.some((r, j) => j !== i && r.overall === s.rows[i].overall) }; };
     const rows = s.rows.map((r, i) => {
@@ -1007,7 +1020,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const wp = pct == null || pre ? `<span class="ranking-dots" aria-hidden="true"></span>` : `<span class="rank-wp${pct >= 50 ? " hot" : ""}${isOut ? " out" : ""}" title="${LWC ? `Chance to win ${LW}'s prize` : "Chance to finish first"}"><span class="rank-wp-bar"><i style="width:${Math.max(pct, pct > 0 ? 2 : 0).toFixed(1)}%"></i></span><b>${isOut ? "OUT" : pct > 99.5 ? "99%+" : pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`}</b></span>`;
       return `<div class="ranking-row${i === 0 && r.overall > 0 ? " rank-1" : ""}${top > 0 && r.overall === top ? " leads" : ""}${tier ? " tier-break" : ""}${r.manager === mine ? " is-me" : ""}"><div class="ranking-main" role="button" tabindex="0" data-bbwho="${esc(r.manager)}"><span class="ranking-place${r.overall > 0 && pl.n <= 3 ? ` medal m${pl.n}` : ""}">${pl.tied ? "T" : ""}${pl.n}</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span><span class="ranking-lock">${sub}</span></span><i class="rank-live mid${r.live > 0 ? " on" : r.live < 0 ? " neg" : r.live === 0 ? " zero" : ""}">${r.live ? `${r.live > 0 ? "+" : "−"}${Math.abs(r.live)}` : liveOn && r.live === 0 ? "0" : "–"}</i>${wp}${pre ? "" : `<span class="rank-wk">${sgn(r.windows?.[RW] || 0)}</span>`}<span class="ranking-score">${r.overall < 0 ? `−${Math.abs(r.overall)}` : r.overall}</span><i class="bb-chev" aria-hidden="true">›</i></div></div>`;
     }).join("") + outRows.map((r) => `<div class="ranking-row bb-out"><div class="ranking-main"><span class="ranking-place">–</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span></span><span class="bb-out-tag" role="button" tabindex="0">OPTED OUT</span></div></div>`).join("");
-    return `${head("lb", "🏈 BOWL BLITZ", true, pre ? "" : wi)}<div class="rankings-list">${hd}${rows}</div><p class="bbx-none bbx-hint">Tap a name for picks and Path to win.</p><p class="bbx-none bbx-ties" role="button" tabindex="0" data-bbinfo="Overall tie: the closest guess on the title game total wins; still tied, most playoff picks right. A W1 or W2 prize tie goes to that window’s tiebreaker guess.">Ties: closest title game total, then most playoff picks right. ⓘ</p>`;
+    return `${head("lb", "🏈 BOWL BLITZ", true, pre ? "" : wi)}<div class="rankings-list${liveOn ? "" : " nolive"}">${finCard}${hd}${rows}</div><p class="bbx-none bbx-hint">Tap a name for picks and Path to win.</p><p class="bbx-none bbx-ties" role="button" tabindex="0" data-bbinfo="Overall tie: the closest guess on the title game total wins; still tied, most playoff picks right. A W1 or W2 prize tie goes to that window’s tiebreaker guess.">Ties: closest title game total, then most playoff picks right. ⓘ</p>`;
   }
   // 📋 How it works: the rules and scoring on one page, plain and short.
   function rulesTab() {
@@ -1638,6 +1651,19 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // The weeks with their own prize (W1, W2): each has its own path to win.
   const bbPrizeWeeks = () => Object.keys(S.cfg?.payouts?.windows || { W1: 1, W2: 1 });
   // The prize week being played (locked, games left), or null.
+  // The latest prize week that is over (every game final) while the next
+  // has not started scoring: its winner on points, then that week's
+  // tiebreaker (closest guess), and the prize. The board and the ticker
+  // both show it (Dec 27: W1 ended and nothing said so).
+  const bbWeekFinal = (rows0 = S.st?.rows || []) => {
+    if (bbLiveWeek()) return null; const out = optedOut(), rows = rows0.filter((r) => !out.has(r.manager));
+    const w = [...bbPrizeWeeks()].reverse().find((x) => { const wg = S.games.filter((g) => g.windowId === x && g.home && g.away); return wg.length && wg.every((g) => g.status === "FINAL" || g.status === "VOID"); });
+    if (!w || !rows.length) return null;
+    const wp = (r) => r.windows?.[w] || 0, best = Math.max(...rows.map(wp)), tied = rows.filter((r) => wp(r) === best), off = (r) => r.tbW?.[w] ?? 1e9, bo = Math.min(...tied.map(off)), win = tied.filter((r) => off(r) === bo);
+    const rest = rows.filter((r) => !win.includes(r)).sort((a, b) => wp(b) - wp(a)), next = rest.length ? rest.filter((r) => wp(r) === wp(rest[0])) : [];
+    const prize = S.cfg?.payouts?.windows?.[w] || 0;
+    return { w, win, best, byTb: tied.length > 1 && win.length === 1, next, nextPts: next.length ? wp(next[0]) : null, prize, each: win.length > 1 ? Math.floor(prize / win.length) : prize, wp, rows };
+  };
   const bbLiveWeek = () => bbPrizeWeeks().find((w) => winLocked(w) && S.games.some((g) => g.windowId === w && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID")) || null;
   // Every member's chance (0-100) at that week's prize: the same numbers on
   // the leaderboard and the ticker, worked out once per score change.
