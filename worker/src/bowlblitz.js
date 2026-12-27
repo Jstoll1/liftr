@@ -907,19 +907,16 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     if (path === "/player") {
       const who = url.searchParams.get("who");
       if (!managers.includes(who)) return json({ error: "Who?" }, 400, cors);
-      if (url.searchParams.get("manager") === "Andrew" && who !== "Andrew") return json({ error: "Hidden" }, 403, cors);
       return json(playerCard(await KV.get(K.picks(who), "json"), games, cfg, now), 200, noStore);
     }
     // Everyone's picks on games that have kicked off (the all picks table).
     if (path === "/allpicks") {
-      if (url.searchParams.get("manager") === "Andrew") return json({ error: "Hidden" }, 403, cors);
       const all = await loadAll(), shown = games.filter((g) => g.home && g.away && isPublic(games, g, now));
       return json({ games: shown.map((g) => g.id), picks: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, Object.fromEntries(shown.map((g) => [g.id, effectivePick(e?.picks, g, now)]))])) }, 200, noStore);
     }
     // Everyone's bracket and its standing, once brackets lock (the first
-    // playoff kickoff). Andrew never sees picks (league rule).
+    // playoff kickoff). Everyone sees them, Andrew too (Jake, Dec 27).
     if (path === "/brackets") {
-      if (url.searchParams.get("manager") === "Andrew") return json({ error: "Hidden" }, 403, cors);
       const locks = Date.parse(firstKickoff(games, cfg.titleTicket.locksAt));
       if (now < locks) return json({ locked: false, locksAt: new Date(locks).toISOString() }, 200, noStore);
       const out = new Set(cfg.optOut || []), all = Object.fromEntries(Object.entries(await loadAll()).filter(([m]) => !out.has(m)));
@@ -930,8 +927,6 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       if (!g) return json({ error: "Unknown game" }, 404, cors);
       const p = picksForGame(await loadAll(), g, now, games);
       if (!p) return json({ error: "Picks show at kickoff" }, 403, cors);
-      // Andrew never sees picks (league rule).
-      if (url.searchParams.get("manager") === "Andrew") return json({ error: "Hidden" }, 403, cors);
       return json({ picks: p }, 200, noStore);
     }
     if (path === "/standings") {
@@ -985,7 +980,6 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     return json({ ok: true }, 200, noStore);
   }
   if (path === "/whatif") {
-    if (body?.manager === "Andrew") return json({ error: "Hidden" }, 403, cors);
     return json(whatIfPick(await loadAll(), games, cfg, now, body?.outcomes || {}), 200, noStore);
   }
   const note = async (m, kind, detail) => { try { const l = (await KV.get(`${BB}:events`, "json")) || []; l.push({ at: now, m, kind, detail: String(detail || "").slice(0, 160) }); await KV.put(`${BB}:events`, JSON.stringify(l.slice(-300))); } catch {} };
