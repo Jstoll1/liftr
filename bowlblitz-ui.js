@@ -1077,7 +1077,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const clk = live && g.clock ? String(g.clock).replace(/^(\d+:\d+) - (\d)\w*.*$/, "Q$2 $1").replace(/^(\d+:\d+) - (\d?OT)$/i, "$2 $1").replace(/^Halftime$/i, "HALF").replace(/^End of (\d)\w*( Quarter)?$/i, "END Q$1").replace(/^End of (\d?)OT$/i, "END $1OT").toUpperCase() : "";
       // Before kickoff: day, date and time (Sat 12/27 3:30 PM, Eastern).
       const md = k.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "numeric", day: "numeric" });
-      const status = fin ? "FINAL" : live ? (clk || "LIVE") : `<span class="bug-day">${day} ${md}</span> ${tm}`;
+      // Within the coming week the day alone says it (Jake, Dec 27: "Wed
+      // 12/30 7:30" cut the time on the tiebreaker game); later, the date too.
+      const soon = Date.parse(g.kickoff) - Date.now() < 6 * 864e5;
+      const status = fin ? "FINAL" : live ? (clk || "LIVE") : `<span class="bug-day">${day}${soon ? "" : ` ${md}`}</span> ${tm}`;
       // The bowl's own logo first in the head (Jake, Dec 27), from the
       // Worker's Wikipedia lookup; app.js fills the slot when it arrives.
       const bwn = /bowl/i.test(g.name || "") ? String(g.name).trim() : "", bwl = bwn && typeof bowlLogoFor === "function" ? bowlLogoFor(bwn) : null;
