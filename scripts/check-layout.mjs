@@ -50,23 +50,28 @@ function audit(spec) {
     const cutY = clamp && el.scrollHeight > el.clientHeight + 2;
     if ((cutX || cutY) && txt(el)) { const k = `cut|${label(el)}|${txt(el)}`; if (!seen.has(k)) { seen.add(k); out.push({ check: "cut off text", el: label(el), text: txt(el) }); } }
   }
+  const span = (cell) => { const cr = cell.getBoundingClientRect(); let top = Infinity, bot = -Infinity; const w = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); const pr = n.parentElement.closest("[class]")?.getBoundingClientRect() || n.parentElement.getBoundingClientRect(); for (const r of rg.getClientRects()) { const t0 = Math.max(r.top, pr.top), b0 = Math.min(r.bottom, pr.bottom); if (r.height && b0 > t0) { top = Math.min(top, t0); bot = Math.max(bot, b0); } } } for (const im of cell.querySelectorAll("img, svg, canvas")) { const r = im.getBoundingClientRect(); if (r.height > 4) { top = Math.min(top, r.top); bot = Math.max(bot, r.bottom); } } return Number.isFinite(top) ? bot - top : 0; };
   // 2. Rows that should match.
   for (const sel of spec.uniform || []) {
     for (const list of scope.querySelectorAll(sel.list)) {
-      const hs = [...list.querySelectorAll(sel.row)].filter(shown).map((r) => Math.round(r.getBoundingClientRect().height));
-      if (hs.length > 1 && Math.max(...hs) - Math.min(...hs) > 2) out.push({ check: "uneven rows", el: `${sel.list} ${sel.row}`, text: `heights ${[...new Set(hs)].join(", ")}px` });
+      // Rows whose content needs the same height must be the same height;
+      // a row may grow only for content it really has (a second stat line).
+      const rs = [...list.querySelectorAll(sel.row)].filter(shown), by = new Map();
+      for (const r of rs) { const k = Math.round(Math.max(...[...r.children].map(span)) / 6); (by.get(k) || by.set(k, []).get(k)).push(Math.round(r.getBoundingClientRect().height)); }
+      for (const hs of by.values()) if (hs.length > 1 && Math.max(...hs) - Math.min(...hs) > 2) out.push({ check: "uneven rows", el: `${sel.list} ${sel.row}`, text: `heights ${[...new Set(hs)].join(", ")}px` });
     }
   }
   // 3. Dead space: the share of a cell's height with no text in it. In a
   // list whose rows must match, a short cell may be as tall as the tallest
   // row's content needs plus its padding, and no taller (over 14px fails:
   // the fantasy final's 74px rows held 56px of content, 18px of slack).
-  const span = (cell) => { const cr = cell.getBoundingClientRect(); let top = Infinity, bot = -Infinity; const w = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); const pr = n.parentElement.closest("[class]")?.getBoundingClientRect() || n.parentElement.getBoundingClientRect(); for (const r of rg.getClientRects()) { const t0 = Math.max(r.top, pr.top), b0 = Math.min(r.bottom, pr.bottom); if (r.height && b0 > t0) { top = Math.min(top, t0); bot = Math.max(bot, b0); } } } for (const im of cell.querySelectorAll("img, svg, canvas")) { const r = im.getBoundingClientRect(); if (r.height > 4) { top = Math.min(top, r.top); bot = Math.max(bot, r.bottom); } } return Number.isFinite(top) ? bot - top : 0; };
   for (const sel of spec.uniform || []) for (const list of scope.querySelectorAll(sel.list)) {
     const rows = [...list.querySelectorAll(sel.row)].filter(shown); if (!rows.length) continue;
-    const need = Math.max(...rows.flatMap((r) => [...r.children].map(span))), h = Math.max(...rows.map((r) => r.getBoundingClientRect().height));
-    if (spec.debug) out.push({ check: "debug", el: sel.list, text: `h ${Math.round(h)} need ${Math.round(need)} rows ${rows.length}` });
-    if (h - need > 14) out.push({ check: "dead space", el: `${sel.list} ${sel.row}`, text: `rows ${Math.round(h)}px for ${Math.round(need)}px of content` });
+    // Each row against its own content (Dec 27: one tall QB row stretched
+    // every row to its height, and the check only looked at the tallest).
+    for (const r of rows) { const need = Math.max(...[...r.children].map(span)), h = r.getBoundingClientRect().height;
+      if (spec.debug) out.push({ check: "debug", el: sel.list, text: `h ${Math.round(h)} need ${Math.round(need)}` });
+      if (h - need > 14) { out.push({ check: "dead space", el: `${sel.list} ${sel.row}`, text: `a row ${Math.round(h)}px for ${Math.round(need)}px of content` }); break; } }
   }
   for (const sel of spec.cells || []) {
     for (const cell of scope.querySelectorAll(sel)) {

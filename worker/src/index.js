@@ -48,6 +48,11 @@ const app = {
     if (event.cron !== SEAL_CRON) {
       ctx.waitUntil(runInsights(env, INSIGHTS_DEPS, { briefs: false }).then((r) => console.log("scheduled insights", JSON.stringify(r))));
       ctx.waitUntil(warmNews(env).then((n) => console.log("scheduled news warm", n)).catch((err) => console.error("news warm", err)));
+      // About-the-bowl sheets for the next two days' bowls, built ahead (a
+      // first open waited 11 seconds on Wikipedia and the write-up, Dec 26).
+      ctx.waitUntil((async () => { const j = await app.fetch(new Request("https://worker.internal/bb/games"), env, ctx).then((r) => r.json()).catch(() => null); let n = 0;
+        for (const g of (j?.games || []).filter((x) => x.round === "BOWL" && x.home && x.away && x.status !== "FINAL" && Date.parse(x.kickoff) - Date.now() < 48 * 3600e3).slice(0, 6)) { try { if (await bowlInfo(env, g.name, [g.away, g.home], openaiChat)) n++; } catch {} }
+        console.log("scheduled bowl info warm", n); })());
       return;
     }
     ctx.waitUntil(sealFromEspn(env).then((r) => console.log("scheduled seal", JSON.stringify(r))));

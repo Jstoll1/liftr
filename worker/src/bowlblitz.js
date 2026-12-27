@@ -944,10 +944,16 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       // Win chances: served from the last run at once; a new run (3,000
       // simulations, about half a second) happens after the response when the
       // board changed. Only the very first run makes a request wait.
-      const runSim = async () => { let r = null; try { r = simulate(all, games, cfg, now, 3000, seeded(hashStr(sig))); } catch {} const out = { sig, at: now, ...(r || {}) }; await KV.put(`${BB}:sim`, JSON.stringify(out)); return out; };
+      const runSim = async () => { let r = null; try { r = simulate(all, games, cfg, now, 3000, seeded(hashStr(sig))); } catch {} const out = { sig, at: now, finals, ...(r || {}) }; await KV.put(`${BB}:sim`, JSON.stringify(out)); return out; };
+      // Dec 26: /bb/standings took 4 to 5 seconds while games were on. The
+      // "background" run was not: runSim() ran all 3,000 simulations before
+      // waitUntil got its promise, inside the request, and the live clock is
+      // in the signature, so nearly every 20-second refresh paid for one.
+      // Now it starts after the response, and a clock tick alone waits 45
+      // seconds; a game going final reruns at once.
       if (!sim?.win) sim = await runSim();
-      else if ((sim.sig !== sig || now - sim.at > 60e3) && now - (sim.claim || 0) > 20e3 && now - bbSimming > 20e3) {
-        if (deps.waitUntil) { bbSimming = now; await KV.put(`${BB}:sim`, JSON.stringify({ ...sim, claim: now })); deps.waitUntil(runSim().finally(() => { bbSimming = 0; })); } else sim = await runSim();
+      else if ((sim.sig !== sig && (sim.finals !== finals || now - sim.at > 45e3) || now - sim.at > 120e3) && now - (sim.claim || 0) > 20e3 && now - bbSimming > 20e3) {
+        if (deps.waitUntil) { bbSimming = now; await KV.put(`${BB}:sim`, JSON.stringify({ ...sim, claim: now })); deps.waitUntil(new Promise((ok) => setTimeout(ok, 0)).then(runSim).finally(() => { bbSimming = 0; })); } else sim = await runSim();
       }
       // Live points: what each card has if every game on now ended at its score.
       const liveG = games.filter((g) => g.status === "LIVE" && Number.isFinite(g.homeScore) && Number.isFinite(g.awayScore));
