@@ -742,6 +742,34 @@
       "at": 1798225925000,
       "commit": "5accb255",
       "note": "A team's logo, name or record on a Bowl Blitz pick card opens the game's info, as on the season's cards (it did nothing)"
+    },
+    {
+      "k": "stale-data",
+      "match": "a refresh is hanging 0s",
+      "at": 1798338291000,
+      "commit": "80fd083d",
+      "note": "The board watchdog fired in the same instant as the 20-second refresh, so it saw a refresh just started; it now runs 10 seconds out of step, leaves a refresh under 50 seconds alone, names the last refreshes' outcomes and reloads everything if a heal does not take"
+    },
+    {
+      "k": "stale-data",
+      "match": "no refresh ran",
+      "at": 1798338291000,
+      "commit": "80fd083d",
+      "note": "Every skipped refresh now records why (asleep, no board, a sheet open, no game on) so the next report names it, and a second report in a row reloads the whole board"
+    },
+    {
+      "k": "worker-slow",
+      "match": "/bb/standings",
+      "at": 1798338291000,
+      "commit": "80fd083d",
+      "note": "The win chance run (3,000 simulations) ran inside the request before waitUntil got it; it now starts after the response, and a live clock tick alone reruns it at most every 45 seconds"
+    },
+    {
+      "k": "worker-slow",
+      "match": "/bowl-info",
+      "at": 1798338291000,
+      "commit": "80fd083d",
+      "note": "About-the-bowl sheets for the next two days' bowls are built ahead on the schedule, so a first open no longer waits on Wikipedia and the write-up (the sheet already opened at once and filled in)"
     }
   ]
 }
