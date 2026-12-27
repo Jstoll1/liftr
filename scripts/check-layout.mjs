@@ -123,6 +123,11 @@ const SCREENS = [
     uniform: [{ list: "#bbx .rankings-list", row: ".ranking-row:not(.rank-hd):not(.bb-out)" }], cells: ["#bbx .scorebug", "#bbx .ranking-row:not(.rank-hd)"] },
   { name: "Bowl Blitz picks", app: true, go: async (p) => { await nav(p, "Picks", "#bbx .game-card"); }, root: "#bbx", must: "#bbx .game-card",
     cells: ["#bbx .game-card .hz-tm", "#bbx .tiebreaker-card"] },
+  // What If on a W1 tie at the top (Curt and Nissan at 14) that the final W1 tiebreaker settles.
+  { name: "Bowl Blitz What If", app: true, go: async (p) => { await nav(p, "Scores", "#bbx [data-bbwhatif]"); await p.click("#bbx [data-bbwhatif]"); await p.waitForTimeout(800); }, root: "#bbx-sh", must: "#bbx-sh .bbw-st",
+    uniform: [{ list: "#bbx-sh .bbw-st", row: "li" }], cells: ["#bbx-sh .bbw-st li", "#bbx-sh .bbw-ob button"] },
+  { name: "Bowl Blitz What If overall", app: true, go: async (p) => { await nav(p, "Scores", "#bbx [data-bbwhatif]"); await p.click("#bbx [data-bbwhatif]"); await p.waitForTimeout(600); await p.click('#bbx-sh [data-wirace="ALL"]'); await p.waitForTimeout(600); }, root: "#bbx-sh", must: "#bbx-sh .bbw-st",
+    uniform: [{ list: "#bbx-sh .bbw-st", row: "li" }], cells: ["#bbx-sh .bbw-st li"] },
   { name: "Live visits", app: false, url: "/live/", go: async (p) => { await p.waitForTimeout(3000); }, root: ".feed", must: ".feed .sess",
     cells: [".sess .sh", ".di-r"] },
 ];
@@ -147,6 +152,8 @@ for (const sc of SCREENS) {
     await page.waitForTimeout(800);
     const got = await page.evaluate(audit, { root: sc.root, allow: ALLOW_CUT, uniform: sc.uniform, cells: sc.cells, debug: !!process.env.LAYOUT_DEBUG });
     if (!(await page.$(sc.must || sc.root))) { got.push({ check: "screen did not render", el: sc.must || sc.root, text: "the check needs its content on screen" }); if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${process.env.LAYOUT_SHOTS}/${sc.name.replace(/\W+/g, "-")}-${theme}.png` }); }
+    // LAYOUT_ALL=dir saves every screen, for the written critique.
+    if (process.env.LAYOUT_ALL) await page.screenshot({ path: `${process.env.LAYOUT_ALL}/${sc.name.replace(/\W+/g, "-")}-${theme}.png`, fullPage: true });
     for (const e of errs) got.push({ check: "page error", el: "", text: e.slice(0, 80) });
     for (const f of got) fails.push({ screen: `${sc.name}${theme !== "live" ? ` (${theme})` : ""}`, ...f });
     await ctx.close();

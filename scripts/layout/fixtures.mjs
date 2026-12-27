@@ -9,6 +9,8 @@ const now = Date.now(), H = 3600e3;
 const iso = (ms) => new Date(ms).toISOString();
 const g = (id, w, round, name, k, away, home, fav, sp, st, as, hs, clock) => ({ id, windowId: w, round, name, kickoff: iso(k), away, home, awayId: T[away], homeId: T[home], favorite: fav, spread: sp, frozenSpread: sp, status: st, awayScore: as ?? null, homeScore: hs ?? null, clock, espnId: id, awayAbbr: away.slice(0, 4).toUpperCase(), homeAbbr: home.slice(0, 4).toUpperCase(), network: "ESPN" });
 export const GAMES = [
+  // The W1 tiebreaker game (its only playoff game), already final: a W1 tie on points is settled by it.
+  g("r1", "W1", "R1", "CFP First Round", now - 70 * H, "Notre Dame", "Oregon", "Oregon", 6.5, "FINAL", 24, 27),
   g("b1", "W1", "BOWL", "Union Home Mortgage Gasparilla Bowl", now - 50 * H, "Cincinnati", "Alabama", "Alabama", 13.5, "FINAL", 27, 37),
   g("b2", "W1", "BOWL", "Radiance Technologies Independence Bowl", now - 30 * H, "Coastal Carolina", "Western Kentucky", "Western Kentucky", 3.5, "FINAL", 24, 21),
   g("b3", "W1", "BOWL", "TransPerfect Music City Bowl", now - 1 * H, "Iowa", "Tennessee", "Tennessee", 4, "LIVE", 17, 14, "8:12 - 3rd"),
@@ -20,7 +22,7 @@ export const MEMBERS = ["Andrew", "Curt", "Dewitt", "Jake", "Logan", "Nissan", "
 const pick = (i, gm) => ({ team: (i + gm.id.length) % 2 ? gm.home : gm.away, mode: i % 3 ? "ATS" : "SU", ...(i === 2 && gm.id === "b4" ? { lock: true, mode: "ATS" } : {}) });
 const W1 = GAMES.filter((x) => x.windowId === "W1");
 export const ALLPICKS = { games: W1.map((x) => x.id), picks: Object.fromEntries(MEMBERS.map((m, i) => [m, Object.fromEntries(W1.map((x) => [x.id, pick(i, x)]))])) };
-export const STANDINGS = { rows: MEMBERS.map((m, i) => ({ manager: m, overall: [6, 6, 12, 4, 3, 14, 8][i], picks: 0, ticket: 0, windows: { W1: [6, 6, 12, 4, 3, 14, 8][i] }, live: [0, 2, 0, 2, 0, 0, 2][i], chance: [8, 12, 30, 5, 3, 33, 9][i], top3Chance: 50, move: 0, maxRemaining: 60, alive: { first: true, top3: true }, tbGuessW: { W1: 40 + i } })), payouts: {} };
+export const STANDINGS = { rows: MEMBERS.map((m, i) => ({ manager: m, overall: [6, 14, 12, 4, 3, 14, 8][i], picks: 0, ticket: 0, windows: { W1: [6, 14, 12, 4, 3, 14, 8][i] }, live: [0, 2, 0, 2, 0, 0, 2][i], chance: [8, 12, 30, 5, 3, 33, 9][i], top3Chance: 50, move: 0, maxRemaining: 60, alive: { first: true, top3: true }, tbGuessW: { W1: 40 + i } })), payouts: {} };
 export const CONFIG = { config: { windows: [{ id: "W1", name: "Kickoff", opensAt: iso(now - 20 * 86400e3) }, { id: "W2", name: "New Year's", opensAt: iso(now - 5 * 86400e3) }, { id: "W3", name: "Semis", opensAt: iso(now + 9 * 86400e3) }, { id: "W4", name: "Title", opensAt: iso(now + 20 * 86400e3) }], titleTicket: { locksAt: iso(now - 2 * 86400e3), finalistPts: 5, championPts: 10, perfectPts: 20, bracket: [] }, open: true, optOut: ["Connie", "Jordan", "Skills"], payouts: { overall: [700, 300, 200], windows: { W1: 100, W2: 100 } }, entryFee: 200, lockWindows: ["W1", "W2"] } };
 export const MY_ENTRY = { entry: { picks: Object.fromEntries(GAMES.filter((x) => x.windowId === "W2").map((x) => [x.id, { team: x.home, mode: "ATS" }])), tbs: { W1: 51 } } };
 

@@ -39,6 +39,7 @@
 #bbx-sh .bbw-sk span:first-child { grid-column: 1 / 4; } #bbx-sh .bbw-sk span:not(:first-child) { text-align: right; }
 #bbx-sh .bbw-st li[data-wirow] { cursor: pointer; } #bbx-sh .bbw-st li[data-wirow]:active { background: rgba(255, 255, 255, .05); }
 #bbx-sh .bbw-st li span { text-align: right; font-variant-numeric: tabular-nums; } #bbx-sh .bbw-st li s { text-decoration: none; text-align: right; }
+#bbx-sh .bbw-tie { margin: 6px 0 0; font-size: 12.5px; color: var(--text-dim); } #bbx-sh .bbw-tie b { color: var(--arcade-gold); } #bbx-sh .bbw-scope { padding: 0; margin: 0 0 12px; background: none; border: 0; } #bbx-sh .bbw-st li b { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; } #bbx-sh .bbw-st .bbw-tbn { font-size: 11px; font-weight: 600; color: var(--text-dim); } #bbx-sh .bbw-st .bbw-tbn.win { color: var(--arcade-gold); }
 #bbx-sh .bbw-st .bbw-wp { font-style: normal; text-align: right; font-weight: 700; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 #bbx-sh .bbw-st li.me b, #bbx-sh .bbw-st li.me .bbw-wp { color: var(--neon-cyan); }
 #bbx-sh .bbw-ob button { position: relative; justify-content: center; min-height: 48px; } #bbx-sh .bbw-ob button.now:not(.on) { border-color: rgba(var(--neon-cyan-rgb), .6); }
@@ -1405,7 +1406,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // of the remaining combinations put them first, and what to root for.
   const WI = { sel: {}, who: null, all: false, open: false };
   const wiLine = (g) => Number(Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread) || 0;
-  const wiOpts = (g) => { const fav = g.favorite, sp = wiLine(g), sh = (t) => shortOf(t); if (!fav) return [{ k: "aw", team: sh(g.away), lab: "Wins" }, { k: "hw", team: sh(g.home), lab: "Wins" }]; const dog = fav === g.home ? g.away : g.home; const o = [{ k: "dw", team: sh(dog), lab: "Wins" }]; if (Math.ceil(sp) - 1 >= 1) o.push({ k: "fw", team: sh(fav), lab: "Wins · no cover" }); o.push({ k: "fc", team: sh(fav), lab: "Covers" }); if (Number.isInteger(sp) && sp > 0) o.push({ k: "push", team: "", lab: "Push" }); return o; };
+  const wiOpts = (g) => { const fav = g.favorite, sp = wiLine(g), sh = (t) => shortOf(t); if (!fav) return [{ k: "aw", team: sh(g.away), lab: "Wins" }, { k: "hw", team: sh(g.home), lab: "Wins" }]; const dog = fav === g.home ? g.away : g.home; const o = [{ k: "dw", team: sh(dog), lab: "Wins" }]; if (Math.ceil(sp) - 1 >= 1) o.push({ k: "fw", team: sh(fav), lab: "Wins · no cover" }); o.push({ k: "fc", team: sh(fav), lab: "Covers" }); if (Number.isInteger(sp) && sp > 0) o.push({ k: "push", team: sh(fav), lab: "Push" }); return o; };
   const wiRes = (g, k) => { const fav = g.favorite || g.home, sp = wiLine(g), fh = fav === g.home; if (k === "aw" || k === "hw") return { ...g, status: "FINAL", homeScore: k === "hw" ? 24 : 21, awayScore: k === "hw" ? 21 : 24 }; const by = k === "dw" ? -3 : k === "fw" ? Math.max(1, Math.ceil(sp) - 1) : k === "push" ? sp : Math.floor(sp) + 7; const f = 21 + Math.max(0, by), d = 21 + Math.max(0, -by); return { ...g, status: "FINAL", homeScore: fh ? f : d, awayScore: fh ? d : f }; };
   const wiText = (g, k) => { const o = wiOpts(g).find((x) => x.k === k); return !o ? "" : o.k === "push" ? `${shortOf(g.favorite)} push` : `${o.team} ${o.lab.toLowerCase()}`; };
   // Odds per result, the same model as the board's chance (the Worker's
@@ -1484,21 +1485,54 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const ap = S.allp;
     if (!ap?.games) return sheet("What If", `<p class="bbx-none">${me() === "Andrew" ? "What If needs everyone's picks, which stay hidden for you." : "Loading…"}</p>`);
     const OUT = optedOut(), rows0 = (S.st?.rows || []).filter((r) => !OUT.has(r.manager)), M = rows0.map((r) => r.manager);
-    const open = S.games.filter((g) => ap.games.includes(g.id) && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID").sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
-    if (!open.length) return sheet("What If", `<p class="bbx-none">No games left to play in a locked window. What If opens up again once the next window locks.</p>`);
-    for (const id of Object.keys(WI.sel)) if (!open.some((g) => g.id === id)) delete WI.sel[id];
+    const openAll = S.games.filter((g) => ap.games.includes(g.id) && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID").sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+    if (!openAll.length) return sheet("What If", `<p class="bbx-none">No games left to play in a locked window. What If opens up again once the next window locks.</p>`);
+    for (const id of Object.keys(WI.sel)) if (!openAll.some((g) => g.id === id)) delete WI.sel[id];
     const focus = M.includes(WI.who) ? WI.who : M.includes(me()) ? me() : M[0];
-    const base = Object.fromEntries(rows0.map((r) => [r.manager, r.overall]));
-    const gain = {}; for (const g of open) { gain[g.id] = {}; for (const o of wiOpts(g)) { const r = wiRes(g, o.k); gain[g.id][o.k] = Object.fromEntries(M.map((n) => { const p = ap.picks?.[n]?.[g.id]; return [n, p?.team ? bbPts(r, p) || 0 : 0]; })); } }
+    // The race these results decide: a prize week (its points, its own
+    // tiebreaker) or overall. A week whose games are the only ones left opens
+    // on its prize; otherwise overall. (Dec 27: a W1 tie showed 50/50 although
+    // the W1 tiebreaker game was already final.)
+    const races = [...new Set(openAll.map((g) => g.windowId))].filter((w) => bbPrizeWeeks().includes(w)).sort();
+    if (WI.race !== "ALL" && !races.includes(WI.race)) WI.race = races.length === 1 && openAll.every((g) => g.windowId === races[0]) ? races[0] : "ALL";
+    const RW = WI.race === "ALL" ? null : WI.race, open = openAll.filter((g) => !RW || g.windowId === RW);
+    const rowOf = Object.fromEntries(rows0.map((r) => [r.manager, r]));
+    const base = Object.fromEntries(rows0.map((r) => [r.manager, RW ? r.windows?.[RW] || 0 : r.overall]));
+    const gain = {}, cfpHit = {}; for (const g of open) { gain[g.id] = {}; cfpHit[g.id] = {}; for (const o of wiOpts(g)) { const r = wiRes(g, o.k); gain[g.id][o.k] = Object.fromEntries(M.map((n) => { const p = ap.picks?.[n]?.[g.id]; return [n, p?.team ? bbPts(r, p) || 0 : 0]; })); cfpHit[g.id][o.k] = M.map((n) => { const p = ap.picks?.[n]?.[g.id]; return g.round && g.round !== "BOWL" && p?.team && outcomeUi(p, r) === "WIN" ? 1 : 0; }); } }
     const totals = (sel) => Object.fromEntries(M.map((n) => [n, base[n] + open.reduce((t, g) => t + (sel[g.id] ? gain[g.id][sel[g.id]][n] : 0), 0)]));
-    const placeOf = (tot) => Object.fromEntries(M.map((n) => [n, 1 + M.filter((x) => tot[x] > tot[n]).length]));
-    const nowP = placeOf(base), proj = totals(WI.sel), projP = placeOf(proj);
+    // Ties, as the league breaks them. A prize week: the closest guess on its
+    // tiebreaker game, the real total once that game is final, else its total
+    // modeled as the board does (about 52, sd 14; a live game from its score
+    // and the time left). Overall: the title game total, then the W3 guess,
+    // then playoff picks right (the results set here count). What is still
+    // undecided splits. tbShare gives each tied member's share of first.
+    const tg = RW ? tbGame(RW) : null, tgFin = tg?.status === "FINAL", tgTot = tgFin ? Number(tg.awayScore) + Number(tg.homeScore) : null;
+    const guess = M.map((n) => (RW ? rowOf[n]?.tbGuessW?.[RW] ?? null : null)), off = M.map((n, m) => (tgFin && guess[m] != null ? Math.abs(guess[m] - tgTot) : null));
+    const tbMemo = new Map();
+    const tbShare = (T, cfp) => {
+      if (T.length === 1) return [[T[0], 1]];
+      const keep = (L, key) => { const b = Math.max(...L.map(key)); return L.filter((m) => key(m) === b); };
+      if (!RW) { let L = T; for (const key of [(m) => -(rowOf[M[m]]?.tbDiff ?? 1e9), (m) => -(rowOf[M[m]]?.tbW?.W3 ?? 1e9), (m) => (rowOf[M[m]]?.correctCfp || 0) + (cfp ? cfp[m] : 0)]) { L = keep(L, key); if (L.length === 1) break; } return L.map((m) => [m, 1 / L.length]); }
+      if (!tg || tgFin || T.every((m) => guess[m] == null)) { const L = keep(T, (m) => -(off[m] ?? 1e9)); return L.map((m) => [m, 1 / L.length]); }
+      const key = T.join(","); if (tbMemo.has(key)) return tbMemo.get(key);
+      const lv = tg.status === "LIVE" && Number.isFinite(Number(tg.awayScore)), t0 = lv ? Number(tg.awayScore) + Number(tg.homeScore) : 0, fl = lv ? fracLeft(tg) : 1, mu = t0 + 52 * fl, sd = Math.max(1, 14 * Math.sqrt(fl));
+      const acc = T.map(() => 0); let mass = 0;
+      for (let t = t0; t <= t0 + 160; t++) { const p = ncdf((t + 0.5 - mu) / sd) - ncdf((t - 0.5 - mu) / sd); if (p < 1e-7) { if (t > mu) break; continue; } const ds = T.map((m) => (guess[m] == null ? 1e9 : Math.abs(guess[m] - t))), b = Math.min(...ds), n = ds.filter((d) => d === b).length; ds.forEach((d, i) => { if (d === b) acc[i] += p / n; }); mass += p; }
+      const out = T.map((m, i) => [m, mass ? acc[i] / mass : 1 / T.length]); tbMemo.set(key, out); return out;
+    };
+    const cfpOf = (sel) => M.map((n, m) => open.reduce((t, g) => t + (sel[g.id] ? cfpHit[g.id][sel[g.id]][m] : 0), 0));
+    // Places: a tie the tiebreaker settles gets its own places; one it can't yet stays T.
+    const placeOf = (tot, sel) => { const P = {}, cf = cfpOf(sel), grp = (T, p) => { if (T.length === 1) { P[M[T[0]]] = { p, t: false }; return; } const sh2 = tbShare(T, cf), w1 = sh2.filter((x) => x[1] === 1); if (w1.length === 1) { P[M[w1[0][0]]] = { p, t: false, tb: true }; grp(T.filter((m) => m !== w1[0][0]), p + 1); } else for (const m of T) P[M[m]] = { p, t: true }; };
+      const vals = [...new Set(M.map((n) => tot[n]))].sort((a, b) => b - a); let p = 1; for (const v of vals) { const T = M.map((n, m) => (tot[n] === v ? m : -1)).filter((m) => m >= 0); grp(T, p); p += T.length; } return P; };
+    const nowP0 = placeOf(base, {}), proj = totals(WI.sel), projP0 = placeOf(proj, WI.sel);
+    const nowP = Object.fromEntries(M.map((n) => [n, nowP0[n].p])), projP = Object.fromEntries(M.map((n) => [n, projP0[n].p]));
     // The path: every combination of the games not set, each weighted by its
     // odds (a sample drawn by those odds past 40k, so a phone never stalls).
     // A tie for first is split, as on the board. Flat arrays in the loop.
     const free = open.filter((g) => !WI.sel[g.id]), combos = free.reduce((t, g) => t * wiOpts(g).length, 1), sample = combos > 40000, N = sample ? 30000 : combos;
     const fi = M.indexOf(focus), fixed = M.map((n) => proj[n]);
     const fo = free.map((g) => wiOpts(g)), fg = free.map((g, k) => fo[k].map((o) => M.map((n) => gain[g.id][o.k][n] || 0)));
+    const fixedCfp = cfpOf(WI.sel), fh = free.map((g, k) => fo[k].map((o) => cfpHit[g.id][o.k]));
     const fp = free.map((g, k) => { const pr = wiProbs(g); return fo[k].map((o) => pr[o.k] || 0); }), fc = fp.map((ps) => { let c = 0; return ps.map((x) => (c += x)); });
     const sn = free.map((g, k) => fo[k].map(() => 0)), sf = free.map((g, k) => fo[k].map(() => 0)), winP = M.map(() => 0);
     let best = 99, worst = 0, firsts = 0, mass = 0, winIdx = null, winW = -1; const idx = free.map(() => 0), tot = new Array(M.length);
@@ -1507,13 +1541,16 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       let w = 1; if (!sample) for (let k = 0; k < idx.length; k++) w *= fp[k][idx[k]];
       for (let m = 0; m < M.length; m++) tot[m] = fixed[m];
       for (let k = 0; k < idx.length; k++) { const gk = fg[k][idx[k]]; for (let m = 0; m < M.length; m++) tot[m] += gk[m]; }
-      let top = -1e9, ties = 0; for (let m = 0; m < M.length; m++) { if (tot[m] > top) { top = tot[m]; ties = 1; } else if (tot[m] === top) ties++; }
-      for (let m = 0; m < M.length; m++) if (tot[m] === top) winP[m] += w / ties;
+      let top = -1e9; for (let m = 0; m < M.length; m++) if (tot[m] > top) top = tot[m];
+      const T = []; for (let m = 0; m < M.length; m++) if (tot[m] === top) T.push(m);
+      let cf = null; if (!RW && T.length > 1) { cf = fixedCfp.slice(); for (let k = 0; k < idx.length; k++) { const h = fh[k][idx[k]]; for (const m of T) cf[m] += h[m]; } }
+      const shr = tbShare(T, cf); let mine = 0; for (const [m, x] of shr) { winP[m] += w * x; if (m === fi) mine = x; }
       let pl = 1; for (let m = 0; m < M.length; m++) if (tot[m] > tot[fi]) pl++;
+      if (pl === 1 && !mine) pl = 2;
       if (w > 0) { if (pl < best) best = pl; if (pl > worst) worst = pl; }
-      const share = pl === 1 ? w / ties : 0; mass += w; firsts += share;
+      const share = w * mine; mass += w; firsts += share;
       for (let k = 0; k < idx.length; k++) { sn[k][idx[k]] += w; sf[k][idx[k]] += share; }
-      if (pl === 1 && ties === 1 && w > winW) { winW = w; winIdx = idx.slice(); }
+      if (mine === 1 && w > winW) { winW = w; winIdx = idx.slice(); }
       if (!sample) for (let k = 0; k < idx.length; k++) { idx[k]++; if (idx[k] < fo[k].length) break; idx[k] = 0; }
     }
     const wp = Object.fromEntries(M.map((n, m) => [n, mass ? winP[m] / mass : 0]));
@@ -1522,22 +1559,31 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const pct = (x) => `${x > 0 && x < 0.01 ? "<1" : Math.round(x * 100)}%`, ord = (p) => `${p}${p % 100 >= 11 && p % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][p % 10] || "th"}`;
     const tips = free.map((g) => { const os = wiOpts(g).filter((o) => o.k !== "push" && stat[g.id][o.k].p >= 0.03).map((o) => ({ k: o.k, rate: stat[g.id][o.k].n ? stat[g.id][o.k].first / stat[g.id][o.k].n : 0 })); if (os.length < 2) return { swing: 0 }; const b = os.reduce((x, y) => (y.rate > x.rate ? y : x)), w = os.reduce((x, y) => (y.rate < x.rate ? y : x)); return { g, b, swing: b.rate - w.rate }; }).filter((t) => t.swing > 0.005).sort((x, y) => y.swing - x.swing).slice(0, 5);
     const nm = (n) => esc(sh(n)), isMe = focus === me();
-    const order = M.slice().sort((x, y) => proj[y] - proj[x] || nowP[x] - nowP[y]);
+    const tgName = tg ? `${esc(shortOf(tg.away))} @ ${esc(shortOf(tg.home))}` : "";
+    const tbNote = RW ? (!tg ? `A tie on ${RW} points splits.` : tgFin ? `A tie on ${RW} points goes to the ${RW} tiebreaker: ${tgName} totaled ${tgTot}, closest guess wins.` : `A tie on ${RW} points goes to the ${RW} tiebreaker, ${tgName}'s total (closest guess wins), modeled on that total until it is final.`) : "A tie goes to the title game total, then the W3 guess, then playoff picks right; a tie those can't settle yet splits.";
+    const order = M.slice().sort((x, y) => proj[y] - proj[x] || projP[x] - projP[y] || nowP[x] - nowP[y]);
+    const tiedAt = (n) => M.some((x) => x !== n && proj[x] === proj[n]);
+    // A tied row shows the tiebreaker guess (and how far off once final).
+    const tbTag = (n) => { if (!RW || !tiedAt(n)) return ""; const m = M.indexOf(n), v = guess[m]; return `<small class="bbw-tbn${projP0[n].tb ? " win" : ""}">TB ${v ?? "–"}${off[m] != null ? ` · off ${off[m]}` : ""}</small>`; };
     const shownRows = WI.all ? order : order.filter((n, i) => i < 3 || n === focus);
-    const stand = shownRows.map((n) => { const mv = nowP[n] - projP[n], d = proj[n] - base[n]; return `<li class="${n === focus ? "me" : ""}" data-wirow="${esc(n)}" role="button" tabindex="0" aria-label="Show ${esc(nm(n))}'s path"><i>${M.filter((x) => proj[x] === proj[n]).length > 1 ? "T" : ""}${projP[n]}</i><b>${nm(n)}</b><s class="bbx-mv ${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv ? `${mv > 0 ? "▲" : "▼"}${Math.abs(mv)}` : ""}</s><span>${proj[n]}${d ? `<small class="bbx-lv ${d > 0 ? "up" : "dn"}">${d > 0 ? "+" : ""}${d}</small>` : ""}</span><em class="bbw-wp">${pct(wp[n])}</em></li>`; }).join("");
-    const path = `<div class="bbw-path"><div class="bbx-k">${isMe ? "YOUR" : `${nm(focus).toUpperCase()}'S`} PATH TO FIRST</div><div class="bbw-bw"><span><small>BEST</small><b>${best < 99 ? ord(best) : "–"}</b></span><span><small>WORST</small><b>${worst ? ord(worst) : "–"}</b></span><span><small>CHANCE</small><b>${pct(mass ? firsts / mass : 0)}</b></span></div>
-      ${tips.length ? `<div class="bbw-sub">Root for</div><ul class="bbw-root">${tips.map((t) => `<li><b>${esc(wiText(t.g, t.b.k))}</b><small>${esc(t.g.name)}</small><em>${pct(t.b.rate)}</em><button type="button" data-wiset="${esc(t.g.id)}" data-wik="${t.b.k}">Set</button></li>`).join("")}</ul>` : firsts ? "" : `<p class="bbx-none">No remaining results put ${isMe ? "you" : nm(focus)} first${Object.keys(WI.sel).length ? " with these choices" : ""}.</p>`}
-      ${winSel && Object.keys(WI.sel).length < open.length ? `<button type="button" class="bbw-try" data-witry="1">Show a winning scenario</button>` : ""}
-      <p class="bbw-note">${sample ? `${N.toLocaleString()} of ${combos.toLocaleString()} combinations sampled` : `Every combination of the ${free.length} game${free.length === 1 ? "" : "s"} not set, ${combos.toLocaleString()} in all`}, weighted by the odds (the line, and the score for a live game), the same model as the board. Ties for first split. Only games in locked windows count, so this can differ from the board's chance.</p>
+    const stand = shownRows.map((n) => { const mv = nowP[n] - projP[n], d = proj[n] - base[n]; return `<li class="${n === focus ? "me" : ""}" data-wirow="${esc(n)}" role="button" tabindex="0" aria-label="Show ${esc(nm(n))}'s path"><i>${projP0[n].t ? "T" : ""}${projP[n]}</i><b>${nm(n)}${tbTag(n)}</b><s class="bbx-mv ${mv > 0 ? "up" : mv < 0 ? "dn" : ""}">${mv ? `${mv > 0 ? "▲" : "▼"}${Math.abs(mv)}` : ""}</s><span>${proj[n]}${d ? `<small class="bbx-lv ${d > 0 ? "up" : "dn"}">${d > 0 ? "+" : ""}${d}</small>` : ""}</span><em class="bbw-wp">${pct(wp[n])}</em></li>`; }).join("");
+    const path = `<div class="bbw-path"><div class="bbx-k">${isMe ? "YOUR" : `${nm(focus).toUpperCase()}'S`} PATH TO ${RW ? `THE ${RW} PRIZE` : "FIRST"}</div><div class="bbw-bw"><span><small>BEST</small><b>${best < 99 ? ord(best) : "–"}</b></span><span><small>WORST</small><b>${worst ? ord(worst) : "–"}</b></span><span><small>CHANCE</small><b>${pct(mass ? firsts / mass : 0)}</b></span></div>
+      ${tips.length ? `<div class="bbw-sub">Root for</div><ul class="bbw-root">${tips.map((t) => `<li><b>${esc(wiText(t.g, t.b.k))}</b><small>${esc(t.g.name)}</small><em>${pct(t.b.rate)}</em><button type="button" data-wiset="${esc(t.g.id)}" data-wik="${t.b.k}">Set</button></li>`).join("")}</ul>` : firsts ? "" : `<p class="bbx-none">No remaining results ${RW ? `win ${isMe ? "you" : nm(focus)} the ${RW} prize` : `put ${isMe ? "you" : nm(focus)} first`}${open.some((g) => WI.sel[g.id]) ? " with these choices" : ""}.</p>`}
+      ${winSel && open.some((g) => !WI.sel[g.id]) ? `<button type="button" class="bbw-try" data-witry="1">Show a winning scenario</button>` : ""}
+      <p class="bbw-note">${sample ? `${N.toLocaleString()} of ${combos.toLocaleString()} combinations sampled` : `Every combination of the ${free.length} game${free.length === 1 ? "" : "s"} not set, ${combos.toLocaleString()} in all`}, weighted by the odds (the line, and the score for a live game), the same model as the board. ${tbNote} ${RW ? `Only ${RW} points count here.` : "Only games in locked windows count, so this can differ from the board's chance."}</p>
       <label class="bbw-who">Path for <select data-wiwho="1">${M.map((n) => `<option value="${esc(n)}"${n === focus ? " selected" : ""}>${nm(n)}</option>`).join("")}</select></label></div>`;
     const games = open.map((g) => { const k = WI.sel[g.id], mp = ap.picks?.[focus]?.[g.id], live = g.status === "LIVE";
       // Tapping their pick sets the game to it hitting (it was a dead tap, Dec 22).
       const myK = !mp?.team ? "" : !g.favorite ? (mp.team === g.home ? "hw" : "aw") : mp.team === g.favorite ? "fc" : "dw";
       const tag = mp?.team ? `<button type="button" class="bbw-my${k === myK ? " on" : ""}" data-wiset="${esc(g.id)}" data-wik="${myK}" aria-label="Set ${esc(nm(focus))}'s pick to hit">${nm(focus).slice(0, 6)}: ${esc(shortOf(mp.team))} ${mp.mode === "ATS" ? `${mp.team === g.favorite ? "−" : "+"}${wiLine(g)}` : "SU"}${mp.lock ? " 🔒" : ""}${k === myK ? " ✓" : " · set it"}</button>` : "";
       return `<div class="bbw-g${k ? " set" : ""}"><div class="bbw-gh"><b>${lgS(g.awayId, 16)}${esc(shortOf(g.away))} <u>at</u> ${lgS(g.homeId, 16)}${esc(shortOf(g.home))}</b><small>${live ? `LIVE ${g.awayScore}–${g.homeScore}` : esc(fmt(g.kickoff))}</small></div>${tag}<div class="bbw-ob">${wiOpts(g).map((o) => { const pays = (gain[g.id][o.k][focus] || 0) > 0; return `<button type="button" class="${k === o.k ? "on" : ""}${!k && wiNow(g) === o.k ? " now" : ""}${pays ? " pays" : ""}" data-wig="${esc(g.id)}" data-wik="${o.k}">${o.team ? `<b>${esc(o.team)}</b>` : ""}<small>${o.lab}</small>${pays ? `<em class="bbw-pts">+${gain[g.id][o.k][focus]}</em>` : ""}</button>`; }).join("")}</div></div>`; }).join("");
-    const set = Object.keys(WI.sel).length; WI.winSel = winSel;
+    const set = open.filter((g) => WI.sel[g.id]).length; WI.winSel = winSel;
     const keep = document.querySelector("#bbx-sh .bbw-top") ? document.querySelector("#bbx-sh .bbx-shb")?.scrollTop || 0 : 0;
-    const m = sheet("What If", `<div class="bbw-top"><div class="bbx-k bbw-sk"><span>STANDINGS ${set ? `IF SO · ${set} SET` : "NOW"}</span><span>PTS</span><span>1ST</span></div><ol class="bbx-st bbw-st">${stand}</ol>${M.length > shownRows.length || WI.all ? `<button type="button" class="bbw-more" data-wiall="1">${WI.all ? "Top 3 only" : `Everyone (${M.length})`}</button>` : ""}</div>
+    // A tie at the top that a final tiebreaker settles, said in one line.
+    const topT = M.filter((n) => proj[n] === proj[order[0]]), tieWin = topT.length > 1 && projP0[order[0]].tb ? order[0] : null;
+    const tieLine = !tieWin ? "" : `<p class="bbw-tie">Tied at ${proj[tieWin]}: <b>${nm(tieWin)}</b> wins the ${RW ? `${RW} tiebreaker (total ${tgTot})` : "tiebreaker"}.</p>`;
+    const scope = races.length ? `<div class="pr-scope bbw-scope" role="tablist">${[...races, "ALL"].map((w) => `<button type="button" role="tab" class="${w === WI.race ? "on" : ""}" aria-selected="${w === WI.race}" data-wirace="${w}">${w === "ALL" ? "OVERALL" : `${w} PRIZE`}</button>`).join("")}</div>` : "";
+    const m = sheet("What If", `${scope}<div class="bbw-top"><div class="bbx-k bbw-sk"><span>${RW ? `${RW} POINTS` : "STANDINGS"} ${set ? `IF SO · ${set} SET` : "NOW"}</span><span>PTS</span><span>1ST</span></div><ol class="bbx-st bbw-st">${stand}</ol>${tieLine}${M.length > shownRows.length || WI.all ? `<button type="button" class="bbw-more" data-wiall="1">${WI.all ? "Top 3 only" : `Everyone (${M.length})`}</button>` : ""}</div>
       <div class="bbx-k bbw-gk"><span>PICK THE RESULTS</span><small>${set}/${open.length} set</small>${set ? `<button type="button" class="bbw-clear" data-wiclear="1">Clear</button>` : ""}</div><p class="bbw-hint">Tap a result for any game to see the standings move.</p>${games}${path}`);
     const bd = m.querySelector(".bbx-shb"); if (bd && keep) bd.scrollTop = keep;
     if (!m.dataset.wiWired) { m.dataset.wiWired = "1"; m.addEventListener("click", (e) => {
@@ -1547,6 +1593,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       // A standings row shows that member's path (Dec 19: rows looked tappable and did nothing).
       const wr = e.target.closest("[data-wirow]"); if (wr) { if (WI.who !== wr.dataset.wirow) { WI.who = wr.dataset.wirow; tk("bb-whatif-who", WI.who); openWhatIf(); } return; }
       if (e.target.closest("[data-witry]")) { Object.assign(WI.sel, WI.winSel || {}); tk("bb-whatif-try", WI.who || me()); return openWhatIf(); }
+      const rc = e.target.closest("[data-wirace]"); if (rc) { if (WI.race !== rc.dataset.wirace) { WI.race = rc.dataset.wirace; tk("bb-whatif-race", WI.race); openWhatIf(); } return; }
       if (e.target.closest("[data-wiclear]")) { tk("bb-whatif-clear", Object.keys(WI.sel).length); WI.sel = {}; return openWhatIf(); }
       if (e.target.closest("[data-wiall]")) { WI.all = !WI.all; tk("bb-whatif-all", WI.all ? "open" : "close"); return openWhatIf(); }
     }); m.addEventListener("change", (e) => { const s = e.target.closest("[data-wiwho]"); if (s) { WI.who = s.value; tk("bb-whatif-who", s.value); openWhatIf(); } }); }
