@@ -346,7 +346,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   const BBC = "bb_cache_v1";
   async function load(light) {
     const m = me(); light = !!(light && S.cfg && S.entry && m === S.loadedFor);
-    const apF = () => (m && m !== "Andrew" ? getJ(`${W}/bb/allpicks?manager=${encodeURIComponent(m)}&t=${Date.now()}`) : null);
+    const apF = () => (m ? getJ(`${W}/bb/allpicks?manager=${encodeURIComponent(m)}&t=${Date.now()}`) : null);
     // Every call at once: one round trip, not two (standings and all picks
     // used to wait for the first three).
     const stP = Promise.all([getJ(`${W}/bb/standings?t=${Date.now()}`), light ? S.allp : apF()]);
@@ -916,8 +916,6 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // kicked off (a game's picks show at its kickoff), colored hit / miss.
   function allPicksHtml() {
     const ap = S.allp, headH = head;
-    // Andrew's account has everyone's picks hidden (Jake's league setting): say so.
-    if (me() === "Andrew") return `<div class="lb-head"><span class="rules-heading section-heading">📋 ALL PICKS</span></div><p class="bbx-none bbx-hid">Picks are hidden for your account (league setting).</p>`;
     if (!ap?.games?.length) return headH("ap", "📋 ALL PICKS", false);
     const wins = S.cfg?.windows || [], live = wins.find((w) => S.games.some((g) => g.windowId === w.id && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID")) || wins[wins.length - 1];
     const sw = S.scoreWin || live?.id, gs = ap.games.map((id) => S.games.find((g) => g.id === id)).filter((g) => g && g.windowId === sw).sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
@@ -1007,7 +1005,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       const wp = pct == null || pre ? `<span class="ranking-dots" aria-hidden="true"></span>` : `<span class="rank-wp${pct >= 50 ? " hot" : ""}${isOut ? " out" : ""}" title="${LWC ? `Chance to win ${LW}'s prize` : "Chance to finish first"}"><span class="rank-wp-bar"><i style="width:${Math.max(pct, pct > 0 ? 2 : 0).toFixed(1)}%"></i></span><b>${isOut ? "OUT" : pct > 99.5 ? "99%+" : pct > 0 && pct < 1 ? "<1%" : `${Math.round(pct)}%`}</b></span>`;
       return `<div class="ranking-row${i === 0 && r.overall > 0 ? " rank-1" : ""}${top > 0 && r.overall === top ? " leads" : ""}${tier ? " tier-break" : ""}${r.manager === mine ? " is-me" : ""}"><div class="ranking-main" role="button" tabindex="0" data-bbwho="${esc(r.manager)}"><span class="ranking-place${r.overall > 0 && pl.n <= 3 ? ` medal m${pl.n}` : ""}">${pl.tied ? "T" : ""}${pl.n}</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span><span class="ranking-lock">${sub}</span></span><i class="rank-live mid${r.live > 0 ? " on" : r.live < 0 ? " neg" : r.live === 0 ? " zero" : ""}">${r.live ? `${r.live > 0 ? "+" : "−"}${Math.abs(r.live)}` : liveOn && r.live === 0 ? "0" : "–"}</i>${wp}${pre ? "" : `<span class="rank-wk">${sgn(r.windows?.[RW] || 0)}</span>`}<span class="ranking-score">${r.overall < 0 ? `−${Math.abs(r.overall)}` : r.overall}</span><i class="bb-chev" aria-hidden="true">›</i></div></div>`;
     }).join("") + outRows.map((r) => `<div class="ranking-row bb-out"><div class="ranking-main"><span class="ranking-place">–</span><span class="ranking-name"><span class="rank-nameline"><span class="rank-who">${esc(sh(r.manager).toUpperCase())}</span></span></span><span class="bb-out-tag" role="button" tabindex="0">OPTED OUT</span></div></div>`).join("");
-    return `${head("lb", "🏈 BOWL BLITZ", true, pre ? "" : wi)}<div class="rankings-list">${hd}${rows}</div><p class="bbx-none bbx-hint">${me() === "Andrew" ? "Tap a name for their points." : "Tap a name for picks and Path to win."}</p><p class="bbx-none bbx-ties" role="button" tabindex="0" data-bbinfo="Overall tie: the closest guess on the title game total wins; still tied, most playoff picks right. A W1 or W2 prize tie goes to that window’s tiebreaker guess.">Ties: closest title game total, then most playoff picks right. ⓘ</p>`;
+    return `${head("lb", "🏈 BOWL BLITZ", true, pre ? "" : wi)}<div class="rankings-list">${hd}${rows}</div><p class="bbx-none bbx-hint">Tap a name for picks and Path to win.</p><p class="bbx-none bbx-ties" role="button" tabindex="0" data-bbinfo="Overall tie: the closest guess on the title game total wins; still tied, most playoff picks right. A W1 or W2 prize tie goes to that window’s tiebreaker guess.">Ties: closest title game total, then most playoff picks right. ⓘ</p>`;
   }
   // 📋 How it works: the rules and scoring on one page, plain and short.
   function rulesTab() {
@@ -1034,7 +1032,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const s = S.st;
     if (!s) return `<p class="bbx-none">Loading…</p>`;
     const pay = s.payouts || {};
-    return `<ol class="bbx-st">${s.rows.map((r, i) => `<li class="${r.manager === me() ? "me" : ""}" data-bbwho="${esc(r.manager)}" role="button" tabindex="0"><i>${i + 1}${r.move > 0 ? `<s class="bbx-mv up">▲${r.move}</s>` : r.move < 0 ? `<s class="bbx-mv dn">▼${-r.move}</s>` : ""}</i><b>${esc(r.manager)}${r.manager !== me() && me() !== "Andrew" ? `<button type="button" class="bbx-vsb" data-bbwho="${esc(r.manager)}">VS</button>` : ""}${r.chance != null ? `<small class="bbx-ch">WIN ${r.chance < 1 && r.chance > 0 ? "<1" : Math.round(r.chance)}%</small>` : ""}${pay[r.manager] ? ` <u>$${pay[r.manager]}</u>` : ""}</b><span>${r.overall}${r.live ? `<small class="bbx-lv ${r.live > 0 ? "up" : "dn"}">${r.live > 0 ? "+" : ""}${r.live} live</small>` : ""}<small>${r.ticket ? `incl. ticket ${r.ticket}` : ""}</small></span>${!S.games.some((g) => g.status === "FINAL") ? "" : (() => { const w = S.games.some((g) => g.status === "FINAL") ? s.whatif?.players?.[r.manager] : null, N = s.whatif?.scenarios; if (w) return `<em class="${w.canFirst ? "" : w.canTop3 ? "t3" : "out"}">${w.canFirst ? `CAN WIN · ${Math.round((w.first / N) * 100)}%` : w.canTop3 ? "TOP 3 ONLY" : "OUT"}<small>${N} outcomes left</small></em>`; return `<em class="${r.alive?.first ? "" : r.alive?.top3 ? "t3" : "out"}">${r.alive?.first ? "ALIVE" : r.alive?.top3 ? "TOP 3" : "OUT"}<small>max +${r.maxRemaining}</small></em>`; })()}</li>`).join("")}</ol>
+    return `<ol class="bbx-st">${s.rows.map((r, i) => `<li class="${r.manager === me() ? "me" : ""}" data-bbwho="${esc(r.manager)}" role="button" tabindex="0"><i>${i + 1}${r.move > 0 ? `<s class="bbx-mv up">▲${r.move}</s>` : r.move < 0 ? `<s class="bbx-mv dn">▼${-r.move}</s>` : ""}</i><b>${esc(r.manager)}${r.manager !== me() ? `<button type="button" class="bbx-vsb" data-bbwho="${esc(r.manager)}">VS</button>` : ""}${r.chance != null ? `<small class="bbx-ch">WIN ${r.chance < 1 && r.chance > 0 ? "<1" : Math.round(r.chance)}%</small>` : ""}${pay[r.manager] ? ` <u>$${pay[r.manager]}</u>` : ""}</b><span>${r.overall}${r.live ? `<small class="bbx-lv ${r.live > 0 ? "up" : "dn"}">${r.live > 0 ? "+" : ""}${r.live} live</small>` : ""}<small>${r.ticket ? `incl. ticket ${r.ticket}` : ""}</small></span>${!S.games.some((g) => g.status === "FINAL") ? "" : (() => { const w = S.games.some((g) => g.status === "FINAL") ? s.whatif?.players?.[r.manager] : null, N = s.whatif?.scenarios; if (w) return `<em class="${w.canFirst ? "" : w.canTop3 ? "t3" : "out"}">${w.canFirst ? `CAN WIN · ${Math.round((w.first / N) * 100)}%` : w.canTop3 ? "TOP 3 ONLY" : "OUT"}<small>${N} outcomes left</small></em>`; return `<em class="${r.alive?.first ? "" : r.alive?.top3 ? "t3" : "out"}">${r.alive?.first ? "ALIVE" : r.alive?.top3 ? "TOP 3" : "OUT"}<small>max +${r.maxRemaining}</small></em>`; })()}</li>`).join("")}</ol>
       <p class="bbx-none bbx-ties" role="button" tabindex="0" data-bbinfo="Overall tie: the closest guess on the title game total wins; still tied, most playoff picks right. A W1 or W2 prize tie goes to that window’s tiebreaker guess.">Ties: closest title game total, then most playoff picks right. ⓘ</p>`;
   }
 
@@ -1281,12 +1279,12 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const place = row ? 1 + rows.filter((r) => r.overall > row.overall && !optedOut().has(r.manager)).length : i + 1;
     const tied = row && rows.some((r) => r !== row && r.overall === row.overall && !optedOut().has(r.manager));
     const ch = row?.chance, chTxt = ch == null ? "" : ch > 0 && ch < 1 ? "<1%" : `${Math.min(99, Math.round(ch))}%`;
-    const canVs = who !== me() && me() && me() !== "Andrew" && Object.values(S.draft || {}).some((p) => p?.team);
+    const canVs = who !== me() && me() && Object.values(S.draft || {}).some((p) => p?.team);
     const vs = canVs && vsOn;
     // Their CFP champion pick sits by the name once the bracket locks.
     // Always one champion slot: theirs once the bracket locks (yours always),
     // HIDDEN before the lock, NONE if no bracket.
-    const champ = (tk0) => { const tk = tk0 || (who === me() ? S.entry?.ticket : null), shut = Date.now() >= Date.parse(S.cfg?.titleTicket?.locksAt || 0); if (!tk?.champion) return `<span class="bb-champ off">🏆 ${(!shut || me() === "Andrew") && who !== me() ? "HIDDEN" : pCache[who] || who === me() ? "NONE" : "…"}</span>`; const g = S.games.find((x) => x.home === tk.champion || x.away === tk.champion), id = g ? (g.home === tk.champion ? g.homeId : g.awayId) : (S.cfg?.titleTicket?.bracket || []).find((t) => t.team === tk.champion)?.id; return `<span class="bb-champ" title="CFP champion pick · final ${esc(shortOf(tk.finalistA))} vs ${esc(shortOf(tk.finalistB))}">🏆${lgS(id, 14)}${esc(shortOf(tk.champion))}</span>`; };
+    const champ = (tk0) => { const tk = tk0 || (who === me() ? S.entry?.ticket : null), shut = Date.now() >= Date.parse(S.cfg?.titleTicket?.locksAt || 0); if (!tk?.champion) return `<span class="bb-champ off">🏆 ${!shut && who !== me() ? "HIDDEN" : pCache[who] || who === me() ? "NONE" : "…"}</span>`; const g = S.games.find((x) => x.home === tk.champion || x.away === tk.champion), id = g ? (g.home === tk.champion ? g.homeId : g.awayId) : (S.cfg?.titleTicket?.bracket || []).find((t) => t.team === tk.champion)?.id; return `<span class="bb-champ" title="CFP champion pick · final ${esc(shortOf(tk.finalistA))} vs ${esc(shortOf(tk.finalistB))}">🏆${lgS(id, 14)}${esc(shortOf(tk.champion))}</span>`; };
     const head = (sub) => `
       <button type="button" class="rs-x" data-rs="x" aria-label="Close">✕</button>
       <div class="rs-top rs-one">
@@ -1310,7 +1308,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
       el.dataset.bbWired = "1";
       el.addEventListener("click", (e) => { const sb = e.target.closest("[data-bbsub]"); if (sb) { e.stopPropagation(); tk("bb-sub", el.dataset.bbWho); return toast(bbBreakdown(el.dataset.bbWho)); } const pb = e.target.closest("[data-bbpath]"); if (pb) { e.stopPropagation(); if (typeof closeRankSheet === "function") closeRankSheet(); tk("bb-path", pb.dataset.bbpath); return bbPathRun(pb.dataset.bbpath); } const r = e.target.closest("[data-bbsg]"); if (!r) return; e.stopPropagation(); if (typeof closeRankSheet === "function") closeRankSheet(); openGameTap(r.dataset.bbsg); });
     }
-    // Andrew never sees others' picks (league rule): their numbers instead.
+    // A hidden card (the Worker refused): their numbers instead.
     if (j?.error === "Hidden" && row) { const pc = (v) => v == null ? "–" : v > 0 && v < 1 ? "<1%" : `${Math.round(v)}%`, wins = Object.entries(row.windows || {}).map(([w, v]) => `<span><b>${v}</b><small>${esc(w)}</small></span>`).join("");
       body.innerHTML = `<div class="bb-hid"><div class="bb-hid-st"><span><b>${row.overall ?? 0}</b><small>POINTS</small></span>${wins}<span><b>${row.ticket ?? 0}</b><small>BRACKET</small></span><span><b>${pc(row.chance)}</b><small>WIN</small></span><span><b>${pc(row.top3Chance)}</b><small>TOP 3</small></span>${row.maxRemaining != null ? `<span><b>${row.maxRemaining}</b><small>MAX LEFT</small></span>` : ""}</div><p>Picks stay hidden for you (league rule). Points, odds and the standings are all here.</p></div>`; return; }
     if (!j || j.error) { body.innerHTML = `<p style="text-align:center;color:var(--text-dim);padding:18px 0">${esc(j?.error || "Couldn't load.")}</p>`; return; }
@@ -1429,7 +1427,6 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // 🏆 Brackets: the bracket standings on their own, from Scores.
   const bracketsHead = () => `<div class="lb-head"><button type="button" class="rules-heading section-heading all-picks-toggle bb-brk-h" data-bbbrk="1">🏆 BRACKETS <span class="all-picks-caret">›</span></button></div>`;
   async function openBrackets() {
-    if (me() === "Andrew") return sheet("Bracket standings", `<p class="bbx-none">Brackets are picks, which stay hidden for you.</p>`);
     sheet("Bracket standings", `<p class="bbx-none">Loading…</p>`);
     const j = await fetch(`${W}/bb/brackets?manager=${encodeURIComponent(me() || "")}&t=${Date.now()}`).then((r) => r.json()).catch(() => null);
     S.brk = j;
@@ -1483,7 +1480,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   function openWhatIf(who) {
     if (who) { WI.who = who; WI.open = true; }
     const ap = S.allp;
-    if (!ap?.games) return sheet("What If", `<p class="bbx-none">${me() === "Andrew" ? "What If needs everyone's picks, which stay hidden for you." : "Loading…"}</p>`);
+    if (!ap?.games) return sheet("What If", `<p class="bbx-none">Loading…</p>`);
     const OUT = optedOut(), rows0 = (S.st?.rows || []).filter((r) => !OUT.has(r.manager)), M = rows0.map((r) => r.manager);
     const openAll = S.games.filter((g) => ap.games.includes(g.id) && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID").sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
     if (!openAll.length) return sheet("What If", `<p class="bbx-none">No games left to play in a locked window. What If opens up again once the next window locks.</p>`);
@@ -1879,7 +1876,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   const H2 = { a: null, b: null };
   function openH2H(a, b) {
     const ap = S.allp, OUT = optedOut(), M = (S.st?.rows || []).filter((r) => !OUT.has(r.manager)).map((r) => r.manager);
-    if (!ap?.games) return sheet("Head to Head", `<p class="bbx-none">${me() === "Andrew" ? "Head to Head needs everyone's picks, which stay hidden for you." : "Loading…"}</p>`);
+    if (!ap?.games) return sheet("Head to Head", `<p class="bbx-none">Loading…</p>`);
     // As VS ME: them on the left, you on the right (cyan).
     H2.b = b || H2.b || (M.includes(me()) ? me() : M[0]); H2.a = a || (H2.a && H2.a !== H2.b ? H2.a : M.find((n) => n !== H2.b));
     const gs = S.games.filter((g) => ap.games.includes(g.id) && g.home && g.away).sort((x, y) => Date.parse(x.kickoff) - Date.parse(y.kickoff));
