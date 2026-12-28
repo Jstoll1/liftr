@@ -6,8 +6,12 @@
 // "C. McCaffrey" was cut to "C. Hu…" while short test names passed).
 const T = { Cincinnati: "2132", Alabama: "333", "Air Force": "2005", "Louisiana Tech": "2348", Iowa: "2294", Tennessee: "2633", "Boise State": "68", Texas: "251", Georgia: "61", Oregon: "2483", "Notre Dame": "87", LSU: "99", "Coastal Carolina": "324", "Western Kentucky": "98" };
 const now = Date.now(), H = 3600e3;
+// ESPN's own abbreviations (2 to 4 letters), what a scorebug falls back to.
+const AB = { Cincinnati: "CIN", Alabama: "ALA", "Air Force": "AF", "Louisiana Tech": "LT", Iowa: "IOWA", Tennessee: "TENN", "Boise State": "BSU", Texas: "TEX", Georgia: "UGA", Oregon: "ORE", "Notre Dame": "ND", LSU: "LSU", "Coastal Carolina": "CCU", "Western Kentucky": "WKU" };
+// Ranks (two digits on the long names: the rank must never drop or cut).
+const RK = { Tennessee: 14, Alabama: 11, "Western Kentucky": 25, Georgia: 3, Oregon: 8, "Notre Dame": 6, LSU: 12, Texas: 9 };
 const iso = (ms) => new Date(ms).toISOString();
-const g = (id, w, round, name, k, away, home, fav, sp, st, as, hs, clock) => ({ id, windowId: w, round, name, kickoff: iso(k), away, home, awayId: T[away], homeId: T[home], favorite: fav, spread: sp, frozenSpread: sp, status: st, awayScore: as ?? null, homeScore: hs ?? null, clock, espnId: id, awayAbbr: away.slice(0, 4).toUpperCase(), homeAbbr: home.slice(0, 4).toUpperCase(), network: "ESPN" });
+const g = (id, w, round, name, k, away, home, fav, sp, st, as, hs, clock) => ({ id, windowId: w, round, name, kickoff: iso(k), away, home, awayId: T[away], homeId: T[home], favorite: fav, spread: sp, frozenSpread: sp, status: st, awayScore: as ?? null, homeScore: hs ?? null, clock, awayRank: RK[away] ?? 99, homeRank: RK[home] ?? 99, espnId: id, awayAbbr: AB[away], homeAbbr: AB[home], network: "ESPN" });
 export const GAMES = [
   // The W1 tiebreaker game (its only playoff game), already final: a W1 tie on points is settled by it.
   g("r1", "W1", "R1", "CFP First Round", now - 70 * H, "Notre Dame", "Oregon", "Oregon", 6.5, "FINAL", 24, 27),
