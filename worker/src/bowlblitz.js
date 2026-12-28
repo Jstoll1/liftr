@@ -31,6 +31,11 @@ export const DEFAULT_CONFIG = {
   // Late lock (a no-lock member locks an ATS pick after the window locks): on for
   // Robert on Dec 18, off again once he was in. true turns it back on.
   lateLock: false,
+  // A one-time late pass (Jake, Dec 28): this member may make, change and
+  // lock picks, and set the tiebreaker, on every game in this window after
+  // it locked, started games included (Jake's call). It ends when they tap
+  // Submit (KV pass key), or once every game in the window is final.
+  latePass: { manager: "Curt", window: "W2" },
   lock: { hit: 3, miss: -3 },
   // Locks only in the first two windows (none on the semis or the title game).
   lockWindows: ["W1", "W2"],
@@ -121,7 +126,8 @@ export function maskEntry(e, games, cfg, now) {
 // window that hasn't locked count as not made (drawn from habits like any
 // pick not made), so no number hints at one.
 export const publicEntries = (entries, games, now) => Object.fromEntries(Object.entries(entries || {}).map(([m, e]) => [m, { ...(e || {}), picks: Object.fromEntries(Object.entries(e?.picks || {}).filter(([id]) => { const g = games.find((x) => x.id === id); return g && isPublic(games, g, now); })) }]));
-export function checkPicks(next, prev, games, cfg, now) {
+// pass: the window id a late pass reopens for this member (or null).
+export function checkPicks(next, prev, games, cfg, now, pass = null) {
   const byId = new Map(games.map((g) => [g.id, g]));
   const win = new Map(cfg.windows.map((w) => [w.id, w]));
   const out = { ...(prev || {}) };
@@ -130,7 +136,9 @@ export function checkPicks(next, prev, games, cfg, now) {
     if (!g) return { error: `Unknown game ${id}` };
     const w = win.get(g.windowId);
     if (!w || now < Date.parse(w.opensAt)) return { error: `${g.name}: picks are not open yet` };
-    if (now >= windowLockAt(games, g.windowId)) {
+    // A late pass reopens its whole window (Jake, Dec 28: every game).
+    const passOpen = pass === g.windowId && g.status !== "VOID";
+    if (now >= windowLockAt(games, g.windowId) && !passOpen) {
       const was = prev?.[id];
       // Late lock (Jake, Dec 18): after the window locks, a member with no
       // lock in it may still add one to an ATS pick they already made, on a
@@ -773,7 +781,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   const cfg = { ...DEFAULT_CONFIG, ...((await KV.get(K.config, "json")) || {}) };
   // The rules live in code: the stored config only keeps the bracket field,
   // the chosen bowls and who can play.
-  for (const k of ["payouts", "windows", "lock", "lockWindows", "entryFee", "optOut", "lateLock", "tiebreakerGameId", "season", "open"]) cfg[k] = DEFAULT_CONFIG[k];
+  for (const k of ["payouts", "windows", "lock", "lockWindows", "entryFee", "optOut", "lateLock", "latePass", "tiebreakerGameId", "season", "open"]) cfg[k] = DEFAULT_CONFIG[k];
   cfg.titleTicket = { ...cfg.titleTicket, locksAt: DEFAULT_CONFIG.titleTicket.locksAt };
   cfg.titleTicket = { ...cfg.titleTicket, finalistPts: DEFAULT_CONFIG.titleTicket.finalistPts, championPts: DEFAULT_CONFIG.titleTicket.championPts, perfectPts: DEFAULT_CONFIG.titleTicket.perfectPts }; // bracket points too
   if (payoutTotal(cfg) !== cfg.entryFee * (10 - (cfg.optOut || []).length)) return json({ error: "Payouts do not add up to the pot" }, 500, cors);
@@ -837,6 +845,9 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     if ((await deps.authMode(env)) === "on") return false;
     return deps.isClaimed ? !(await deps.isClaimed(m)) : false;
   };
+  // The late pass, while it is unused and its window still has a game to come.
+  const passKey = (m, w) => `${BB}:pass:${m}:${w}`;
+  const passFor = async (m) => { const lp = cfg.latePass; if (!lp || lp.manager !== m) return null; const left = games.some((g) => g.windowId === lp.window && g.home && g.away && g.status !== "VOID" && g.status !== "FINAL"); if (!left) return null; return (await KV.get(passKey(m, lp.window))) ? null : lp.window; };
   const who = async (body) => {
     const m = body?.manager;
     if (!managers.includes(m)) return null;
@@ -903,7 +914,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     // Your own entry. Picks nobody can see yet (a window not locked, the
     // bracket before it locks) come back only to their owner, proved by
     // their sign-in token; a name never claimed has no token to prove.
-    if (path === "/picks/me") { const m = url.searchParams.get("manager"); if (!managers.includes(m)) return json({ error: "Who?" }, 400, cors); const e = (await KV.get(K.picks(m), "json")) || {}; return json({ entry: (await owns(m, url.searchParams.get("token"))) ? e : maskEntry(e, games, cfg, now), now }, 200, noStore); }
+    if (path === "/picks/me") { const m = url.searchParams.get("manager"); if (!managers.includes(m)) return json({ error: "Who?" }, 400, cors); const e = (await KV.get(K.picks(m), "json")) || {}, mine = await owns(m, url.searchParams.get("token")); return json({ entry: mine ? e : maskEntry(e, games, cfg, now), now, ...(mine ? { pass: await passFor(m) } : {}) }, 200, noStore); }
     if (path === "/player") {
       const who = url.searchParams.get("who");
       if (!managers.includes(who)) return json({ error: "Who?" }, 400, cors);
@@ -989,13 +1000,21 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     return json(whatIfPick(await loadAll(), games, cfg, now, body?.outcomes || {}), 200, noStore);
   }
   const note = async (m, kind, detail) => { try { const l = (await KV.get(`${BB}:events`, "json")) || []; l.push({ at: now, m, kind, detail: String(detail || "").slice(0, 160) }); await KV.put(`${BB}:events`, JSON.stringify(l.slice(-300))); } catch {} };
+  // The late pass: a member submits, and their window locks again.
+  if (path === "/pass-done") {
+    const m = await who(body); if (!m) return json({ error: "Sign in first." }, 401, cors);
+    const w = await passFor(m); if (!w) return json({ ok: true, pass: null }, 200, noStore);
+    await KV.put(passKey(m, w), JSON.stringify({ at: now })); await note(m, "pass-done", w);
+    return json({ ok: true, pass: null }, 200, noStore);
+  }
   if (path === "/picks" || path === "/ticket") {
     const m = await who(body); if (!m) return json({ error: "Sign in first." }, 401, cors);
     const entry = (await KV.get(K.picks(m), "json")) || {};
     if (path === "/picks") {
-      const r = checkPicks(body.picks, entry.picks, games, cfg, now); if (r.error) { await note(m, "pick-error", r.error); return json({ error: r.error }, 400, cors); }
+      const pw = await passFor(m);
+      const r = checkPicks(body.picks, entry.picks, games, cfg, now, pw); if (r.error) { await note(m, "pick-error", r.error); return json({ error: r.error }, 400, cors); }
       entry.picks = r.picks;
-      if (body.tiebreaker != null) { const tb = Number(body.tiebreaker), w = body.tbWindow || "W4", tg = tbGameFor(games, w); if (!Number.isInteger(tb) || tb < 0 || tb > 200) return json({ error: "Tiebreaker: a whole number of points" }, 400, cors); if (!tg) return json({ error: "That week's tiebreaker game isn't set yet" }, 400, cors); if (now >= windowLockAt(games, w)) return json({ error: "That week has locked" }, 400, cors); entry.tbs = { ...(entry.tbs || {}), [w]: tb }; if (w === "W4") entry.tiebreaker = tb; }
+      if (body.tiebreaker != null) { const tb = Number(body.tiebreaker), w = body.tbWindow || "W4", tg = tbGameFor(games, w); if (!Number.isInteger(tb) || tb < 0 || tb > 200) return json({ error: "Tiebreaker: a whole number of points" }, 400, cors); if (!tg) return json({ error: "That week's tiebreaker game isn't set yet" }, 400, cors); if (now >= windowLockAt(games, w) && pw !== w) return json({ error: "That week has locked" }, 400, cors); entry.tbs = { ...(entry.tbs || {}), [w]: tb }; if (w === "W4") entry.tiebreaker = tb; }
     } else {
       const r = checkTicket(body.ticket, cfg, now); if (r.error) { await note(m, "bracket-error", r.error); return json({ error: r.error }, 400, cors); }
       entry.ticket = r.ticket;
