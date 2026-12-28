@@ -70,7 +70,11 @@ export const dogOf = (g) => (g.favorite === g.home ? g.away : g.home);
 // WIN / LOSS / PUSH for a pick on a final game, or null (not final, void, bad).
 export function outcome(pick, g) {
   if (!pick || g.status !== "FINAL" || !Number.isFinite(g.awayScore) || !Number.isFinite(g.homeScore)) return null;
-  if (g.awayScore === g.homeScore) return null; // college has overtime: flag, never score
+  // A tied final can't happen (college has overtime): flag it, never score.
+  // A tied game still on (live points, liveTie) is a real state: a spread
+  // pick is covering or not, only a winner pick has no answer yet (Dec 28:
+  // Jake's lock read 0 live while tied, not −3).
+  if (g.awayScore === g.homeScore && (!g.liveTie || pick.mode === "SU")) return null;
   const favScore = g.favorite === g.home ? g.homeScore : g.awayScore, dogScore = g.favorite === g.home ? g.awayScore : g.homeScore;
   const margin = favScore - dogScore, ats = margin - line(g), onFav = pick.team === g.favorite;
   if (pick.mode === "SU") return (margin > 0) === onFav ? "WIN" : "LOSS";
@@ -968,7 +972,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       }
       // Live points: what each card has if every game on now ended at its score.
       const liveG = games.filter((g) => g.status === "LIVE" && Number.isFinite(g.homeScore) && Number.isFinite(g.awayScore));
-      if (liveG.length) { const ids = new Set(liveG.map((g) => g.id)), lr = standings(all, games.map((g) => (ids.has(g.id) ? { ...g, status: "FINAL" } : g)), cfg, now).rows; for (const r of st.rows) { const x = lr.find((y) => y.manager === r.manager); r.live = x ? x.overall - r.overall : 0; } }
+      if (liveG.length) { const ids = new Set(liveG.map((g) => g.id)), lr = standings(all, games.map((g) => (ids.has(g.id) ? { ...g, status: "FINAL", liveTie: true } : g)), cfg, now).rows; for (const r of st.rows) { const x = lr.find((y) => y.manager === r.manager); r.live = x ? x.overall - r.overall : 0; } }
       for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; r.impact = sim?.impact?.[r.manager] || null; r.path = sim?.paths?.[r.manager] ?? null; }
       // The what-if check runs only once every game left has public picks.
       const leftHidden = games.some((g) => g.home && g.away && g.status !== "FINAL" && g.status !== "VOID" && !isPublic(games, g, now));

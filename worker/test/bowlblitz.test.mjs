@@ -27,6 +27,12 @@ test("Lock: hit = 2 x mult + 3, miss = -3 (flat, never times the round)", () => 
   assert.equal(scorePick({ ...ATS_FAV, lock: true }, game("QF", 20, 30)), -3);
 });
 test("Void scores 0, locks included", () => assert.equal(scorePick({ ...ATS_FAV, lock: true }, game("BOWL", 20, 30, 7.5, { status: "VOID" })), 0));
+test("Live points on a tied game: a spread pick counts (a lock not covering is −3), a winner pick waits", () => {
+  const g = { ...game("BOWL", 7, 7), liveTie: true, favorite: "H", spread: 5.5 };
+  assert.equal(scorePick({ team: "H", mode: "ATS", lock: true }, g), -3);
+  assert.equal(scorePick({ team: "A", mode: "ATS" }, g), 2);
+  assert.equal(scorePick({ team: "H", mode: "SU" }, g), 0);
+});
 test("Tied final never scores", () => assert.equal(scorePick(FAV_ML, game("BOWL", 20, 20)), 0));
 
 const g2 = (id, windowId, kickoff) => ({ id, windowId, round: "BOWL", name: id, kickoff, home: "H", away: "A", favorite: "H", spread: 3.5, status: "SCHEDULED" });
