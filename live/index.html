@@ -2486,17 +2486,16 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       const lk = lockOf(W), left = Number.isFinite(lk) ? lk - now : null, bkOpen = !(Math.min(...G.map((g) => Date.parse(g.kickoff)).filter(Number.isFinite)) <= now);
       const dur0 = (ms) => { const d = Math.floor(ms / 86400000), h = Math.floor((ms % 86400000) / 3600000), m = Math.floor((ms % 3600000) / 60000); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; };
       const ago = (t) => { if (!t) return "never"; const m = Math.round((now - t) / 60000); return m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`; };
-      const rows = Object.entries(bs.fill).map(([m, f]) => { const c = f.windows?.[W] || { picked: 0, of: 0 }; const owe = [c.picked < c.of && `${c.of - c.picked} pick${c.of - c.picked === 1 ? "" : "s"}`, bkOpen && !f.bracketDone && "bracket", !f.tiebreaker && "tiebreaker"].filter(Boolean); const st0 = !owe.length ? "in" : c.picked || f.bracket ? "part" : "none"; return { m, c, f, owe, st0 }; })
+      // Opted-out members (Jordan, Skills, Connie) are not playing: never listed.
+      const OUT = new Set(bs.optOut || ["Jordan", "Skills", "Conlan", "Connie"]), needLock = (bs.lockWindows || ["W1", "W2"]).includes(W);
+      const rows = Object.entries(bs.fill).filter(([m]) => !OUT.has(m)).map(([m, f]) => { const c = f.windows?.[W] || { picked: 0, of: 0 }; const owe = [c.picked < c.of && `${c.of - c.picked} pick${c.of - c.picked === 1 ? "" : "s"}`, needLock && c.of && !c.lock && "lock", c.tb === false && "tiebreaker", bkOpen && !f.bracketDone && "bracket"].filter(Boolean); const st0 = !owe.length ? "in" : c.picked || f.bracket ? "part" : "none"; return { m, c, f, owe, st0 }; })
         .sort((a, b) => ({ none: 0, part: 1, in: 2 })[a.st0] - ({ none: 0, part: 1, in: 2 })[b.st0] || name(a.m).localeCompare(name(b.m)));
       const ready = rows.filter((r) => r.st0 === "in").length, paidN = Object.values(bs.paid || {}).filter(Boolean).length, bk = rows.filter((r) => r.f.bracketDone).length;
-      // Four groups only: in, not done, seen it with no picks, hasn't opened it
-      // since Bowl Blitz opened (Dec 11).
       const when = Number.isFinite(lk) ? `${new Date(lk).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" })} ET` : "";
-      const LAUNCH = Date.parse("2026-12-11T05:00:00Z"), seen = (m) => Math.max(lastSeen(m), bs.lastSave?.[m] || 0) >= LAUNCH;
-      const grp = { in: [], part: [], seen: [], never: [] };
-      for (const r of rows) { const c = r.c; grp[c.of && c.picked >= c.of ? "in" : c.picked ? "part" : seen(r.m) ? "seen" : "never"].push(name(r.m)); }
-      const line = (k, label) => `${label}: ${grp[k].length ? grp[k].sort().join(", ") : "nobody"}`;
-      const txt = [`🏈 Bowl Blitz ${W} picks lock ${when}${left > 0 ? ` (${dur0(left)} left)` : ""}`, "", ...[["in", "✅ In"], ["part", "⏳ Started, not done"], ["seen", "👀 Seen it, no picks"], ["never", "🚫 Hasn't opened it"]].filter(([k]) => grp[k].length).map(([k, l]) => line(k, l))].join("\n");
+      // Exactly what each member still has to do (Jake, Dec 28: "Logan: lock",
+      // not seen-it groups), then who is all in.
+      const todo = rows.filter((r) => r.owe.length), done = rows.filter((r) => !r.owe.length).map((r) => name(r.m)).sort();
+      const txt = [`🏈 Bowl Blitz ${W} picks lock ${when}${left > 0 ? ` (${dur0(left)} left)` : ""}`, "", ...(todo.length ? ["Still to do:", ...todo.sort((a, b) => name(a.m).localeCompare(name(b.m))).map((r) => `• ${name(r.m)}: ${r.owe.join(", ")}`)] : ["Everyone is in."]), ...(done.length && todo.length ? ["", `✅ All in: ${done.join(", ")}`] : [])].join("\n");
       st.bbText = txt;
       // Line check: every game with both teams needs a favorite that is one of them (or a pick em).
       const bad = (st.bbGames || []).filter((g) => g.status !== "VOID" && g.status !== "FINAL" && g.home && g.away && (Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread) && ![g.home, g.away].includes(g.favorite));

@@ -270,7 +270,10 @@ test("Fill counts show how many games each card has, never which side", async ()
   const { fillCounts } = await import("../src/bowlblitz.js");
   const games = [{ id: "a", windowId: "W1", home: "H", away: "A" }, { id: "b", windowId: "W1", home: "H", away: "A" }];
   const f = fillCounts({ Jake: { picks: { a: { team: "H", mode: "ATS", lock: true } }, tiebreaker: 50 } }, games, cfg);
-  assert.deepEqual(f.Jake.windows.W1, { picked: 1, of: 2, lock: true });
+  // tb: whether that week's tiebreaker guess is set (W1's here: no; the old
+  // single tiebreaker is W4's). Live lists it as still to do.
+  assert.deepEqual(f.Jake.windows.W1, { picked: 1, of: 2, lock: true, tb: false });
+  assert.equal(fillCounts({ Jake: { tbs: { W1: 44 } } }, games, cfg).Jake.windows.W1.tb, true);
   assert.equal(JSON.stringify(f).includes('"H"'), false);
 });
 
