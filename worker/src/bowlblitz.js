@@ -532,7 +532,7 @@ export function pathsFrom(R, members, { pub, hidW, slotG, games, curT = {} }) {
 export function fillCounts(entries, games, cfg) {
   return Object.fromEntries(Object.entries(entries).map(([m, e]) => {
     const w = {};
-    for (const x of cfg.windows) { const gs = games.filter((g) => g.windowId === x.id && g.home && g.away && g.status !== "VOID"); w[x.id] = { picked: gs.filter((g) => e?.picks?.[g.id]?.team).length, of: gs.length, lock: gs.some((g) => e?.picks?.[g.id]?.lock) }; }
+    for (const x of cfg.windows) { const gs = games.filter((g) => g.windowId === x.id && g.home && g.away && g.status !== "VOID"); w[x.id] = { picked: gs.filter((g) => e?.picks?.[g.id]?.team).length, of: gs.length, lock: gs.some((g) => e?.picks?.[g.id]?.lock), tb: tbGuessOf(e, x.id) != null }; }
     const t = e?.ticket || {};
     return [m, { windows: w, bracket: Object.values(t.path || {}).filter(Boolean).length, bracketDone: !!(t.finalistA && t.finalistB && t.champion), tiebreaker: Number.isFinite(e?.tiebreaker) }];
   }));
@@ -850,7 +850,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     if (path === "/admin/status") {
       if (!deps.liveOk || !(await deps.liveOk(url))) return json({ error: "Not authorized" }, 403, cors);
       const all = await loadAll();
-      return json({ fill: fillCounts(all, games, cfg), paid: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, !!e?.paid])), lastSave: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, e?.at || null])), events: ((await KV.get(`${BB}:events`, "json")) || []).slice(-60), espn: await KV.get(`${BB}:espn-info`, "json"), open: !!cfg.open, games: games.length, questions: ((await KV.get(`${BB}:questions`, "json")) || []).slice(-30).reverse() }, 200, noStore);
+      return json({ fill: fillCounts(all, games, cfg), paid: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, !!e?.paid])), lastSave: Object.fromEntries(Object.entries(all).map(([m, e]) => [m, e?.at || null])), events: ((await KV.get(`${BB}:events`, "json")) || []).slice(-60), espn: await KV.get(`${BB}:espn-info`, "json"), open: !!cfg.open, optOut: cfg.optOut || [], lockWindows: cfg.lockWindows || DEFAULT_CONFIG.lockWindows, games: games.length, questions: ((await KV.get(`${BB}:questions`, "json")) || []).slice(-30).reverse() }, 200, noStore);
     }
     if (path === "/config") return json({ config: cfg, now }, 200, noStore);
     // The watchdog's check log: every check, passed or not (the last 300),
