@@ -45,6 +45,18 @@ test("A window locks at its first kickoff: even its later games can't change; ot
   const r = checkPicks({ b: { team: "A", mode: "SU" } }, { b: { team: "H", mode: "ATS" } }, slate, cfg, Date.parse("2026-12-19T16:59:00Z"));
   assert.equal(r.picks.b.team, "A");
 });
+test("Late pass (Curt, Dec 28): reopens its whole window, started games included", () => {
+  const after = Date.parse("2026-12-19T17:00:01Z");
+  // b is still to come: pick, change and lock it with the pass; without one it stays locked.
+  assert.equal(checkPicks({ b: { team: "A", mode: "ATS", lock: true } }, {}, slate, cfg, after, "W1").picks.b.lock, true);
+  assert.match(checkPicks({ b: { team: "A", mode: "SU" } }, {}, slate, cfg, after).error, /locked/);
+  // a kicked off: the pass still opens it (Jake's call: every game).
+  assert.equal(checkPicks({ a: { team: "A", mode: "SU" } }, {}, slate, cfg, after, "W1").picks.a.team, "A");
+  // A pass for another window opens nothing here.
+  assert.match(checkPicks({ b: { team: "A", mode: "SU" } }, {}, slate, cfg, after, "W2").error, /locked/);
+  // Still one lock a window, counting one on a started game.
+  assert.match(checkPicks({ b: { team: "A", mode: "ATS", lock: true } }, { a: { team: "H", mode: "ATS", lock: true } }, slate, cfg, after, "W1").error, /One lock/);
+});
 test("The bracket locks at the first playoff game; bowls before it don't lock it", async () => {
   const { firstKickoff } = await import("../src/bowlblitz.js");
   const mix = [{ id: "bw", round: "BOWL", kickoff: "2026-12-16T22:00:00Z" }, { id: "r1", round: "R1", kickoff: "2026-12-19T01:00:00Z" }, { id: "qf", round: "QF", kickoff: "2026-12-31T17:00:00Z" }];
