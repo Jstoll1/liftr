@@ -24,7 +24,9 @@ const W1 = GAMES.filter((x) => x.windowId === "W1");
 export const ALLPICKS = { games: W1.map((x) => x.id), picks: Object.fromEntries(MEMBERS.map((m, i) => [m, Object.fromEntries(W1.map((x) => [x.id, pick(i, x)]))])) };
 export const STANDINGS = { rows: MEMBERS.map((m, i) => ({ manager: m, overall: [6, 14, 12, 4, 3, 14, 8][i], picks: 0, ticket: 0, windows: { W1: [6, 14, 12, 4, 3, 14, 8][i] }, live: [0, 2, 0, 2, 0, 0, 2][i], chance: [8, 12, 30, 5, 3, 33, 9][i], top3Chance: 50, move: 0, maxRemaining: 60, alive: { first: true, top3: true }, tbGuessW: { W1: 40 + i }, tbW: { W1: Math.abs(40 + i - 51) } })), payouts: {} };
 export const CONFIG = { config: { windows: [{ id: "W1", name: "Kickoff", opensAt: iso(now - 20 * 86400e3) }, { id: "W2", name: "New Year's", opensAt: iso(now - 5 * 86400e3) }, { id: "W3", name: "Semis", opensAt: iso(now + 9 * 86400e3) }, { id: "W4", name: "Title", opensAt: iso(now + 20 * 86400e3) }], titleTicket: { locksAt: iso(now - 2 * 86400e3), finalistPts: 5, championPts: 10, perfectPts: 20, bracket: [] }, open: true, optOut: ["Connie", "Jordan", "Skills"], payouts: { overall: [700, 300, 200], windows: { W1: 100, W2: 100 } }, entryFee: 200, lockWindows: ["W1", "W2"] } };
-export const MY_ENTRY = { entry: { picks: Object.fromEntries(GAMES.filter((x) => x.windowId === "W2").map((x) => [x.id, { team: x.home, mode: "ATS" }])), tbs: { W1: 51 } } };
+// Every pick kind on the scoreboard: a favorite against the spread (final),
+// a locked spread pick on the live game, an underdog to win outright.
+export const MY_ENTRY = { entry: { picks: { ...Object.fromEntries(GAMES.filter((x) => x.windowId === "W2").map((x) => [x.id, { team: x.home, mode: "ATS" }])), b1: { team: "Alabama", mode: "ATS" }, b3: { team: "Iowa", mode: "ATS", lock: true }, b4: { team: "Boise State", mode: "SU" } }, tbs: { W1: 51 } } };
 
 // The fantasy final, live: one side mid game, long stat lines, a big player
 // on the field, players not started, players done.
