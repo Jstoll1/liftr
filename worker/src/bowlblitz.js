@@ -35,7 +35,8 @@ export const DEFAULT_CONFIG = {
   // lock picks, and set the tiebreaker, on every game in this window after
   // it locked, started games included (Jake's call). It ends when they tap
   // Submit (KV pass key), or once every game in the window is final.
-  latePass: { manager: "Curt", window: "W2" },
+  // Robert added the same day.
+  latePass: { managers: ["Curt", "Robert"], window: "W2" },
   lock: { hit: 3, miss: -3 },
   // Locks only in the first two windows (none on the semis or the title game).
   lockWindows: ["W1", "W2"],
@@ -851,7 +852,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
   };
   // The late pass, while it is unused and its window still has a game to come.
   const passKey = (m, w) => `${BB}:pass:${m}:${w}`;
-  const passFor = async (m) => { const lp = cfg.latePass; if (!lp || lp.manager !== m) return null; const left = games.some((g) => g.windowId === lp.window && g.home && g.away && g.status !== "VOID" && g.status !== "FINAL"); if (!left) return null; return (await KV.get(passKey(m, lp.window))) ? null : lp.window; };
+  const passFor = async (m) => { const lp = cfg.latePass; if (!lp || !(lp.managers || [lp.manager]).includes(m)) return null; const left = games.some((g) => g.windowId === lp.window && g.home && g.away && g.status !== "VOID" && g.status !== "FINAL"); if (!left) return null; return (await KV.get(passKey(m, lp.window))) ? null : lp.window; };
   const who = async (body) => {
     const m = body?.manager;
     if (!managers.includes(m)) return null;
