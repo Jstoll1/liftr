@@ -2189,8 +2189,14 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const fill = st?.fill || {}, mgrs = Object.keys(fill);
     const wins = S.cfg?.windows || [], w = wins.find((x) => !winLocked(x.id) && Object.values(fill).some((f) => f.windows?.[x.id]?.of)) || wins[0] || { id: "W1", name: "Kickoff" };
     const firstKick = S.games.filter((g) => g.windowId === w.id && g.status !== "VOID").map((g) => Date.parse(g.kickoff)).filter(Number.isFinite).sort((a, b) => a - b)[0] || null;
-    const rows = mgrs.map((m) => { const f = fill[m] || {}, c = f.windows?.[w.id] || { picked: 0, of: 0 }; const any = (f.bracket || 0) + Object.values(f.windows || {}).reduce((n, x) => n + (x.picked || 0), 0); return { m, picked: c.picked || 0, of: c.of || 0, lock: !!c.lock, br: f.bracket || 0, brDone: !!f.bracketDone, tb: !!f.tiebreaker, st: c.of && c.picked >= c.of && f.bracketDone ? "go" : any ? "warn" : "none" }; });
-    return { w, firstKick, rows };
+    // Each member's place in the standings now (Jake, Dec 28: the card goes
+    // in ranking order), and done = every pick, the lock (W1, W2) and that
+    // week's tiebreaker.
+    const sr = st?.rows || [], needLock = (S.cfg?.lockWindows || ["W1", "W2"]).includes(w.id), out = optedOut();
+    const rows = mgrs.filter((m) => !out.has(m)).map((m) => { const f = fill[m] || {}, c = f.windows?.[w.id] || { picked: 0, of: 0 }, r0 = sr.find((x) => x.manager === m), pts = r0?.overall ?? 0; const tb = c.tb ?? !!f.tiebreaker, full = c.of && c.picked >= c.of && (!needLock || c.lock) && tb, any = c.picked || c.lock || c.tb; // this week only: a bracket alone is not started
+      return { m, pts, place: 1 + sr.filter((x) => !out.has(x.manager) && x.overall > pts).length, tied: sr.filter((x) => !out.has(x.manager) && x.overall === pts).length > 1, picked: c.picked || 0, of: c.of || 0, lock: !!c.lock, needLock, br: f.bracket || 0, brDone: !!f.bracketDone, tb, st: full ? "go" : any ? "warn" : "none" }; })
+      .sort((a, b) => b.pts - a.pts || (sr.findIndex((x) => x.manager === a.m) - sr.findIndex((x) => x.manager === b.m)));
+    return { w, firstKick, rows, prize: S.cfg?.payouts?.windows?.[w.id] || 0 };
   };
   window.bbShareBoard = async () => {
     await load();

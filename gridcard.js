@@ -79,51 +79,72 @@
   }
 
   window.openGridCard = (...a) => openGridCard(...a);
-  // Bowl Blitz grid: the CFP art, each member's open-window picks (x/13),
-  // bracket and tiebreaker in, and a green / yellow / red flag. Counts only.
-  const BB_BG = "assets/grid-bg-cfp-v1.webp"; let bbImg = null;
+  // Bowl Blitz "who's in" card (Jake, Dec 28): the New Year's Eve art, one
+  // panel per member in standings order (the leader in the big top panel),
+  // each with their place, name, picks for the open week (a cell a game),
+  // tiebreaker, lock, points and a flag: green all in, yellow started, red
+  // nothing. Counts only, never a team. Everything is painted over the art's
+  // own placeholders, measured on the 1199x1312 art; each cover repeats the
+  // art's column just beside it, so gloss and gradients carry through.
+  const BB_BG = "assets/grid-bg-bb-nye-v1.webp"; let bbImg = null;
+  // Per panel: badge [cx, cy, w, h], pill [x0, x1, cy, h], cnt [right, cy],
+  // box [x0, x1, y0, y1], tb [x0, cy], flag [x0, x1, y0, y1], lock and pts [cx, cy, w, h].
+  const SLOTS = [
+    { big: 1, badge: [185, 328, 74, 88], pill: [660, 812, 288, 38], cnt: [936, 340], box: [679, 961, 361, 392], tb: [846, 422], flag: [914, 964, 401, 444], lock: [1052, 314, 92, 28], pts: [1054, 416, 84, 52] },
+    { badge: [54, 546, 40, 52], pill: [312, 410, 550, 30], cnt: [486, 598], box: [310, 490, 618, 644], tb: [415, 672], flag: [450, 488, 655, 692], lock: [548, 588, 66, 24], pts: [546, 669, 60, 40] },
+    { badge: [646, 546, 40, 52], pill: [902, 1002, 550, 30], cnt: [1083, 598], box: [905, 1087, 618, 644], tb: [1014, 672], flag: [1050, 1086, 655, 692], lock: [1142, 588, 66, 24], pts: [1142, 670, 60, 40] },
+    { badge: [52, 782, 40, 52], pill: [308, 402, 788, 30], cnt: [486, 835], box: [312, 490, 853, 879], tb: [418, 907], flag: [454, 488, 890, 928], lock: [542, 822, 66, 24], pts: [546, 909, 60, 40] },
+    { badge: [646, 782, 40, 52], pill: [902, 1002, 788, 30], cnt: [1083, 835], box: [905, 1087, 853, 879], tb: [1014, 907], flag: [1050, 1086, 890, 928], lock: [1142, 822, 66, 24], pts: [1142, 909, 60, 40] },
+    { badge: [52, 1022, 40, 52], pill: [312, 404, 1030, 30], cnt: [490, 1078], box: [310, 492, 1097, 1123], tb: [415, 1148], flag: [454, 490, 1134, 1171], lock: [550, 1065, 66, 24], pts: [546, 1152, 60, 40] },
+    { badge: [646, 1024, 40, 52], pill: [894, 988, 1030, 30], cnt: [1085, 1078], box: [904, 1088, 1097, 1123], tb: [1014, 1148], flag: [1052, 1088, 1134, 1171], lock: [1150, 1065, 66, 24], pts: [1148, 1152, 60, 40] },
+  ];
   async function openBowlGrid() {
     const d = typeof window.bbShareData === "function" ? await window.bbShareData().catch(() => null) : null; if (!d?.rows?.length) { alert("Bowl Blitz data did not load. Try again in a moment."); return; }
     const bg = await new Promise((res) => { if (bbImg) return res(bbImg); const im = new Image(); im.onload = () => { bbImg = im; res(im); }; im.onerror = () => res(null); im.src = BB_BG; });
-    const W = 1024, H = 1536, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
-    if (bg) x.drawImage(bg, 0, 0, W, H); else { x.fillStyle = "#0a0014"; x.fillRect(0, 0, W, H); }
+    if (!bg) { alert("The card art did not load. Try again in a moment."); return; }
+    const W = 1199, H = 1312, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+    x.drawImage(bg, 0, 0, W, H);
+    const dbg = !!window.__gridDebug;
+    // Cover [x0..x1] x [y0..y1]: each row blends from the art just left of
+    // the box to the art just right of it, so a pill's gloss or the night
+    // sky runs straight through with no patch showing.
+    const px = x.getImageData(0, 0, W, H).data, at = (X, Y) => { const o = (Math.round(Y) * W + Math.round(X)) * 4; return [px[o], px[o + 1], px[o + 2]]; };
+    const cover = (x0, x1, y0, y1) => { x0 = Math.round(x0); x1 = Math.round(x1); y0 = Math.round(y0); y1 = Math.round(y1); const w = x1 - x0, h = y1 - y0; if (w < 1 || h < 1) return; const im = x.createImageData(w, h);
+      for (let j = 0; j < h; j++) { const avg = (X) => [0, 1, 2].map((q) => (at(X, y0 + j)[q] + at(X, Math.max(0, y0 + j - 1))[q] + at(X, Math.min(H - 1, y0 + j + 1))[q]) / 3), Lc = avg(x0 - 2), Rc = avg(x1 + 1);
+        for (let i = 0; i < w; i++) { const t = w > 1 ? i / (w - 1) : 0, o = (j * w + i) * 4; im.data[o] = Lc[0] + (Rc[0] - Lc[0]) * t; im.data[o + 1] = Lc[1] + (Rc[1] - Lc[1]) * t; im.data[o + 2] = Lc[2] + (Rc[2] - Lc[2]) * t; im.data[o + 3] = 255; } }
+      x.putImageData(im, x0, y0); if (dbg) { x.strokeStyle = "#0ff"; x.lineWidth = 1; x.strokeRect(x0, y0, w, h); } };
     const shownN = (m) => (typeof NAME_SHOWN !== "undefined" && NAME_SHOWN[m]) || m;
-    const rows = [...d.rows].sort((a, b) => ({ go: 0, warn: 1, none: 2 })[a.st] - ({ go: 0, warn: 1, none: 2 })[b.st] || (b.picked + b.br) - (a.picked + a.br) || shownN(a.m).localeCompare(shownN(b.m)));
-    const BODY = "rgb(20,16,30)", BAR = "rgb(150,3,31)", GO = "#39ff88", WARN = "#ffe45e", NO = "#e0102a";
-    // Measured on the CFP art (1024x1536): each panel's USER bar centre line,
-    // left column then right; everything else sits at a fixed offset from it.
-    const CY = [290, 546, 794, 1042, 1290];
-    const COL = [{ nx: 296, nw: 118, cR: 500, cx: 292, cw: 208, tbx: 398, fx: 456 }, { nx: 812, nw: 124, cR: 1013, cx: 806, cw: 207, tbx: 912, fx: 970 }];
-    rows.slice(0, 10).forEach((r, i) => {
-      const k = COL[i < 5 ? 0 : 1], cy = CY[i % 5], col = r.st === "go" ? GO : r.st === "warn" ? WARN : NO;
-      // Name over USER N.
-      x.fillStyle = BAR; x.fillRect(k.nx - 4, cy - 17, k.nw + 8, 34);
-      let f = 26; do { x.font = `italic 900 ${f}px "Chakra Petch", system-ui, sans-serif`; } while (x.measureText(shownN(r.m).toUpperCase()).width > k.nw && --f > 12);
-      x.textAlign = "left"; x.textBaseline = "middle"; x.fillStyle = "#fff"; x.fillText(shownN(r.m).toUpperCase(), k.nx, cy + 1);
-      // Selections: the open window's picks.
-      x.fillStyle = BODY; x.fillRect(k.cR - 78, cy + 30, 80, 30);
-      x.font = "700 22px \"Chakra Petch\", system-ui, sans-serif"; x.textAlign = "right"; x.fillStyle = "#fff"; x.fillText(`${r.picked} / ${r.of}`, k.cR, cy + 46);
-      // One cell per game in the window.
-      x.fillStyle = BODY; x.fillRect(k.cx - 3, cy + 64, k.cw + 6, 30);
-      const n = Math.max(1, r.of), step = k.cw / n, cw = step - 2.5;
-      for (let j = 0; j < n; j++) { const X = k.cx + j * step; x.fillStyle = j < r.picked ? col : "#4a5468"; x.fillRect(X, cy + 67, cw, 22); x.fillStyle = "rgba(255,255,255,.25)"; x.fillRect(X, cy + 67, cw, 4); }
-      // Tiebreaker in or not, and the bracket count, where the art says --:--.
-      x.fillStyle = BODY; x.fillRect(k.tbx - 4, cy + 96, k.fx - k.tbx - 2, 34);
-      x.textAlign = "left"; x.font = "900 24px \"Chakra Petch\", system-ui, sans-serif"; x.fillStyle = r.tb ? GO : NO; x.fillText(r.tb ? "✓" : "✗", k.tbx, cy + 113);
-      // Flag color (all in, partial, nothing), painted over the art's red flag.
-      const fx0 = k.fx + 7, fy0 = cy + 104; x.fillStyle = BODY; x.fillRect(fx0 - 5, cy + 97, 41, 40);
-      x.fillStyle = "#ddd"; x.fillRect(fx0, fy0, 3, 26); x.fillStyle = col; x.beginPath(); x.moveTo(fx0 + 3, fy0 + 1); x.lineTo(fx0 + 30, fy0 + 4); x.lineTo(fx0 + 27, fy0 + 15); x.lineTo(fx0 + 3, fy0 + 17); x.closePath(); x.fill();
+    const GO = "#39ff88", WARN = "#ffe45e", NO = "#ff2d48";
+    const font = (f, style = "900") => `${style} ${f}px "Chakra Petch", system-ui, sans-serif`;
+    const fit = (t, max, f0, style) => { let f = f0; do { x.font = font(f, style); } while (x.measureText(t).width > max && --f > 11); };
+    const slant = (t, cx, cy, f, fill, stroke, align = "center", max = 999) => { x.save(); x.translate(cx, cy); x.transform(1, 0, -0.17, 1, 0, 0); fit(t, max, f, "italic 900"); x.textAlign = align; x.textBaseline = "middle"; if (stroke) { x.lineJoin = "round"; x.lineWidth = Math.max(3, f / 9); x.strokeStyle = stroke; x.strokeText(t, 0, 0); } x.fillStyle = fill; x.fillText(t, 0, 0); x.restore(); };
+    const gold = (y0, y1) => { const g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, "#fff4c2"); g.addColorStop(0.55, "#ffcf4a"); g.addColorStop(1, "#d48a10"); return g; };
+    d.rows.slice(0, SLOTS.length).forEach((r, i) => {
+      const k = SLOTS[i], big = !!k.big, col = r.st === "go" ? GO : r.st === "warn" ? WARN : NO;
+      // Place, over the art's number.
+      { const [cx, cy, w, h] = k.badge, ART = ["1", "2", "3", "4", "5", "7", "8"]; if (`${r.tied ? "T" : ""}${r.place}` !== ART[i]) { if (big) { const X0 = 127, X1 = 235, Y0 = 281, Y1 = 383, cc = 20; x.beginPath(); x.moveTo(X0 + cc, Y0); x.lineTo(X1 - cc, Y0); x.lineTo(X1, Y0 + cc); x.lineTo(X1, Y1 - cc); x.lineTo(X1 - cc, Y1); x.lineTo(X0 + cc, Y1); x.lineTo(X0, Y1 - cc); x.lineTo(X0, Y0 + cc); x.closePath(); const gg = x.createLinearGradient(0, Y0, 0, Y1); gg.addColorStop(0, "#2a2418"); gg.addColorStop(1, "#0d0b08"); x.fillStyle = gg; x.fill(); x.strokeStyle = "#ffcf4a"; x.lineWidth = 4; x.stroke(); } else cover(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2); const pl = `${r.tied ? "T" : ""}${r.place}`; x.save(); x.translate(cx, cy + 2); x.transform(1, 0, -0.16, 1, 0, 0); fit(pl, w + 4, big ? 80 : 50, "italic 900"); x.textAlign = "center"; x.textBaseline = "middle"; x.lineJoin = "round"; x.lineWidth = big ? 8 : 6; x.strokeStyle = "#2a1500"; x.strokeText(pl, 0, 0); x.fillStyle = gold(-h / 2, h / 2); x.fillText(pl, 0, 0); x.restore(); } }
+      // Name, over USER N.
+      { const [x0, x1, cy, h] = k.pill; cover(x0, x1, cy - h / 2, cy + h / 2); slant(shownN(r.m).toUpperCase(), x0 + 3, cy + 1, big ? 40 : 28, "#fff", "rgba(0,0,0,.45)", "left", x1 - x0 - 8); }
+      // Picks for the open week.
+      { const [rx, cy] = k.cnt, w = big ? 84 : 66, h = big ? 26 : 22; cover(rx - w, rx + 4, cy - h / 2, cy + h / 2); x.font = font(big ? 26 : 21, "700"); x.textAlign = "right"; x.textBaseline = "middle"; x.fillStyle = "#fff"; x.fillText(`${r.picked} / ${r.of}`, rx, cy + 1); }
+      // A cell per game, filled in the flag's color once picked.
+      { const [b0, b1, t0, t1] = k.box; cover(b0 - 3, b1 + 3, t0 - 3, t1 + 3); const n = Math.max(1, r.of), gap = big ? 6 : 4, cw = (b1 - b0 - gap * (n - 1)) / n;
+        for (let j = 0; j < n; j++) { const X = b0 + j * (cw + gap); x.fillStyle = j < r.picked ? col : "rgba(150,156,200,.75)"; x.fillRect(X, t0, cw, t1 - t0); x.fillStyle = "rgba(255,255,255,.28)"; x.fillRect(X, t0, cw, 3); x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 1.5; x.strokeRect(X + 0.75, t0 + 0.75, cw - 1.5, t1 - t0 - 1.5); } }
+      // No flag (Jake, Dec 28): the art's flag box is cleared first, and the
+      // tiebreaker gets its room.
+      { const [f0, f1, g0, g1] = k.flag; cover(f0 - 7, f1 + 7, g0 - 6, g1 + 6); }
+      // Tiebreaker set or not, where the art says --:--.
+      { const [x0, cy] = k.tb, x1 = k.flag[0] - 6, h = big ? 26 : 22; cover(x0 - 4, x1, cy - h / 2, cy + h / 2); x.font = font(big ? 22 : 16, "900"); x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = r.tb ? GO : NO; x.textAlign = "left"; x.fillText(r.tb ? "SET" : "NOT SET", x0 + 2, cy + 1); }
+      // Lock: in or not (never which game), in a week with locks.
+      { const [cx, cy, w, h] = k.lock; cover(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2); slant(!r.needLock ? "N/A" : r.lock ? "SET" : "--", cx, cy + 1, big ? 26 : 20, !r.needLock ? "#cfd3e6" : r.lock ? GO : "#fff", null); }
+      // Points now.
+      { const [cx, cy, w, h] = k.pts; cover(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2); slant(String(r.pts), cx, cy + 1, big ? 44 : 32, "#fff", "rgba(0,0,0,.5)", "center", w - 4); }
     });
-    // $100 → $200 (the buy in), drawn over the art's own figure.
-    x.save(); x.translate(508, 126); x.transform(1, 0, -0.18, 1, 0, 0); x.font = "900 112px \"Chakra Petch\", Impact, system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
-    x.lineJoin = "round"; x.lineWidth = 16; x.strokeStyle = "#3a1d00"; x.strokeText("$200", 0, 0); const gr = x.createLinearGradient(0, -40, 0, 40); gr.addColorStop(0, "#fff6b0"); gr.addColorStop(0.5, "#ffc83a"); gr.addColorStop(1, "#e08a00"); x.fillStyle = gr; x.fillText("$200", 0, 0); x.restore();
-    // Title fixes: Bowl Blitz and the real pot, over the art's ribbon.
-    x.fillStyle = "rgba(14,8,34,.94)"; x.fillRect(238, 166, 548, 48); x.strokeStyle = "#ffd21f"; x.lineWidth = 3; x.strokeRect(238, 166, 548, 48);
-    x.textAlign = "center"; x.textBaseline = "middle"; x.font = "italic 900 30px \"Chakra Petch\", system-ui, sans-serif"; x.fillStyle = "#fff"; x.fillText("BOWL BLITZ · $1,400 POT", 512, 191);
-    const ready = rows.filter((r) => r.st === "go").length, ms = d.firstKick ? Math.max(0, d.firstKick - Date.now()) : 0, dd = Math.floor(ms / 86400000), hh = Math.floor((ms % 86400000) / 3600000), mm = Math.floor((ms % 3600000) / 60000);
-    const sub = `${d.w.id} ${String(d.w.name || "").toUpperCase()} · ${ms ? `LOCKS IN ${dd ? `${dd}D ${hh}H` : hh ? `${hh}H ${mm}M` : `${mm}M`}` : "LOCKED"} · ${ready}/${rows.length} ALL IN`;
-    x.font = "700 15px 'Press Start 2P', monospace"; const sw = x.measureText(sub).width + 30, PY = 1490;
-    x.fillStyle = "rgba(14,8,34,.9)"; x.fillRect(512 - sw / 2, PY, sw, 32); x.strokeStyle = "#ffd21f"; x.strokeRect(512 - sw / 2, PY, sw, 32); x.fillStyle = "#ffe45e"; x.fillText(sub, 512, PY + 17);
+    // Where the week stands, along the bottom.
+    const ready = d.rows.filter((r) => r.st === "go").length, ms = d.firstKick ? Math.max(0, d.firstKick - Date.now()) : 0, dd = Math.floor(ms / 86400000), hh = Math.floor((ms % 86400000) / 3600000), mm = Math.floor((ms % 3600000) / 60000);
+    const sub = `${d.w.id} ${String(d.w.name || "").toUpperCase()} · ${ms ? `LOCKS IN ${dd ? `${dd}D ${hh}H` : hh ? `${hh}H ${mm}M` : `${mm}M`}` : "LOCKED"} · ${ready}/${Math.min(d.rows.length, SLOTS.length)} ALL IN`;
+    x.font = "700 16px 'Press Start 2P', monospace"; x.textAlign = "center"; x.textBaseline = "middle"; const sw = x.measureText(sub).width + 34, PY = 1252;
+    x.fillStyle = "rgba(10,6,24,.92)"; x.beginPath(); x.roundRect(W / 2 - sw / 2, PY, sw, 34, 8); x.fill(); x.strokeStyle = "#ffd21f"; x.lineWidth = 2; x.stroke(); x.fillStyle = "#ffe45e"; x.fillText(sub, W / 2, PY + 18);
     return showCard(c);
   }
   async function openGridCard() {
