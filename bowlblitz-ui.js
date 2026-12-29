@@ -1018,10 +1018,10 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     // and then that week's tiebreaker, the prize, and the runners-up.
     const F = bbWeekFinal(s.rows), finCard = !F ? "" : (() => { const rec = (r) => (r.rec?.[F.w] ? ` · ${r.rec[F.w][0]}-${r.rec[F.w][1]}` : "");
       return `<div class="bbx-wfin" role="button" tabindex="0" data-bbwin="${esc(F.w)}"><span class="bbx-wfin-k">${esc(F.w)} FINAL</span><span class="bbx-wfin-w"><b>${F.win.map((r) => esc(sh(r.manager).toUpperCase())).join(" & ")}</b><small>${F.best} pts${F.win.length === 1 ? rec(F.win[0]) : ""}${F.byTb ? " · won the tiebreaker" : ""}${F.next.length ? ` · next ${F.next.map((r) => esc(sh(r.manager))).join(", ")} ${F.nextPts}` : ""}</small></span>${F.prize ? `<em class="bbx-wfin-p">$${F.each}${F.win.length > 1 ? " each" : ""}</em>` : ""}</div>`; })();
-    // Sorted by the week's points to start (Jake, Dec 29), and every column
+    // Sorted by total points to start (Jake, Dec 29), and every column
     // sorts on a tap (again flips it). # is the place in what it is sorted by
     // (overall for name and live), so the medals follow the sort.
-    const SK = S.lbSort || { k: pre ? "pts" : "wk", d: -1 };
+    const SK = S.lbSort || { k: "pts", d: -1 };
     const V = { place: (r) => r.overall, name: (r) => sh(r.manager).toLowerCase(), live: (r) => r.live || 0, wp: (r) => (LWC ? LWC[r.manager] ?? -1 : r.chance ?? -1), wk: (r) => r.windows?.[RW] || 0, pts: (r) => r.overall }, v = V[SK.k] || V.pts;
     const ord0 = new Map(s.rows.map((r, i) => [r.manager, i]));
     const list = [...s.rows].sort((a, b) => { const x = v(a), y = v(b), c = SK.k === "name" ? (x < y ? -1 : x > y ? 1 : 0) : y - x; return (SK.d === -1 ? c : -c) || ord0.get(a.manager) - ord0.get(b.manager); });
@@ -2027,7 +2027,7 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   document.addEventListener("toggle", (e) => { if (e.target?.classList?.contains("bbx-ap")) S.apOpen = e.target.open; }, true);
   document.addEventListener("click", async (e) => {
     const t = e.target;
-    const so = t.closest("#bbx [data-bbsort]"); if (so) { const k = so.dataset.bbsort, cur = S.lbSort || { k: "wk", d: -1 }; S.lbSort = cur.k === k ? { k, d: -cur.d } : { k, d: -1 }; tk("bb-lb-sort", `${k} ${S.lbSort.d === -1 ? "down" : "up"}`); return paint(); }
+    const so = t.closest("#bbx [data-bbsort]"); if (so) { const k = so.dataset.bbsort, cur = S.lbSort || { k: "pts", d: -1 }; S.lbSort = cur.k === k ? { k, d: -cur.d } : { k, d: -1 }; tk("bb-lb-sort", `${k} ${S.lbSort.d === -1 ? "down" : "up"}`); return paint(); }
     const fo = t.closest("#bbx [data-bbfold]"); if (fo) { const k = fo.dataset.bbfold; if (k === "lb") S.lbOpen = S.lbOpen === false; else if (k === "ap") S.apOpen = !S.apOpen; else if (k === "pot") S.potOpen = !S.potOpen; else if (k === "ol") { S.olOpen = !S.olOpen; if (S.olOpen) loadOutlook(); } const isOpen = k === "lb" ? S.lbOpen !== false : k === "ap" ? S.apOpen : S.potOpen; tk(`bb-fold-${k}`, `${isOpen ? "open" : "close"}${k === "ap" ? ` ${S.scoreWin || ""}`.trimEnd() : ""}`); return paint(); }
     if (t.closest("[data-bbplay]")) return open();
     if (t.closest("#bbx [data-bbbrk]")) { tk("bb-brackets"); return openBrackets(); }
