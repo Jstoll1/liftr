@@ -73,6 +73,13 @@ function audit(spec) {
       if (spec.debug) out.push({ check: "debug", el: sel.list, text: `h ${Math.round(h)} need ${Math.round(need)}` });
       if (h - need > 14) { out.push({ check: "dead space", el: `${sel.list} ${sel.row}`, text: `a row ${Math.round(h)}px for ${Math.round(need)}px of content` }); break; } }
   }
+  // Alignment: inside each box, elements that must share an edge (Dec 29:
+  // the points pill sat 10px in from the score's right edge on lock games).
+  for (const al of spec.align || []) for (const box of scope.querySelectorAll(al.in)) {
+    const a = box.querySelector(al.a), b = box.querySelector(al.b); if (!a || !b || !shown(a) || !shown(b)) continue;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), d = Math.abs(ra[al.edge] - rb[al.edge]);
+    if (d > (al.tol ?? 2)) { out.push({ check: "not aligned", el: `${al.in}: ${al.a} vs ${al.b}`, text: `${al.edge} edges ${Math.round(d)}px apart` }); break; }
+  }
   // Spill: a logo, pill or text inside a cell that runs past the cell's edge
   // or over a neighbor in it (Dec 29: All Picks on a 10-game week, logos
   // over pills; a test with 5 games and no logos had passed it).
@@ -142,7 +149,9 @@ const SCREENS = [
   { name: "Fantasy final", app: true, go: async (p) => { await nav(p, "Fantasy", ".fxf-mu .fx-mc"); }, root: ".po.fxf", must: ".fxf-mu .fx-mc",
     uniform: [{ list: ".fxf-mu .fx-mir", row: ".fx-mr" }], cells: [".fxf-mu .fx-mc", ".fxf-side"] },
   { name: "Bowl Blitz scores", app: true, go: async (p) => { await nav(p, "Scores", "#bbx .scorebug"); }, root: "#bbx", must: "#bbx .scorebug",
-    uniform: [{ list: "#bbx .rankings-list", row: ".ranking-row:not(.rank-hd):not(.bb-out)" }], cells: ["#bbx .scorebug", "#bbx .ranking-row:not(.rank-hd)"] },
+    uniform: [{ list: "#bbx .rankings-list", row: ".ranking-row:not(.rank-hd):not(.bb-out)" }], cells: ["#bbx .scorebug", "#bbx .ranking-row:not(.rank-hd)"],
+    align: [{ in: "#bbx .scorebug", a: ".bug-head .stake", b: ".bug-row:last-child .bug-score", edge: "right" }, { in: "#bbx .scorebug", a: ".bug-row:first-child .bug-score", b: ".bug-row:last-child .bug-score", edge: "right" }],
+    fit: ["#bbx .scorebug .bug-head"] },
   { name: "Bowl Blitz picks", app: true, go: async (p) => { await nav(p, "Picks", "#bbx .game-card"); }, root: "#bbx", must: "#bbx .game-card",
     cells: ["#bbx .game-card .hz-tm", "#bbx .tiebreaker-card"] },
   // What If on a W1 tie at the top (Curt and Nissan at 14) that the final W1 tiebreaker settles.
@@ -176,7 +185,7 @@ for (const sc of SCREENS) {
     try { await page.waitForSelector(sc.must || sc.root, { timeout: 8000 }); } catch {}
     // Animations finished, not disabled, so the check sees what a phone sees.
     await page.waitForTimeout(800);
-    const got = await page.evaluate(audit, { root: sc.root, allow: ALLOW_CUT, uniform: sc.uniform, cells: sc.cells, fit: sc.fit, debug: !!process.env.LAYOUT_DEBUG });
+    const got = await page.evaluate(audit, { root: sc.root, allow: ALLOW_CUT, uniform: sc.uniform, cells: sc.cells, fit: sc.fit, align: sc.align, debug: !!process.env.LAYOUT_DEBUG });
     if (!(await page.$(sc.must || sc.root))) { got.push({ check: "screen did not render", el: sc.must || sc.root, text: "the check needs its content on screen" }); if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${process.env.LAYOUT_SHOTS}/${sc.name.replace(/\W+/g, "-")}-${theme}.png` }); }
     // LAYOUT_ALL=dir saves every screen, for the written critique.
     if (process.env.LAYOUT_ALL) await page.screenshot({ path: `${process.env.LAYOUT_ALL}/${sc.name.replace(/\W+/g, "-")}-${theme}.png`, fullPage: true });
