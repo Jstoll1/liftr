@@ -403,6 +403,9 @@ export function simulate(entries0, games, cfg, now, n = 4000, rnd = Math.random)
   const pub = live.filter((g) => isPublic(games, g, now)), hidW = [...winOpen], mIx = new Map(members.map((m, i) => [m, i]));
   const nowRows = standings(entries, games, cfg, now).rows, curW = Object.fromEntries(nowRows.map((r) => [r.manager, r.windows || {}])), curT = Object.fromEntries(nowRows.map((r) => [r.manager, r.ticket || 0]));
   const R = [], slotG = {};
+  // The prize week being played (locked, games left): each run also keeps
+  // who wins it (most points that week, then that week's tiebreaker).
+  const prizeW = Object.keys(cfg.payouts?.windows || {}).find((w) => now >= windowLockAt(games, w) && games.some((g) => g.windowId === w && g.home && g.away && g.status !== "FINAL" && g.status !== "VOID")) || null;
   for (let i = 0; i < n; i++) {
     const bkw = {};
     const done = new Map();
@@ -450,7 +453,8 @@ export function simulate(entries0, games, cfg, now, n = 4000, rnd = Math.random)
     for (const r of firsts) win[r.manager] += 1 / firsts.length;
     { const f = new Float32Array(members.length); for (const r of firsts) f[mIx.get(r.manager)] = 1 / firsts.length;
       const byM = new Map(rows.map((r) => [r.manager, r]));
-      R.push({ f, bk: bkw, cat: pub.map((g) => resultKey(g, done.get(g.id))), wp: members.map((m) => hidW.map((w) => (byM.get(m)?.windows?.[w] || 0) - (curW[m]?.[w] || 0))), ov: members.map((m) => byM.get(m)?.overall ?? 0), tp: members.map((m) => byM.get(m)?.ticket ?? 0) }); }
+      let fw = null; if (prizeW) { fw = new Float32Array(members.length); const wp = (r) => r.windows?.[prizeW] || 0, top = Math.max(...rows.map(wp)); let ws = rows.filter((r) => wp(r) === top); if (ws.length > 1) { const off = (r) => r.tbW?.[prizeW] ?? 1e9, b = Math.min(...ws.map(off)); ws = ws.filter((r) => off(r) === b); } for (const r of ws) fw[mIx.get(r.manager)] = 1 / ws.length; }
+      R.push({ f, fw, bk: bkw, cat: pub.map((g) => resultKey(g, done.get(g.id))), wp: members.map((m) => hidW.map((w) => (byM.get(m)?.windows?.[w] || 0) - (curW[m]?.[w] || 0))), ov: members.map((m) => byM.get(m)?.overall ?? 0), tp: members.map((m) => byM.get(m)?.ticket ?? 0) }); }
     const third = rows[2]?.overall ?? -1e9;
     for (const r of rows) if (r.overall >= third) top3[r.manager]++;
     for (const g of live) {
@@ -477,10 +481,11 @@ export function simulate(entries0, games, cfg, now, n = 4000, rnd = Math.random)
   // first when it happens. The outlook reads it to find a member's real
   // swing, even a narrow one (Dec 29: Jake needed Miami to win by exactly 1
   // on a 1.5 line, which a pick hit/miss split can't see).
-  const byResult = Object.fromEntries(members.map((m) => [m, {}]));
-  pub.forEach((g, k) => { const cnt = {}, fs = {}; for (const run of R) { const c = run.cat[k]; if (!c) continue; cnt[c] = (cnt[c] || 0) + 1; const a = (fs[c] ||= new Float64Array(members.length)); for (let i = 0; i < members.length; i++) a[i] += run.f[i]; }
-    members.forEach((m, i) => { byResult[m][g.id] = Object.fromEntries(Object.keys(cnt).map((c) => [c, [Math.round((cnt[c] / R.length) * 1000) / 10, Math.round((fs[c][i] / cnt[c]) * 1000) / 10]])); }); });
-  return { runs: n, paths, byResult, win: Object.fromEntries(members.map((m) => [m, pct(win[m])])), top3: Object.fromEntries(members.map((m) => [m, pct(top3[m])])), swing, impact };
+  // The same for the prize week: [likely, chance of first overall, chance to win the week].
+  const byResult = Object.fromEntries(members.map((m) => [m, {}])), weekWin = prizeW ? Object.fromEntries(members.map((m, i) => [m, Math.round((R.reduce((t, r) => t + r.fw[i], 0) / R.length) * 1000) / 10])) : null;
+  pub.forEach((g, k) => { const cnt = {}, fs = {}, ws = {}; for (const run of R) { const c = run.cat[k]; if (!c) continue; cnt[c] = (cnt[c] || 0) + 1; const a = (fs[c] ||= new Float64Array(members.length)), b = (ws[c] ||= new Float64Array(members.length)); for (let i = 0; i < members.length; i++) { a[i] += run.f[i]; if (run.fw) b[i] += run.fw[i]; } }
+    members.forEach((m, i) => { byResult[m][g.id] = Object.fromEntries(Object.keys(cnt).map((c) => [c, [Math.round((cnt[c] / R.length) * 1000) / 10, Math.round((fs[c][i] / cnt[c]) * 1000) / 10, prizeW && g.windowId === prizeW ? Math.round((ws[c][i] / cnt[c]) * 1000) / 10 : null]])); }); });
+  return { runs: n, paths, byResult, prizeW, weekWin, win: Object.fromEntries(members.map((m) => [m, pct(win[m])])), top3: Object.fromEntries(members.map((m) => [m, pct(top3[m])])), swing, impact };
 }
 
 // A game's result as What If and Path to win name it: the underdog wins
@@ -982,7 +987,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       // Live points: what each card has if every game on now ended at its score.
       const liveG = games.filter((g) => g.status === "LIVE" && Number.isFinite(g.homeScore) && Number.isFinite(g.awayScore));
       if (liveG.length) { const ids = new Set(liveG.map((g) => g.id)), lr = standings(all, games.map((g) => (ids.has(g.id) ? { ...g, status: "FINAL", liveTie: true } : g)), cfg, now).rows; for (const r of st.rows) { const x = lr.find((y) => y.manager === r.manager); r.live = x ? x.overall - r.overall : 0; } }
-      for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; r.impact = sim?.impact?.[r.manager] || null; r.byResult = sim?.byResult?.[r.manager] || null; r.path = sim?.paths?.[r.manager] ?? null; }
+      for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; r.impact = sim?.impact?.[r.manager] || null; r.byResult = sim?.byResult?.[r.manager] || null; r.weekChance = sim?.weekWin?.[r.manager] ?? null; r.prizeWeek = sim?.prizeW || null; r.path = sim?.paths?.[r.manager] ?? null; }
       // The what-if check runs only once every game left has public picks.
       const leftHidden = games.some((g) => g.home && g.away && g.status !== "FINAL" && g.status !== "VOID" && !isPublic(games, g, now));
       return json({ ...st, fill: fillCounts(all, games, cfg), whatif: leftHidden ? null : whatIf(all, games, cfg, now) }, 200, noStore);
