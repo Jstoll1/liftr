@@ -777,6 +777,13 @@
       "at": 1798387811000,
       "commit": "bd41e42c",
       "note": "An opted-out row on the Bowl Blitz leaderboard answers a tap anywhere on it (who opted out and what it means), not only on its OPTED OUT tag"
+    },
+    {
+      "k": "rage",
+      "match": ".rankings-list “#”",
+      "at": 1798565410000,
+      "commit": "c0de6f62",
+      "note": "The # header sorted by place, the same order as the default points sort, so a tap moved nothing; # now is the points sort and a tap flips it"
     }
   ]
 }
