@@ -73,6 +73,12 @@ function audit(spec) {
       if (spec.debug) out.push({ check: "debug", el: sel.list, text: `h ${Math.round(h)} need ${Math.round(need)}` });
       if (h - need > 14) { out.push({ check: "dead space", el: `${sel.list} ${sel.row}`, text: `a row ${Math.round(h)}px for ${Math.round(need)}px of content` }); break; } }
   }
+  // Headers stay on one line (Dec 29: the PTS sort arrow wrapped under its
+  // label and pushed it up into the clip).
+  for (const sel of spec.oneLine || []) for (const el of scope.querySelectorAll(sel)) {
+    if (!shown(el)) continue; const lh = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3, rects = [...el.getClientRects()], h = el.scrollHeight;
+    if (h > lh * 1.6 + 2) { out.push({ check: "wrapped onto two lines", el: label(el), text: txt(el) }); break; }
+  }
   // Alignment: inside each box, elements that must share an edge (Dec 29:
   // the points pill sat 10px in from the score's right edge on lock games).
   for (const al of spec.align || []) for (const box of scope.querySelectorAll(al.in)) {
@@ -85,7 +91,7 @@ function audit(spec) {
   // over pills; a test with 5 games and no logos had passed it).
   for (const sel of spec.fit || []) for (const cell of scope.querySelectorAll(sel)) {
     if (!shown(cell)) continue; const cr = cell.getBoundingClientRect(), kids = [...cell.querySelectorAll("img, span, em, b, i, strong")].filter((k) => shown(k) && !k.querySelector("img, span, em, b, i, strong"));
-    const bad = kids.find((k) => { const r = k.getBoundingClientRect(); return r.left < cr.left - 2 || r.right > cr.right + 2; });
+    const bad = kids.find((k) => { const r = k.getBoundingClientRect(); return r.left < cr.left - 2 || r.right > cr.right + 2 || (sel.includes("rank-hd") && (r.top < cr.top - 2 || r.bottom > cr.bottom + 2)); });
     if (bad) { out.push({ check: "spills out of its cell", el: `${sel} ${label(bad)}`, text: txt(cell) || (bad.tagName === "IMG" ? "logo" : "") }); break; }
     const ov = kids.find((a, i) => kids.slice(i + 1).some((b2) => { if (a.contains(b2) || b2.contains(a)) return false; const r1 = a.getBoundingClientRect(), r2 = b2.getBoundingClientRect(), w = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left), h = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top); return w > 3 && h > 3 && !/absolute/.test(getComputedStyle(a).position) && !/absolute/.test(getComputedStyle(b2).position); }));
     if (ov) { out.push({ check: "overlap in a cell", el: `${sel} ${label(ov)}`, text: txt(cell) || "logo" }); break; }
@@ -151,7 +157,7 @@ const SCREENS = [
   { name: "Bowl Blitz scores", app: true, go: async (p) => { await nav(p, "Scores", "#bbx .scorebug"); }, root: "#bbx", must: "#bbx .scorebug",
     uniform: [{ list: "#bbx .rankings-list", row: ".ranking-row:not(.rank-hd):not(.bb-out)" }], cells: ["#bbx .scorebug", "#bbx .ranking-row:not(.rank-hd)"],
     align: [{ in: "#bbx .scorebug", a: ".bug-head .stake", b: ".bug-row:last-child .bug-score", edge: "right" }, { in: "#bbx .scorebug", a: ".bug-row:first-child .bug-score", b: ".bug-row:last-child .bug-score", edge: "right" }],
-    fit: ["#bbx .scorebug .bug-head"] },
+    fit: ["#bbx .scorebug .bug-head"], oneLine: ["#bbx .rank-hd .lb-sort", "#bbx .rank-hd .rank-wp b"] },
   { name: "Bowl Blitz picks", app: true, go: async (p) => { await nav(p, "Picks", "#bbx .game-card"); }, root: "#bbx", must: "#bbx .game-card",
     cells: ["#bbx .game-card .hz-tm", "#bbx .tiebreaker-card"] },
   // What If on a W1 tie at the top (Curt and Nissan at 14) that the final W1 tiebreaker settles.
@@ -185,7 +191,7 @@ for (const sc of SCREENS) {
     try { await page.waitForSelector(sc.must || sc.root, { timeout: 8000 }); } catch {}
     // Animations finished, not disabled, so the check sees what a phone sees.
     await page.waitForTimeout(800);
-    const got = await page.evaluate(audit, { root: sc.root, allow: ALLOW_CUT, uniform: sc.uniform, cells: sc.cells, fit: sc.fit, align: sc.align, debug: !!process.env.LAYOUT_DEBUG });
+    const got = await page.evaluate(audit, { root: sc.root, allow: ALLOW_CUT, uniform: sc.uniform, cells: sc.cells, fit: sc.fit, align: sc.align, oneLine: sc.oneLine, debug: !!process.env.LAYOUT_DEBUG });
     if (!(await page.$(sc.must || sc.root))) { got.push({ check: "screen did not render", el: sc.must || sc.root, text: "the check needs its content on screen" }); if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${process.env.LAYOUT_SHOTS}/${sc.name.replace(/\W+/g, "-")}-${theme}.png` }); }
     // LAYOUT_ALL=dir saves every screen, for the written critique.
     if (process.env.LAYOUT_ALL) await page.screenshot({ path: `${process.env.LAYOUT_ALL}/${sc.name.replace(/\W+/g, "-")}-${theme}.png`, fullPage: true });
