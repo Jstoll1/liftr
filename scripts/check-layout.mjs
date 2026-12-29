@@ -168,6 +168,9 @@ const SCREENS = [
   // All Picks on a full week (10 games, CFP tags, a lock), logos drawn.
   { name: "Bowl Blitz all picks", app: true, go: async (p) => { await nav(p, "Scores", "#bbx .all-picks-toggle"); await p.evaluate(() => [...document.querySelectorAll("#bbx .all-picks-toggle")].find((b) => /ALL PICKS/i.test(b.textContent))?.click()); await p.waitForTimeout(800); }, root: "#bbx .bb-apw", must: "#bbx .bb-apt td.pick-cell",
     fit: ["#bbx .bb-apt td.pick-cell", "#bbx .bb-apt th"] },
+  // The Pot's breakdown: every number column under its header.
+  { name: "Bowl Blitz pot", app: true, go: async (p) => { await nav(p, "Scores", "#payouts-toggle"); await p.evaluate(() => { const t = document.getElementById("payouts-toggle"); if (t && t.getAttribute("aria-expanded") !== "true") t.click(); }); await p.waitForTimeout(800); }, root: "#bbx .pot-bb", must: "#bbx .bbp-t .pot-row",
+    align: [3, 4, 5, 6, 7].map((n) => ({ in: "#bbx .bbp-t", a: `.pot-row.head > :nth-child(${n})`, b: `.pot-row:not(.head) > :nth-child(${n})`, edge: "right" })) },
   { name: "Live visits", app: false, url: "/live/", go: async (p) => { await p.waitForTimeout(3000); }, root: ".feed", must: ".feed .sess",
     cells: [".sess .sh", ".di-r"] },
 ];
