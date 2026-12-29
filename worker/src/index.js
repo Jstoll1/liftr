@@ -507,8 +507,13 @@ const app = {
           ctx.waitUntil((async () => { try { await dramaJob(env); } catch (e) { opsNote("worker-fail", `fantasy-drama ${String(e?.message || e).slice(0, 80)}`, { src: "worker" }); } finally { await env.LIFTR_KV.delete(lockKey).catch(() => {}); } })());
         }
       }
-      if (cur.weeksPlayed && (!cur.take || cur.take.week < cur.weeksPlayed || cur.take.v !== 4) && env.OPENAI_API_KEY) {
-        try { cur.take = await fantasyTake(env, cur); await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(cur)); } catch {}
+      // The recap follows the last week that is over: ESPN's sealed week, or
+      // the live week once every matchup in it is final (Dec 29: the title
+      // game ended and the recap still showed the week before).
+      const liveDone = cur.live?.week && (cur.live.matchups || []).length && cur.live.matchups.every((m) => m.final) ? Number(cur.live.week) : 0;
+      const recapWk = Math.max(Number(cur.weeksPlayed) || 0, liveDone);
+      if (recapWk && (!cur.take || cur.take.week < recapWk || cur.take.v !== 5) && env.OPENAI_API_KEY) {
+        try { cur.take = await fantasyTake(env, cur, recapWk); await env.LIFTR_KV.put(CURRENT_KEY, JSON.stringify(cur)); } catch {}
       }
       // All-time head to head (regular season, playoffs) for this week's pairings.
       const h2h = {};
@@ -5355,9 +5360,13 @@ async function playoffDrama(env, cur, origin = "") {
   return items.length ? { week: wk, v: DRAMA_V, fed, fedN: wire.length, alive: [...after], items, at: Date.now() } : null;
 }
 
-async function fantasyTake(env, cur) {
-  const wk = cur.weeksPlayed;
-  const week = (cur.weekly || []).filter((x) => x.week === wk);
+async function fantasyTake(env, cur, wkIn) {
+  const wk = wkIn || cur.weeksPlayed;
+  // The week's games: ESPN's sealed rows, or the live matchups once all are final.
+  let week = (cur.weekly || []).filter((x) => x.week === wk);
+  if (!week.length && Number(cur.live?.week) === wk) week = (cur.live.matchups || []).flatMap((m) => [[m.away, m.home], [m.home, m.away]].filter(([a]) => a?.owner).map(([a, b]) => ({ week: wk, owner: a.owner, points: a.points, opponent: b?.owner, opponentPoints: b?.points })));
+  // Playoff weeks: which round, and the champion once the title game is final.
+  const regW = cur.regularSeasonWeeks || 13, round = wk > regW ? (wk - regW >= 3 ? "championship" : wk - regW === 2 ? "semifinals" : "first playoff round") : null;
   const res = await openaiChat(env, "fantasy-take", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.OPENAI_API_KEY}` },
@@ -5366,7 +5375,8 @@ async function fantasyTake(env, cur) {
       messages: [
         { role: "system", content: "You are the Chief, the BroChiefs fantasy league's group chat menace: a lifelong friend who roasts. Write 3 or 4 short sentences on the week just finished, aimed at people, not stats. Hit the worst: the week's lowest score by name and number, the biggest blowout victim, anyone sinking in the standings. Give the top scorer one line of credit at most. Be specific and cutting, like a friend who knows them, but never about anything outside football (no looks, family, jobs, money). Every number comes from the data: weekly scores and margins from thisWeeksGames, records from standingsAfterThisWeek. Banned: nail-biter, edging out, heating up, watch your backs, spicy, king of the hill, solid, what a week, buckle up, exclamation marks, dashes of any kind. No headings, no lists, no emoji, owners by first name." },
         { role: "user", content: JSON.stringify({
-          week: wk,
+          week: wk, playoffRound: round, ...(round && Array.isArray(cur.drama?.alive) ? { teamsStillAliveThisRound: cur.drama.alive } : {}),
+          playoffNote: round ? `This was the ${round}. Write about the playoff games${round === "championship" ? ", crown the champion (the winner of the game between the two teamsStillAliveThisRound; every other game was a consolation game), and roast the runner-up" : " and who advances"}; standings records are the regular season.` : undefined,
           thisWeeksGames: week.filter((x, i, l) => l.findIndex((y) => y.owner === x.opponent) > i || !l.some((y) => y.owner === x.opponent)).map((x) => { const o = week.find((y) => y.owner === x.opponent); return { [x.owner]: x.points, [x.opponent]: o?.points ?? null, winner: o && o.points > x.points ? x.opponent : x.owner, margin: o ? Math.round(Math.abs(x.points - o.points) * 10) / 10 : null }; }),
           standingsAfterThisWeek: (cur.standings || []).map((r) => ({ rank: r.rank, owner: r.owner, record: `${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ""}`, seasonTotalPoints: r.pointsFor })),
           // Twelve years of the league, so the take can say what ESPN can't.
@@ -5383,7 +5393,7 @@ async function fantasyTake(env, cur) {
   const j = await res.json();
   const text = String(j?.choices?.[0]?.message?.content || "").trim();
   if (!text) throw new Error("empty take");
-  return { week: wk, v: 4, text: text.slice(0, 900), at: Date.now() };
+  return { week: wk, v: 5, text: text.slice(0, 900), at: Date.now() };
 }
 
 // Pro trial: classic is the default, so only a pro visit carries a tag.
