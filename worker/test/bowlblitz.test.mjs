@@ -283,6 +283,11 @@ test("Win chances: sum to 100, the leader with a locked-in edge is favored, a li
   assert.ok(Math.abs(sum - 100) < 0.5, `sum ${sum}`);
   assert.ok(s.win.Curt > s.win.Jake);
   assert.ok(s.swing.Jake && s.swing.Jake.id === "live" && s.swing.Jake.ifHit > s.swing.Jake.ifMiss);
+  // Per result (Dec 29): each game's results are spread over the runs, and
+  // Jake (underdog to win) does best when the underdog wins.
+  const br = s.byResult.Jake.live, tot = Object.values(br).reduce((a, [p]) => a + p, 0);
+  assert.ok(Math.abs(tot - 100) < 0.5, `results sum ${tot}`);
+  assert.ok(br.dw[1] > (br.fc?.[1] ?? 0));
 });
 test("Fill counts show how many games each card has, never which side", async () => {
   const { fillCounts } = await import("../src/bowlblitz.js");

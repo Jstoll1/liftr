@@ -472,7 +472,15 @@ export function simulate(entries0, games, cfg, now, n = 4000, rnd = Math.random)
     if (best) swing[m] = { id: best.id, ifHit: best.ifHit, ifMiss: best.ifMiss };
   }
   const paths = pathsFrom(R, members, { pub, hidW, slotG, games, curT });
-  return { runs: n, paths, win: Object.fromEntries(members.map((m) => [m, pct(win[m])])), top3: Object.fromEntries(members.map((m) => [m, pct(top3[m])])), swing, impact };
+  // Per member, per public game, per result (underdog wins, favorite wins
+  // without covering, covers, push): how likely it is and their chance of
+  // first when it happens. The outlook reads it to find a member's real
+  // swing, even a narrow one (Dec 29: Jake needed Miami to win by exactly 1
+  // on a 1.5 line, which a pick hit/miss split can't see).
+  const byResult = Object.fromEntries(members.map((m) => [m, {}]));
+  pub.forEach((g, k) => { const cnt = {}, fs = {}; for (const run of R) { const c = run.cat[k]; if (!c) continue; cnt[c] = (cnt[c] || 0) + 1; const a = (fs[c] ||= new Float64Array(members.length)); for (let i = 0; i < members.length; i++) a[i] += run.f[i]; }
+    members.forEach((m, i) => { byResult[m][g.id] = Object.fromEntries(Object.keys(cnt).map((c) => [c, [Math.round((cnt[c] / R.length) * 1000) / 10, Math.round((fs[c][i] / cnt[c]) * 1000) / 10]])); }); });
+  return { runs: n, paths, byResult, win: Object.fromEntries(members.map((m) => [m, pct(win[m])])), top3: Object.fromEntries(members.map((m) => [m, pct(top3[m])])), swing, impact };
 }
 
 // A game's result as What If and Path to win name it: the underdog wins
@@ -974,7 +982,7 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       // Live points: what each card has if every game on now ended at its score.
       const liveG = games.filter((g) => g.status === "LIVE" && Number.isFinite(g.homeScore) && Number.isFinite(g.awayScore));
       if (liveG.length) { const ids = new Set(liveG.map((g) => g.id)), lr = standings(all, games.map((g) => (ids.has(g.id) ? { ...g, status: "FINAL", liveTie: true } : g)), cfg, now).rows; for (const r of st.rows) { const x = lr.find((y) => y.manager === r.manager); r.live = x ? x.overall - r.overall : 0; } }
-      for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; r.impact = sim?.impact?.[r.manager] || null; r.path = sim?.paths?.[r.manager] ?? null; }
+      for (const r of st.rows) { r.chance = sim?.win?.[r.manager] ?? null; r.top3Chance = sim?.top3?.[r.manager] ?? null; r.swing = sim?.swing?.[r.manager] || null; r.impact = sim?.impact?.[r.manager] || null; r.byResult = sim?.byResult?.[r.manager] || null; r.path = sim?.paths?.[r.manager] ?? null; }
       // The what-if check runs only once every game left has public picks.
       const leftHidden = games.some((g) => g.home && g.away && g.status !== "FINAL" && g.status !== "VOID" && !isPublic(games, g, now));
       return json({ ...st, fill: fillCounts(all, games, cfg), whatif: leftHidden ? null : whatIf(all, games, cfg, now) }, 200, noStore);
