@@ -19,6 +19,12 @@ export const GAMES = [
   g("b2", "W1", "BOWL", "Radiance Technologies Independence Bowl", now - 30 * H, "Coastal Carolina", "Western Kentucky", "Western Kentucky", 3.5, "FINAL", 24, 21),
   g("b3", "W1", "BOWL", "TransPerfect Music City Bowl", now - 1 * H, "Iowa", "Tennessee", "Tennessee", 4, "LIVE", 17, 14, "8:12 - 3rd"),
   g("b4", "W1", "BOWL", "Valero Alamo Bowl", now + 20 * H, "Boise State", "Texas", "Texas", 20.5, "SCHEDULED"),
+  // Five more W1 bowls, so All Picks is judged on a full 10-game week.
+  g("b5", "W1", "BOWL", "Duke's Mayo Bowl", now - 80 * H, "Air Force", "Louisiana Tech", "Air Force", 7.5, "FINAL", 31, 17),
+  g("b6", "W1", "BOWL", "Pop-Tarts Bowl", now - 78 * H, "Notre Dame", "Georgia", "Georgia", 2.5, "FINAL", 20, 24),
+  g("b7", "W1", "BOWL", "Pinstripe Bowl", now - 76 * H, "LSU", "Texas", "Texas", 4.5, "FINAL", 28, 27),
+  g("b8", "W1", "BOWL", "Holiday Bowl", now - 74 * H, "Oregon", "Iowa", "Oregon", 10, "FINAL", 35, 14),
+  g("b9", "W1", "BOWL", "Sun Bowl", now - 72 * H, "Cincinnati", "Boise State", "Boise State", 3, "FINAL", 21, 24),
   g("qf1", "W2", "QF", "CFP Quarterfinal at the Rose Bowl Game", now + 60 * H, "Georgia", "Oregon", "Georgia", 3.5, "SCHEDULED"),
   g("qf2", "W2", "QF", "CFP Quarterfinal at the Sugar Bowl", now + 66 * H, "Notre Dame", "LSU", "Notre Dame", 2.5, "SCHEDULED"),
 ];
