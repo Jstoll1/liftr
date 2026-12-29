@@ -105,6 +105,48 @@ const app = {
     if (url.pathname === "/expert-record") {
       return handleExpertRecord(request, env, corsHeaders, url);
     }
+    // Your Bowl Blitz outlook (Jake, Dec 29): a short write-up for one member,
+    // from their seat: where they stand and the two or three games ahead
+    // that move their chance most, and why ("it all comes down to Texas for
+    // you"). Built only from the board's own numbers (standings, the
+    // simulation's per-game chances, public picks); cached per member until
+    // a game goes final or kicks off.
+    if (url.pathname === "/bb/outlook" && request.method === "GET") {
+      const m = String(url.searchParams.get("manager") || "");
+      if (!PICKS_MANAGERS.includes(m)) return json({ error: "Who?" }, 400, corsHeaders);
+      const get = (p) => app.fetch(new Request(`https://worker.internal/bb/${p}`), env, ctx).then((r) => r.json()).catch(() => null);
+      const [st, gj, ap, cf] = await Promise.all([get("standings"), get("games"), get(`allpicks?manager=${encodeURIComponent(m)}`), get("config")]);
+      const rows = st?.rows || [], me = rows.find((r) => r.manager === m), games = gj?.games || [];
+      if (!me) return json({ none: true, why: "not playing" }, 200, corsHeaders);
+      const open = games.filter((g) => g.home && g.away && g.status !== "FINAL" && g.status !== "VOID");
+      const sig = JSON.stringify([games.filter((g) => g.status === "FINAL").length, open.filter((g) => g.status === "LIVE").map((g) => g.id), me.overall, rows.findIndex((r) => r.manager === m)]);
+      const key = `bb26:outlook:${m}`, cached = await env.LIFTR_KV.get(key, "json");
+      if (cached?.sig === sig && cached.text) return json({ text: cached.text, at: cached.at }, 200, { ...corsHeaders, "Cache-Control": "no-store" });
+      if (!open.length) return json({ none: true, why: "no games left" }, 200, corsHeaders);
+      const ln = (g) => (Number.isFinite(g.frozenSpread) ? g.frozenSpread : g.spread);
+      const pk = (p, g) => !p?.team ? null : `${p.team} ${p.mode === "ATS" ? `${p.team === g.favorite ? "-" : "+"}${ln(g)}` : "to win"}${p.lock ? " (LOCK)" : ""}`;
+      const et = (k) => new Date(k).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
+      const imp = me.impact || {};
+      // The games that move this member's chance most (their pick hitting vs missing).
+      const key3 = Object.entries(imp).map(([id, [hit, miss]]) => ({ g: games.find((x) => x.id === id), hit, miss, d: hit - miss })).filter((x) => x.g && x.d > 1).sort((a, b) => b.d - a.d).slice(0, 3);
+      const place = 1 + rows.filter((r) => r.overall > me.overall).length, tied = rows.filter((r) => r.overall === me.overall).length > 1;
+      const others = (g) => Object.entries(ap?.picks || {}).filter(([n]) => n !== m).map(([n, x]) => ({ n, p: pk(x?.[g.id], g) })).filter((x) => x.p);
+      const facts = {
+        member: m, place: `${tied ? "T" : ""}${place} of ${rows.length}`, points: me.overall, leader: rows[0] ? `${rows[0].manager} ${rows[0].overall}` : null,
+        chanceToWinOverall: me.chance, chanceTop3: me.top3Chance, maxPointsLeft: me.maxRemaining, out: me.alive && !me.alive.first,
+        keyGames: key3.map(({ g, hit, miss }) => ({ game: g.name, matchup: `${g.away} at ${g.home}`, kickoff: et(g.kickoff), status: g.status === "LIVE" ? `LIVE ${g.awayScore}-${g.homeScore} ${g.clock || ""}` : "upcoming", multiplier: g.round && g.round !== "BOWL" ? (g.round === "NC" ? 3 : g.round === "R1" ? 1 : 2) : 1, yourPick: pk(ap?.picks?.[m]?.[g.id], g), chanceIfYourPickHits: hit, chanceIfItMisses: miss, sameAsYou: others(g).filter((o) => o.p === pk(ap?.picks?.[m]?.[g.id], g)).map((o) => o.n), againstYou: others(g).filter((o) => o.p !== pk(ap?.picks?.[m]?.[g.id], g)).map((o) => `${o.n}: ${o.p}`) })),
+      };
+      if (!env.OPENAI_API_KEY) return json({ none: true, why: "no key" }, 200, corsHeaders);
+      try {
+        const r = await openaiChat(env, "bb-outlook", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.OPENAI_API_KEY}` }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ model: env.OPENAI_MODEL || "gpt-4o-mini", temperature: 0.6, max_tokens: 260, messages: [
+          { role: "system", content: "You write a short, punchy Bowl Blitz outlook for ONE member of a college bowl pick'em league, speaking to them as \"you\". 2 to 4 sentences, under 90 words, plain text, no headings, no lists, no emoji, American English, no em dashes. Say where they stand, then the one to three games that matter most for them and why, naming their pick and who is on the other side (\"Texas -3.5 covering lifts you to 41%; Dewitt and Nissan have Wake Forest\"). If one game dominates, say it all comes down to it. If they are out of first, say what is still in play (top 3). Use ONLY the numbers given; never invent a score, line, chance or pick. Chances are percent chance to finish first overall." },
+          { role: "user", content: JSON.stringify(facts) } ] }) });
+        const j = await r.json().catch(() => null), text = String(j?.choices?.[0]?.message?.content || "").trim().replace(/\s*—\s*/g, ", ").slice(0, 700);
+        if (!text) return json({ none: true, why: "empty" }, 200, corsHeaders);
+        await env.LIFTR_KV.put(key, JSON.stringify({ sig, text, at: Date.now() }), { expirationTtl: 3 * 86400 });
+        return json({ text, at: Date.now() }, 200, { ...corsHeaders, "Cache-Control": "no-store" });
+      } catch { return cached?.text ? json({ text: cached.text, at: cached.at, stale: true }, 200, corsHeaders) : json({ none: true, why: "write failed" }, 200, corsHeaders); }
+    }
     // Bowl Blitz (postseason pick'em): everything under /bb/, its own bb26: keys.
     if (url.pathname.startsWith("/bb/")) {
       return handleBowlBlitz(request, env, corsHeaders, url, { json, tokenOwner, authMode, isAdmin, isClaimed: async (m) => !!(await env.LIFTR_KV.get(authKey(m))), managers: PICKS_MANAGERS, note: (k, d) => opsNote(k, d, { src: "worker" }), flush: () => opsFlush(env), waitUntil: (p) => ctx.waitUntil(p), liveOk: async (u) => isAdmin(env, u) || isSlateAdmin(env, u) || (await deviceTokenOk(env.ARCHIVE_LOG_KEY, u.searchParams.get("device"), Date.now())) });
