@@ -23,7 +23,8 @@ export const GAMES = [
   g("qf2", "W2", "QF", "CFP Quarterfinal at the Sugar Bowl", now + 66 * H, "Notre Dame", "LSU", "Notre Dame", 2.5, "SCHEDULED"),
 ];
 export const MEMBERS = ["Andrew", "Curt", "Dewitt", "Jake", "Logan", "Nissan", "Robert"];
-const pick = (i, gm) => ({ team: (i + gm.id.length) % 2 ? gm.home : gm.away, mode: i % 3 ? "ATS" : "SU", ...(i === 2 && gm.id === "b4" ? { lock: true, mode: "ATS" } : {}) });
+// b2: everyone took the same team (the scoreboard's unanimous wash).
+const pick = (i, gm) => ({ team: gm.id === "b2" ? gm.home : (i + gm.id.length) % 2 ? gm.home : gm.away, mode: gm.id === "b2" || i % 3 ? "ATS" : "SU", ...(i === 2 && gm.id === "b4" ? { lock: true, mode: "ATS" } : {}) });
 const W1 = GAMES.filter((x) => x.windowId === "W1");
 export const ALLPICKS = { games: W1.map((x) => x.id), picks: Object.fromEntries(MEMBERS.map((m, i) => [m, Object.fromEntries(W1.map((x) => [x.id, pick(i, x)]))])) };
 export const STANDINGS = { rows: MEMBERS.map((m, i) => ({ manager: m, overall: [6, 14, 12, 4, 3, 14, 8][i], picks: 0, ticket: 0, windows: { W1: [6, 14, 12, 4, 3, 14, 8][i] }, live: [0, 2, 0, 2, 0, 0, 2][i], chance: [8, 12, 30, 5, 3, 33, 9][i], top3Chance: 50, move: 0, maxRemaining: 60, alive: { first: true, top3: true }, tbGuessW: { W1: 40 + i }, tbW: { W1: Math.abs(40 + i - 51) } })), payouts: {} };
