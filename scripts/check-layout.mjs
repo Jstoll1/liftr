@@ -73,6 +73,16 @@ function audit(spec) {
       if (spec.debug) out.push({ check: "debug", el: sel.list, text: `h ${Math.round(h)} need ${Math.round(need)}` });
       if (h - need > 14) { out.push({ check: "dead space", el: `${sel.list} ${sel.row}`, text: `a row ${Math.round(h)}px for ${Math.round(need)}px of content` }); break; } }
   }
+  // Spill: a logo, pill or text inside a cell that runs past the cell's edge
+  // or over a neighbor in it (Dec 29: All Picks on a 10-game week, logos
+  // over pills; a test with 5 games and no logos had passed it).
+  for (const sel of spec.fit || []) for (const cell of scope.querySelectorAll(sel)) {
+    if (!shown(cell)) continue; const cr = cell.getBoundingClientRect(), kids = [...cell.querySelectorAll("img, span, em, b, i, strong")].filter((k) => shown(k) && !k.querySelector("img, span, em, b, i, strong"));
+    const bad = kids.find((k) => { const r = k.getBoundingClientRect(); return r.left < cr.left - 2 || r.right > cr.right + 2; });
+    if (bad) { out.push({ check: "spills out of its cell", el: `${sel} ${label(bad)}`, text: txt(cell) || (bad.tagName === "IMG" ? "logo" : "") }); break; }
+    const ov = kids.find((a, i) => kids.slice(i + 1).some((b2) => { if (a.contains(b2) || b2.contains(a)) return false; const r1 = a.getBoundingClientRect(), r2 = b2.getBoundingClientRect(), w = Math.min(r1.right, r2.right) - Math.max(r1.left, r2.left), h = Math.min(r1.bottom, r2.bottom) - Math.max(r1.top, r2.top); return w > 3 && h > 3 && !/absolute/.test(getComputedStyle(a).position) && !/absolute/.test(getComputedStyle(b2).position); }));
+    if (ov) { out.push({ check: "overlap in a cell", el: `${sel} ${label(ov)}`, text: txt(cell) || "logo" }); break; }
+  }
   for (const sel of spec.cells || []) {
     for (const cell of scope.querySelectorAll(sel)) {
       if (!shown(cell) || (spec.uniform || []).some((u) => cell.closest(u.list))) continue;
@@ -102,7 +112,11 @@ function audit(spec) {
 async function mockApp(page) {
   // Playwright tries the newest route first: the catch all goes in first.
   await page.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
-  await page.route(/espncdn\.com|wikimedia|googleapis|gstatic/, (r) => r.fulfill({ status: 204, body: "" }));
+  await page.route(/wikimedia|googleapis|gstatic/, (r) => r.fulfill({ status: 204, body: "" }));
+  // Team logos drawn in real logo shapes (wide, tall, square), so a layout
+  // is judged with logos in it, not empty boxes or text fallbacks.
+  const SH = [[120, 60], [60, 120], [100, 100], [140, 50], [90, 110]]; let lgN = 0;
+  await page.route(/espncdn\.com/, (r) => { const [w, h] = SH[lgN++ % SH.length]; r.fulfill({ contentType: "image/svg+xml", body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="6" fill="#b22"/></svg>` }); });
   // A bowl logo, wide on purpose (real ones run 3:1): the scorebug's slot must hold it.
   await page.route(/upload\.wikimedia\.org\/layout-bowl/, (r) => r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" rx="6" fill="#c8102e"/></svg>' }));
   await page.route(/site\.api\.espn\.com.*nfl\/scoreboard|nfl-scoreboard/, (r) => r.fulfill({ json: F.NFL_BOARD }));
@@ -136,6 +150,9 @@ const SCREENS = [
     uniform: [{ list: "#bbx-sh .bbw-st", row: "li" }], cells: ["#bbx-sh .bbw-st li", "#bbx-sh .bbw-ob button"] },
   { name: "Bowl Blitz What If overall", app: true, go: async (p) => { await nav(p, "Scores", "#bbx [data-bbwhatif]"); await p.click("#bbx [data-bbwhatif]"); await p.waitForTimeout(600); await p.click('#bbx-sh [data-wirace="ALL"]'); await p.waitForTimeout(600); }, root: "#bbx-sh", must: "#bbx-sh .bbw-st",
     uniform: [{ list: "#bbx-sh .bbw-st", row: "li" }], cells: ["#bbx-sh .bbw-st li"] },
+  // All Picks on a full week (10 games, CFP tags, a lock), logos drawn.
+  { name: "Bowl Blitz all picks", app: true, go: async (p) => { await nav(p, "Scores", "#bbx .all-picks-toggle"); await p.evaluate(() => [...document.querySelectorAll("#bbx .all-picks-toggle")].find((b) => /ALL PICKS/i.test(b.textContent))?.click()); await p.waitForTimeout(800); }, root: "#bbx .bb-apw", must: "#bbx .bb-apt td.pick-cell",
+    fit: ["#bbx .bb-apt td.pick-cell", "#bbx .bb-apt th"] },
   { name: "Live visits", app: false, url: "/live/", go: async (p) => { await p.waitForTimeout(3000); }, root: ".feed", must: ".feed .sess",
     cells: [".sess .sh", ".di-r"] },
 ];
@@ -144,7 +161,8 @@ const fails = [];
 const browser = await chromium.launch();
 for (const sc of SCREENS) {
   for (const theme of sc.app ? ["retro", "pro"] : ["live"]) {
-    const ctx = await browser.newContext({ ...devices["iPhone 13"], deviceScaleFactor: 1 });
+    // No service worker: it fetches logos itself, past the routes, so half came back broken.
+    const ctx = await browser.newContext({ ...devices["iPhone 13"], deviceScaleFactor: 1, serviceWorkers: "block" });
     await ctx.addInitScript(({ theme, app }) => {
       try { if (app) { localStorage.setItem("brochiefs_me_v1", "Dewitt"); localStorage.setItem("bb_rules_seen", "1"); localStorage.setItem("brochiefs_theme_v1", theme === "pro" ? "pro" : "retro"); } else { sessionStorage.setItem("brochiefs_live_key", "x"); } } catch {}
     }, { theme, app: sc.app });
@@ -158,7 +176,7 @@ for (const sc of SCREENS) {
     try { await page.waitForSelector(sc.must || sc.root, { timeout: 8000 }); } catch {}
     // Animations finished, not disabled, so the check sees what a phone sees.
     await page.waitForTimeout(800);
-    const got = await page.evaluate(audit, { root: sc.root, allow: ALLOW_CUT, uniform: sc.uniform, cells: sc.cells, debug: !!process.env.LAYOUT_DEBUG });
+    const got = await page.evaluate(audit, { root: sc.root, allow: ALLOW_CUT, uniform: sc.uniform, cells: sc.cells, fit: sc.fit, debug: !!process.env.LAYOUT_DEBUG });
     if (!(await page.$(sc.must || sc.root))) { got.push({ check: "screen did not render", el: sc.must || sc.root, text: "the check needs its content on screen" }); if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${process.env.LAYOUT_SHOTS}/${sc.name.replace(/\W+/g, "-")}-${theme}.png` }); }
     // LAYOUT_ALL=dir saves every screen, for the written critique.
     if (process.env.LAYOUT_ALL) await page.screenshot({ path: `${process.env.LAYOUT_ALL}/${sc.name.replace(/\W+/g, "-")}-${theme}.png`, fullPage: true });
