@@ -73,6 +73,14 @@ function audit(spec) {
       if (spec.debug) out.push({ check: "debug", el: sel.list, text: `h ${Math.round(h)} need ${Math.round(need)}` });
       if (h - need > 14) { out.push({ check: "dead space", el: `${sel.list} ${sel.row}`, text: `a row ${Math.round(h)}px for ${Math.round(need)}px of content` }); break; } }
   }
+  // Taps land: a control's center must be the control, not something over it
+  // or a parent that swallows taps (Dec 30: the leaderboard's sort headers
+  // sat in a row set to ignore taps, so none of them sorted).
+  for (const sel of spec.taps || []) for (const el of document.querySelectorAll(sel)) {
+    if (!shown(el)) continue; const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue;
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!(top === el || el.contains(top))) { out.push({ check: "tap does not reach it", el: label(el), text: `${txt(el)} (covered by ${top ? label(top) : "nothing"})` }); break; }
+  }
   // Headers stay on one line (Dec 29: the PTS sort arrow wrapped under its
   // label and pushed it up into the clip).
   for (const sel of spec.oneLine || []) for (const el of scope.querySelectorAll(sel)) {
@@ -161,7 +169,7 @@ const SCREENS = [
   { name: "Bowl Blitz scores", app: true, go: async (p) => { await nav(p, "Scores", "#bbx .scorebug"); }, root: "#bbx", must: "#bbx .scorebug",
     uniform: [{ list: "#bbx .rankings-list", row: ".ranking-row:not(.rank-hd):not(.bb-out)" }], cells: ["#bbx .scorebug", "#bbx .ranking-row:not(.rank-hd)"],
     align: [{ in: "#bbx .scorebug", a: ".bug-head .stake", b: ".bug-row:last-child .bug-score", edge: "right" }, { in: "#bbx .scorebug", a: ".bug-row:first-child .bug-score", b: ".bug-row:last-child .bug-score", edge: "right" }],
-    fit: ["#bbx .scorebug .bug-head"], oneLine: ["#bbx .rank-hd .lb-sort", "#bbx .rank-hd .rank-wp b", "#bbx .lb-head .section-heading"] },
+    fit: ["#bbx .scorebug .bug-head"], oneLine: ["#bbx .rank-hd .lb-sort", "#bbx .rank-hd .rank-wp b", "#bbx .lb-head .section-heading"], taps: ["#bbx [data-bbsort]", "#bbx [data-bbwhatif]", "#bbx [data-bbswin]"] },
   { name: "Bowl Blitz picks", app: true, go: async (p) => { await nav(p, "Picks", "#bbx .game-card"); }, root: "#bbx", must: "#bbx .game-card",
     cells: ["#bbx .game-card .hz-tm", "#bbx .tiebreaker-card"] },
   // What If on a W1 tie at the top (Curt and Nissan at 14) that the final W1 tiebreaker settles.
@@ -171,10 +179,10 @@ const SCREENS = [
     uniform: [{ list: "#bbx-sh .bbw-st", row: "li" }], cells: ["#bbx-sh .bbw-st li"] },
   // All Picks on a full week (10 games, CFP tags, a lock), logos drawn.
   { name: "Bowl Blitz all picks", app: true, go: async (p) => { await nav(p, "Scores", "#bbx .all-picks-toggle"); await p.evaluate(() => [...document.querySelectorAll("#bbx .all-picks-toggle")].find((b) => /ALL PICKS/i.test(b.textContent))?.click()); await p.waitForTimeout(800); }, root: "#bbx .bb-apw", must: "#bbx .bb-apt td.pick-cell",
-    fit: ["#bbx .bb-apt td.pick-cell", "#bbx .bb-apt th"] },
+    fit: ["#bbx .bb-apt td.pick-cell", "#bbx .bb-apt th"], taps: ["#bbx [data-bbapsort]"] },
   // The Pot's breakdown: every number column under its header.
   { name: "Bowl Blitz pot", app: true, go: async (p) => { await nav(p, "Scores", "#payouts-toggle"); await p.evaluate(() => { const t = document.getElementById("payouts-toggle"); if (t && t.getAttribute("aria-expanded") !== "true") t.click(); }); await p.waitForTimeout(800); }, root: "#bbx .pot-bb", must: "#bbx .bbp-t .pot-row",
-    align: [3, 4, 5, 6, 7].map((n) => ({ in: "#bbx .bbp-t", a: `.pot-row.head > :nth-child(${n})`, b: `.pot-row:not(.head) > :nth-child(${n})`, edge: "right" })) },
+    align: [3, 4, 5, 6, 7].map((n) => ({ in: "#bbx .bbp-t", a: `.pot-row.head > :nth-child(${n})`, b: `.pot-row:not(.head) > :nth-child(${n})`, edge: "right" })), taps: ["#bbx [data-bbpsort]"] },
   // The pick sheet: a week that has kicked off (W1 here), picks of every kind.
   { name: "Bowl Blitz pick sheet", app: true, go: async (p) => { await nav(p, "Picks", "#bbx [data-bbwin]"); await p.click('#bbx [data-bbwin="W1"]'); await p.waitForTimeout(800); }, root: "#bbx .ps", must: "#bbx .ps-r",
     fit: ["#bbx .ps-r"], oneLine: ["#bbx .ps-pk b", "#bbx .ps-st", "#bbx .ps-h span", "#bbx .ps-by"], uniform: [{ list: "#bbx .ps", row: ".ps-r" }], align: [{ in: "#bbx .ps", a: ".ps-r:first-of-type .ps-pts", b: ".ps-r:last-of-type .ps-pts", edge: "right" }, { in: "#bbx .ps", a: ".ps-r:first-of-type .ps-pts", b: ".ps-r:last-of-type .ps-pts", edge: "left" }, { in: "#bbx .ps", a: ".ps-r:first-of-type .ps-vs", b: ".ps-r:last-of-type .ps-vs", edge: "left" }, { in: "#bbx .ps", a: ".ps-r:first-of-type .ps-st", b: ".ps-r:last-of-type .ps-st", edge: "right" }] },
@@ -204,7 +212,7 @@ for (const sc of SCREENS) {
     // Fonts first: measured before the pixel font arrived, text was narrower
     // than on a phone and cut names passed (Dec 30, the pick sheet).
     await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 300))));
-    const got = await page.evaluate(audit, { root: sc.root, allow: ALLOW_CUT, uniform: sc.uniform, cells: sc.cells, fit: sc.fit, align: sc.align, oneLine: sc.oneLine, debug: !!process.env.LAYOUT_DEBUG });
+    const got = await page.evaluate(audit, { root: sc.root, allow: ALLOW_CUT, uniform: sc.uniform, cells: sc.cells, fit: sc.fit, align: sc.align, oneLine: sc.oneLine, taps: sc.taps, debug: !!process.env.LAYOUT_DEBUG });
     if (!(await page.$(sc.must || sc.root))) { got.push({ check: "screen did not render", el: sc.must || sc.root, text: "the check needs its content on screen" }); if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${process.env.LAYOUT_SHOTS}/${sc.name.replace(/\W+/g, "-")}-${theme}.png` }); }
     // LAYOUT_ALL=dir saves every screen, for the written critique.
     if (process.env.LAYOUT_ALL) await page.screenshot({ path: `${process.env.LAYOUT_ALL}/${sc.name.replace(/\W+/g, "-")}-${theme}.png`, fullPage: true });
