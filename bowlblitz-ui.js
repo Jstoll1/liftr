@@ -2228,10 +2228,20 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // opens (a phone asleep overnight read as "not refreshed in 417 min").
   const WDR = { at: Date.now() + 150e3 };
   const wdSettle = () => { WDR.at = Date.now() + 150e3; };
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { wdSettle(); bbPoll(); } });
+  // Waking up: iOS can bring a frozen page back without a visibility event
+  // (from the back/forward cache, or a tab asleep overnight), so a restored
+  // page and a focused window wake the board too.
+  const wdWake = () => { if (document.hidden) return; wdSettle(); bbPoll(); };
+  document.addEventListener("visibilitychange", wdWake);
+  addEventListener("pageshow", wdWake); addEventListener("focus", wdWake);
   // Ten seconds out of step with the 20-second refresh, never in the same instant.
   setTimeout(() => setInterval(async () => {
     if (document.hidden || !document.getElementById("bbx") || document.getElementById("bbx-sh")) return wdSettle();
+    // A gap of minutes since this check last ran means the phone froze the
+    // page (asleep, in the background): that is a wake, not a stale board.
+    // Dec 30: "not refreshed in 539 min; last: none ran" was reported the
+    // moment a phone woke, before the refresh had a turn.
+    { const now0 = Date.now(), gap = now0 - (WD.tick || now0); WD.tick = now0; if (gap > 150e3) { wdSettle(); bbPoll(); return; } }
     if (Date.now() < WDR.at) return;
     const on = S.games.filter((g) => g.espnId && (g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && started(g) && Date.now() - Date.parse(g.kickoff) < 6 * 3600e3)));
     if (!on.length) { WD.miss = {}; return; }
