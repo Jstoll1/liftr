@@ -76,8 +76,12 @@ function audit(spec) {
   // Headers stay on one line (Dec 29: the PTS sort arrow wrapped under its
   // label and pushed it up into the clip).
   for (const sel of spec.oneLine || []) for (const el of scope.querySelectorAll(sel)) {
-    if (!shown(el)) continue; const lh = parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.3, rects = [...el.getClientRects()], h = el.scrollHeight;
-    if (h > lh * 1.6 + 2) { out.push({ check: "wrapped onto two lines", el: label(el), text: txt(el) }); break; }
+    if (!shown(el)) continue;
+    // Count the text's lines: rects of its text whose tops sit a line apart.
+    const fs = parseFloat(getComputedStyle(el).fontSize) || 12, tops = []; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); for (const r of rg.getClientRects()) if (r.width > 1) tops.push(r.top + r.height / 2); }
+    const lines = tops.sort((x, y) => x - y).reduce((a, t) => (a.length && t - a[a.length - 1] < fs * 0.8 ? a : [...a, t]), []);
+    if (lines.length > 1) { out.push({ check: "wrapped onto two lines", el: label(el), text: txt(el) }); break; }
   }
   // Alignment: inside each box, elements that must share an edge (Dec 29:
   // the points pill sat 10px in from the score's right edge on lock games).
@@ -157,7 +161,7 @@ const SCREENS = [
   { name: "Bowl Blitz scores", app: true, go: async (p) => { await nav(p, "Scores", "#bbx .scorebug"); }, root: "#bbx", must: "#bbx .scorebug",
     uniform: [{ list: "#bbx .rankings-list", row: ".ranking-row:not(.rank-hd):not(.bb-out)" }], cells: ["#bbx .scorebug", "#bbx .ranking-row:not(.rank-hd)"],
     align: [{ in: "#bbx .scorebug", a: ".bug-head .stake", b: ".bug-row:last-child .bug-score", edge: "right" }, { in: "#bbx .scorebug", a: ".bug-row:first-child .bug-score", b: ".bug-row:last-child .bug-score", edge: "right" }],
-    fit: ["#bbx .scorebug .bug-head"], oneLine: ["#bbx .rank-hd .lb-sort", "#bbx .rank-hd .rank-wp b"] },
+    fit: ["#bbx .scorebug .bug-head"], oneLine: ["#bbx .rank-hd .lb-sort", "#bbx .rank-hd .rank-wp b", "#bbx .lb-head .section-heading"] },
   { name: "Bowl Blitz picks", app: true, go: async (p) => { await nav(p, "Picks", "#bbx .game-card"); }, root: "#bbx", must: "#bbx .game-card",
     cells: ["#bbx .game-card .hz-tm", "#bbx .tiebreaker-card"] },
   // What If on a W1 tie at the top (Curt and Nissan at 14) that the final W1 tiebreaker settles.
