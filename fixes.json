@@ -784,6 +784,13 @@
       "at": 1798565410000,
       "commit": "c0de6f62",
       "note": "The # header sorted by place, the same order as the default points sort, so a tap moved nothing; # now is the points sort and a tap flips it"
+    },
+    {
+      "k": "stale-data",
+      "match": "last: none ran",
+      "at": 1798671526000,
+      "commit": "3e61550c",
+      "note": "A phone waking from sleep (timers frozen for hours) was judged before any refresh ran; a gap of minutes between watchdog checks now counts as a wake (refresh, then a grace period), and pageshow and focus wake the board too"
     }
   ]
 }
