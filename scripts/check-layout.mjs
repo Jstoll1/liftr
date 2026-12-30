@@ -171,6 +171,9 @@ const SCREENS = [
   // The Pot's breakdown: every number column under its header.
   { name: "Bowl Blitz pot", app: true, go: async (p) => { await nav(p, "Scores", "#payouts-toggle"); await p.evaluate(() => { const t = document.getElementById("payouts-toggle"); if (t && t.getAttribute("aria-expanded") !== "true") t.click(); }); await p.waitForTimeout(800); }, root: "#bbx .pot-bb", must: "#bbx .bbp-t .pot-row",
     align: [3, 4, 5, 6, 7].map((n) => ({ in: "#bbx .bbp-t", a: `.pot-row.head > :nth-child(${n})`, b: `.pot-row:not(.head) > :nth-child(${n})`, edge: "right" })) },
+  // The pick sheet: a week that has kicked off (W1 here), picks of every kind.
+  { name: "Bowl Blitz pick sheet", app: true, go: async (p) => { await nav(p, "Picks", "#bbx [data-bbwin]"); await p.click('#bbx [data-bbwin="W1"]'); await p.waitForTimeout(800); }, root: "#bbx .ps", must: "#bbx .ps-r",
+    fit: ["#bbx .ps-r"], oneLine: ["#bbx .ps-pk b", "#bbx .ps-st", "#bbx .ps-h span"], align: [{ in: "#bbx .ps", a: ".ps-r:first-of-type .ps-pts", b: ".ps-r:last-of-type .ps-pts", edge: "right" }, { in: "#bbx .ps", a: ".ps-r:first-of-type .ps-vs", b: ".ps-r:last-of-type .ps-vs", edge: "left" }, { in: "#bbx .ps", a: ".ps-r:first-of-type .ps-st", b: ".ps-r:last-of-type .ps-st", edge: "right" }] },
   { name: "Live visits", app: false, url: "/live/", go: async (p) => { await p.waitForTimeout(3000); }, root: ".feed", must: ".feed .sess",
     cells: [".sess .sh", ".di-r"] },
 ];
