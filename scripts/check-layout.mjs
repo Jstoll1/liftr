@@ -46,7 +46,7 @@ function audit(spec) {
   for (const el of scope.querySelectorAll("*")) {
     if (!shown(el) || spec.allow.some((s) => el.closest(s))) continue;
     const c = getComputedStyle(el), clamp = c.webkitLineClamp && c.webkitLineClamp !== "none";
-    const cutX = c.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1;
+    const cutX = c.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth; // strict: 1px over already shows an ellipsis ("Oreg…" at 51/50, Dec 30)
     const cutY = clamp && el.scrollHeight > el.clientHeight + 2;
     if ((cutX || cutY) && txt(el)) { const k = `cut|${label(el)}|${txt(el)}`; if (!seen.has(k)) { seen.add(k); out.push({ check: "cut off text", el: label(el), text: txt(el) }); } }
   }
@@ -197,6 +197,9 @@ for (const sc of SCREENS) {
     try { await page.waitForSelector(sc.must || sc.root, { timeout: 8000 }); } catch {}
     // Animations finished, not disabled, so the check sees what a phone sees.
     await page.waitForTimeout(800);
+    // Fonts first: measured before the pixel font arrived, text was narrower
+    // than on a phone and cut names passed (Dec 30, the pick sheet).
+    await page.evaluate(() => document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 300))));
     const got = await page.evaluate(audit, { root: sc.root, allow: ALLOW_CUT, uniform: sc.uniform, cells: sc.cells, fit: sc.fit, align: sc.align, oneLine: sc.oneLine, debug: !!process.env.LAYOUT_DEBUG });
     if (!(await page.$(sc.must || sc.root))) { got.push({ check: "screen did not render", el: sc.must || sc.root, text: "the check needs its content on screen" }); if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: `${process.env.LAYOUT_SHOTS}/${sc.name.replace(/\W+/g, "-")}-${theme}.png` }); }
     // LAYOUT_ALL=dir saves every screen, for the written critique.
