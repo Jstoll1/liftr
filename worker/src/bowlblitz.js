@@ -374,7 +374,11 @@ export function playoffRatings(games, bracket) {
 //   a lock on one spread pick when the window allows one and they haven't
 //   used it. A game that kicked off with no pick scores nothing, as it does.
 // Also, per member, how each open game's result moves their chance.
-export function simulate(entries0, games, cfg, now, n = 4000, rnd = Math.random) {
+// force (What If's future, Dec 31): { member, windows: ["W3", "W4"], bracket }
+// plays the contest as if that member's picks in those weeks all hit (the
+// covering side, against the spread) and, with bracket, as if every team in
+// their bracket wins its game. Everyone else as usual.
+export function simulate(entries0, games, cfg, now, n = 4000, rnd = Math.random, force = null) {
   const entries = publicEntries(entries0, games, now), members = Object.keys(entries); if (!members.length) return null;
   const br = cfg.titleTicket?.bracket || [], bySeed = new Map(br.map((x) => [x.seed, x.team]));
   const norm = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
@@ -426,6 +430,10 @@ export function simulate(entries0, games, cfg, now, n = 4000, rnd = Math.random)
           const t = { ...g, home, away, favorite: fav, frozenSpread: ln, spread: ln, mktFav: fav, mktSpread: ln };
           res = finalOf(t, ln + 16.5 * norm(), TOTAL + TOTAL_SD * norm()); done.set(g.id, res);
         }
+        // Forced: their bracket's team for this slot wins it (scores swapped).
+        const fT = force?.bracket && entries[force.member]?.ticket?.path?.[k];
+        if (fT && sides.includes(fT) && res && res.status !== undefined) { const wn = res.homeScore > res.awayScore ? res.home : res.away; if (wn !== fT && g && g.status !== "FINAL") { res = { ...res, homeScore: res.awayScore, awayScore: res.homeScore }; done.set(g.id, res); } }
+        else if (fT && sides.includes(fT) && !res) { wins[k] = fT; if (g && !slotG[k]) slotG[k] = g.id; continue; }
         wins[k] = res ? (res.homeScore > res.awayScore ? res.home : res.away) : sides[rnd() < 0.5 ? 0 : 1];
         if (g && !slotG[k]) slotG[k] = g.id;
       }
@@ -445,6 +453,8 @@ export function simulate(entries0, games, cfg, now, n = 4000, rnd = Math.random)
         else picks[g.id] = { team: u < h[1] ? fav : dog, mode: "SU" };
       }
       for (const w of lockFree) { const l = atsNew[w]; if (l?.length && rnd() < pLock) { const id = l[Math.floor(rnd() * l.length)]; picks[id] = { ...picks[id], lock: true }; } }
+      // Forced: every pick of theirs in those weeks hits, on the covering side.
+      if (force && m === force.member) for (const g of gs) { if (!(force.windows || []).includes(g.windowId) || !g.home || !g.away || g.status === "VOID") continue; const k = resultKey(g, g); if (!k) continue; const fav = g.favorite || g.home, dog = fav === g.home ? g.away : g.home; picks[g.id] = { team: k === "fc" || k === "push" ? fav : k === "hw" ? g.home : k === "aw" ? g.away : dog, mode: k === "hw" || k === "aw" ? "SU" : "ATS", ...(picks[g.id]?.lock ? { lock: true } : {}) }; }
       ent[m] = { ...e, picks };
     }
     const rows = standings(ent, gs, cfg, later).rows;
@@ -1013,6 +1023,20 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
     const text = String(body?.text || "").trim().slice(0, 600); if (!text) return json({ error: "Type a question" }, 400, cors);
     const l = (await KV.get(`${BB}:questions`, "json")) || []; l.push({ at: now, m, text }); await KV.put(`${BB}:questions`, JSON.stringify(l.slice(-200)));
     return json({ ok: true }, 200, noStore);
+  }
+  // What If's future (Dec 31): your chance if your picks in later weeks all
+  // hit and/or your bracket comes in, against the board's chance now.
+  if (path === "/whatif-future") {
+    const m = String(body?.manager || ""); if (!managers.includes(m)) return json({ error: "Who?" }, 400, cors);
+    const wins = (Array.isArray(body?.windows) ? body.windows : []).filter((w) => (cfg.windows || []).some((x) => x.id === w)).slice(0, 4), bracket = !!body?.bracket;
+    const finals = games.filter((g) => g.status === "FINAL").length, ck = `${BB}:wf:${m}:${wins.join("+")}:${bracket ? 1 : 0}:${finals}`;
+    const hit = await KV.get(ck, "json"); if (hit) return json(hit, 200, noStore);
+    const out = new Set(cfg.optOut || []), all = Object.fromEntries(Object.entries(await loadAll()).filter(([x]) => !out.has(x)));
+    if (!all[m]) return json({ error: "Not playing" }, 400, cors);
+    const sim = await KV.get(`${BB}:sim`, "json"), r = simulate(all, games, cfg, now, 1500, seeded(hashStr(ck)), { member: m, windows: wins, bracket });
+    const res = { manager: m, windows: wins, bracket, chance: r?.win?.[m] ?? null, top3: r?.top3?.[m] ?? null, base: sim?.win?.[m] ?? null, baseTop3: sim?.top3?.[m] ?? null };
+    await KV.put(ck, JSON.stringify(res), { expirationTtl: 1800 });
+    return json(res, 200, noStore);
   }
   if (path === "/whatif") {
     return json(whatIfPick(await loadAll(), games, cfg, now, body?.outcomes || {}), 200, noStore);
