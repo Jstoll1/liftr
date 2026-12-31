@@ -169,7 +169,7 @@ const SCREENS = [
   { name: "Bowl Blitz scores", app: true, go: async (p) => { await nav(p, "Scores", "#bbx .scorebug"); }, root: "#bbx", must: "#bbx .scorebug",
     uniform: [{ list: "#bbx .rankings-list", row: ".ranking-row:not(.rank-hd):not(.bb-out)" }], cells: ["#bbx .scorebug", "#bbx .ranking-row:not(.rank-hd)"],
     align: [{ in: "#bbx .scorebug", a: ".bug-head .stake", b: ".bug-row:last-child .bug-score", edge: "right" }, { in: "#bbx .scorebug", a: ".bug-row:first-child .bug-score", b: ".bug-row:last-child .bug-score", edge: "right" }],
-    fit: ["#bbx .scorebug .bug-head"], oneLine: ["#bbx .rank-hd .lb-sort", "#bbx .rank-hd .rank-wp b", "#bbx .lb-head .section-heading"], taps: ["#bbx [data-bbsort]", "#bbx [data-bbwhatif]", "#bbx [data-bbswin]"] },
+    fit: ["#bbx .scorebug .bug-head"], oneLine: ["#bbx .rank-hd .lb-sort", "#bbx .rank-hd .rank-wp b", "#bbx .lb-head .section-heading", "#bbx .bbtb-g", "#bbx .bbtb-r"], taps: ["#bbx [data-bbsort]", "#bbx [data-bbwhatif]", "#bbx [data-bbswin]"] },
   { name: "Bowl Blitz picks", app: true, go: async (p) => { await nav(p, "Picks", "#bbx .game-card"); }, root: "#bbx", must: "#bbx .game-card",
     cells: ["#bbx .game-card .hz-tm", "#bbx .tiebreaker-card"] },
   // What If on a W1 tie at the top (Curt and Nissan at 14) that the final W1 tiebreaker settles.
