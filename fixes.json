@@ -791,6 +791,13 @@
       "at": 1798671526000,
       "commit": "3e61550c",
       "note": "A phone waking from sleep (timers frozen for hours) was judged before any refresh ran; a gap of minutes between watchdog checks now counts as a wake (refresh, then a grace period), and pageshow and focus wake the board too"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".pick-cell-logo",
+      "at": 1798716573000,
+      "commit": "f33f1663",
+      "note": "A pick in the Bowl Blitz All Picks table opens its game (a tap on the logo did nothing)"
     }
   ]
 }
