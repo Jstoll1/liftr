@@ -289,6 +289,16 @@ test("Win chances: sum to 100, the leader with a locked-in edge is favored, a li
   assert.ok(Math.abs(tot - 100) < 0.5, `results sum ${tot}`);
   assert.ok(br.dw[1] > (br.fc?.[1] ?? 0));
 });
+test("What If future (Dec 31): forcing a member's picks in a week to hit raises their chance", async () => {
+  const { simulate } = await import("../src/bowlblitz.js");
+  const mk = (seed) => { let x = seed; return () => ((x = (x * 16807) % 2147483647) / 2147483647); };
+  const g = (id, w, k) => ({ id, windowId: w, round: "BOWL", name: id, kickoff: k, home: "H" + id, away: "A" + id, favorite: "H" + id, spread: 3.5, frozenSpread: 3.5, status: "SCHEDULED", homeScore: null, awayScore: null });
+  const games = [g("a", "W1", "2026-12-19T17:00:00Z"), g("b", "W2", "2026-12-30T17:00:00Z"), g("c", "W2", "2026-12-31T17:00:00Z")];
+  const entries = { Jake: { picks: { a: { team: "Ha", mode: "ATS" } } }, Curt: { picks: { a: { team: "Aa", mode: "ATS" } } }, Logan: { picks: { a: { team: "Ha", mode: "SU" } } } };
+  const now = Date.parse("2026-12-20T00:00:00Z");
+  const base = simulate(entries, games, cfg, now, 600, mk(5)).win.Jake, forced = simulate(entries, games, cfg, now, 600, mk(5), { member: "Jake", windows: ["W2"] }).win.Jake;
+  assert.ok(forced > base + 5, `forced ${forced} vs base ${base}`);
+});
 test("Fill counts show how many games each card has, never which side", async () => {
   const { fillCounts } = await import("../src/bowlblitz.js");
   const games = [{ id: "a", windowId: "W1", home: "H", away: "A" }, { id: "b", windowId: "W1", home: "H", away: "A" }];
