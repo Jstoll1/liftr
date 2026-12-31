@@ -1905,6 +1905,17 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       case "bb-whatif-root": return ["Set a What If result from Root for", d];
       case "bb-whatif-try": return ["Showed a winning scenario in What If", d ? `for ${name(d)}` : ""];
       case "bb-whatif-clear": return ["Cleared What If", d ? `${d} result${d === "1" ? "" : "s"}` : ""];
+      // Sorting, the outlook, the late pass and the newer What If taps (Dec 31:
+      // "Bb lb sort" showed raw on Dewitt's visit).
+      case "bb-lb-sort": case "bb-ap-sort": case "bb-pot-sort": { const [k, dir] = String(d).split(" "), col = { place: "#", name: "player", live: "live points", wp: "win %", wk: "week points", pts: "points", tb: "tiebreaker", rec: "record", hit: "hit %", won: "weeks won", earned: "money earned" }[k] || (String(k).startsWith("g:") ? "a game's picks" : k || "a column"); return [`Sorted ${e.k === "bb-lb-sort" ? "the leaderboard" : e.k === "bb-ap-sort" ? "All Picks" : "the Pot"} by ${col}`, /up|^1$/.test(dir || "") ? "lowest first" : ""]; }
+      case "bb-whatif-best": return ["Set the best path in What If", d ? `for ${name(d)}` : ""];
+      case "bb-whatif-race": return [`Switched What If to ${d === "ALL" ? "overall" : `the ${d} prize`}`, ""];
+      case "bb-outlook": return ["Read Your outlook", d && d !== "ok" ? `(not ready: ${d})` : ""];
+      case "bb-fold-ol": return [/open/.test(d) ? "Opened Your outlook" : "Closed Your outlook", ""];
+      case "bb-pass-shown": return ["Saw the one-time pass pop-up", d];
+      case "bb-pass-go": return ["Went to make picks on the one-time pass", d];
+      case "bb-pass-later": return ["Put off the one-time pass", d];
+      case "bb-pass-done": return ["Submitted picks on the one-time pass", d];
       case "bb-whatif-all": return [d === "open" ? "Showed everyone in What If" : "Showed the top 3 in What If", ""];
       case "bb-whatif-who": return ["Switched What If's path to", d ? name(d) : ""];
       case "bb-h2h-open": return ["Opened Bowl Blitz head to head", d ? d.split(" vs ").map(name).join(" vs ") : ""];
