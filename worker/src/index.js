@@ -459,7 +459,7 @@ const app = {
     }
     // A bowl's logo for the gamecast, found once on Wikipedia and cached.
     if (url.pathname === "/bowl-logo" && request.method === "GET") {
-      const got = await bowlLogo(env, url.searchParams.get("name") || "");
+      const got = await bowlLogo(env, url.searchParams.get("name") || "", url.searchParams.get("vector") === "1");
       return json({ url: got?.url || null, title: got?.title || null }, 200, { ...corsHeaders, "Cache-Control": `public, max-age=${got ? 86400 : 3600}` });
     }
     // About a bowl, for the gamecast's bowl sheet: from its Wikipedia article.
