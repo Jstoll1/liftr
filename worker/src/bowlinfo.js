@@ -13,7 +13,9 @@ const WIKI = "https://en.wikipedia.org/w/api.php";
 // seasons or a stadium.
 export function pickTitle(j) {
   const pages = Object.values(j?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
-  return pages.find((p) => /bowl|classic|playoff|championship/i.test(p.title) && !/^List of|stadium|season$/i.test(p.title))?.title || null;
+  // Never one year's game ("2026 Rose Bowl"): the bowl's own article has its
+  // history (Jan 1: the Rose Bowl read "Since 2026" and one winner).
+  return pages.find((p) => /bowl|classic|playoff|championship/i.test(p.title) && !/^List of|stadium|season$/i.test(p.title) && !/^\d{4}(–\d{2,4})?\s/.test(p.title))?.title || null;
 }
 
 // Wiki markup to plain text: links, refs, templates, bold, breaks.
@@ -151,7 +153,7 @@ async function espnIds(env) {
 
 export async function bowlInfo(env, name, teams = [], chat = null) {
   const q = bowlQuery(name); if (!q || !/bowl|classic|playoff|championship/i.test(q)) return null;
-  const key = `bowlinfo:v1:${q.toLowerCase()}`;
+  const key = `bowlinfo:v2:${q.toLowerCase()}`;
   let info = null;
   try { info = await env.LIFTR_KV?.get(key, "json"); } catch {}
   if (!info) {
