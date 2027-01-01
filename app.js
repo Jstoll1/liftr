@@ -1,3 +1,6 @@
+// A playoff bowl's full ESPN name, shortened for the About the bowl title:
+// "CFP Quarterfinal at the Rose Bowl Game Pres. by Prudential" -> "Rose Bowl Game".
+function bwiShort(n) { return String(n || "").replace(/^.*?\bat the\s+/i, "").replace(/\s+(presented|powered|pres\.?) by .*$/i, "").trim() || String(n || ""); }
 // Arrived via brochiefs.com/admin: set before anything else runs.
 window.__adminEntry = /[?&]admin(=|&|$)/.test(location.search) || location.hash === "#admin";
 // Live hosts the slate editor in a frame (?admin=1&embed=slate): either key opens the editor, never the console.
@@ -8650,7 +8653,7 @@ const BOWL_INFO = {};
 function bowlSheetHtml(name, t, d) {
   // A fixed logo slot: a logo that fails to load leaves its space, never the name in it.
   const lg = (id) => `<span class="bwi-lgs">${id ? `<img class="bwi-lg" src="${logoUrl(id)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span>`;
-  const head = `<div class="bwi-hd">${BOWL_LOGOS[name] ? `<img class="bwi-bl" src="${escapeCd(BOWL_LOGOS[name])}" alt="" onerror="this.remove()">` : ""}<div><div class="bwi-k">ABOUT THE BOWL</div><div class="bwi-n">${escapeCd(name)}</div>${d && (d.since || d.stadium || d.city) ? `<div class="bwi-w">${[d.since && `Since ${escapeCd(d.since)}`, d.stadium && escapeCd(d.stadium), d.city && escapeCd(d.city)].filter(Boolean).join(" · ")}</div>` : ""}</div></div>`;
+  const head = `<div class="bwi-hd">${BOWL_LOGOS[name] ? `<img class="bwi-bl" src="${escapeCd(BOWL_LOGOS[name])}" alt="" onerror="this.remove()">` : ""}<div><div class="bwi-k">${/\bat the\b/i.test(name) ? `CFP ${escapeCd((name.match(/^(?:CFP|College Football Playoff)?\s*(.*?)\s+at the\b/i)?.[1] || "Playoff").toUpperCase())} · ` : ""}ABOUT THE BOWL</div><div class="bwi-n">${escapeCd(bwiShort(name))}</div>${d && (d.since || d.stadium || d.city) ? `<div class="bwi-w">${[d.since && `Since ${escapeCd(d.since)}`, d.stadium && escapeCd(d.stadium), d.city && escapeCd(d.city)].filter(Boolean).join(" · ")}</div>` : ""}</div></div>`;
   if (!d) return `${head}<p class="bwi-msg">Looking it up…</p>`;
   if (d.none) return `${head}<p class="bwi-msg">Nothing on this bowl yet.</p><a class="bwi-src" href="${escapeCd(bowlHref(name))}" target="_blank" rel="noopener">Search Wikipedia ↗</a>`;
   const rec = (x, id) => `<div class="bwi-tr">${lg(id)}<b>${escapeCd(x.team)}</b><span class="num">${x.w + x.l ? `${x.w}–${x.l}` : "First trip"}</span><small>${x.last ? `last ${x.last}, ${x.lastWon ? "won" : "lost"}` : x.w + x.l ? "" : "never played here"}</small></div>`;

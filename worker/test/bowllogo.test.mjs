@@ -4,6 +4,8 @@ import { bowlQuery, pickLogo } from "../src/bowllogo.js";
 
 test("Bowl names become a Wikipedia search", () => {
   assert.equal(bowlQuery("TransPerfect Music City Bowl"), "TransPerfect Music City Bowl");
+  assert.equal(bowlQuery("CFP Quarterfinal at the Rose Bowl Game Pres. by Prudential"), "Rose Bowl Game");
+  assert.equal(bowlQuery("CFP Semifinal at the Capital One Orange Bowl Pres by Dexcom"), "Capital One Orange Bowl");
   assert.equal(bowlQuery("CFP Quarterfinal at the Rose Bowl Game presented by Prudential"), "Rose Bowl Game");
   assert.equal(bowlQuery("CFP Quarterfinal"), "College Football Playoff Quarterfinal");
 });

@@ -9,7 +9,9 @@
 export function bowlQuery(name) {
   let s = String(name || "").replace(/\s+/g, " ").trim();
   const at = s.match(/\bat the (.+)$/i); if (at) s = at[1];
-  s = s.replace(/\s+(presented|powered) by .*$/i, "").replace(/^CFP\b/i, "College Football Playoff").trim();
+  // ESPN writes "Pres. by" too (Jan 1: "Rose Bowl Game Pres. by Prudential"
+  // found the 2026 game's page, not the bowl's).
+  s = s.replace(/\s+(presented|powered|pres\.?) by .*$/i, "").replace(/^CFP\b/i, "College Football Playoff").trim();
   return s.slice(0, 80);
 }
 
