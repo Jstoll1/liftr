@@ -812,6 +812,20 @@
       "at": 1798825719000,
       "commit": "23551e34",
       "note": "A tiebreaker cell in Bowl Blitz All Picks opens the tiebreaker results (everyone's guesses), or that week's tiebreaker game"
+    },
+    {
+      "k": "stale-data",
+      "match": "Bowl Blitz board: not refreshed",
+      "at": 1798836231000,
+      "commit": "c3567e4e",
+      "note": "A phone waking from sleep (page frozen) was read as a stale board; the Dec 30 wake fix (3e61550c) covers it, now from a 1-minute gap"
+    },
+    {
+      "k": "stale-data",
+      "match": "min old with",
+      "at": 1798836231000,
+      "commit": "c3567e4e",
+      "note": "The GitHub score probe failed at 4 minutes between two 5-minute Cloudflare ESPN pulls; it now fails past 6 minutes"
     }
   ]
 }

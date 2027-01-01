@@ -915,7 +915,10 @@ export async function handleBowlBlitz(request, env, cors, url, deps) {
       const at = ((await KV.get(`${BB}:espn-at`, "json")) || {}).at || 0, age = now - at;
       const on = games.filter((g) => g.espnId && (g.status === "LIVE" || (g.status !== "FINAL" && g.status !== "VOID" && now >= Date.parse(g.kickoff) && now - Date.parse(g.kickoff) < 6 * 3600e3)));
       const problems = [];
-      if (on.length && age > 4 * 60e3) problems.push(`ESPN sync ${Math.round(age / 60e3)} min old with ${on.length} game${on.length === 1 ? "" : "s"} on`);
+      // Stale past one 5-minute Cloudflare pull and its slack: with nobody in
+      // the app that pull is what keeps the scores (Dec 31, 5:30 PM: this read
+      // "4 min old" between two pulls, nothing broken).
+      if (on.length && age > 6 * 60e3) problems.push(`ESPN sync ${Math.round(age / 60e3)} min old with ${on.length} game${on.length === 1 ? "" : "s"} on`);
       if (on.length) {
         const H = { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1" } };
         const days = [...new Set(on.map((g) => new Date(g.kickoff).toLocaleDateString("en-CA", { timeZone: "America/New_York" }).replace(/-/g, "")))];
