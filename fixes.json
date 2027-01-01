@@ -798,6 +798,13 @@
       "at": 1798716573000,
       "commit": "f33f1663",
       "note": "A pick in the Bowl Blitz All Picks table opens its game (a tap on the logo did nothing)"
+    },
+    {
+      "k": "dead-tap",
+      "match": ".pot-name",
+      "at": 1798805107000,
+      "commit": "18923696",
+      "note": "A name in the Bowl Blitz Pot table (crown included) opens that player's card"
     }
   ]
 }
