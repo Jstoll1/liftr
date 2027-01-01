@@ -1908,6 +1908,7 @@ html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
       // Sorting, the outlook, the late pass and the newer What If taps (Dec 31:
       // "Bb lb sort" showed raw on Dewitt's visit).
       case "bb-lb-sort": case "bb-ap-sort": case "bb-pot-sort": { const [k, dir] = String(d).split(" "), col = { place: "#", name: "player", live: "live points", wp: "win %", wk: "week points", pts: "points", tb: "tiebreaker", rec: "record", hit: "hit %", won: "weeks won", earned: "money earned" }[k] || (String(k).startsWith("g:") ? "a game's picks" : k || "a column"); return [`Sorted ${e.k === "bb-lb-sort" ? "the leaderboard" : e.k === "bb-ap-sort" ? "All Picks" : "the Pot"} by ${col}`, /up|^1$/.test(dir || "") ? "lowest first" : ""]; }
+      case "bb-tb-go": return ["Tapped a tiebreaker in All Picks", d ? `(${d})` : ""];
       case "bb-tb-results": return [d === "open" ? "Opened everyone's tiebreaker guesses" : "Folded the tiebreaker results", ""];
       case "bb-whatif-best": return ["Set the best path in What If", d ? `for ${name(d)}` : ""];
       case "bb-whatif-race": return [`Switched What If to ${d === "ALL" ? "overall" : `the ${d} prize`}`, ""];
