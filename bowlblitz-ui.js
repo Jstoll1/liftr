@@ -1270,12 +1270,14 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
   // A team name that does not fit its scorebug shows the team's short code
   // (ALA, TENN), as a TV bug does, never a stub like "Al…"; the rank and the
   // logo stay. Checked after each paint and when the screen changes size.
+  // Writes, then reads, then writes (Jan 1 performance audit): a write and a
+  // read per name forced a layout for every name, 1.4 s a minute of a live
+  // game on a mid phone, the biggest cost on the screen. One layout now.
   function bugFit() {
-    for (const el of document.querySelectorAll("#bbx .scorebug .tm-nm[data-ab], #bbx .ps-pk b[data-ab]")) {
-      if (!el.dataset.full) el.dataset.full = el.textContent;
-      el.textContent = el.dataset.full;
-      if (el.scrollWidth > el.clientWidth && el.dataset.ab) { el.textContent = el.dataset.ab; el.title = el.dataset.full; }
-    }
+    const els = [...document.querySelectorAll("#bbx .scorebug .tm-nm[data-ab], #bbx .ps-pk b[data-ab]")];
+    for (const el of els) { if (!el.dataset.full) el.dataset.full = el.textContent; if (el.textContent !== el.dataset.full) el.textContent = el.dataset.full; }
+    const cut = els.map((el) => !!el.dataset.ab && el.scrollWidth > el.clientWidth);
+    els.forEach((el, i) => { if (cut[i]) { el.textContent = el.dataset.ab; el.title = el.dataset.full; } });
   }
   addEventListener("resize", () => { clearTimeout(bugFit.t); bugFit.t = setTimeout(bugFit, 150); });
   // A theme switch changes the font and the room: fit again.
@@ -1297,6 +1299,22 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const m = me(), tok = typeof loadAuth === "function" && loadAuth()?.manager === m ? loadAuth().token : undefined;
     try { const r = await fetch(`${W}/bb/pass-done`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manager: m, token: tok }) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Couldn't submit"); S.pass = null; tk("bb-pass-done", w); paint(); toast(`${w} submitted and locked. Good luck.`); }
     catch (err) { toast(String(err?.message || err)); }
+  }
+  // Make a's children match b's, touching only what differs (b is consumed).
+  function morph(a, b) {
+    const ac = [...a.childNodes], bc = [...b.childNodes];
+    for (let i = 0; i < Math.max(ac.length, bc.length); i++) {
+      const x = ac[i], y = bc[i];
+      if (!y) { x.remove(); continue; }
+      if (!x) { a.appendChild(y); continue; }
+      if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeType === 1 && x.id !== y.id)) { a.replaceChild(y, x); continue; }
+      if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; continue; }
+      if (x.isEqualNode(y)) continue;
+      for (const at of [...x.attributes]) if (!y.hasAttribute(at.name)) x.removeAttribute(at.name);
+      for (const at of [...y.attributes]) if (x.getAttribute(at.name) !== at.value) x.setAttribute(at.name, at.value);
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(x.nodeName)) { if (document.activeElement !== x && "value" in y && x.value !== y.value) x.value = y.value; if (x.nodeName !== "SELECT") continue; }
+      morph(x, y);
+    }
   }
   function paint() {
     const el = document.getElementById("bbx"); if (!el) return; setTimeout(passPop, 400);
@@ -1323,7 +1341,12 @@ body:has(.bbx-sh) #ask-fab { display: none !important; }
     const potHd = document.getElementById("payouts-toggle")?.closest(".lb-head"), potP = document.getElementById("payouts-panel"), home = document.querySelector("#scoreboard-screen > .wrap");
     if (home && potHd && el.contains(potHd)) { home.appendChild(potHd); if (potP) home.appendChild(potP); }
     el.querySelector(".bbx-body").className = `bbx-body t-${S.tab || "standings"}`;
-    el.querySelector(".bbx-body").innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`;
+    // Only what changed (Jan 1 performance audit): a live score used to
+    // rebuild the whole screen every 20 seconds (45 logos, 1.4 s of style
+    // work a minute on a mid phone, stalls up to 431 ms). The new screen is
+    // built inert in a template and matched node by node; logos and rows
+    // that did not change stay put. Taps are delegated, so kept nodes work.
+    { const tpl = document.createElement("template"); tpl.innerHTML = `${back}${S.msg ? `<p class="bbx-msg">${esc(S.msg)}</p>` : ""}${body}`; morph(el.querySelector(".bbx-body"), tpl.content); }
     el.querySelectorAll("[data-bbtab]").forEach((b) => b.classList.toggle("on", b.dataset.bbtab === S.tab));
     const spot = el.querySelector("#bbx-spot");
     if (spot && potHd) { spot.append(potHd); if (potP) spot.append(potP); const t = document.getElementById("payouts-toggle"); if (!S.potShown) { S.potShown = true; if (t && !t.classList.contains("open")) t.click(); } }
