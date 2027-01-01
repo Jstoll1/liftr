@@ -107,13 +107,13 @@ function bbScoresFirst() {
   // Jake, Dec 18: Bowl Blitz always opens on Scores (Picks is a tap away).
   return true;
 }
-window.BB_SRC = "bowlblitz-ui.js?v=295034081954";
+window.BB_SRC = "bowlblitz-ui.js?v=489358863249";
 const BLITZ_MODE = window.BLITZ_MODE = BB_LAUNCH || (() => { try { return localStorage.getItem("brochiefs_me_v1") === "Jake"; } catch { return false; } })();
 // Admin pages run Bowl Blitz too (Jake, Dec 16: the admin tab showed the old weekly slate); Live previews (?view) keep their own.
 if (BLITZ_MODE && !/[?&]view(=|&|$)/.test(location.search)) {
   const h = document.documentElement; h.classList.add("blitz");
   // Load the game now (not with the lazy extras) so Picks never shows the season.
-  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=295034081954"; document.head.appendChild(sc);
+  const sc = document.createElement("script"); sc.src = "bowlblitz-ui.js?v=489358863249"; document.head.appendChild(sc);
   let want = null;
   window.bbReady = () => { if (want) window.bbMount(want); };
   const sp = showPicksScreen, ss = showScoreboard;
@@ -174,7 +174,7 @@ addEventListener("unhandledrejection", (e) => noteError(e?.reason?.message || e?
 // moment History, Trivia or the simulator is opened, whichever is first).
 // In order: the facts before history, which reads them.
 // Bowl Blitz loads for Jake only while it is being built (and on preview).
-const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=295034081954"] : []), "ask-ui.js?v=620205276721", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=282495367193", "fantasy-ui.js?v=755107877622", "sim.js?v=944725822575", "gridcard.js?v=748512137256"];
+const EXTRAS = [...(!BLITZ_MODE && (PREVIEW || /[?&]bb=1/.test(location.search)) ? ["bowlblitz-ui.js?v=489358863249"] : []), "ask-ui.js?v=620205276721", "lightning-ui.js?v=906038752210", "attract-facts.js?v=621767480045", "history.js?v=282495367193", "fantasy-ui.js?v=755107877622", "sim.js?v=944725822575", "gridcard.js?v=748512137256"];
 let extrasP = null;
 function ensureExtras() {
   if (!extrasP) extrasP = EXTRAS.reduce((p, src) => p.then(() => new Promise((res) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => res(); document.body.appendChild(s); })), Promise.resolve());
@@ -8636,6 +8636,14 @@ const BOWL_LOGOS = {}, BOWL_PAGES = {};
 // The bowl strip opens the bowl's Wikipedia article (the page the logo came
 // from), or a Wikipedia search while that is not known: it was a dead tap.
 const bowlHref = (name) => BOWL_PAGES[name] ? `https://en.wikipedia.org/wiki/${encodeURIComponent(BOWL_PAGES[name].replace(/ /g, "_"))}` : `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(name)}`;
+// The College Football Playoff logo, vector, for playoff boxes on the Bowl
+// Blitz scoreboard (Jake, Jan 1): asked of the Worker once, kept a week.
+function cfpLogoUrl() {
+  const K = "bb_cfp_logo_v1";
+  try { const c = JSON.parse(localStorage.getItem(K) || "null"); if (c && Date.now() - c.at < 7 * 864e5) return c.url || null; } catch {}
+  if (!cfpLogoUrl.asked && WORKER_URL) { cfpLogoUrl.asked = true; fetchCapped(`${WORKER_URL}/bowl-logo?name=${encodeURIComponent("College Football Playoff")}&vector=1`, {}, 6000).then((r) => (r && r.ok ? r.json() : null)).then((j) => { if (!j) return; try { localStorage.setItem(K, JSON.stringify({ url: j.url || null, at: Date.now() })); } catch {} if (j.url) for (const el of document.querySelectorAll(".bug-bowl.cfp:not(.logo)")) { const i = new Image(); i.alt = "College Football Playoff"; i.onload = () => { el.classList.add("logo", "pro-keep"); el.replaceChildren(i); }; i.src = j.url; } }).catch(() => {}); }
+  return null;
+}
 function bowlLogoFor(name) {
   if (name in BOWL_LOGOS) return BOWL_LOGOS[name];
   BOWL_LOGOS[name] = null;

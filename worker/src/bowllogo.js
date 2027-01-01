@@ -17,10 +17,11 @@ export function bowlQuery(name) {
 
 // The first search hit that is a bowl (or the playoff) and whose page image
 // is a logo file.
-export function pickLogo(j) {
+export function pickLogo(j, vector = false) {
   const pages = Object.values(j?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
   for (const p of pages) {
-    const file = String(p.pageimage || ""), src = p.thumbnail?.source || p.original?.source || "";
+    // vector: the original file (an SVG for most logos), sharp at any size.
+    const file = String(p.pageimage || ""), src = (vector && p.original?.source) || p.thumbnail?.source || p.original?.source || "";
     if (!src || !/logo|wordmark/i.test(file)) continue;
     if (!/bowl|classic|playoff|championship/i.test(`${p.title} ${file}`)) continue;
     return { url: src, title: p.title, file };
@@ -28,15 +29,15 @@ export function pickLogo(j) {
   return null;
 }
 
-export async function bowlLogo(env, name) {
+export async function bowlLogo(env, name, vector = false) {
   const q = bowlQuery(name); if (!q || !/bowl|classic|playoff|championship/i.test(q)) return null;
-  const key = `bowllogo:v1:${q.toLowerCase()}`;
+  const key = `bowllogo:${vector ? "vec" : "v1"}:${q.toLowerCase()}`;
   try { const hit = await env.LIFTR_KV?.get(key, "json"); if (hit) return hit.url ? hit : null; } catch {}
   let got = null;
   try {
-    const u = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=4&prop=pageimages&piprop=thumbnail|name&pithumbsize=160&pilicense=any&format=json&origin=*`;
+    const u = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=4&prop=pageimages&piprop=${vector ? "original|thumbnail|name" : "thumbnail|name"}&pithumbsize=160&pilicense=any&format=json&origin=*`;
     const r = await fetch(u, { headers: { "User-Agent": "BrochiefsBowlLogo/1.0 (league app)", Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
-    if (r.ok) got = pickLogo(await r.json());
+    if (r.ok) got = pickLogo(await r.json(), vector);
   } catch {}
   // A logo keeps 30 days; a miss is asked again tomorrow.
   try { await env.LIFTR_KV?.put(key, JSON.stringify(got || { url: null }), { expirationTtl: got ? 30 * 86400 : 86400 }); } catch {}
