@@ -9852,6 +9852,14 @@ async function openInsights(gameId) {
   const liveTick = async () => {
     if (!alive()) { clearInterval(liveTimer); return; }
     const l = insLive(gameId);
+    // A Bowl Blitz sheet opened at kickoff, before the board knew the game
+    // was on, stayed pregame until the app was closed (Jan 1): this refresh
+    // only ran for a live game. From 10 minutes before kickoff it asks ESPN's
+    // game page itself, and the sheet turns live the moment ESPN does.
+    if ("bb" in game && game.eventId && !(l?.state === "in") && !l?.completed && Date.now() > Date.parse(game.kickoff || 0) - 10 * 60e3) {
+      try { const raw = await fetchEspnSummary(game.eventId, true); if (raw) { summaryRaw = raw; bbFromSummary(gameId, raw); if (insLive(gameId)?.state === "in" && alive()) paint(); } } catch {}
+      return;
+    }
     if (!(l && l.found && l.state === "in" && !l.completed)) return;
     // A Bowl Blitz game takes its score and clock from the game page fetched
     // just below (one download per refresh, not two extra scoreboards).
