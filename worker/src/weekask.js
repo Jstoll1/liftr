@@ -57,6 +57,7 @@ export const MEMBER_ALIASES = {
   Skills: ["Adam"],
   Logan: ["Logs"],
   Dewitt: ["DeWitt", "Tyler", "Tyler DeWitt"],
+  Nissan: ["John", "John Nissan"],
 };
 const SHOWN = { Conlan: "Connie" };
 // The model holds the conversation and writes the reply; every fact comes
