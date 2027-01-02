@@ -1558,6 +1558,30 @@
       },
       "regression": true,
       "note": "Dec 26: Curt asked who wins a W1 tie with Dewitt and got the rule only (closest guess, then playoff picks). bowlBlitz tiebreakers has the game, its total and both guesses: the answer must name the game, each guess and how far off, and who wins the tie now."
+    },
+    {
+      "source": "fix",
+      "id": "bb-overall-winner-unknown-name",
+      "screen": "pickem",
+      "turns": [
+        "The overall winner?  How did John get so many points?"
+      ],
+      "checks": {
+        "tools": [
+          "bowlBlitz",
+          "bowlMember"
+        ],
+        "must": [
+          "(?i)no one (named|called) John|nobody (named|called) John|no John|if you mean|who do you mean",
+          "(?i)(\\d+%|percent).{0,40}(win|bowl blitz)|(win|bowl blitz).{0,40}\\d+%",
+          "W1[^.]{0,60}W2|W2[^.]{0,60}W1"
+        ],
+        "mustNot": [
+          "\\[\\[PATH:"
+        ]
+      },
+      "regression": true,
+      "note": "Jan 2: Curt asked 'The overall winner? How did John get so many points?' The Chief led with Curt's own path (a PATH button he didn't ask for), silently took 'John' (no such member) as Nissan, and explained Nissan's 37 with two 2-point picks. A good answer names the leader with points and chance to win first, says no one named John plays (if you mean Nissan...), and explains the points by week with the biggest scoring picks."
     }
   ]
 }
