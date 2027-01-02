@@ -1572,16 +1572,17 @@
           "bowlMember"
         ],
         "must": [
-          "(?i)no one (named|called) John|nobody (named|called) John|no John|if you mean|who do you mean",
           "(?i)(\\d+%|percent).{0,40}(win|bowl blitz)|(win|bowl blitz).{0,40}\\d+%",
-          "W1[^.]{0,60}W2|W2[^.]{0,60}W1"
+          "W1[^.]{0,60}W2|W2[^.]{0,60}W1",
+          "Nissan"
         ],
         "mustNot": [
-          "\\[\\[PATH:"
+          "\\[\\[PATH:",
+          "(?i)no one (named|called) John|nobody (named|called) John"
         ]
       },
       "regression": true,
-      "note": "Jan 2: Curt asked 'The overall winner? How did John get so many points?' The Chief led with Curt's own path (a PATH button he didn't ask for), silently took 'John' (no such member) as Nissan, and explained Nissan's 37 with two 2-point picks. A good answer names the leader with points and chance to win first, says no one named John plays (if you mean Nissan...), and explains the points by week with the biggest scoring picks."
+      "note": "Jan 2: Curt asked 'The overall winner? How did John get so many points?' The Chief led with Curt's own path (a PATH button he didn't ask for), silently took 'John' (no such member) as Nissan, and explained Nissan's 37 with two 2-point picks. A good answer names the leader with points and chance to win first, says no one named John plays (if you mean Nissan...), and explains the points by week with the biggest scoring picks. Jan 2: John is Nissan (Jake); now a nickname, so the answer must be about Nissan and must not say no one is named John."
     }
   ]
 }
